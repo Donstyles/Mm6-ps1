@@ -110,7 +110,7 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 025 | [The `WarmUpTask` draws every listed material behind Loading, a batch a slice, with 0 to 8 lights, done one slice after the last batch](story-025-warm-up-task.md) | Integration | Complete | 2 | ADR-0002, ADR-0004, ADR-0008, ADR-0013 |
 | 026 | [The render ban check finds every forbidden line planted in a shader or script, `TIME` among them](story-026-render-ban-checks.md) | Integration | Complete | 2 | ADR-0002, ADR-0017, ADR-0005 |
 | 027 | [The same views draw under Mobile with no error and stay within 3 in 255 where no light falls](story-027-the-other-renderer-runs.md) | Integration | Complete (advisory) | 2 | ADR-0002 |
-| 028 | [The first imported tile and cut-out draw as the look test's did, and a far crown keeps its outline](story-028-world-texture-import-settings.md) | Visual/Feel | In Review (art-director sign-off on the far crown owed) | 2 | ADR-0002 |
+| 028 | [The first imported tile and cut-out draw as the look test's did, and a far crown keeps its outline](story-028-world-texture-import-settings.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 029 | [On `place_loaded` the bridge records only, and that frame's `present` sets the sun, shadow, `shadow_keep`, haze and clear colour from the manifest](story-029-place-loaded-points-the-sun.md) | Integration | Ready | 2 | ADR-0002, ADR-0008, ADR-0006, ADR-0017, ADR-0001 |
 | 030 | [Each light's mask holds its room and every room joined by an opening within its reach](story-030-light-masks-by-room.md) | Integration | Ready | 2 | ADR-0002, ADR-0008, ADR-0001 |
 | 031 | [`haze_colour_at()` gives the floor's haze colour by the bake's own formula, within 2 in 255 beside a door](story-031-haze-colour-at.md) | Logic | Ready | 2 | ADR-0002, ADR-0001 |
@@ -119,6 +119,7 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 034 | [The far camera is written in the same `_write_camera` call as the world camera, with its pose and `fov`, and the world camera's far follows the held place's `view_far`](story-034-far-camera-and-view-far.md) | Integration | Ready | 2 | ADR-0020 (D4), ADR-0017 |
 | 035 | [Far forms take the held place's haze by true distance, paler at each layer and never past 92 percent, and the composed frame passes the art director's value checks](story-035-far-shader-one-air.md) | Visual/Feel | Ready | 2 | ADR-0020 (D4, conditions 4 and 5), ADR-0002 |
 | 036 | [A compression step passes only when each compressed texture's mean stays within 1 percent a channel of its lossless self and no block edge shows at the near read](story-036-compression-steps-pass-the-picture-test.md) | Visual/Feel | Ready | 2 | ADR-0020 (D10), ADR-0002 |
+| 037 | [The cut-out shader reads its mip levels, and a far crown keeps at least 95 percent of its outline at 30, 60 and 100 m](story-037-cutout-reads-mip-levels.md) | Visual/Feel | Ready | 2 | ADR-0002 |
 
 36 stories: 7 Logic, 14 Integration, 1 UI, 14 Visual/Feel; 3 Blocked (029 and 030 Integration, 031 Logic), 33 Ready (027 advisory). Stories 032 to 036 (added 2026-12-14) carry ADR-0020's rendering work and depend on place pipeline stories 022, 071, 072, 074 and 076; `PieceCuller` itself is place pipeline story 022, code in `src/render/`, signed by this epic's lead.
 

@@ -72,3 +72,62 @@ look test shader had it until this judgement.
 **Owed.** `art-director`: does the far crown keep its outline at 30 m and 60 m, and does that hold
 for both filters? If the mipmapped crown is preferred, `spatial_env_cutout.gdshader`'s `card_tex`
 moves to `filter_linear_mipmap` in a later story.
+
+## Art director sign-off (2026-12-14)
+
+Read: the story, this file, both figures files, and every still in this folder (the crown pairs and
+their crops at 30 m and 60 m, the near tile and cut-out pairs, the two `use_nearest_mipmap_filter`
+tile views). Judged against the art bible: Section 6, "Texture philosophy" and "Owner ruling
+2026-12-14: fidelity (surfaces, foliage and props)", Foliage as cards; Section 8, Texture import,
+Filtering and decision 3; Section 9, reference 5 (the outline carries the character).
+
+**The outline.** The far crown keeps its outline at 30 m and 60 m with both filters. With mip levels
+it covers 103.3% of the crown as it is at 30 m (1141 against 1105) and 100.7% at 60 m (281 against
+279); the run with `use_nearest_mipmap_filter` true gives 100.4% at 60 m (280). In the crops the two
+outlines share their extent and their main lobes: a ragged edge of leaf tips and gaps, no card seen
+edge-on, no rounding into a blob. The smaller mip levels do not thin the crown at these distances.
+Validation 11's crown clause passes.
+
+**The near views.** Tile mean 0.0000 and cut-out mean 0.0012, both under 1 in 255; the stills agree,
+and the cut-out's worst pixel sits on its cut edge only. The two `use_nearest_mipmap_filter` views
+cannot be told apart by eye; the project's value, false (blending two levels), suits "read smoothed"
+and should stay.
+
+**The filter: switch `spatial_env_cutout.gdshader`'s `card_tex` to `filter_linear_mipmap`.**
+
+1. The art bible already asks for it. Section 6: "Every world texture is read with linear filtering
+   and mipmaps", restated for foliage cards in the owner ruling of 2026-12-14. Section 8 gives the
+   reason: without the chain far surfaces sparkle. A cut-out card is a world texture; `filter_linear`
+   on it is carried over from the look test, not chosen.
+2. The crown as it is breaks the bible where it matters. Its inside is speckle: single texels taken
+   from a texture 8 to 16 times larger than the picture, warm flecks and dark holes side by side at
+   random. Its edge breaks into loose single pixels. In motion both are the shimmer that Section 8
+   decision 3 calls the unstable half of the period look. The mipmapped edge is lobes, which hold.
+3. The mipmapped crown's flatter inside is the right trade. At 30 m a leaf of 4 texels is well under
+   one pixel, so the lighter and darker halves the bible asks of a leaf cannot be shown there; what
+   the speckle shows instead is noise, not leaves. The mipmapped crown keeps crown-scale light and
+   dark (lighter outer lobes, darker hollows), stays a mid olive and never goes black (Section 6),
+   and lets the outline carry the tree, as reference 5 asks. Haze takes a far crown further toward
+   flat in any case.
+4. The import already pays for the chain (8 levels, about a third more memory on each cut-out). Under
+   `filter_linear` that memory buys nothing (Lead ruling 3).
+
+**Conditions on the later story that makes the switch** (the shader is outside this story's files;
+each condition is measured):
+
+- The near cut-out comparison is rerun with the shader changed: imported against script-loaded, mean
+  under 1 in 255, as Validation 11 asks.
+- The far crown is measured at 30 m, 60 m and 100 m, and coverage with mip levels stays at or above
+  95% of the `filter_linear` coverage at each distance. 100 m is added because the smallest levels,
+  where averaged alpha thins a cut-out, are not reached at 60 m. If it falls under 95%, the fix is in
+  the alpha threshold or a coverage-keeping mip chain, judged again by `art-director`, not a return
+  to `filter_linear`.
+- A before and after still pair of the 30 m crown is retained in that story's evidence.
+
+**What this sign-off does not cover.** It is judged from stills; the shimmer in point 2 is the
+bible's reasoning and the speckle's look, not an observation in motion. The first grey-box wood is
+to be looked at in motion with the switched shader. The leaf card is the look test's stand-in, not a
+production cluster card of 20 to 60 leaves; the crown clause is judged again on the first production
+atlas.
+
+SIGNED OFF: art-director, 2026-12-14

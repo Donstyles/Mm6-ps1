@@ -1,7 +1,7 @@
 # Story 028: World textures are imported on purpose: the first imported tile and cut-out draw as the look test's script-loaded ones did, and a far crown keeps its outline
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`assets/`, `src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: S
@@ -71,7 +71,7 @@ The look test loaded its tiles by script; a production texture is an imported fi
 **Story Type**: Visual/Feel
 **Required evidence**: retained side-by-side stills (tile, cut-out, far crown at 30 m and 60 m) in `production/qa/evidence/period-rendering-story-028-texture-import/` with `art-director`'s sign-off in its `evidence.md`; `tests/picture/render_texture_import_picture.gd` (the mean difference) passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [~] Created, sign-off owed: `tests/picture/render_texture_import_picture.gd` passes (35 checks) under `bash tests/picture/run_picture.sh`; side-by-side stills (tile, cut-out, crown at 30 m and 60 m), the figures, and the `use_nearest_mipmap_filter` comparison are in `production/qa/evidence/period-rendering-story-028-texture-import/`. `evidence.md` holds an open sign-off section for `art-director`.
+**Status**: [x] Created: `tests/picture/render_texture_import_picture.gd` passes (35 checks) under `bash tests/picture/run_picture.sh`; side-by-side stills (tile, cut-out, crown at 30 m and 60 m), the figures, and the `use_nearest_mipmap_filter` comparison are in `production/qa/evidence/period-rendering-story-028-texture-import/`. The `art-director` signed off in `evidence.md` (2026-12-14) and ruled the cut-out shader moves to `filter_linear_mipmap` (story 037).
 
 ---
 
@@ -114,3 +114,4 @@ Lead ruling needed (for `art-director`): imported cut-outs carry mip levels (the
 1. The texture import default in `project.godot` is accepted, even though `project.godot` was not in this story's file list. Godot has no import default for a single folder.
 2. Because the default applies to every texture, interface pictures, figure sheets and the sky must each carry their own `.import`, with mipmaps off and no compression. Place-pipeline story 074 (texture budget and never-compress) adds a check that fails when one of them has no `.import` of its own, or has mipmaps on.
 3. The art director judges the far crown, and with it whether `spatial_env_cutout.gdshader` moves to `filter_linear_mipmap`. Until then the shader is unchanged, and the cut-outs' mip levels are memory that goes unused.
+4. (After sign-off.) The art director signed off and ruled that `spatial_env_cutout.gdshader` moves to `filter_linear_mipmap`: the art bible requires mipmaps on every world texture, and the current crown speckles. That move is the new story 037. Story Complete.
