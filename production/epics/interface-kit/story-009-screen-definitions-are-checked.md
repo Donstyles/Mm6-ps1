@@ -1,13 +1,13 @@
 # Story 009: A screen definition with a key too small, no focusable piece, or an unknown mode is refused at start-up
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 1 (title path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -35,7 +35,7 @@ Rule 19's definition binds a screen to one mode and lists its pieces and acts; r
 
 *From Interface foundation AC-11:*
 
-- [ ] **GIVEN** `Screens` with the test mode rows, **WHEN** a definition with a key 15 units wide, one with no piece that takes focus, and one naming a mode Game flow does not know are each defined, **THEN** each is refused with one reported fault naming the screen and the reason, `define` returns a null handle, and no handle can open it; a good definition returns a handle.
+- [x] **GIVEN** `Screens` with the test mode rows, **WHEN** a definition with a key 15 units wide, one with no piece that takes focus, and one naming a mode Game flow does not know are each defined, **THEN** each is refused with one reported fault naming the screen and the reason, `define` returns a null handle, and no handle can open it; a good definition returns a handle.
 
 ---
 
@@ -69,7 +69,7 @@ Rule 19's definition binds a screen to one mode and lists its pieces and acts; r
 **Story Type**: Logic
 **Required evidence**: `tests/unit/ui/ui_screen_define_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/ui/ui_screen_define_test.gd`, 9 tests, passing
 
 ---
 
@@ -77,3 +77,12 @@ Rule 19's definition binds a screen to one mode and lists its pieces and acts; r
 
 - Depends on: `production/epics/interface-kit/story-007-plates-labels-and-choices-in-five-states.md`
 - Unlocks: `production/epics/interface-kit/story-010-a-screen-shows-the-frame-after-its-mode.md`
+
+## Completion Notes (2026-12-13)
+
+Complete: the acceptance criterion is met.
+
+- Built: `src/ui/kit/screen_def.gd` (`ScreenDef`, rule 19's fields, sealed by `define`; `BACK_CLOSES`, `BACK_NOTHING`), `src/ui/kit/screens.gd` (`Screens.new(modes, mode_ids, min_target, logger)`, `define`, `handle_of`, `count`, `top`), `src/ui/kit/screen_handle.gd` (`ScreenHandle`: `open`, `close`, `shown`, `last_event`, `def`, `root`, `asker`), `src/ui/kit/kit_screen.gd` (`KitScreen`: `setup_pieces`, `_opened`, `_closed`, `_act`); `UiUnits.knobs()`.
+- Refusals, each one fault `screen '<id>' refused: <reason>` with a null handle and nothing kept: a key (a piece that takes focus or has an `act_id`) under `min_target` either way, no piece that takes focus, a mode not among Game flow's rows. Also refused, beyond the AC: a null def, root or asker, an empty or repeated screen id, a second screen on one mode (rule 19), and a `first_piece` that takes no focus. A refused root stays the caller's to free.
+- Seen failing first: `BROKEN  res://tests/unit/ui/ui_screen_define_test.gd: the suite does not load`.
+- Story 008 ruling 7 (named neighbours): they stay as `KitPiece.neighbour_*` exports in the screen's scene; `ScreenDef` does not hold them (lead to confirm).

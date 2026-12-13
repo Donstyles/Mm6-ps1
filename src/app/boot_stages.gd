@@ -231,8 +231,11 @@ func _build_kit(services: Services, parent: Node, window: WindowSize) -> void:
 	parts.look = KitLook.new(entries, faces, inks, grounds, knobs.pointer_size, services.logger)
 	parts.input = services.input
 	parts.logger = services.logger
+	var mode_ids: Array[StringName] = []
+	for row: ModeRow in services.data.records(&"flow_modes"):
+		mode_ids.append(row.mode_id)
 	var kit: Kit = Kit.new()
-	kit.setup(parts, window)
+	kit.setup(parts, window, services.game_flow, services.input, mode_ids)
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.name = &"InterfaceLayer"
 	layer.layer = INTERFACE_LAYER

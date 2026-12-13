@@ -1,14 +1,17 @@
 ## The kit's root piece (ADR-0011 Decisions 1 and 6): the whole window under `InterfaceLayer`,
 ## holding rule 18's layers 1 to 3, `OverWorld`, `Screens` and `Notices`, bottom first. Each is a
 ## plain `KitPiece` anchored to `PARENT` that fills the canvas; the kit is the only writer of their
-## `place_u` (amendment 2026-12-13 D2). App registers its two steps at Boot stage 12:
+## `place_u` (amendment 2026-12-13 D2). The one `Focus` is the kit's; its brass hand is the kit's
+## last child, at the canvas origin. App registers its two steps at Boot stage 12:
 ## `step_interface` in `f2_input` after `read_input`, `present` first in `f6_present`. Each step
-## reads the window and the options last handed first, and refills `UiUnits` on a change.
+## reads the window and the options last handed first, and refills `UiUnits` on a change. Game
+## flow's announcements are only recorded (`_on_mode_changed`, `_on_top_changed`, `_on_asker_told`,
+## wired by App at stage 11) and applied in the next `step_interface` (Decision 6).
 ##
 ## Example:
 ## [codeblock]
 ## var kit: Kit = Kit.new()
-## kit.setup(parts, window)          # before add_child
+## kit.setup(parts, window, game_flow, input, mode_ids)   # before add_child
 ## interface_layer.add_child(kit)
 ## loop.add_step(&"f2_input", kit.step_interface)
 ## loop.add_step(&"f6_present", kit.present)
@@ -23,11 +26,13 @@ const LAYER_IDS: Array[StringName] = [&"over_world", &"screens", &"notices"]
 ## The kit's own node name and piece id.
 const KIT_NAME: StringName = &"Kit"
 const KIT_ID: StringName = &"kit"
+## The interface actions delivered to the top screen as its act (rule 16).
+const ACTS: Array[StringName] = [&"confirm", &"back", &"secondary"]
 const _NEVER_LAID: Vector2i = Vector2i(-1, -1)
 
 
-## The view `layers()` hands out. Nothing is recorded yet: `top_changed` recording comes with the
-## screens (story 010), so it reads "no top".
+## The view `layers()` hands out: the form of the shown screen on top and the last recorded
+## `top_changed`, as applied in the kit's step.
 class RecordedLayers:
 	extends KitLayers
 
@@ -54,17 +59,40 @@ var _plain_lettering: bool = false
 var _motion_on: bool = true
 var _options_handed: bool = false
 var _laid_window: Vector2i = _NEVER_LAID
+var _input: InputActions = null
+var _focus: Focus = null
+var _screens: Screens = null
+var _changes: Array[ModeChange] = []
+var _told: Array[_Told] = []
+var _top_record: TopState = null
+var _events: Array[ActionEvent] = []
 
 
-## Before `add_child`: stores the parts and the window port and builds the three layers. Each other
-## port of ADR-0011's signature is added by the story that first uses it (amendment D1).
-func setup(parts: KitParts, window: WindowSize) -> void:
+# One recorded `asker_told`.
+class _Told:
+	extends RefCounted
+
+	var asker: ModeAsker = null
+	var mode_id: StringName = &""
+	var event: StringName = &""
+
+
+## Before `add_child`: stores the parts, the window port, Game flow's requests (`modes`) and the
+## input port; builds the three layers, the one `Focus` (its hand last) and `Screens` over
+## `mode_ids`, the ids of Game flow's mode rows. Each other port of ADR-0011's signature is added by
+## the story that first uses it (amendment D1).
+func setup(parts: KitParts, window: WindowSize, modes: ModeRequests, input: InputActions,
+		mode_ids: Array[StringName]) -> void:
 	if not _layer_pieces.is_empty():
 		if parts != null and parts.logger != null:
 			parts.logger.fault(&"kit", "setup called twice; ignored")
 		return
+	if parts == null or parts.units == null or parts.units.knobs() == null:
+		push_error("Kit.setup: parts with units and knobs are required")
+		return
 	setup_piece(parts)
 	_window = window
+	_input = input
 	name = KIT_NAME
 	piece_id = KIT_ID
 	anchor_to = AnchorTo.PARENT
@@ -76,6 +104,25 @@ func setup(parts: KitParts, window: WindowSize) -> void:
 		layer.setup_piece(parts)
 		add_child(layer)
 		_layer_pieces.append(layer)
+	var knobs: KitKnobs = parts.units.knobs()
+	_focus = Focus.new(knobs.nav_side_weight, parts)
+	add_child(_focus.hand())
+	_screens = Screens.new(modes, mode_ids, knobs.min_target, parts.logger)
+
+
+## The kit's screens: `define` at Boot stage 10.
+func screens() -> Screens:
+	return _screens
+
+
+## The one focus.
+func focus() -> Focus:
+	return _focus
+
+
+## The parts every piece is handed.
+func parts() -> KitParts:
+	return _parts
 
 
 ## The read-only view for the HUD.
@@ -94,21 +141,96 @@ func set_options(text_size: UiUnits.TextSize, text_size_set: bool, plain_letteri
 	_options_handed = true
 
 
-## The kit's step in `f2_input`, after `read_input` (Decision 6). Step 1: the window and the options,
-## refilling `UiUnits` and laying out top down on a change. Steps 2 to 7 come with their stories.
+## The kit's step in `f2_input`, after `read_input` (Decision 6). 1: the window and the options,
+## refilling `UiUnits` and laying out top down on a change. 2: the recorded mode changes (screens
+## added, removed, covered). 3: focus repair. 5: this frame's `navigate` and its one act to the top
+## screen. Steps 4, 6 and 7 come with their stories.
 func step_interface(_clocks: ClockView) -> void:
 	_refresh_units()
+	_apply_records()
+	if _focus == null:
+		return
+	_focus.repair()
+	if _input == null:
+		return
+	_focus.read_input(_input)
+	_deliver_act()
 
 
-## The kit's step in `f6_present`, first (Decision 6). Arrival offsets, Pressed endings, message
-## times and the rest come with their stories; nothing is presented yet.
+## The kit's step in `f6_present`, first (Decision 6): the one hand beside the focused piece.
+## Arrival offsets, Pressed endings, message times and the rest come with their stories.
 func present(_clocks: ClockView) -> void:
-	pass
+	if _focus != null:
+		_focus.place_hand()
 
 
-## Drops the ports. Safe to call twice; the nodes go with the tree.
+## Records Game flow's `mode_changed` for the next step (ADR-0006: handlers only record).
+func _on_mode_changed(change: ModeChange) -> void:
+	_changes.append(change)
+
+
+## Records Game flow's `top_changed` for the next step.
+func _on_top_changed(top: TopState) -> void:
+	_top_record = top
+
+
+## Records Game flow's `asker_told` for the next step.
+func _on_asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) -> void:
+	var told: _Told = _Told.new()
+	told.asker = asker
+	told.mode_id = mode_id
+	told.event = event
+	_told.append(told)
+
+
+## Drops the ports and the records, frees the kept screen roots out of the tree and the hand. Safe
+## to call twice; the other nodes go with the tree.
 func teardown() -> void:
 	_window = null
+	_input = null
+	_changes.clear()
+	_told.clear()
+	if _screens != null:
+		_screens.teardown()
+	if _focus != null:
+		_focus.teardown()
+
+
+# Decision 6 step 2: what Game flow told, then its changes in order, then the view.
+func _apply_records() -> void:
+	if _screens == null:
+		return
+	for told: _Told in _told:
+		_screens.apply_told(told.asker, told.mode_id, told.event)
+	_told.clear()
+	if not _changes.is_empty() and _parts != null and _parts.units != null:
+		var holder: KitPiece = _layer_pieces[LAYER_NAMES.find(&"Screens")]
+		var canvas: Rect2 = Rect2(Vector2.ZERO, _parts.units.canvas())
+		for change: ModeChange in _changes:
+			_screens.apply_change(change, holder, _focus, canvas)
+	_changes.clear()
+	if _top_record != null:
+		_view.base = _top_record.base_mode_id
+		_view.plates = _top_record.plates_wanted
+	var top: ScreenHandle = _screens.top()
+	_view.form = top.def().form if top != null else -1
+
+
+# Decision 6 step 5 and rule 16: this frame's first press of `confirm`, `back` or `secondary` goes
+# to the open screen on top (one act a frame). Unused, `back` at the last level closes it when its
+# definition says so.
+func _deliver_act() -> void:
+	var top: ScreenHandle = _screens.top()
+	if top == null or top.shown() != ScreenHandle.Shown.OPEN:
+		return
+	_input.events(_events)
+	for event: ActionEvent in _events:
+		if event.kind != ActionEvent.Kind.PRESSED or not ACTS.has(event.action):
+			continue
+		var used: bool = top.root()._act(event.action, _focus.focused(), event)
+		if not used and event.action == &"back" and top.def().back_at_last == ScreenDef.BACK_CLOSES:
+			top.close()
+		return
 
 
 # Decision 6 step 1: one refill per change of the window or of the options handed.

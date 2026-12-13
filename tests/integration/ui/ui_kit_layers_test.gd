@@ -16,7 +16,7 @@ const RESIZE_TO: Vector2i = Vector2i(1600, 900)
 const RESIZE_SCALE: float = 2.5
 # ADR-0011 Decision 1: the interface's CanvasLayer.
 const INTERFACE_LAYER: int = 10
-const KIT_CHILDREN: Array[StringName] = [&"OverWorld", &"Screens", &"Notices"]
+const KIT_CHILDREN: Array[StringName] = [&"OverWorld", &"Screens", &"Notices", &"FocusHand"]
 
 
 ## App's `WindowSize` adapter is Boot story 014's; this one reads the root window the same way.
@@ -110,7 +110,8 @@ func _stage_10() -> void:
 	_layer.layer = INTERFACE_LAYER
 	_kit = SpyKit.new()
 	_kit.record = _record
-	_kit.setup(parts, RootWindowSize.new(_window))
+	_kit.setup(parts, RootWindowSize.new(_window), RecordingModeRequests.new(), null,
+			[] as Array[StringName])
 	_layer.add_child(_kit)
 	# KitPointer is story 019; a plain Node2D holds its place in the tree.
 	var pointer: Node2D = Node2D.new()
@@ -198,6 +199,8 @@ func test_kit_layers_a_resize_refills_the_units_once_and_fills_the_canvas() -> v
 	assert_eq(_kit.size, Vector2(RESIZE_TO))
 	for child: Node in _kit.get_children():
 		var piece: KitPiece = child as KitPiece
+		if child == _kit.focus().hand():
+			continue  # the one hand is placed by `present` beside the focus, not over the canvas
 		assert_eq(piece.place_u, Rect2(Vector2.ZERO, _units.canvas()), "%s place_u" % child.name)
 		assert_eq(piece.size, Vector2(RESIZE_TO), "%s size" % child.name)
 		assert_eq(piece.position, Vector2.ZERO, "%s position" % child.name)

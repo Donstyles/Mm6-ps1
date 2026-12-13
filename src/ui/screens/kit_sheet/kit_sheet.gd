@@ -1,11 +1,11 @@
 ## The kit sheet (Interface foundation UI Requirements; AC-08): the developers' screen where this
 ## system's screenshots are taken. Story 007 shows a choice in each of rule 7's five states, a
 ## label and a plate on the table top. Development builds only (`allowed()`): App makes and wires
-## it behind a debug key only when `OS.is_debug_build()`. Until `KitScreen` (stories 009 and 010)
-## its root is a plain `KitPiece` with its own `setup`.
+## it behind a debug key only when `OS.is_debug_build()`. Its root is a `KitScreen` (story 010;
+## story 007 lead ruling 5); its five hands are a sheet-only exception to `Focus`'s one hand.
 @tool
 class_name KitSheet
-extends KitPiece
+extends KitScreen
 
 ## The five sample choices, in rule 7's order.
 const SAMPLE_PATHS: Array[NodePath] = [^"Sheet/Rest", ^"Sheet/Focused", ^"Sheet/Pressed",
@@ -31,8 +31,7 @@ static func allowed() -> bool:
 ## Before `add_child`: hands the parts to itself and every piece of its scene, sets the five
 ## samples' states and makes one brass hand beside each.
 func setup(parts: KitParts) -> void:
-	setup_piece(parts)
-	_setup_pieces(self, parts)
+	setup_pieces(parts)
 	for index: int in SAMPLE_PATHS.size():
 		var choice: KitChoice = get_node(SAMPLE_PATHS[index]) as KitChoice
 		choice.set_look(SAMPLE_LOOKS[index] as KitPiece.Look)
@@ -66,10 +65,3 @@ func lay_out_sheet() -> void:
 		hand.place_u = place
 		hand.lay_out(Vector2.ZERO)
 
-
-func _setup_pieces(node: Node, parts: KitParts) -> void:
-	for child: Node in node.get_children():
-		var piece: KitPiece = child as KitPiece
-		if piece != null:
-			piece.setup_piece(parts)
-		_setup_pieces(child, parts)

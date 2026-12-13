@@ -53,6 +53,11 @@ func revision() -> int:
 	return _revision
 
 
+## The kit's knobs this object was made with (read only: a sealed record).
+func knobs() -> KitKnobs:
+	return _knobs
+
+
 ## The window size of the last refill, in pixels.
 func window_px() -> Vector2i:
 	return _window_px
