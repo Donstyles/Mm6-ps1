@@ -91,3 +91,12 @@ The last three stages turn a set of built services into a running game: stage 11
 
 - Depends on: `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`; across epics, `production/epics/frame-loop-and-modes/EPIC.md` (`FrameLoop`, `GameFlow.start`, the Boot and Title rows), `production/epics/events-and-wiring/EPIC.md` (`src/app/wiring.gd`) and `production/epics/title-screen/EPIC.md` (the Title row and owner) (none has stories yet)
 - Unlocks: `production/epics/boot-and-composition-root/story-012-closing-tears-down-in-the-last-frame.md`, `production/epics/boot-and-composition-root/story-014-stage-10-sound-and-kit-show-the-title.md`
+
+---
+
+## Implementation Notes (2026-12-13, boot builder): PARTIAL
+
+**Status**: In Progress. Built: stage 12 (`FrameLoop` set up, Game flow's three steps added in table order, `add_child`) and stage 13 (`game_flow.start(&"boot", [], &"exploring")`, last statement of `App._ready`). Stage 11 connects nothing: no `wire_<module>` exists.
+**Seen failing first**: `line 42: expected a value, got null` (frame_loop) and `line 52: expected &"boot", got &""` (4 tests failed before stages 12 and 13); after, 4 passed.
+**Open**: Settings', Input's steps (blocked as in story 010) and the step-order check (FrameLoop has no step accessor; order is not asserted directly). The shipped `flow_modes.json` has no Title row (title-screen epic), so the real game leaves Boot for Loading then Exploring; the test adds a Title row in memory.
+**Test**: `tests/integration/app/app_boot_launch_test.gd`.

@@ -3,6 +3,9 @@
 class_name BootStages
 extends RefCounted
 
+## Where the shipped data files live (ADR-0007 Decision 8).
+const DATA_ROOT: String = "res://assets/data"
+
 
 ## Stage 1: log sink (a `ConsoleLogSink` if null), logger, `app_exit` (from `make_app_exit`),
 ## the engine's own quit turned off, `clock_view`, `clock_writer`, `chance`. The physics
@@ -21,7 +24,86 @@ func stage_1(services: Services, tree: SceneTree, make_app_exit: Callable) -> vo
 		services.clock_writer = ClockWriter.new(services.clock_view)
 	if services.chance == null:
 		services.chance = ChanceStreams.new(services.logger)
-	for module: Object in [services.log_sink, services.logger, services.app_exit,
-			services.clock_view, services.clock_writer, services.chance]:
-		if module.has_method("teardown") and not services.built.has(module):
+	_append_built(services, [services.log_sink, services.logger, services.app_exit,
+			services.clock_view, services.clock_writer, services.chance])
+
+
+## Stage 2: the data source, then the catalogue loaded with every Milestone 1 module's `Schema`
+## (each made with no arguments). Only when the report does not stop Boot (ruling 2026-12-13) the
+## Deferrer, its cap from the core knobs record. Returns the report; the caller gives it to
+## `stage_3` and stops there when `report.stops_boot()`.
+func stage_2(services: Services, ship_build: bool) -> ValidationReport:
+	if services.data_source == null:
+		services.data_source = ResDataSource.new()
+	if services.data == null:
+		services.data = DataCatalog.new(services.data_source, services.logger, ship_build)
+	var schemas: Array[Schema] = [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(),
+			InputSchema.new()]
+	var report: ValidationReport = services.data.load_all(DATA_ROOT, schemas)
+	if report.stops_boot():
+		return report
+	if services.deferrer == null:
+		var core: CoreKnobs = services.data.knobs(&"core_knobs") as CoreKnobs
+		if core == null:
+			services.logger.fault(&"app", "stage 2: the core knobs record is missing")
+		else:
+			services.deferrer = Deferrer.new(core.deferred_calls_max, services.logger)
+	_append_built(services, [services.data, services.deferrer])
+	return report
+
+
+## Stage 3: the text tables, English then the player's language (English until Settings is built).
+## Words problems go to `report`; none stops Boot.
+func stage_3(services: Services, report: ValidationReport) -> void:
+	if services.text == null:
+		services.text = Text.new(services.data_source, services.logger)
+		services.text.load_language(Text.FALLBACK_LANGUAGE, report)
+	_append_built(services, [services.text])
+
+
+## Stage 5: Game flow over its sealed records, and its clock adapter unless one was pre-filled.
+## Needs `stage_2` to have let Boot go on. Stage 4 (Settings) and stage 6 (input) are not built:
+## their modules are not complete (see story 010's notes).
+func stage_5(services: Services) -> void:
+	if services.game_flow == null:
+		var tuning: FlowTuning = services.data.knobs(&"flow_tuning") as FlowTuning
+		var modes: Array[ModeRow] = []
+		modes.assign(services.data.records(&"flow_modes"))
+		if tuning == null:
+			services.logger.fault(&"app", "stage 5: the flow tuning record is missing")
+			return
+		services.game_flow = GameFlow.new(modes, tuning, services.clock_writer, services.clock_view,
+				services.app_exit, services.deferrer, services.logger)
+	if services.clock_source == null:
+		services.clock_source = services.game_flow.clock_source()
+	_append_built(services, [services.game_flow])
+
+
+## Stage 12: the frame loop, set up with the parts it needs, then every step of a built module in
+## ADR-0004 Decision 2's order. The caller adds the node to the tree afterwards (`add_child`).
+## Only Game flow's steps exist at present; Settings', Input's and `close_if_asked` (story 012) are
+## added with their owners. Never `timer`: it is null in play.
+func stage_12(services: Services) -> void:
+	if services.frame_loop != null:
+		return
+	var loop: FrameLoop = FrameLoop.new()
+	loop.setup(services.deferrer, services.clock_source, services.clock_view, services.logger,
+			true, null)
+	loop.add_step(&"f0_modes", services.game_flow.apply_pending)
+	loop.add_step(&"f0_modes", services.game_flow.step_loading)
+	loop.add_step(&"f4_stage", services.game_flow.count_stage)
+	services.frame_loop = loop
+
+
+## Stage 13: Game flow starts at Boot. The last statement of `App._ready`. No launch task is run
+## here (the new-game task rests on ADR-0003), so the list is empty.
+func stage_13(services: Services) -> void:
+	var launch_tasks: Array[LoadingTask] = []
+	services.game_flow.start(&"boot", launch_tasks, &"exploring")
+
+
+# Appends each module that has `teardown()` and is not there yet, in the order given.
+func _append_built(services: Services, modules: Array) -> void:
+	for module: Object in modules:
+		if module != null and module.has_method("teardown") and not services.built.has(module):
 			services.built.append(module)

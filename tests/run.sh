@@ -17,7 +17,13 @@ cd "$(dirname "$0")/.."
 godot_bin="${GODOT:-godot}"
 limit="${TEST_TIME_LIMIT:-300}"
 log="$(mktemp)"
-trap 'rm -f "$log"' EXIT
+# A throwaway user folder: `XDG_DATA_HOME` moves the engine's `user://` into it (probed on 4.7.2:
+# `OS.get_user_data_dir()` follows it), so a test that boots App never reads or writes a real user
+# file. Its path is exported as `TEST_USER_ROOT`; a Boot test fails when `user://` is outside it.
+TEST_USER_ROOT="$(mktemp -d)"
+export XDG_DATA_HOME="$TEST_USER_ROOT"
+export TEST_USER_ROOT
+trap 'rm -f "$log"; rm -rf "$TEST_USER_ROOT"' EXIT
 
 timeout "$limit" "$godot_bin" --headless --fixed-fps 60 --path . -s tests/run_tests.gd -- "$@" >"$log" 2>&1
 status=$?

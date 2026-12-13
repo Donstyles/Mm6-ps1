@@ -17,6 +17,21 @@ var clock_view: ClockView
 var clock_writer: ClockWriter
 ## Chance streams by name.
 var chance: ChanceStreams
+## Where data and text files are read from (Boot stage 2). Pre-fillable.
+var data_source: DataSource
+## The one data catalogue, closed after stage 2. Only App and Settings hold it (ADR-0007 A2).
+var data: DataCatalog
+## Holds announcement answers until the frame loop drains them; built at the end of stage 2, only
+## when Boot goes on (ADR-0005 Decision 9, ruling 2026-12-13).
+var deferrer: Deferrer
+## Every word the player reads (stage 3).
+var text: Text
+## The mode stack, pause level and clocks (stage 5).
+var game_flow: GameFlow
+## What advances the clocks each frame: Game flow's adapter unless one was pre-filled. Pre-fillable.
+var clock_source: ClockSource
+## The one node with `_process`; built at stage 12 and added to the tree by App.
+var frame_loop: FrameLoop
 ## Every connection in the game; built at Boot stage 11 (Boot story 011). Null until then.
 var wiring: Wiring
 ## Every module with `teardown()`, in the order built.

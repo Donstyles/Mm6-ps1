@@ -15,7 +15,7 @@ func _launch() -> App:
 	return app
 
 
-func test_stage_one_sets_every_field_and_leaves_the_deferrer_unbuilt() -> void:
+func test_stage_one_sets_every_field_it_owns() -> void:
 	var services: Services = _launch().services()
 
 	assert_not_null(services.log_sink)
@@ -24,8 +24,7 @@ func test_stage_one_sets_every_field_and_leaves_the_deferrer_unbuilt() -> void:
 	assert_not_null(services.clock_view)
 	assert_not_null(services.clock_writer)
 	assert_not_null(services.chance)
-	# The Deferrer is built at the end of stage 2 (ruling 2026-12-13): no field exists yet.
-	assert_null(services.get("deferrer"))
+	# The Deferrer is built at the end of stage 2 (ruling 2026-12-13), after this stage.
 
 
 func test_stage_one_turns_the_engines_own_quit_off() -> void:

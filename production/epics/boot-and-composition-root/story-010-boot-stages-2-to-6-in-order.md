@@ -95,3 +95,12 @@ Stages 2 to 6 build the Milestone 1 services in their dependency order: the data
 
 - Depends on: `production/epics/boot-and-composition-root/story-009-boot-stage-1-builds-the-core.md`; across epics, the Milestone 1 stories of `production/epics/data-and-text/EPIC.md`, `production/epics/settings-and-options/EPIC.md`, `production/epics/frame-loop-and-modes/EPIC.md` (`GameFlow`), `production/epics/input/EPIC.md` and `production/epics/events-and-wiring/EPIC.md` (`Deferrer`) (none has stories yet)
 - Unlocks: `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md`, `production/epics/boot-and-composition-root/story-015-start-up-failure-screen.md`
+
+---
+
+## Implementation Notes (2026-12-13, boot builder): PARTIAL
+
+**Status**: In Progress. Built: stages 2 (data, then the Deferrer when Boot goes on, cap from `core_knobs`), 3 (text, English) and 5 (Game flow, `clock_source`). `tests/run.sh` now sets a throwaway `XDG_DATA_HOME` and `TEST_USER_ROOT`; the test asserts both.
+**Seen failing first**: `SCRIPT ERROR: Invalid assignment of property or key 'data_source' with value of type 'RefCounted (MemoryDataSource)' on a base object of type 'RefCounted (Services)'.` (5 tests, before the `Services` fields and stage lines existed); after the code, 5 passed.
+**Not built (blocked, missing modules)**: stage 4: `UserSettingsDisk` (settings story 013) and `EngineDisplayHost` (settings story 011) do not exist; stage 6: `Settings.bind_bindings`, `BindingsSource` (settings story 009 and after) do not exist, and `InputSystem` needs `settings`. No `input_reader`/`input`/`settings` fields are declared. The AC's `settings`, `input_reader`, `input` and `bind_bindings` clauses stay open.
+**Test**: `tests/integration/app/app_boot_stages_two_to_six_test.gd`. The `tests/README.md` line for the throwaway folder is not yet written.
