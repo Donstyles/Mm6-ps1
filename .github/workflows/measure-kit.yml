@@ -1,0 +1,146 @@
+name: measure-kit
+
+# Exports the real-card measuring kit (prototypes/real-card-kit-spike, a throwaway spike for
+# docs/architecture/adr-0002-rendering-path.md, Validation Criteria, B) for Windows, Linux and
+# macOS, and keeps each as an artifact to download from the run's page. Nothing built here is
+# the game. It runs only when the kit or this file changes, or when started by hand.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "prototypes/real-card-kit-spike/**"
+      - ".github/workflows/measure-kit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: "4.7.2-stable"
+      TEMPLATES_DIR: "4.7.2.stable"
+      KIT: prototypes/real-card-kit-spike
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore the engine and the export templates from the cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-export
+          key: godot-${{ env.GODOT_VERSION }}-export-windows-linux-macos-v1
+
+      - name: Fetch the engine and its export templates, checked against the release's own checksum list
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          engine="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          templates="Godot_v${GODOT_VERSION}_export_templates.tpz"
+          work="$(mktemp -d)"
+          cd "$work"
+          curl -fsSL -o "$engine" "$base/$engine"
+          curl -fsSL -o "$templates" "$base/$templates"
+          curl -fsSL -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
+          grep -E " (${engine}|${templates})\$" SHA512-SUMS.txt > wanted.txt
+          test "$(wc -l < wanted.txt)" -eq 2
+          sha512sum -c wanted.txt
+          mkdir -p ~/godot-export/templates
+          unzip -q "$engine"
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" ~/godot-export/godot
+          # Only what a release export for the three platforms reads; the whole set is over 1 GB.
+          unzip -q -j "$templates" \
+            "templates/version.txt" \
+            "templates/icudt_godot.dat" \
+            "templates/windows_release_x86_64.exe" \
+            "templates/windows_release_x86_64_console.exe" \
+            "templates/linux_release.x86_64" \
+            "templates/macos.zip" \
+            -d ~/godot-export/templates || true
+          for f in version.txt windows_release_x86_64.exe linux_release.x86_64 macos.zip; do
+            test -s ~/godot-export/templates/"$f"
+          done
+
+      - name: Put the engine and the templates where Godot looks for them
+        run: |
+          set -euo pipefail
+          cp ~/godot-export/godot /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/"${TEMPLATES_DIR}"
+          cp ~/godot-export/templates/* ~/.local/share/godot/export_templates/"${TEMPLATES_DIR}"/
+          chmod +x ~/.local/share/godot/export_templates/"${TEMPLATES_DIR}"/linux_release.x86_64
+          godot --version
+          cat ~/.local/share/godot/export_templates/"${TEMPLATES_DIR}"/version.txt
+
+      - name: Export the kit for Windows, Linux and macOS
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/kit"
+          mkdir -p "$out/windows" "$out/linux" "$out/macos"
+          # The repository ignores every export_presets.cfg; the kit keeps its presets as an example.
+          cp "$KIT/export_presets.example.cfg" "$KIT/export_presets.cfg"
+          godot --headless --path "$KIT" --import --quit || true
+          godot --headless --path "$KIT" --export-release "Windows" "$out/windows/folded-kingdom-measure.exe"
+          godot --headless --path "$KIT" --export-release "Linux" "$out/linux/folded-kingdom-measure.x86_64"
+          godot --headless --path "$KIT" --export-release "macOS" "$out/macos/folded-kingdom-measure.zip"
+          # An export can end with exit 0 and no file, so look at what came out.
+          for f in windows/folded-kingdom-measure.exe linux/folded-kingdom-measure.x86_64 macos/folded-kingdom-measure.zip; do
+            size="$(stat -c %s "$out/$f")"
+            echo "$f: $size bytes"
+            test "$size" -gt 20000000
+          done
+          # The notes carry the prototype header as their first line in the repository; it is
+          # dropped here. The Windows note gets Windows line endings.
+          tail -n +2 "$KIT/notes/read-me-windows.txt" | sed 's/$/\r/' > "$out/windows/READ ME.txt"
+          tail -n +2 "$KIT/notes/read-me-linux.txt" > "$out/linux/READ ME.txt"
+          tail -n +2 "$KIT/notes/read-me-macos.txt" > "$out/macos/READ ME.txt"
+
+      # The macOS program stays inside the zip Godot made, because an artifact does not keep the
+      # mark that lets a file be started. The Linux note says how to set that mark by hand.
+      - name: Keep the Windows kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: folded-kingdom-measure-windows
+          path: ${{ runner.temp }}/kit/windows
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Keep the Linux kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: folded-kingdom-measure-linux
+          path: ${{ runner.temp }}/kit/linux
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Keep the macOS kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: folded-kingdom-measure-macos
+          path: ${{ runner.temp }}/kit/macos
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Run the Linux export once here, on software drawing, to see that it finishes
+        run: |
+          set -euo pipefail
+          chmod +x "$RUNNER_TEMP/kit/linux/folded-kingdom-measure.x86_64"
+          mkdir -p "$RUNNER_TEMP/selftest"
+          timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" \
+            "$RUNNER_TEMP/kit/linux/folded-kingdom-measure.x86_64" -- --out "$RUNNER_TEMP/selftest" || true
+          f="$RUNNER_TEMP/selftest/folded-kingdom-measure.txt"
+          test -s "$f"
+          grep -E "^(adapter_name|seconds|measures):" "$f"
+          tail -n 1 "$f" | grep -qx "END OF FILE"
+
+      - name: Keep the text file of that run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-software-drawing-text
+          path: ${{ runner.temp }}/selftest
+          if-no-files-found: warn
+          retention-days: 30

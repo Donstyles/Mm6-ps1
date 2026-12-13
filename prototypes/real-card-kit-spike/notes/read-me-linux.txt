@@ -1,0 +1,6 @@
+PROTOTYPE - NOT FOR PRODUCTION
+This small program measures your graphics card for The Folded Kingdom and writes one text file, folded-kingdom-measure.txt.
+Start folded-kingdom-measure.x86_64 (double-click it, or run ./folded-kingdom-measure.x86_64; if it will not start, allow it to run as a program in its properties).
+Wait about 3 minutes with its window open and not minimised; it closes by itself (Escape stops it early).
+Send back folded-kingdom-measure.txt: it appears beside the program, or on your Desktop; the window's last line says where.
+It sends nothing over the network by itself, and the file holds only facts about the machine and the measures, no name and no folder.

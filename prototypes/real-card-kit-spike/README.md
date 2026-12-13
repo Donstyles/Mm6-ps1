@@ -44,6 +44,15 @@ with a five-line `READ ME.txt` (what it is, how to start it, wait, send back the
 The first export imports the two textures, which makes `.godot/` and `*.import` here: delete them
 after (`rm -r prototypes/real-card-kit-spike/.godot`, then the `*.import` files).
 
+The same exports are made by the repository's `measure-kit` workflow
+(`.github/workflows/measure-kit.yml`) whenever this folder changes: it fetches the engine and the
+templates against the release's checksum list, exports the three, adds the note for each from
+`notes/` (the first line of each note is this folder's prototype header and is dropped; the
+Windows note gets Windows line endings), keeps each as an artifact on the run's page, and runs the
+Linux export once under software drawing to see that it reaches `END OF FILE`. The macOS program
+stays inside the zip Godot made, because an artifact does not keep the mark that lets a file be
+started.
+
 ## Files
 
 | File | What it is |
@@ -54,6 +63,8 @@ after (`rm -r prototypes/real-card-kit-spike/.godot`, then the `*.import` files)
 | `shaders/env_baked*.gdshader`, `char_mover`, `fx_card_*`, `fx_probe_instance`, `yardstick`, `screen.gdshaderinc` | The joined spike's shaders, on the production include |
 | `shaders/fx_probe_cap.gdshader` | ADR-0013's S5: one instance uniform a quad |
 | `textures/` | Paving and dressed stone (the joined spike's), imported with the pack |
+| `notes/` | The five-line note that goes out with each export, one a platform |
+| `export_presets.example.cfg` | The three export presets, kept under this name because the repository ignores `export_presets.cfg` |
 
 ## How to read the text file
 

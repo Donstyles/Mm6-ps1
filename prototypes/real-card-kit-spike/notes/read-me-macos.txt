@@ -1,0 +1,6 @@
+PROTOTYPE - NOT FOR PRODUCTION
+This small program measures your graphics card for The Folded Kingdom and writes one text file, folded-kingdom-measure.txt.
+Unzip folded-kingdom-measure.zip, then right-click Folded Kingdom measure kit and choose Open, then Open again (macOS warns because the program is not from an identified developer). If macOS still will not open it, open System Settings, Privacy & Security, and click Open Anyway next to its name.
+Wait about 3 minutes with its window open and not minimised; it closes by itself (Escape stops it early).
+Send back folded-kingdom-measure.txt: it appears beside the program or on your Desktop (allow it if macOS asks); the window's last line says where.
+It sends nothing over the network by itself, and the file holds only facts about the machine and the measures, no name and no folder.
