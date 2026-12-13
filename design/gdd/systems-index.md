@@ -284,7 +284,7 @@ with, as its own document says; an unmarked entry is hard.
 | 23 | Placed rewards and loot | Economy | Alpha | Not Started | — | 5 Interaction; 13 Creature roster and threat reading; 22 Items, equipment and inventory; 26 World state and object identity; 7 Heroes and party (soft, proposed) |
 | 24 | Attrition and supplies | Economy | Vertical Slice | Not Started | — | 7 Heroes and party; 11 Spells and schools; 15 Rest shrines, defeat and return; 22 Items, equipment and inventory; 10 Conditions (soft, proposed) |
 | 25 | Trade and services | Economy | Alpha | Not Started | — | 7 Heroes and party (soft); 22 Items, equipment and inventory; 38 People and conversation |
-| 26 | World state and object identity | Persistence | Vertical Slice | Not Started | — | 10 Conditions (soft) |
+| 26 | World state and object identity | Persistence | Vertical Slice | Approved | [world-state-and-object-identity.md](world-state-and-object-identity.md) | 10 Conditions (soft) |
 | 27 | Save and load | Persistence | Vertical Slice | Not Started | — | 6 Game flow; 26 World state and object identity; 2 Party movement and camera; 7 Heroes and party (proposed); 10 Conditions (soft) |
 | 28 | Settings (inferred) | Persistence | Alpha | Not Started | — | 1 Input and bindings; 4 Period rendering; 36 Sound playback and mix; 29 Interface foundation; 2 Party movement and camera (soft) |
 | 29 | Interface foundation (inferred) | UI | MVP | Approved | [interface-foundation.md](interface-foundation.md) | 1 Input and bindings; 6 Game flow; 36 Sound playback and mix (soft) |
