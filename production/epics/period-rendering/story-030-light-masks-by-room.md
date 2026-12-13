@@ -1,0 +1,84 @@
+# Story 030: Each light's mask holds its room and every room joined to it by an opening within its reach, set as it moves, so a light never reaches a room it has no opening to
+
+> **Epic**: Period rendering and the render bridge
+> **Status**: Blocked (ADR-0001)
+> **Layer**: Foundation (`src/render/`)
+> **Type**: Integration
+> **Estimate**: M
+> **Milestone**: 2
+> **Manifest Version**: 2026-12-13.2
+> **Last Updated**: Not started (set by /dev-story)
+
+## Context
+
+With no shadow a light shines through a wall; its cull mask holds it in (ADR-0002 Decision 12). Rooms use layers 2 to 19; a light's mask is its room's layer plus the layer of every room joined to that room by an opening within the light's reach, so a light carried through a doorway does not pop. Rooms, their layers and their openings are the bake's (ADR-0001). BLOCKED: ADR-0001 is Proposed: rooms, room layers and openings in the manifest, and `PlaceCell.rooms` behind `room_at`, are its record's; accept it with `/architecture-decision accept ADR-0001` once decided.
+
+**GDD**: none (system 4 Period rendering has no GDD); `docs/architecture/adr-0002-rendering-path.md` stands in.
+**Requirement**: none of this module's own. Serves `TR-feedback-006` (lights stay in their rooms).
+*(Requirement text lives in `docs/architecture/tr-registry.yaml`.)*
+
+**ADR Governing Implementation**: ADR-0002: The rendering path; ADR-0008: Scene management and area loading; ADR-0001: How places are made (Proposed)
+**ADR Decision Summary**: Decision 12: layers 1 and 20 held back; rooms on 2 to 19; a light's mask is the layer of its room plus every room joined to it by an opening within the light's reach (the distance from the light to the opening's rectangle), set by the game code as the light moves; a joined room is never dropped while its opening is within reach and its door open; a door that shuts drops it that frame; `room_at` -1 keeps the last room; the sun's mask is all layers. Key Interfaces: `PlaceRenderView.room_at(point) -> int`. Validation 14: a light changes 0 pixels on the floor of a room it has no opening to within its reach. Validation 15: a shot flying from one room into a joined one changes no floor between frames by more than its own motion (0.7 in 255 at most, M4); the leak through the shared wall and the cut-off at the far door are shown to `art-director`.
+**ADR Version**: ADR-0002 2026-12-12; ADR-0008 2026-12-13; ADR-0001 2026-12-12 (Proposed)
+**ADR status check**: BLOCKED: ADR-0001 is Proposed: accept it with `/architecture-decision accept ADR-0001` once decided. ADR-0002 and ADR-0008 are Accepted.
+
+**Engine**: Godot 4.7.2 | **Risk**: HIGH (ADR-0002 Knowledge Risk)
+**Engine Notes**: `light_cull_mask` against a mesh's layers: measured (light spike, L5; joined spike, M4), not in the pinned reference.
+
+**Control Manifest Rules (Foundation, Rendering (ADR-0002))**:
+- Required: light layers 1 and 20 held back, rooms on 2 to 19; a light's `light_cull_mask` is its room's layer plus every room joined to it by an opening within its reach, set from `room_at()` as it moves; the sun's mask is all layers. (ADR-0002 D12)
+- Blocked: rooms and their layers, until ADR-0001 is accepted.
+
+---
+
+## Acceptance Criteria
+
+*From ADR-0002 Validation 14 and 15 (on a three-room fixture with M4's layout):*
+
+- [ ] **GIVEN** three rooms on their own layers, A joined to B by a doorway and C joined to neither, **WHEN** a light stands in A with B's opening within its reach, **THEN** its mask holds A's and B's layers and not C's, and C's floor changes 0 pixels with the light on; when the light moves out of reach of the opening, B's layer leaves the mask; when B's door shuts, B's layer leaves the mask that frame; at a point in no room box the light keeps its last room.
+- [ ] **GIVEN** a shot's light flying at 1.4 m/s from A through the doorway into B, **WHEN** drawn frame by frame, **THEN** no floor changes between frames by more than 0.7 in 255; stills of the leak through the shared wall and of the far-door cut-off are retained and judged by `art-director`.
+
+---
+
+## Implementation Notes
+
+- The masks are set in `LightPool` from the bridge's `present`, through `PlaceRenderView.room_at` (no copy of the rule).
+- A mover's own `layers` (the room it stands in) is set by the movers' owners (Figures, the parts' owner), not here.
+- Validation 24 (the bake's layer colouring and its count) is ADR-0001's bake; its "house 3 changes 0 pixels" line is checked here once a baked street exists (EPIC.md Blocked Parts).
+
+---
+
+## Out of Scope
+
+- Colouring rooms with layers (ADR-0001's bake). `room_at` itself (world-structure-and-loading, over ADR-0001's data).
+
+---
+
+## Files
+
+- `src/render/light_pool.gd`, `src/render/render_bridge.gd`
+- `tests/integration/render/render_light_masks_test.gd`, `tests/picture/render_light_through_doorway_picture.gd`
+- `production/qa/evidence/period-rendering-story-030-light-masks/`
+
+---
+
+## QA Test Cases
+
+*N/A: no qa-lead specs at this tier; implement against the Acceptance Criteria above.* (QL-STORY-READY: NOT ASSESSED: the qa-lead could not be reached from the run that wrote this story, a subagent with no Agent tool. Run `/qa-plan period-rendering` before the first `/story-readiness`.)
+
+---
+
+## Test Evidence
+
+**Story Type**: Integration
+**Required evidence**: `tests/integration/render/render_light_masks_test.gd` passing under `bash tests/run.sh`; `tests/picture/render_light_through_doorway_picture.gd` passing under `bash tests/picture/run_picture.sh`; the leak and cut-off stills with `art-director`'s judgement in `production/qa/evidence/period-rendering-story-030-light-masks/`.
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: ADR-0001 accepted; `production/epics/period-rendering/story-012-light-pool-holds-the-count.md`, `story-017-dynamic-lights-in-the-shared-light-function.md`
+- Other epics: `PlaceRenderView.room_at` (world-structure-and-loading).
+- Unlocks: lights in a place with rooms (Milestone 2 dungeon views; Combat presentation's lights).
