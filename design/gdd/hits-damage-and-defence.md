@@ -318,7 +318,12 @@ turning.
 falls on heroes who are Standing, by the strike's "falls on":
 
 - `one`: one Standing hero takes it. Each Standing hero is as likely as the
-  next (formula 2, rule 25).
+  next (formula 2, rule 25). One number is drawn from this system's source
+  of chance to choose whenever at least one hero can be chosen, also when
+  exactly one can; none is drawn when none can. So where the source stands
+  never depends on how many heroes are Standing or covering, and the same
+  seed gives the same fight after a hero goes Down (ADR-0018 Decision 5;
+  ruling R99).
 - `all`: every Standing hero takes it, in the order of their slots.
 
 Each hero who takes it takes the whole blow, with their own roll for quality
@@ -870,10 +875,13 @@ The hero_chance formula is defined as:
 **Output Range:** 0 to 1 for each hero. The chances of the Standing heroes
 add up to 1. With no hero Standing the party is not touched and the formula
 is not used. It applies to a blow that falls on `one`. A blow that falls on
-`all` lands on every Standing hero.
+`all` lands on every Standing hero. One number is drawn for the choice
+whenever at least one hero can be chosen, one included, and none when no
+hero can (rule 14).
 **Example:** All four stand and nobody covers: each takes a given blow one
 time in four. Aldith goes Down: Corm, Wenna and Tobin each take one in
-three. Corm covers: every blow that falls on `one` falls on Corm.
+three. Corm covers: every blow that falls on `one` falls on Corm. Only Corm
+stands, or only Corm covers: he takes it, and one number is still drawn.
 
 ### 3. The lean
 
@@ -1885,6 +1893,13 @@ criteria.
   **GIVEN** Aldith and Corm both covering, **THEN** every blow falls on one
   of those two. **WHEN** a blow falls on `all`, **THEN** cover changes
   nothing.
+- [ ] **AC-60** (rule 14 and formula 2, Logic; ruling R99) **GIVEN** the
+  source of chance started at a fixed number and only Corm Standing **WHEN**
+  a blow that falls on `one` lands on the party **THEN** Corm takes it
+  **AND** the source has moved on by exactly one number for the choice,
+  before any roll for quality or harm.
+  **GIVEN** no hero Standing **WHEN** the same blow lands **THEN** the party
+  is not touched **AND** the source has not moved on.
 
 **Quality**
 
@@ -2219,3 +2234,4 @@ rulings of 2026-12-12 (see Overview).
 | A creature's fall is charged by formula 7 on the creature's own health limit (up to `creature_health_max`), held to `harm_cap`, as a direct strike with the reason `fall` (rule 23, formula 7, AC-57). Combat presentation and feedback plays the party's hard landing only when the one struck is a hero | Coordinating agent | | Decided 2026-12-12 after the second cross-document run (ruling R67). Stands until the owner overrules it |
 | Touching a creature's top is not a landing; a fall is charged for the whole height from where it began to the ground it reached, so a creature never softens a fall (rule 23, AC-59) | Coordinating agent | | Decided 2026-12-12 after the second cross-document run (ruling R71). Stands until the owner overrules it |
 | A receiver that died or went Down earlier in a frame is still touched by that frame's later strikes and takes nothing; such a strike is not a whiff (rules 2 and 27, States, Edge Cases, AC-56) | Coordinating agent | | Decided 2026-12-12 after the second cross-document run (ruling R72). Stands until the owner overrules it |
+| Is a number drawn to choose the hero when only one hero can take a `one` blow (rule 14, formula 2)? | Coordinating agent | | Decided 2026-12-13 by ruling R99 (ADR-0018 Decision 5): yes; one is drawn whenever at least one hero can be chosen and none when none can, so the same seed gives the same fight after a hero goes Down (AC-60). Stands until the owner overrules it |

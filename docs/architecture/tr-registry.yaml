@@ -819,9 +819,9 @@ requirements:
 - id: TR-hits-009
   system: hits
   gdd: design/gdd/hits-damage-and-defence.md
-  requirement: "Which hero takes a blow, and the lean, drawn from Hits' chance source"
+  requirement: "Which hero takes a blow, and the lean, drawn from Hits' chance source; one number drawn for the choice whenever at least one hero can be chosen, none when none can (R99 pt 14)"
   created: 2026-12-13
-  revised: ""
+  revised: 2026-12-13
   status: active
 - id: TR-hits-010
   system: hits
@@ -1024,9 +1024,9 @@ requirements:
 - id: TR-conditions-015
   system: conditions
   gdd: design/gdd/conditions.md
-  requirement: "Saved per hero with order; rebuilt in the building step silently; an unknown kind dropped and reported"
+  requirement: "Saved per hero with order; rebuilt in the building step silently; an unknown kind, or a condition whose modifiers are refused when put back, dropped and reported (R99 pt 14)"
   created: 2026-12-13
-  revised: ""
+  revised: 2026-12-13
   status: active
 - id: TR-conditions-016
   system: conditions

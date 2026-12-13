@@ -600,6 +600,11 @@ built.
   nothing checked under rules 5 to 8.
 - A saved condition whose kind the data no longer has is dropped and
   reported. What the player is told is Save and load's to say.
+- A saved condition whose kind exists but whose modifiers Heroes and party
+  refuses when it is put back (its rule 13; for example
+  `max_modifiers_per_bearer` was lowered since the save) is dropped and
+  reported in the same way. The hero's other conditions are put back,
+  nothing is announced, and the build goes on (ADR-0018 Decision 9; ruling R99).
 - Creatures' conditions are not saved by this system. If Creature population
   saves a creature, it may ask for the same record and hand it back.
 
@@ -1105,6 +1110,9 @@ Each case names its condition and its exact outcome.
   reads the list after "party ready".
 - **If a save holds a kind the data no longer has**: that condition is
   dropped and reported.
+- **If a saved condition's modifiers are refused when it is put back**:
+  that condition is dropped and reported; the hero's other conditions are
+  put back, nothing is announced, and the build goes on (rule 25).
 - **If the data for a kind has changed since the save**: the new figures
   apply from the next tick. A saved time left longer than its saved full
   time is cut to the full time (formula 6).
@@ -1803,6 +1811,13 @@ criteria.
   **THEN** nothing is announced by this system.
 - [ ] **AC-50d** (rule 25, Integration) **GIVEN** the build of AC-50a,
   **THEN** the next tick of Poisoned falls 1.8 s after the world runs.
+- [ ] **AC-63** (rule 25, Integration, with Heroes and party's building
+  step; ruling R99) **GIVEN** a save in which Aldith carries Poisoned, laid
+  first, and Fevered, laid second, and a build in which Heroes and party
+  refuses Fevered's modifiers (her limit on modifiers lowered below what
+  she would hold) **WHEN** the party is built from it **THEN** the build
+  succeeds, Poisoned is back as saved, Fevered is absent, one report names
+  it, and nothing is announced by this system.
 - [ ] **AC-50e** (rule 25, Integration) **GIVEN** the build of AC-50a,
   **WHEN** Dazed is laid 1.0 s after the world runs, **THEN** the answer is
   `steadied`.
@@ -1947,3 +1962,4 @@ made without asking, and each stands until the owner overrules it.
 | Cross-document review: how a hero is raised in the first room (rule 18's "Why"). | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R37): by a draught, Hero actions' rule 24a. Rule 18 is unchanged. Stands until the owner overrules it |
 | Cross-document review: how another document's formula is cited. | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R44): "formula 2, `edge`", Heroes and party's own name (Cross-References). Stands until the owner overrules it |
 | Second review: which bearers each kind can lie on, and what happens when Heroes and party refuses a modifier. | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R47): rule 26 has a Bearers column; a kind is "both" only where Creature behaviour's rule 38 or this document's own modifiers say what it does to a creature; a modifier naming a hero's attribute bears on heroes only, so Cursed lies on heroes only and a curse on a creature waits for 11 Spells and schools. When Heroes and party refuses a modifier for any reason, the condition is not laid and "condition not laid" is announced with the answer `modifier refused` and the reason (rules 2, 5, 11 and 26; AC-24, AC-60, AC-61). Stands until the owner overrules it |
+| What happens to a saved condition whose modifiers Heroes and party refuses when it is put back (rule 25)? | Agent team | | Decided 2026-12-13 by ruling R99 (ADR-0018 Decision 9): it is dropped and reported, the others are put back, nothing is announced, and the build goes on (Edge Cases; AC-63). Stands until the owner overrules it |

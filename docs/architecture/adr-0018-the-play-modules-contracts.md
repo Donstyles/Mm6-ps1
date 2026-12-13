@@ -279,7 +279,8 @@ cylinders from the registry); `order_reach`, `order_burst` (rule 13, TR-hits-008
 first `most_receivers` out, ties by bearer order; no chance); `pick_hero` (rule 14 and formula 2,
 cover first; one `next_int(0, n - 1)` over the `n` candidates whenever a `one` blow touches the
 party and `n` is at least 1, **also when `n` is 1**, so the stream's position never depends on how
-many heroes stand or cover; the GDD is silent on this, so it is decided here and pinned by
+many heroes stand or cover; the GDD was silent on this, it was decided here, and ruling R99
+point 14 has since written it into rule 14 and formula 2 (Hits' AC-60); pinned by
 `hits_pick_hero_test.gd`; no draw when `n` is 0); `last_down` (rule 14's last-Down shot; no draw); `lean`, `quality` (formulas 3 and 4, one `next_int(1, 100)`
 unless open); `harm` (formula 5, one `next_int(low, high)`, one rounding); `staggers` (formula 6,
 `stagger_rest`); `fall_cost`, `return_cost` (formulas 7 and 8, `fall_merge_time`). Draw order per
@@ -388,8 +389,9 @@ any part runs. On a failure `run_slice` returns `FAILED` (ADR-0004's `LoadingTas
 nothing is announced; what the player sees is 27's (ADR-0008's failed run). **A restored condition
 whose modifiers H&P refuses** (Conditions' silent restore meeting `max_modifiers_per_bearer`) is
 dropped and reported, as rule 25 drops a saved condition whose kind the data no longer has; the
-others are restored, nothing is announced, and the build goes on. The GDD is silent on this case;
-it is decided here.
+others are restored, nothing is announced, and the build goes on. The GDD was silent on this case;
+it was decided here, and ruling R99 point 14 has since written it into Conditions' rule 25
+(AC-63) and Heroes and party's rule 20.
 
 Why grants after the restore: a grant runs rule 7 and ends what it covers, so a save made under
 other data can never leave a hero holding a condition it is immune to. Why one task: `party_ready`

@@ -173,6 +173,10 @@ These came up while the agents wrote the technical records (the rules the code i
 - Your options and your key bindings are kept in two small files beside the saves, never inside a save. If one is damaged the game uses the copy from before your last change; if that is gone too it starts from the standard values and tells you once. Damage to one file never costs you the other. (ADR-0015)
 - An options file written by a newer version of the game is never thrown away by an older version; it is put aside. (ADR-0015)
 - A changed option is stored half a second after you stop changing it, and at once when the game closes. (ADR-0015)
+- Which hero a blow falls on is drawn the same way whether four heroes stand or one. So a fight replayed from the same starting number plays out the same, however many of your heroes have gone down. (Hits rule 14; ADR-0018; R99)
+- If a save holds a condition the game can no longer put back on a hero, that one condition is left off and reported. The rest of the party loads as saved. (Conditions rule 25; ADR-0018; R99)
+- The world picture always fills the whole window, whatever its shape. There are never bars. I first ruled bars at the sides on windows wider than four to one and took that back the same day, because your interface design already says never. (Interface foundation rules 3 and 5; ADR-0002; ADR-0017)
+- The game's own code must write down what kind of thing every value is, and the engine refuses code that does not. This catches a class of mistakes before the game ever runs. One kind of slip still gets through (a plain list handed where a list of one kind is wanted), so every module is also tested through a stand-in that would trip on it. (ADR-0005; ADR-0018)
 
 ## Not judged yet, only playing will tell
 

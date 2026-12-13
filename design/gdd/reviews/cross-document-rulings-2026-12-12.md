@@ -1362,6 +1362,22 @@ as the records still being written (ADR-0015, ADR-0017, ADR-0018) are reviewed.
     4 Period rendering now say "in front of the view". No number changes. A dated row in its Open
     Questions records (b) and (c).
 
+14. **Two silences ADR-0018 decided.** Readings: neither changes what a player can do or see.
+    (a) **The draw for a `one` blow.** Hits, damage and defence's rule 14 and formula 2: one number
+    is drawn to choose the hero whenever at least one hero can be chosen, also when exactly one can
+    (one Standing, or one covering); none is drawn when none can. Why: where the source of chance
+    stands must never depend on how many heroes are Standing or covering, or the same seed would
+    give a different fight after one hero goes Down (ADR-0018 Decision 5, `pick_hero`). Formula 2's
+    example gains the case of one. New criterion: Hits' AC-60. Hero actions' rule 23 (cover) says
+    only where the blow falls, not how the choice is drawn, so it is unchanged.
+    (b) **A saved condition that cannot be put back.** Conditions' rule 25 and Edge Cases: a saved
+    condition whose kind exists but whose modifiers Heroes and party refuses when it is put back
+    (for example `max_modifiers_per_bearer` lowered since the save) is dropped and reported as one
+    whose kind the data no longer has; the hero's other conditions are put back, nothing is
+    announced, and the build goes on (ADR-0018 Decision 9). New criterion: Conditions' AC-63.
+    Heroes and party's rule 20, which lists what stops a build, gains a line saying this case does
+    not stop it and pointing to Conditions' rule 25.
+
 Acceptance criteria whose words changed: four. Three by the coordinator after points 11, 12 and
 13 (b): Party movement and camera's AC-23 (the view line is the middle of the picture's "with the
 view at the eyes"; lent or returning, it is the eyes' line),
@@ -1369,4 +1385,5 @@ Combat presentation's AC-48 (the solid blow's figure in units, 3.6 to about 3.3;
 unchanged) and the HUD's AC-55 (with "Always" the mark shows whenever the HUD is whole "and the
 view is at the eyes (AC-79)"). One by point 13 (a): Input and bindings' AC-36 (no older copy that
 can be read gives the defaults and one notice; a readable older copy gives its bindings and no
-notice). One criterion was added (the HUD's AC-79). No value in the registry changes.
+notice). Three criteria were added: the HUD's AC-79 (point 11), Hits, damage and defence's AC-60
+(point 14 (a)) and Conditions' AC-63 (point 14 (b)). No value in the registry changes.

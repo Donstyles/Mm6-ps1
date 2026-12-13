@@ -477,6 +477,9 @@ both when the player makes a new one and when a save is loaded.
   this system. Final values and modifiers are not saved; they are rebuilt.
 - A save that names a calling the data no longer has cannot be built. The
   build is refused with that reason, and 27 decides what the player sees.
+- A saved condition whose modifiers are refused when it is put back does
+  not stop the build: Conditions drops it and reports it (its rule 25;
+  ruling R99).
 - In the combat room, the room's launch and Game flow's "Try again" (its
   rule 11b) each make the first party of rule 22 in this step. On "Try
   again" the party goes Live, No party, Building, Live, as a save loaded
