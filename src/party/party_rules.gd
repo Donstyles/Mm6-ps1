@@ -208,7 +208,7 @@ static func counted_total(entries: Array[ModifierEntry], stat_name: StringName, 
 		steps_per_unit: int) -> int:
 	var total: int = 0
 	for entry: ModifierEntry in entries:
-		if entry.counted and entry.kind == kind and entry.stat_name == stat_name:
+		if entry.stat_name == stat_name and entry.kind == kind and entry.counted:
 			total += roundi(entry.value * steps_per_unit)
 	return total
 
@@ -305,19 +305,30 @@ static func check_list(book: ModifierBook, changes: Array[ModifierChange], catal
 	var scratch: Dictionary[String, Array] = {}
 	for at: int in changes.size():
 		var change: ModifierChange = changes[at]
-		var reason: StringName = _bearer_refusal(book, change, heroes_open)
-		if reason == &"":
+		# The bearer's refusal (`UNKNOWN_BEARER`, `NO_PARTY`) with its key made once: a bearer the
+		# scratch holds was found in the book earlier in this list, and the book is not written here.
+		var reason: StringName = &""
+		if change == null or change.bearer == null:
+			reason = UNKNOWN_BEARER
+		elif not heroes_open and change.bearer.kind != BearerId.Kind.CREATURE:
+			reason = NO_PARTY
+		else:
 			var key: String = ModifierBook.key_of(change.bearer)
 			if not scratch.has(key):
-				var held_now: Array[ModifierEntry] = []
-				held_now.assign(book.entries_of(change.bearer))
-				scratch[key] = held_now
-			var held: Array[ModifierEntry] = scratch[key]
-			var stats: Dictionary = catalogue[change.bearer.kind]
-			reason = check_change(held, change, stats.get(change.stat_name, null), _named_in(catalogue,
-					change.stat_name), tuning)
+				if book.has_key(key):
+					var held_now: Array[ModifierEntry] = []
+					held_now.assign(book.entries_at(key))
+					scratch[key] = held_now
+				else:
+					reason = UNKNOWN_BEARER
 			if reason == &"":
-				make_change(held, change, made)
+				var held: Array[ModifierEntry] = scratch[key]
+				var def: StatDef = catalogue[change.bearer.kind].get(change.stat_name, null)
+				# `named_elsewhere` is read only when the bearer's kind has no such stat.
+				reason = check_change(held, change, def, def == null and _named_in(catalogue,
+						change.stat_name), tuning)
+				if reason == &"":
+					make_change(held, change, made)
 		if reason != &"":
 			out.failed_index = at
 			out.reason = reason
@@ -498,17 +509,6 @@ static func _text_of(value: Variant) -> String:
 static func _correct(out: SavedHero, number: int, field: String, saved: Variant, made: String) -> void:
 	var was: String = "nothing" if typeof(saved) == TYPE_NIL else "'%s'" % str(saved)
 	out.corrections.append("saved hero %d: %s was %s; made %s" % [number, field, was, made])
-
-
-# `UNKNOWN_BEARER`, `NO_PARTY` or `&""` for the bearer `change` names.
-static func _bearer_refusal(book: ModifierBook, change: ModifierChange, heroes_open: bool) -> StringName:
-	if change == null or change.bearer == null:
-		return UNKNOWN_BEARER
-	if not heroes_open and change.bearer.kind != BearerId.Kind.CREATURE:
-		return NO_PARTY
-	if not book.has_bearer(change.bearer):
-		return UNKNOWN_BEARER
-	return &""
 
 
 # True when some kind of bearer has a stat named `stat_name` (`NOT_ON_BEARER`, not `UNKNOWN_STAT`).

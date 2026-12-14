@@ -138,3 +138,8 @@ QL-STORY-READY: GAPS accepted (QA lens applied by the producer, 2026-12-14): the
 
 5. Story 023 is Done. `entries_made()` counting `list_stat`'s copies too is accepted: H&P makes them.
 6. The gap from about 2.2 ms (cloud container) to the 0.5 ms proposal goes to the performance analyst with ADR-0013 Decision 4 row 3 and `production/qa/evidence/party-busy-frame.md`.
+
+## Lead rulings (2026-12-14, after the performance pass)
+
+7. Accepted: the lazy entry index (a swap drops it, the next read rebuilds it) replaces ruling 3's incremental update; the replace-entries test now covers the rebuild-on-read path. `_final_steps`' two optional parameters keep the recompute source search whole.
+8. The busy frame is 1.557 ms mean on the cloud container (was about 2.2). ADR-0013 Decision 4 row 3 (0.5 ms) stays advisory; the technical director decides between waiting for the reference machine, raising row 3 to about 1.0 ms for this stress case, or a native modifier store (ADR-0018), with the creature recompute and the bake cost.

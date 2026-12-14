@@ -72,6 +72,12 @@ func set_mark(at: int, mark: int) -> void:
 	_marks[at] = mark
 
 
+## The index of the first stat at `from` or after marked `TOLD`, or -1 (one native search of the
+## marks, so a caller walks the told stats without reading every mark).
+func next_told(from: int) -> int:
+	return _marks.find(TOLD, from)
+
+
 ## Marks every stat stale.
 func stale_all() -> void:
 	_marks.fill(STALE)
