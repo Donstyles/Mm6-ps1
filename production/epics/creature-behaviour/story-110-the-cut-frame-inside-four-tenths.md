@@ -142,3 +142,4 @@ Measured cut frame today (container, `timed_walk(48)`): mean 1.36 to 1.47 ms; li
 9. **Story 081's `activity_job_frames_warn` stays 6.** The 8-frame job is the 256-placement fixture, not a real place; 081 reports real places' frames, and the warning is an observation.
 10. **The missed walker is accepted** for the reason in the Builder notes.
 11. AC1 to AC5 ticked; AC4 asks for the figure recorded, and it is. The story is Done.
+12. **Ruling 6 is read as interval frame (1), not worst frame (i)** (2026-12-14, after the technical director's review). The cut recurs, about one frame in 8 while the party keeps crossing pieces, so it is not a rare frame. ADR-0013 amendment 2026-12-14 (d) adds the interval-frame category to Decision 4 and moves the cut there: ceiling 1.6 ms, its mean excess at x 1.5 (about 0.43 ms) charged to row 14's 1.0 ms reserve, judged by S2's 95th percentile on the class. (i) is withdrawn.

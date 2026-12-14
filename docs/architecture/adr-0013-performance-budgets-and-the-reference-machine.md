@@ -29,6 +29,13 @@ Revised 2026-12-14 (b): row 3's busy frame becomes named worst frame (h) at 2.0 
 0.5 ms; the activity step's 0.4 ms bounds any one frame of a sliced recompute; native code not
 funded; bake time referred to ADR-0001 (Amendment 2026-12-14 (b) at the end).
 
+Revised 2026-12-14 (c): an activity job's last frame, the cut, becomes named worst frame (i) at
+1.6 ms, advisory until the class is measured (Amendment 2026-12-14 (c) at the end).
+
+Revised 2026-12-14 (d): Decision 4 gains the interval frame, charged to row 14's reserve and judged
+by S2's 95th percentile; the activity cut moves there as interval frame (1), 1.6 ms, and (i) is
+withdrawn (Amendment 2026-12-14 (d) at the end).
+
 ## Last Verified
 
 2026-12-13, Godot 4.7.2 (4.7.2.stable.official), agents' cloud container, headless only; exports
@@ -245,7 +252,12 @@ to 1.2. Past x 2.3 is Risks' decision point: `anim_far_halve` first (nothing los
 worst frame; the unmeasured rows are untested.
 
 A row is a mean over a scene. One step may take up to 4 times its row in one frame only in a
-**named worst frame** (Decision 8), so no step eats the reserve by habit.
+**named worst frame** (Decision 8), so no step eats the reserve by habit. A named worst frame is
+rare: it lands outside the frames the 95th percentile counts. **A frame that recurs at a bounded
+rate is an interval frame**, never a named worst frame: its rate bound is stated, it takes at most
+4 times its step's one-frame line in any one frame, its mean excess over that line at x 1.5 is
+charged to row 14's 1.0 ms reserve (interval frames that can share a frame add their charges), and
+S2's 95th percentile on the class judges it (amendment 2026-12-14 (d)).
 
 **The floor's work** (container, rows that grow with the step; others do not):
 
@@ -952,3 +964,116 @@ counts block. Where the lines above differ, this amendment governs.
   keeps only what a bake changes for the player: the 300,000 primitives a view (Decision 5);
   gate court draws 52,902 triangles for the whole place after the finer sun split, well inside.
 - **Named worst frames gain (h)** as above. The letters (a) to (g) are unchanged.
+
+## Amendment 2026-12-14 (c): the activity cut frame, named worst frame (i)
+
+> Superseded in part by Amendment 2026-12-14 (d): the cut is interval frame (1), not named worst
+> frame (i), and (i) is withdrawn. The cut's definition, measurement, 1.6 ms ceiling, advisory
+> status and reopening triggers below carry over; the frame accounting is (d)'s.
+
+In effect from 2026-12-14. Written by the technical director for creature-behaviour story 110's
+lead ruling 6 (at close, 2026-12-14), under the owner's standing approval ("I approve everything
+that leads to these goals", 2026-12-14). Every figure below is the agents' cloud container (Linux,
+Xeon 2.30 GHz, 4 shared cores), never the reference class; Decision 3 holds: times stay proposed and
+advise, counts block. Where the lines above differ, this amendment governs.
+
+- **What it is.** The last frame of an activity job (ADR-0020 amendment 2026-12-14 (b)): the last
+  slice's own settling and listing of its pieces' creatures, the working-set copy with the quiet
+  test read for every bodied creature (story 110 lead ruling 2), the rank, the wakes and
+  `ActivityRules.cut_tiers`, and applying the changes; `track_pieces`, which runs every frame, is
+  inside the measured frame. Every other frame of a job is a slice and stays under the activity
+  step's 0.4 ms in any one frame (amendment (b), row 8).
+- **How often.** Once per activity job: about every `activity_interval` (0.25 s of world time,
+  about one frame in 15 at 60), and once after a change of the party's piece or a gate change, a
+  restart replacing the running job rather than adding a cut.
+- **Measured.** `bash tests/run.sh creature` (`PERF creature_activity`), 256 placements on the
+  128-piece two-floor fixture over a fake creature store, `activity_settle_max` 32: 95 cut frames,
+  **0.55 ms mean, 0.92 ms worst** (about **0.83 and 1.38 ms at x 1.5**); cut-frame mean 0.50 to
+  0.64 ms across the settle sweep, two runs. Per cut: last slice's settling and listing 0.08 ms,
+  working-set copy 0.22, rank 0.07, wakes and `cut_tiers` 0.09, applying changes 0.08,
+  `track_pieces` 0.046. Slice frames: 99th percentile 0.252 ms, worst 0.284 ms, inside 0.4 ms.
+- **Its ceiling: 1.6 ms at the class**, for the activity step in a cut frame. Why:
+  - It is **4 times the activity step's 0.4 ms one-frame line**, Decision 4's rule for a named
+    worst frame, as (h) is 4 times row 3.
+  - It holds the measured worst at x 1.5 (1.38 ms) with **0.22 ms of room, about 16 percent**, and
+    the mean at x 1.5 (0.83 ms) with about half the ceiling spare. On the container that is a cut
+    frame up to about 1.07 ms.
+  - **The frame keeps its budget.** At the measured worst the cut's excess over the 0.4 ms line,
+    0.98 ms at x 1.5, sits inside row 14's 1.0 ms reserve; at the ceiling the excess is 1.2 ms, the
+    reserve and 0.2 ms of rows running under their budgets (row 8's measured parts leave 0.13 to
+    0.46 ms of it at x 1.5, Decision 4). Since a cut lands in about one frame in 15, it is in the
+    frames S2's 95th percentile counts (Decision 2), and S2 on the class judges it.
+- **Advisory until measured on the reference class** (Decision 3): a proposed time, written
+  "container" until the benchmark of Decision 9 runs on a machine of the class or the owner's.
+- **Who is told** (Decision 3). The creature behaviour GDD owner. The `PERF creature_activity` line
+  compares cut frames with (i)'s 1.6 ms and slice frames with the 0.4 ms line; until a story changes
+  it, its "worst frame against 0.4 ms: OVER" reads as the cut frame against the wrong line. No code is
+  changed by this amendment.
+- **What reopens it**, each a revision here, never a waiver for one story:
+  - the re-measure on the real creature store (story 107 AC8, carried to the creature store
+    story; story 110 lead ruling 6), where (i) is judged next, putting the cut frame over 1.6 ms at
+    x 1.5 (over about 1.07 ms on the container);
+  - the benchmark on the class showing a cut frame over 1.6 ms, or S2's 95th percentile over
+    16.67 ms with cut frames among its slowest 5 in 100;
+  - `activity_interval` lowered below 0.25 s, or `creatures_placed_max` or `place_pieces_max`
+    raised, since each makes the cut more frequent or larger.
+  When reopened, the first lever is the cut's own work (the working-set copy's quiet reads, which
+  story 110 lead ruling 2 keeps at the cut until the core guarantee for Still creatures is built and
+  tested), not a higher ceiling.
+- **Named worst frames gain (i)** as above. The letters (a) to (h) are unchanged.
+
+## Amendment 2026-12-14 (d): the interval frame, and the activity cut moved there
+
+In effect from 2026-12-14. Written by the technical director on the coordinator's acceptance
+(2026-12-14) of the technical director's objection to amendment (c): the cut recurs, so it is not a
+rare frame, and naming it (i) stretched Decision 4's rule ("so no step eats the reserve by habit")
+and amendment (b)'s line ("a named worst frame is never a habit") over it. Under the owner's
+standing approval ("I approve everything that leads to these goals", 2026-12-14). Figures are the
+agents' cloud container; Decision 3 holds. Where the lines above differ, this amendment governs.
+
+- **Decision 4 gains the interval frame**, written into Decision 4 in place. An interval frame is a
+  frame of one step that recurs at a bounded rate, too often to fall outside the frames the 95th
+  percentile counts. Its record states:
+  - **its rate bound**, the most often it can land;
+  - **its ceiling**, at most 4 times the step's one-frame line in any one of its frames (Decision
+    4's one-frame rule, as for a named worst frame);
+  - **its charge**: its mean over its own frames, less the step's one-frame line, at x 1.5, taken
+    from row 14's 1.0 ms reserve. Interval frames that can land in one frame add their charges, and
+    together they fit the reserve. Settings' write, which row 14 already carries, is not one: it
+    follows an option change, never play by habit;
+  - **its judge**: S2's 95th percentile on the class (Decision 2). Advisory until then.
+  Named worst frames stay rare frames; (a) to (h) are unchanged.
+- **Interval frame (1): the activity cut**, an activity job's last frame, as amendment (c) defines
+  it (the last slice's own settling and listing, the working-set copy with the quiet reads, the
+  rank, the wakes and `ActivityRules.cut_tiers`, applying the changes). **Named worst frame (i) is
+  withdrawn; the letter is not reused.**
+  - **Rate bound.** At most once per job, and a job settling P pieces runs at least
+    ceil(P / `activity_settle_max`) frames, the cut being its last. A restart replaces the running
+    job, so crossing pieces faster than a job's length gives fewer cuts, not more. On the
+    256-placement fixture at settle 32 a job runs 8 frames: **about one frame in 8** while the party
+    keeps crossing pieces, about one in 15 on the interval alone (0.25 s at 60). A place whose job is
+    one frame can cut every frame its triggers come, but then the cut lists and ranks few pieces.
+  - **Ceiling: 1.6 ms at the class**, kept from amendment (c): 4 times the activity step's 0.4 ms
+    one-frame line; the measured worst at x 1.5 (1.38 ms) sits under it with 0.22 ms, about 16
+    percent.
+  - **Charge: 0.43 ms of row 14's 1.0 ms reserve** (mean 0.55 ms container, 0.83 ms at x 1.5, less
+    0.4), leaving 0.57 ms. It fits at one frame in 8 as at one in 15: the rate puts the cuts inside
+    the 95th percentile, but the charge is per frame. At one frame in 8 the slowest 5 percent of
+    frames are about the slowest 40 percent of cuts, so the 95th percentile frame is near the cuts'
+    middle, about their mean here (cut means 0.50 to 0.64 ms against a 0.92 ms worst). A single cut
+    at the measured worst would charge 0.98 ms, still inside; one at the ceiling would charge
+    1.2 ms, which only the cuts' tail can reach and which the 99th percentile's 25 ms room carries.
+    The 1.6 ms ceiling therefore stays.
+  - **Reopened** by amendment (c)'s triggers, read against this charge as well as the ceiling: the
+    re-measure on the real creature store (story 107 AC8, carried to the creature store story) with
+    a cut over 1.6 ms or a mean charge over 1.0 ms at x 1.5 (a cut mean over about 0.93 ms
+    container); the class's benchmark with a cut over 1.6 ms or S2's 95th percentile over 16.67 ms
+    with cuts among its slowest 5 in 100; `activity_interval` lowered, `activity_settle_max` raised,
+    or `creatures_placed_max` or `place_pieces_max` raised. The first lever stays the cut's own work.
+- **Follow-up, for the producer to make a story** (creature behaviour; no code is changed by this
+  amendment): the `PERF creature_activity` line compares cut frames with 0.4 ms, so its "worst frame
+  against 0.4 ms: OVER" judges the cut against the wrong line. It should compare cut frames' worst
+  with interval frame (1)'s 1.6 ms ceiling and report their mean's charge against row 14's 1.0 ms
+  reserve (both at x 1.5), and keep comparing slice frames with 0.4 ms. Advisory, as now.
+- **Who is told** (Decision 3): the creature behaviour GDD owner; story 110's lead ruling 6 reads
+  "interval frame (1)" where it says "worst frame (i)".
