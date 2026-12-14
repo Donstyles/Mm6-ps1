@@ -67,6 +67,14 @@
 ## Story 018: `hero_receivers()`, the heroes' `HarmReceivers` adapter (`HeroReceiversAdapter`), made
 ## once beside `party_pools()`; both hold Callables, never the module.
 ##
+## Story 019: the saved records (rules 2 and 20; ADR-0003 Decisions 1, 2, 11; ADR-0005 Decision 6).
+## `register_fields(store)` (stage 9, once) declares kind `hero` with rule 2's fields, kept, the
+## ranges from the knobs, and keeps the `FieldWriter` and the store (epic lead ruling 3: read back by
+## the build from a save). `save_writer()` is the `PartySaveWriter` made once; at the collect step it
+## writes each hero's record `game/party/hero/<slot + 1>` through the kept writer: slot, name,
+## calling, portrait and voice sets, the seven natural values and the two pools. Never a final
+## value, a modifier, a band or a `BearerId`. In No party and while Building it writes nothing.
+##
 ## Story 015: creature bearers (rules 12a and 19; ruling R68; ADR-0018 Decision 3 item 3).
 ## `add_creature_bearer` makes one from the caller's bases (a `creature` stat not given takes its
 ## row's lowest, reported), `remove_creature_bearer` drops it with its modifiers; both silent and
@@ -110,6 +118,19 @@ const KEY_BAD_PARTY: StringName = &"party.build.bad_party"
 ## dropped first).
 const KEY_PARTY_EXISTS: StringName = &"party.build.party_exists"
 
+## The kind of a saved hero (ADR-0003 Decision 1; story 019). H&P saves no `game/party` record.
+const SAVED_KIND: StringName = &"hero"
+## A saved hero's id, numbered by the GDD's slot 1 to 4 (EPIC producer decision 4).
+const SAVED_ID_PATTERN: String = "game/party/hero/%d"
+## Rule 2's saved fields beside the seven natural values (`PartySchema.ATTRIBUTES`).
+const FIELD_SLOT: String = "slot"
+const FIELD_NAME: String = "name_text"
+const FIELD_CALLING: String = "calling"
+const FIELD_PORTRAIT: String = "portrait_set"
+const FIELD_VOICE: String = "voice_set"
+const FIELD_HEALTH: String = "health"
+const FIELD_MANA: String = "mana"
+
 const _TAG: StringName = &"party"
 const _HERO: StringName = &"hero"
 const _PARTY: StringName = &"party"
@@ -152,9 +173,12 @@ var _creature_ids: Dictionary[String, BearerId] = {}
 # ADR-0018 Decision 9, step 2: the parts App bound (story 017), and whether a binding was taken.
 var _parts: Array[PartyBuildPart] = []
 var _parts_bound: bool = false
-# The store handed to each part for reads. Story 019's `register_fields` keeps the one App hands it
-# (epic lead ruling 3); null until then.
+# The store handed to each part for reads, and read back by a build from a save: the one App hands
+# to `register_fields` (story 019; epic lead ruling 3); null until then.
 var _store: WorldState = null
+# Story 019: the store's write capability for kind `hero`, kept from `register_fields`.
+var _writer: FieldWriter = null
+var _save_writer: PartySaveWriter
 
 
 ## Rule 3's callings, rule 22's first party, the Tuning Knobs, the one `Deferrer` and the logger
@@ -173,6 +197,7 @@ func _init(callings: Array[CallingDef], first_party: Array[FirstHeroDef], tuning
 		_hero_ids.append(BearerId.hero(slot))
 	_pools = PartyPoolsAdapter.new(_change_health, _change_mana, _spend_mana, logger)
 	_receivers = HeroReceiversAdapter.new(_change_health, _harmable, edge_of, logger)
+	_save_writer = PartySaveWriter.new(_write_heroes, logger)
 
 
 ## Stage 9, once per module's `<slug>_stats.json` rows, Heroes and party's own first (a `per_edge`
@@ -330,6 +355,74 @@ func party_pools() -> PartyPools:
 ## Decision 3); its `take_harm` is this module's `change_health` with the amount negated.
 func hero_receivers() -> HarmReceivers:
 	return _receivers
+
+
+## Story 019 (ADR-0005 Decision 6; ADR-0003 Decisions 1, 2, 12): stage 9, once, by App. Registers
+## kind `hero` with rule 2's fields, each kept: `slot` (int, [1, 4]), `name_text` (String),
+## `calling`, `portrait_set` and `voice_set` (StringName), the seven natural values (int,
+## [`attr_min`, `attr_natural_max`]) and `health` and `mana` (int, [0, `pool_limit_cap`]), the
+## ranges from the knobs this module was made with. Keeps the `FieldWriter` and the store (epic
+## lead ruling 3: the build from a save reads its records through it; nothing else does). A second
+## call, or null, is one fault and the first is kept; a registration the store refuses (kind `hero`
+## taken) keeps nothing, and the store has logged its fault.
+func register_fields(store: WorldState) -> void:
+	if _writer != null:
+		_logger.fault(_TAG, "register_fields called again; the first writer is kept")
+		return
+	if store == null:
+		_logger.fault(_TAG, "register_fields was handed no store")
+		return
+	var writer: FieldWriter = store.register(SAVED_KIND, FIELD_SLOT, StateClass.KEPT, TYPE_INT,
+			[1, BearerId.HERO_SLOTS])
+	if writer == null:
+		return
+	writer.register(SAVED_KIND, FIELD_NAME, StateClass.KEPT, TYPE_STRING)
+	for field: String in [FIELD_CALLING, FIELD_PORTRAIT, FIELD_VOICE]:
+		writer.register(SAVED_KIND, field, StateClass.KEPT, TYPE_STRING_NAME)
+	for attribute: StringName in PartySchema.ATTRIBUTES:
+		writer.register(SAVED_KIND, String(attribute), StateClass.KEPT, TYPE_INT,
+				[_tuning.attr_min, _tuning.attr_natural_max])
+	for field: String in [FIELD_HEALTH, FIELD_MANA]:
+		writer.register(SAVED_KIND, field, StateClass.KEPT, TYPE_INT, [0, _tuning.pool_limit_cap])
+	_writer = writer
+	_store = store
+
+
+## Story 019: the `SaveWriter` adapter, made once at construction, for `SaveAndLoad` (last in the
+## fixed order, ADR-0005 Decision 6). It holds a Callable to `_write_heroes`, never the module.
+func save_writer() -> SaveWriter:
+	return _save_writer
+
+
+## The saved id of the hero in code slot `slot` (0 to 3): `game/party/hero/<slot + 1>`.
+static func saved_id(slot: int) -> String:
+	return SAVED_ID_PATTERN % (slot + 1)
+
+
+# The collect step's write (story 019; rule 20): in a Live party each hero's rule-2 record and
+# pools through the kept writer, `store` unread (the writer reaches its own store). In No party and
+# while Building nothing is written and nothing logged (a save is not made then). Live with no
+# `register_fields`: one fault, nothing written. Announces nothing, changes no state.
+func _write_heroes(_store_for_reads: WorldState) -> void:
+	if _state != PartyStats.PartyState.LIVE:
+		return
+	if _writer == null:
+		_logger.fault(_TAG, "the heroes were not saved: register_fields was not called")
+		return
+	var table: HeroesTable = _book.heroes()
+	var record: HeroRecord = HeroRecord.new()
+	for slot: int in BearerId.HERO_SLOTS:
+		var id: String = saved_id(slot)
+		table.copy_record(slot, record)
+		_writer.set_field(id, SAVED_KIND, FIELD_SLOT, slot + 1)
+		_writer.set_field(id, SAVED_KIND, FIELD_NAME, record.name_text)
+		_writer.set_field(id, SAVED_KIND, FIELD_CALLING, record.calling)
+		_writer.set_field(id, SAVED_KIND, FIELD_PORTRAIT, record.portrait_set)
+		_writer.set_field(id, SAVED_KIND, FIELD_VOICE, record.voice_set)
+		for attribute: StringName in PartySchema.ATTRIBUTES:
+			_writer.set_field(id, SAVED_KIND, String(attribute), _book.base_of(_hero_ids[slot], attribute))
+		_writer.set_field(id, SAVED_KIND, FIELD_HEALTH, table.health(slot))
+		_writer.set_field(id, SAVED_KIND, FIELD_MANA, table.mana(slot))
 
 
 # The hero receiver's "can be harmed" (rule 9; Hits rule 2): Standing in a Live party. A slot

@@ -1,0 +1,20 @@
+{
+	"format": 1,
+	"note": "The current save format's field table (ADR-0003 Decision 10), kind by kind, over the shipped data. An added field is written here in the same change; any other difference needs a new format and a step. Heroes and party story 019 wrote kind hero; system 27 folds in the other kinds with its snapshot check.",
+	"hero": {
+		"slot": {"class": "kept", "type": "int", "range": [1, 4]},
+		"name_text": {"class": "kept", "type": "String", "range": []},
+		"calling": {"class": "kept", "type": "StringName", "range": []},
+		"portrait_set": {"class": "kept", "type": "StringName", "range": []},
+		"voice_set": {"class": "kept", "type": "StringName", "range": []},
+		"brawn": {"class": "kept", "type": "int", "range": [1, 50]},
+		"aim": {"class": "kept", "type": "int", "range": [1, 50]},
+		"quickness": {"class": "kept", "type": "int", "range": [1, 50]},
+		"grit": {"class": "kept", "type": "int", "range": [1, 50]},
+		"wits": {"class": "kept", "type": "int", "range": [1, 50]},
+		"spirit": {"class": "kept", "type": "int", "range": [1, 50]},
+		"fortune": {"class": "kept", "type": "int", "range": [1, 50]},
+		"health": {"class": "kept", "type": "int", "range": [0, 999]},
+		"mana": {"class": "kept", "type": "int", "range": [0, 999]}
+	}
+}

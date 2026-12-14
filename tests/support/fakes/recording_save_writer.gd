@@ -1,5 +1,6 @@
 ## Test double for `SaveWriter` (ADR-0005 Key Interfaces): appends its label to a shared journal on
-## each `write_to` and keeps the store it was handed; writes nothing to it.
+## each `write_to` and keeps the store it was handed; writes nothing to it. Calls `on_write` when a
+## test sets it.
 ##
 ## Usage:
 ## [codeblock]
@@ -14,6 +15,9 @@ extends SaveWriter
 
 ## Every store `write_to` was handed, in call order.
 var stores_handed: Array[WorldState] = []
+## Called with `store` after the call is recorded, when a test sets it (heroes-and-party story 019:
+## a test reads what the store held at this writer's turn).
+var on_write: Callable = Callable()
 
 var _label: StringName
 var _journal: Array[StringName]
@@ -29,3 +33,5 @@ func _init(label: StringName, journal: Array[StringName]) -> void:
 func write_to(store: WorldState) -> void:
 	stores_handed.append(store)
 	_journal.append(_label)
+	if on_write.is_valid():
+		on_write.call(store)

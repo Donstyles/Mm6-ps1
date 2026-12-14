@@ -96,7 +96,7 @@ func test_three_parts_run_once_each_in_bind_order_after_the_records_and_before_p
 		var calls: Array[Array] = (part as RecordingBuildPart).calls
 		assert_eq(calls.size(), 1, "called once")
 		if calls.size() == 1:
-			assert_true(calls[0][1] == null, "the module's store (none until story 019's register_fields)")
+			assert_true(calls[0][1] == null, "the module's store: null, since this rig never calls register_fields (story 019 sets it)")
 			assert_eq(calls[0][2], false, "from_save false")
 	var building: int = PartyStats.PartyState.BUILDING
 	assert_eq(_seen, [[&"source", building, true, 0], [&"conditions", building, true, 0],

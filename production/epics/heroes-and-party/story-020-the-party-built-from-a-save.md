@@ -86,3 +86,11 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 - The "nothing lowers a natural value" check is a text search with an allow-list, `ALLOWED_WRITERS` in `tests/unit/party/party_natural_test.gd`. The save build's writer must be added to that list.
 - (from story 013) Repeat "a build ending with all four heroes at 0 marks the party down" through a real save; story 013 set the pools through the book as a stand-in.
+
+## Lead rulings (2026-12-14, before build, from story 019)
+
+1. Criterion 3's out-of-range values (a natural of 0 or 60, health -5) can never enter the store under 019's registered ranges (ADR-0003 D10, D12 set such a record aside). Build `PartyRules.correct_saved_hero` as a pure rule unit-tested on every case; reach the out-of-range values in the integration test through a `WorldState` test fake whose `get_field` hands back values the table would refuse. Record the spec conflict in Builder notes.
+2. Crafted records (unknown calling, three heroes, Warden health 200) are written through the module's own writer as a stand-in until `SaveFile.read` exists, as story 013 used `_book`.
+3. The round trip uses the real `SaveAndLoad.collect`, `store.record()`, `clear()`, the records put back through that writer, `drop_party`, then `build_task(true)` with a gear part.
+4. `default_hero_name` (epic lead ruling 4) lands here as a calling field: `CallingDef`, `PartySchema`, `party_callings.json`, `PartyData.calling_rows`, the hand-built calling rows in three suites, `src/party/schema.md` (re-render from its own schema only), and the data tests.
+5. `party.build.hero_count` gets a text row; the from-save natural writer joins `ALLOWED_WRITERS`; `build_task(true)` with `_store` null refuses with one fault.
