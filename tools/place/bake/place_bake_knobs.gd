@@ -2,7 +2,8 @@
 ## `tools/place/data/place_bake_knobs.json` by `read_file`. A bake tool's data, never read at Boot
 ## (place pipeline ruling 15). Later stories add their figures here.
 ##
-## The file is `{"schema": 1, "knobs": {<every field below>: <number>}}`; every field is required.
+## The file is `{"schema": 1, "knobs": {<every field below>: <value>}}`; every field is required.
+## Every field is a number but `ladders_traversable`, which is `true` or `false`.
 ##
 ## Example: `var knobs := PlaceBakeKnobs.read_file(PlaceBakeKnobs.FILE, problems)`.
 class_name PlaceBakeKnobs
@@ -29,12 +30,15 @@ var place_collision_triangles_max: int = 0
 var cold_bake_budget_seconds: int = 0
 ## The share of `cold_bake_budget_seconds`, in percent, past which the report warns (never fails).
 var cold_bake_warn_percent: int = 0
+## Whether a `ladder` join is a route edge in the bake's route graph (place pipeline story 020, lead
+## ruling 1): false until Party movement has a climb rule. `true` or `false`, never a number.
+var ladders_traversable: bool = false
 
 
 ## Returns the field names, in file order.
 static func fields() -> Array[StringName]:
 	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max", &"cold_bake_budget_seconds",
-			&"cold_bake_warn_percent"] as Array[StringName]
+			&"cold_bake_warn_percent", &"ladders_traversable"] as Array[StringName]
 
 
 ## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,
@@ -47,6 +51,12 @@ static func from_dict(row: Dictionary, problems: PackedStringArray) -> PlaceBake
 			problems.append("place_bake_knobs: '%s' is missing" % field)
 			continue
 		var value: Variant = row[String(field)]
+		if field == &"ladders_traversable":
+			if typeof(value) != TYPE_BOOL:
+				problems.append("place_bake_knobs: 'ladders_traversable' is %s, not true or false" % value)
+			else:
+				knobs.ladders_traversable = value
+			continue
 		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
 			problems.append("place_bake_knobs: '%s' is not a number" % field)
 			continue

@@ -63,6 +63,12 @@ var _grain_noise: FastNoiseLite = null
 var _wear: PlaceWearKnobs = null
 var _worn: WornStone = null
 
+# The layers and joins (story 020), the climb placements its ladders leave, and how a join reads a
+# mark: a Callable(StringName) -> Transform3D, `PlaceLayout.anchor` in a bake (`set_mark_reader`).
+var _layers: PlaceLayers = PlaceLayers.new()
+var _climbs: Array[PlacementInfo] = []
+var _mark_reader: Callable = Callable()
+
 
 ## Builds an empty builder for a place with seed `place_seed` and haze colour `place_haze`. Only
 ## kinds in `ground_kinds` (the rows of `world_ground_kinds.json`) may be set with `ground`.
@@ -541,6 +547,75 @@ func sprite(shader: StringName, centre: Vector3, size: float, roll: float = 0.0)
 	return made
 
 
+# --- layers and joins (story 020) --------------------------------------------------------------
+
+## Hands the builder the way a join reads where a mark stands: `reader.call(mark_name)` returns
+## the mark's `Transform3D` in the place's space (the bake hands `PlaceLayout.anchor`, which fails
+## the bake by name on a missing mark).
+func set_mark_reader(reader: Callable) -> void:
+	_mark_reader = reader
+
+
+## Declares layer `layer_name` with its floor at `floor_y` metres (ADR-0001 Amendment 2026-12-14
+## (b)). With `opens_from` (a part id) the layer is sealed: the bake does not ask that it be reached
+## from the arrival until that part is open, only that it is reached then. A name used twice, or a
+## floor within `PlaceLayers.LAYER_SLACK` of another's, is refused.
+func layer(layer_name: StringName, floor_y: float, opens_from: StringName = &"") -> void:
+	_begin(&"layer")
+	var fault: String = _layers.add_layer(layer_name, floor_y, opens_from)
+	if not fault.is_empty():
+		_refuse(fault)
+
+
+## Declares a join of `kind` (`PlaceLayers.KINDS`) from mark `mark_a` to mark `mark_b`; a `lift`
+## or `far_side_gate` names its part as `part_id`, built in this script. A `ladder` is also drawn
+## here (rails and rungs, `PlaceLayers.ladder_pieces`, in the room and tile current) and leaves a
+## `climb` placement at `mark_a`, its foot. A bad kind, a missing part id, a part id on a kind that
+## takes none, or no mark reader is refused.
+func join(kind: StringName, mark_a: StringName, mark_b: StringName, part_id: StringName = &"") -> void:
+	_begin(&"join")
+	if not _mark_reader.is_valid():
+		_refuse("no layout to read marks '%s' and '%s' from" % [mark_a, mark_b])
+		return
+	var a: Transform3D = _mark_reader.call(mark_a)
+	var b: Transform3D = _mark_reader.call(mark_b)
+	var fault: String = _layers.add_join(kind, mark_a, mark_b, a, b, part_id)
+	if not fault.is_empty():
+		_refuse(fault)
+		return
+	if kind != &"ladder":
+		return
+	var frames: Array[Transform3D] = []
+	var halves: PackedVector3Array = PackedVector3Array()
+	PlaceLayers.ladder_pieces(a, b.origin, frames, halves)
+	if frames.is_empty():
+		_refuse("a ladder from '%s' to '%s' too short to hold a rung" % [mark_a, mark_b])
+		return
+	for i: int in frames.size():
+		_straight_box(PlaceLayers.LADDER_SHADER, frames[i], halves[i], PlaceLayers.LADDER_SOLID)
+	var climb: PlacementInfo = PlacementInfo.new()
+	climb.id = "%s:%s:%s" % [PlaceLayers.CLIMB_KIND, mark_a, mark_b]
+	climb.kind = PlaceLayers.CLIMB_KIND
+	climb.transform = a
+	climb.data = {"to": String(mark_b), "height": b.origin.y - a.origin.y}
+	_climbs.append(climb)
+
+
+## Returns the declared layers and joins.
+func layers() -> PlaceLayers:
+	return _layers
+
+
+## Returns the declared joins, in the script's order.
+func joins() -> Array[JoinInfo]:
+	return _layers.joins
+
+
+## Returns the `climb` placements the ladders left, in the script's order.
+func climbs() -> Array[PlacementInfo]:
+	return _climbs
+
+
 # --- worn stone (story 087) ----------------------------------------------------------------------
 
 ## Hands the builder the worn-stone figures `knobs` (a growth state's row of
@@ -693,7 +768,8 @@ func errors() -> PackedStringArray:
 
 
 ## Returns every refusal, then each call that built a lit triangle with no room (named once, with
-## its first such triangle's middle), then a part never ended. Empty when the script is sound.
+## its first such triangle's middle), then a part never ended, then each part a join or a sealed
+## layer names that is never built. Empty when the script is sound.
 func check() -> PackedStringArray:
 	var problems: PackedStringArray = _errors.duplicate()
 	var named: Dictionary[String, bool] = {}
@@ -708,6 +784,12 @@ func check() -> PackedStringArray:
 				% [label, t.shader, point_text(t.middle())])
 	if _part >= 0:
 		problems.append("%s: part '%s' is never ended" % [_part_label, _parts[_part].id])
+	for asked: Array in _layers.parts_named():
+		var found: bool = false
+		for info: PlacePart in _parts:
+			found = found or info.id == asked[0]
+		if not found:
+			problems.append("%s: part '%s' is never built" % [asked[1], asked[0]])
 	return problems
 
 
@@ -755,6 +837,22 @@ func _room_index(room_name: StringName) -> int:
 		if _rooms[i].name == room_name:
 			return i
 	return -1
+
+
+# A straight box of half-size `half` under `frame`, six faces wound outward, as the current call.
+func _straight_box(shader: StringName, frame: Transform3D, half: Vector3, solid: bool) -> int:
+	var c: Array[Vector3] = []
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				c.append(frame * Vector3(half.x * sx, half.y * sy, half.z * sz))
+	var axes: Basis = frame.basis
+	return _quad(shader, c[2], c[3], c[7], c[6], axes.y, solid) \
+			+ _quad(shader, c[0], c[1], c[5], c[4], -axes.y, solid) \
+			+ _quad(shader, c[4], c[5], c[7], c[6], axes.x, solid) \
+			+ _quad(shader, c[0], c[1], c[3], c[2], -axes.x, solid) \
+			+ _quad(shader, c[1], c[5], c[7], c[3], axes.z, solid) \
+			+ _quad(shader, c[0], c[4], c[6], c[2], -axes.z, solid)
 
 
 # Two triangles for the quad a, b, c, d, wound so their front faces `toward`'s side.

@@ -42,6 +42,7 @@ class StepBuild:
 			return
 		var builder: PlaceBuilder = PlaceBuilder.new(layout.place_seed(), PLACE_HAZE, context.ground_kinds,
 				context.builder_knobs)
+		builder.set_mark_reader(layout.anchor)
 		place.call(&"build", builder, layout)
 		for line: String in builder.check():
 			context.report.fail("build: %s" % line)
@@ -642,6 +643,76 @@ class StepParts:
 		context.report.note("parts: %d scenes; %d triangles drawn" % [parts.scenes.size(), parts.drawn])
 		context.report.add_output_triangles("parts", parts.drawn)
 		context.write(&"part_scenes", parts)
+
+
+## The route graph of the place's layers and joins (place pipeline story 020; ADR-0001 Amendment
+## 2026-12-14 (b), "Layers and joins"): `PlaceRouteGraph` over the rule-25 navigation meshes, the
+## reach from the snapped arrivals and the clearance where one layer's floor stands over another's;
+## a fault in any fails the bake by name. Writes the joins for the manifest and the `climb`
+## placements the ladders left. A place that declares no layer and no join skips the work with one
+## line. `safe_fall` comes from Hits' `hits_tuning.json` through the data catalog (ADR-0007).
+class StepRoutes:
+	extends BakeStep
+
+	## Hits' data folder, read for `safe_fall` (the catalog checks it against Hits' schema).
+	const DATA_ROOT: String = "res://assets/data"
+
+	## Returns `routes`.
+	func step_name() -> StringName:
+		return &"routes"
+
+	## Reads the builder, the rule-25 report (its meshes) and the snapped placements (the arrivals).
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"rule25", &"placements"] as Array[StringName]
+
+	## Writes the joins and the climb placements.
+	func outputs() -> Array[StringName]:
+		return [&"joins", &"climbs"] as Array[StringName]
+
+	## Builds the graph, checks the reach and the clearance, and reports.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var rule25: PlaceRule25Report = context.read(&"rule25")
+		var placements: Variant = context.read(&"placements")
+		if builder == null or rule25 == null or placements == null:
+			return
+		var place_layers: PlaceLayers = builder.layers()
+		context.write(&"joins", place_layers.joins)
+		context.write(&"climbs", builder.climbs())
+		if place_layers.count() == 0 and place_layers.joins.is_empty():
+			context.report.note("routes: no layers or joins declared, so no route graph is built")
+			return
+		var problems: PackedStringArray = PackedStringArray()
+		var safe_fall: float = read_safe_fall(DATA_ROOT, problems)
+		for line: String in problems:
+			context.report.fail("routes: %s" % line)
+		if not problems.is_empty():
+			return
+		var graph: PlaceRouteGraph = PlaceRouteGraph.new(place_layers, context.bake_knobs.ladders_traversable, safe_fall)
+		graph.build(rule25.meshes, context.bake_knobs.cell_size)
+		graph.check_reach(placements as Array[PlacementInfo])
+		PlaceRouteGraph.clearance(builder.triangles(), place_layers.floors, graph.errors, graph.lines)
+		for line: String in graph.errors:
+			context.report.fail(line)
+		for line: String in graph.lines:
+			context.report.note(line)
+
+	## Returns Hits' `safe_fall` in metres, read from `hits_tuning.json` under `root` by the data
+	## catalog with Hits' schema, so it is held to the schema's range. A fault the catalog finds in
+	## that file (anything but a warning) is appended to `problems`, and 0 returned.
+	static func read_safe_fall(root: String, problems: PackedStringArray) -> float:
+		var catalog: DataCatalog = DataCatalog.new(ResDataSource.new(), NullLog.new(), false)
+		var schema: HitsSchema = HitsSchema.new()
+		var report: ValidationReport = catalog.load_all(root, [schema] as Array[Schema])
+		var path: String = "%s/hits/hits_tuning.json" % root.trim_suffix("/")
+		var before: int = problems.size()
+		for entry: ReportEntry in report.entries():
+			if entry.file == path and entry.outcome != ValidationReport.Outcome.WARNING:
+				problems.append("%s: %s: expected %s, found %s" % [entry.file, entry.key_path, entry.expected, entry.found])
+		var tuning: HitsTuning = catalog.knobs(&"hits_tuning") as HitsTuning
+		if tuning == null and problems.size() == before:
+			problems.append("%s: no hits_tuning knobs were read" % path)
+		return tuning.safe_fall if tuning != null and problems.size() == before else 0.0
 
 
 ## The report's route reach and job frames (story 081; ADR-0020 amendment 2026-12-14 (b)): for each

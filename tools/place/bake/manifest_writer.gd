@@ -67,7 +67,13 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 	if nav != null:
 		manifest.nav_classes = nav.classes.duplicate()
 	if context.has_value(&"placements"):
-		manifest.placements = context.value(&"placements")
+		var placements: Array[PlacementInfo] = context.value(&"placements")
+		manifest.placements = placements.duplicate()
+	if context.has_value(&"climbs"):
+		var climbs: Array[PlacementInfo] = context.value(&"climbs")
+		manifest.placements.append_array(climbs)
+	if context.has_value(&"joins"):
+		manifest.joins = context.value(&"joins")
 	if context.has_value(&"fall_out_height"):
 		manifest.fall_out_height = context.value(&"fall_out_height")
 	return manifest

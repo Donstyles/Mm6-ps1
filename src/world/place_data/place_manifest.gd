@@ -40,6 +40,9 @@ extends Resource
 @export var ids_present: Array[IdEntry] = []
 ## The snapped placements.
 @export var placements: Array[PlacementInfo] = []
+## The joins between the place's layers, in the script's order (ADR-0001 Amendment 2026-12-14 (b);
+## place pipeline story 020).
+@export var joins: Array[JoinInfo] = []
 ## The world camera's `far` for this place, in metres: the longest step-3 ray plus 5 percent, 300 to
 ## 4,000 (ADR-0020 Decision 4). 0 until the bake writes it; the render bridge then keeps the knob's.
 @export var view_far: float = 0.0

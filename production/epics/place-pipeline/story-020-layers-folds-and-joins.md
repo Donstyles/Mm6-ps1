@@ -1,7 +1,7 @@
 # Story 020: A place script stacks layers and joins them by stairs, shafts, lifts, drops, ladders and far-side shortcuts, and the bake reports the route graph, loops and one-way joins
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: L
@@ -34,11 +34,11 @@ The owner: environments are multi layer, fold in on themselves, with verticality
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** three stacked layers joined by a stair and a lift and a drop back to the first, **THEN** the route graph has the joins, counts one loop, lists the drop as one way, and every layer is reachable from the arrival.
-- [ ] **GIVEN** a join whose end has no walkable floor within 0.5 m, or a layer with no route from the arrival (unless declared `sealed` with `opens_from`), **THEN** the bake fails naming it.
-- [ ] **GIVEN** a `far_side_gate`, **THEN** the route from the near side lacks its edge until its part is open and the route from the far side has it.
-- [ ] **GIVEN** a road passing under a bridge, **THEN** the clearance is at least rule 25's 2.0 m or the bake fails naming both; the bridge's underside collides (both faces) and the road's navigation is unbroken.
-- [ ] **GIVEN** a `ladder` join, **THEN** it is baked as geometry and a `climb` placement and counts as a route edge only when the `ladders_traversable` knob is true (false until Party movement has a climb rule).
+- [x] **GIVEN** three stacked layers joined by a stair and a lift and a drop back to the first, **THEN** the route graph has the joins, counts one loop, lists the drop as one way, and every layer is reachable from the arrival.
+- [x] **GIVEN** a join whose end has no walkable floor within 0.5 m, or a layer with no route from the arrival (unless declared `sealed` with `opens_from`), **THEN** the bake fails naming it.
+- [x] **GIVEN** a `far_side_gate`, **THEN** the route from the near side lacks its edge until its part is open and the route from the far side has it.
+- [x] **GIVEN** a road passing under a bridge, **THEN** the clearance is at least rule 25's 2.0 m or the bake fails naming both; the bridge's underside collides (both faces) and the road's navigation is unbroken.
+- [x] **GIVEN** a `ladder` join, **THEN** it is baked as geometry and a `climb` placement and counts as a route edge only when the `ladders_traversable` knob is true (false until Party movement has a climb rule).
 
 ---
 
@@ -75,7 +75,7 @@ The owner: environments are multi layer, fold in on themselves, with verticality
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/place_layers_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-14, 3982 passed)
 
 ---
 
@@ -86,3 +86,41 @@ The owner: environments are multi layer, fold in on themselves, with verticality
 - Depends on: `production/epics/place-pipeline/story-013-navigation-per-size-class.md`
 - Depends on: `production/epics/place-pipeline/story-014-parts-moving-and-baked.md`
 - Unlocks: `story-021-room-visibility-table.md`, `story-053-puzzle-solvable-and-never-stuck.md`, `story-059-vertical-burg-route-generator.md`, `story-061-dungeon-and-temple-room-graph-generator.md`
+
+---
+
+## Lead rulings (2026-12-14, night)
+
+1. Ladders: a `ladder` join is drawn as geometry and leaves a `climb` placement (id `climb:<a>:<b>`). It is a route edge only when the bake knob `ladders_traversable` is true, which defaults to false. It is drawn without collision until Party movement has a climb rule.
+2. far_side_gate: `mark_a` is the far side. The route from the near side gains the edge only when the part is open, an input to the reach query, not baked state.
+3. Withdrawn; ruling 5 replaces it.
+4. The bake stays deterministic. The new step reports its own lines and stays well under 1 s on gate_court, inside the 60 s cold-bake budget.
+5. Loops: count the cycles of the graph with every join taken as an undirected edge (edges less areas plus components). This is what the first criterion counts: a stair, a lift and a drop back make one loop. One-way joins (drop, shaft, far_side_gate) are listed separately as one way. The report line may also give the two-way-only count.
+6. Shaft: one way, downward, within the data's safe fall, like a drop.
+7. Lifts count as usable in the reach check. Whether a lift is called is the part's business, not the route's.
+8. Join ends are found on the rule-25 walked mesh, which stops short of edges. A mark must stand at least a body's radius in from an edge, and the fault message says so.
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-14 (builder; awaiting the lead's review and commit)
+**Criteria**: 5/5 covered by `tests/unit/places/place_layers_test.gd` (30 tests, all pass).
+
+**Files**
+- New: `src/world/place_data/join_info.gd` (`JoinInfo`), `tools/place/builder/layers.gd` (`PlaceLayers`), `tools/place/bake/route_graph.gd` (`PlaceRouteGraph`), `tests/unit/places/place_layers_test.gd`.
+- Changed: `src/world/place_data/place_manifest.gd` (`joins: Array[JoinInfo]`); `tools/place/builder/place_builder.gd` (`set_mark_reader`, `layer`, `join`, `layers`, `joins`, `climbs`, and `check` faults for a part a join or sealed layer names that is never built); `tools/place/bake/place_bake_knobs.gd` and `tools/place/data/place_bake_knobs.json` (required bool `ladders_traversable`, false); `tools/place/bake/place_bake_steps.gd` (`StepBuild` hands `layout.anchor` as the mark reader; new `StepRoutes`); `tools/place/bake/place_bake.gd` (`routes` in `ORDER` and `steps()` between `world_measure` and `route_reach`); `tools/place/bake/manifest_writer.gd` (writes the joins, appends the climbs to a copy of the placements); knob fixtures in `place_bake_budget_test.gd` and `place_weld_cut_test.gd`.
+
+**Rulings applied**: 5 (loops = edges less areas plus components with every join undirected, `PlaceRouteGraph.loops`; `two_way_loops` kept and reported beside it; one-way joins listed apart); 8 (the join-end fault says to stand the mark a body's radius in from an edge). 1, 2, 6 and 7 as the previous builder wrote them.
+
+**`safe_fall`**: read through the data catalog (`DataCatalog` with `HitsSchema`, `NullLog`, `ResDataSource`; `StepRoutes.read_safe_fall`), so it is held to Hits' schema range; any non-warning entry on `hits_tuning.json` fails the bake. Read only when the place declares a layer or a join.
+
+**Evidence**: every test in the file was seen failing against a deliberate break (34 mutants, each restored), the determinism test included. `bash tests/run.sh places/` 386 passed; `world/` 124 passed; `bash tools/ci/spine_check.sh .` clean (class-loop check included); full `bash tests/run.sh` 3982 passed, 0 failed (365 s). gate_court cold bake: steps 28.2 to 29.9 s (base 29.0 s), `routes` 0.000 s. Against a bake of HEAD into the same folder, every output is byte-equal but the `.scn` scenes (which differ between two runs of the same code) and the report (the new step and its line); the manifest's stored properties are equal by value (`joins` empty).
+
+**Open for the lead**: a `climb:<a>:<b>` placement id is not in `ids.txt` and is not checked by Decision 9; no shipped place declares layers, so the graph and clearance have not run inside a real bake.
+
+## Lead rulings after the build (2026-12-14, night)
+
+9. Climb placement ids (`climb:<a>:<b>`) come from the two marks and are stable by construction, so they stay out of `ids.txt`. If a later story needs them in the id check, that story adds them.
+10. Route-step cost on a layered place is measured by the first story that bakes a place declaring layers (021, or the first generated place). On gate_court the step measures 0.000 s.
+11. The `routes` step reads `safe_fall` through Hits' schema. That is the right owner for that number and makes no class loop, so it is accepted.

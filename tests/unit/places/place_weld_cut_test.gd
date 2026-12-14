@@ -273,13 +273,15 @@ func test_a_cell_size_that_is_not_an_exact_binary_fraction_or_not_above_0_is_ref
 	for bad: Variant in [0.1, 0.0, -64.0, "64"]:
 		var problems: PackedStringArray = PackedStringArray()
 		var knobs: PlaceBakeKnobs = PlaceBakeKnobs.from_dict({"cell_size": bad, "collision_chunk_max": 2500,
-				"place_collision_triangles_max": 1000000, "cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80}, problems)
+				"place_collision_triangles_max": 1000000, "cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80,
+				"ladders_traversable": false}, problems)
 		assert_null(knobs, "refused %s" % str(bad))
 		assert_eq(problems.size(), 1, str(problems))
 		if problems.size() == 1:
 			assert_true(problems[0].contains("'cell_size'"), problems[0])
 	assert_not_null(PlaceBakeKnobs.from_dict({"cell_size": 0.5, "collision_chunk_max": 2500,
-			"place_collision_triangles_max": 1000000, "cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80}, PackedStringArray()), "0.5 is exact")
+			"place_collision_triangles_max": 1000000, "cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80,
+			"ladders_traversable": false}, PackedStringArray()), "0.5 is exact")
 
 
 # --- fixtures and measures ----------------------------------------------------------------------
