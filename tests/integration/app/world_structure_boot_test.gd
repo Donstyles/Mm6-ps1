@@ -134,9 +134,12 @@ func test_boot_sets_the_world_fields_and_puts_world_structure_under_world_viewpo
 	assert_true(at_bridge >= 0 and at_world == at_bridge + 1, "in built straight after the bridge")
 	assert_eq(services.built.count(services.world), 1)
 	assert_true(services.built.find(services.nav_maps) < at_bridge, "the nav maps at stage 7")
-	# Figures (ADR-0014 Proposed), the bridge's PartyView (period-rendering story 007) and Combat
-	# presentation's Effects are not built, so World structure holds no standing child yet.
-	assert_eq(services.world.get_child_count(), 0, "no Place before Loading, no standing node yet")
+	# The bridge's PartyView is World structure's one standing child (period-rendering story 007);
+	# Figures (ADR-0014 Proposed) and Combat presentation's Effects are not built yet.
+	assert_eq(services.world.get_children(), [services.render_bridge.party_view_node()] as Array[Node],
+			"no Place before Loading; the party view is the one standing node")
+	assert_true(services.world_display.world_viewport().get_camera_3d()
+			== services.render_bridge.party_view_node().get_child(0), "the party view's camera is WorldViewport's")
 	var ids: Array[StringName] = []
 	for task: LoadingTask in BootStages.new().launch_tasks(services):
 		ids.append(task.task_id())

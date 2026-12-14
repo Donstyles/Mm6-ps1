@@ -502,9 +502,11 @@ func _build_render_bridge(services: Services, window: WindowSize) -> void:
 # source, the world space of `WorldViewport`, the registry's `registrar()`, the store and Save and
 # load (its collect step), Game flow, its own `ModeAsker`, the Deferrer, the world knobs, App's
 # logger and the bridge's `make_sun`; then `register_fields(world_state)` before `add_child` under
-# `WorldViewport`; then `bind_places(world.place_tasks())`. Figures, the bridge's `PartyView` and
-# Combat presentation's `Effects` are not built yet (ADR-0014 Proposed; period-rendering story 007;
-# the combat-presentation epic), so `setup` is handed null for the three standing nodes. With no
+# `WorldViewport`; then `bind_places(world.place_tasks())`. The bridge's `PartyView` (period-rendering
+# story 007; ADR-0017 Guideline 6 (e)) is handed as the party view, so its camera enters the tree here
+# under `PlaceRoot` and is `WorldViewport`'s camera; null when the bridge was not built. Figures and
+# Combat presentation's `Effects` are not built yet (ADR-0014 Proposed; the combat-presentation
+# epic), so `setup` is handed null for those two standing nodes. With no
 # world display there is no world space: nothing is built and nothing is logged (as (b)); any other
 # missing piece is one fault naming every missing one. Appended to `built` after the bridge.
 func _build_world(services: Services) -> void:
@@ -527,11 +529,12 @@ func _build_world(services: Services) -> void:
 		return
 	var viewport: SubViewport = services.world_display.world_viewport()
 	var sun_maker: Callable = Callable() if services.render_bridge == null else services.render_bridge.make_sun
+	var party_view: Node3D = null if services.render_bridge == null else services.render_bridge.party_view_node()
 	var world: WorldStructure = WorldStructure.new()
 	world.setup(services.place_catalog, ThreadedPlaceFiles.new(), viewport.find_world_3d().space,
 			services.nav_maps, services.cells, services.loaded_place,
 			services.mover_registry.registrar(), services.world_state, services.save_and_load,
-			services.game_flow, ModeAsker.new(WORLD_ASKER), services.deferrer, tuning, null, null, null,
+			services.game_flow, ModeAsker.new(WORLD_ASKER), services.deferrer, tuning, null, party_view, null,
 			services.logger, sun_maker)
 	if services.world_state != null:
 		world.register_fields(services.world_state)

@@ -1,13 +1,14 @@
 ## The one writer of the world's camera, sun, dynamic lights and global shader values
 ## (ADR-0002 Decisions 4, 7, 8, 9, 12 and Key Interfaces; the camera as ADR-0017 Decision 6).
-## A Node, not a RefCounted: it will own the PartyView subtree and hear the window's resize.
+## A Node, not a RefCounted: it owns the PartyView subtree and hears the window's resize.
 ## Built so far: `setup` with ADR-0002's signature, which makes `MoverFeet` and adds every global
 ## shader value before any world shader loads, and `teardown` (period-rendering story 005); the
 ## shader clocks of `present` (story 009); the size of `WorldViewport`, set in `setup` and again in
 ## the frame `present` finds the window resized (story 006, Decision 8); `LightPool`, made in
 ## `setup` with its `Lights` node under `WorldViewport` and written by `present` (story 012; the
-## amendment of 2026-12-14). The camera, `ViewKick`, `PictureView`, the sun and the warm-up are
-## later stories'; `hand_sun` and the sun's shadow look in `present` (story 016); the sun flecks'
+## amendment of 2026-12-14). `PartyView` with the one world `Camera3D`, made in `setup` and written
+## last in each `present` from the shown pose and `fov` (`party_view_node`, `_write_camera`; story
+## 007). `ViewKick` and `PictureView` are story 008's; `hand_sun` and the sun's shadow look in `present` (story 016); the sun flecks'
 ## pattern and the way to the handed sun (`dapple_pattern`, `sun_toward`; story 021); `place_loaded`
 ## recorded by `_on_place_loaded` and acted on in the next `present`: the place's one sun pointed,
 ## the seven globals and the camera's clear colour from the manifest (story 029). The far picture
@@ -20,6 +21,8 @@
 ## var bridge: RenderBridge = RenderBridge.new(null, window_size)   # App's RootWindowSize
 ## bridge.setup(render_knobs, keeper, view_knobs, ledger.render_view(),
 ##         world_display.world_viewport(), world_display.world_picture(), fx_lights_max, logger)
+## # Stage 10 (e): World structure adds PartyView under PlaceRoot.
+## world.setup(..., bridge.party_view_node(), ...)
 ## add_child(bridge)
 ## # Stage 10 (d): the pool goes to Combat presentation and the party light's owner only.
 ## var pool: LightPool = bridge.light_pool()
@@ -99,6 +102,14 @@ const SUN_SHADOW_BLUR: float = 1.0
 
 ## What `haze_colour_at` answers before a place is loaded.
 const NO_HAZE_COLOUR: Color = Color(0.0, 0.0, 0.0, 1.0)
+## The node that holds the world camera (ADR-0017 Decision 6); its parent stays at identity.
+const PARTY_VIEW_NAME: StringName = &"PartyView"
+## The world camera's own name under `PartyView`.
+const CAMERA_NAME: StringName = &"Camera"
+## The world camera's cull mask (ADR-0002 Decision 12): the room layers 2 to 19, and held-back layer 1
+## until ADR-0001 names the layer of a plain surface built under no room (lead decision 8; story 007
+## Implementation Notes). Layer 20 stays held back and is not drawn. Bits 0 to 18.
+const VIEW_CULL_MASK: int = (1 << 19) - 1
 ## A manifest sun direction shorter than this is taken as unset (the bake writes a unit vector).
 const MIN_SUN_LENGTH: float = 0.5
 
@@ -133,14 +144,18 @@ var _dapple_pattern: ImageTexture = null
 var _held_shaders: Array[Shader] = []
 var _window: WindowSize
 # Story 029: the place_loaded recorded and not yet acted on, the way to the sun the manifest gave
-# (it replaces the handed sun's basis once a manifest is loaded), and the camera the bridge was
-# handed (story 007 will make it; until then a seam) with the Environment that clears it.
+# (it replaces the handed sun's basis once a manifest is loaded), and the world camera (made with
+# `PartyView` in `setup`, story 007) with the Environment that clears it.
 var _recorded_place: StringName = &""
 var _place_pending: bool = false
 var _manifest_toward: Vector3 = Vector3.ZERO
 var _has_manifest_toward: bool = false
 var _camera: Camera3D = null
 var _clear_env: Environment = null
+# Story 007: `PartyView`, the camera's parent, made in `setup`; and the pose `_write_camera` reads
+# the shown pose into, made once so the frame allocates nothing.
+var _party_view: Node3D = null
+var _drawn: ViewPose = ViewPose.new()
 # Story 030: the manifest of the place last loaded cleanly, whose rooms and openings the light masks
 # read; null before one.
 var _masks_manifest: PlaceManifest = null
@@ -181,7 +196,10 @@ func _init(globals: ShaderGlobalWriter = null, window: WindowSize = null) -> voi
 ## changes nothing; a bridge made with no `WindowSize` but handed a viewport reports one fault and
 ## leaves the viewport's size alone. After the globals, loads every shader in
 ## `WarmUpSource.SHADERS` on the main thread and holds it until `teardown` (`held_shaders`, story 040),
-## so no place loaded later on a loader thread is the first to load one.
+## so no place loaded later on a loader thread is the first to load one. Makes `PartyView` with the
+## one world `Camera3D` (story 007, ADR-0017 Decision 6): perspective, `KEEP_HEIGHT`, `near`
+## `view_near`, `far` `view_far`, doppler off, `VIEW_CULL_MASK`, current; added to nothing
+## (`party_view_node()`); its `fov` is first written by the first `present`.
 func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 		place: PlaceRenderView, world_viewport: SubViewport, world_picture: TextureRect,
 		fx_lights_max: int, logger: Log) -> void:
@@ -199,6 +217,7 @@ func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 	_mover_feet = MoverFeet.new(knobs, _globals, logger)
 	_light_pool = LightPool.new(knobs, fx_lights_max, logger)
 	_dapple_pattern = ImageTexture.create_from_image(DapplePattern.image())
+	_make_party_view()
 	if _world_viewport != null:
 		_world_viewport.add_child(_light_pool.lights_node())
 		_make_far_picture()
@@ -333,18 +352,18 @@ func applied_shadow_look() -> ShadowLook:
 	return _applied_look
 
 
-## Hands the bridge the world's one camera (a seam: period-rendering story 007 makes `PartyView` with
-## the camera and will hand it here itself; a test hands one it made). On the frame after a
-## `place_loaded` `present` makes it current and sets its clear colour to the place's far haze
-## colour. Handing another camera (or null) replaces it.
+## `PartyView`, a `Node3D` holding the one world `Camera3D` (ADR-0017 Decision 6; ADR-0002 Key
+## Interfaces), made in `setup` and not in the tree: World structure's `setup` adds it under
+## `PlaceRoot` at Boot stage 10 (e), and nothing else moves it, so it stays at identity. The camera
+## is written by this bridge alone (`present`, last); a picture test moves it through the
+## `PartyViewSource` it hands `setup`. Null before `setup` and after `teardown`.
 ##
 ## Example:
 ## [codeblock]
-## bridge.hand_camera(camera)
+## world.setup(catalog, ..., figures, render_bridge.party_view_node(), effects, logger, sun_maker)
 ## [/codeblock]
-func hand_camera(camera: Camera3D) -> void:
-	_camera = camera
-	_clear_env = null
+func party_view_node() -> Node3D:
+	return _party_view
 
 
 ## The place name `_on_place_loaded` last recorded, `&""` before any.
@@ -387,8 +406,9 @@ func haze_colour_at(point: Vector3) -> Color:
 ## Removes every global `setup` added and lets go of what it made and was handed (ADR-0005
 ## D10), so a bridge set up next in the same process (Boot's "Try again") adds them again with no
 ## engine error, and tears the `LightPool` down, which takes `Lights` from `WorldViewport` and
-## frees it. Lets go of every held shader (story 040). App frees the node after. Does nothing on a
-## bridge not set up.
+## frees it. Lets go of every held shader (story 040). Frees `PartyView` with its camera when it was
+## never added to a parent; one in the tree is its parent's to free (World structure's `PlaceRoot`,
+## freed with App's tree). App frees the node after. Does nothing on a bridge not set up.
 func teardown() -> void:
 	if not _set_up:
 		return
@@ -428,6 +448,9 @@ func teardown() -> void:
 	_has_manifest_toward = false
 	_camera = null
 	_clear_env = null
+	if _party_view != null and is_instance_valid(_party_view) and _party_view.get_parent() == null:
+		_party_view.free()
+	_party_view = null
 	_masks_manifest = null
 	_set_up = false
 
@@ -452,7 +475,8 @@ func _hold_shaders() -> void:
 ## then, the light pool's
 ## `present` writes the lights from the values handed this frame (story 012); then the shader clocks, `world_time`, `stage_time` and
 ## `interface_time` from `clocks`, each wrapped at `SHADER_CLOCK_PERIOD`; then the far picture's
-## update switch (story 033); last the cameras (`_write_camera`, story 034). Reads time only from the
+## update switch (story 033); last the cameras (`_write_camera`: the world camera from the shown
+## pose and `fov`, story 007; the far camera, story 034). Reads time only from the
 ## `clocks` it is handed, never a stored one (ADR-0004 Decision 5). Allocates nothing.
 func present(clocks: ClockView) -> void:
 	_fit_world_viewport()
@@ -529,6 +553,23 @@ static func _set_sun_fixed(sun: DirectionalLight3D) -> void:
 	sun.shadow_blur = SUN_SHADOW_BLUR
 
 
+# Story 007 (ADR-0017 Decision 6): `PartyView` and its one camera, set before the tree. `fov` is left
+# as made until the first `present` writes the view's.
+func _make_party_view() -> void:
+	_party_view = Node3D.new()
+	_party_view.name = PARTY_VIEW_NAME
+	_camera = Camera3D.new()
+	_camera.name = CAMERA_NAME
+	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	_camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	_camera.near = _view_knobs.view_near
+	_camera.far = _view_knobs.view_far
+	# Doppler off is the engine's default and is left so: spine_check bans setting the property.
+	_camera.cull_mask = VIEW_CULL_MASK
+	_camera.current = true
+	_party_view.add_child(_camera)
+
+
 # Story 033: the far picture, a child of WorldViewport, and the camera that looks through it. The
 # camera is current in its own viewport; its pose, fov, near and far are written by `_write_camera`.
 func _make_far_picture() -> void:
@@ -541,16 +582,24 @@ func _make_far_picture() -> void:
 	_far.attach_camera(_far_camera)
 
 
-# Story 034: the cameras, written last in `present` (ADR-0017 Decision 6; its amendment 2026-12-14). The
-# world camera's `far` is the held place's baked `view_far` (the knob's with none held, or none baked);
-# the far camera takes the world camera's pose and `fov` as the world camera stands this frame (written
-# by PartyView's owner first, story 007), with `near` and `far` from the manifest's `far_near` and
+# The cameras, written last in `present` (ADR-0017 Decision 6; its amendment 2026-12-14). Story 007: the
+# world camera's `transform` (its parent `PartyView` stays at identity) from the drawn pose, which is
+# the shown pose until story 008's kick, and its `fov` from `fov_deg()` only when above 0 (before any
+# options the keeper has logged its one fault; the bridge logs nothing). Story 034: the world camera's
+# `far` is the held place's baked `view_far` (the knob's with none held, or none baked); the far camera
+# takes the world camera's pose and `fov` as just written, with `near` and `far` from the manifest's `far_near` and
 # `far_far` (the world camera's own range for a place with no far picture); the far sky dome stands on
 # its eye. One call writes both, so the far picture is never a frame behind the world picture's
 # camera. Allocates nothing.
 func _write_camera() -> void:
 	if _camera == null or not is_instance_valid(_camera):
 		return
+	if _view != null:
+		_view.shown_pose(_drawn)
+		_camera.transform = _drawn.to_transform()
+		var fov: float = _view.fov_deg()
+		if fov > 0.0 and _camera.fov != fov:
+			_camera.fov = fov
 	var far: float = _view_far if _view_far > 0.0 else _view_knobs.view_far
 	if _camera.far != far:
 		_camera.far = far

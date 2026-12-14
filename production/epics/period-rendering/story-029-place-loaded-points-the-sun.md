@@ -103,3 +103,7 @@ The place owns the light (art bible). The sun's direction, the shadow tone and t
 1. The story stays In Review until the no-black-frame stills exist. They need story 007, which hands its camera to `RenderBridge.hand_camera`, and App wiring 19. The tests pass.
 2. `PlaceRenderView.suns()` is the name. World structure's real view returns the place's `Sun`s, and the bridge faults on zero or on two. This is carried to world-structure's `PlaceRenderView` story.
 3. The lead adds App wiring 19 (`world_structure.place_loaded` to `render_bridge._on_place_loaded` at Boot stage 11) when WorldStructure exists in `src/app/`. The catalogue already names it (`wire_render_bridge`).
+
+## Lead note (2026-12-14, from story 007)
+
+- `RenderBridge.hand_camera` no longer exists: story 007 made the bridge's own camera (`party_view_node()`), written last in `present`. The no-black-frame stills are taken through it, with the party stood at the arrival point (world-structure story 013c, or the shot's `--stand-at-arrival` option until then).

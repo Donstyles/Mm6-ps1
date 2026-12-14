@@ -30,8 +30,8 @@ func after_each() -> void:
 
 func _hold_place(far_colour: Color = Color(0.8, 0.7, 0.6, 1.0)) -> void:
 	_sun = DirectionalLight3D.new()
-	_camera = Camera3D.new()
-	scene_root.add_child(_camera)
+	scene_root.add_child(_rig.bridge.party_view_node())
+	_camera = _rig.bridge.party_view_node().get_child(0) as Camera3D
 	var m: PlaceManifest = PlaceManifest.new()
 	m.sun_direction = Vector3(0.3, 0.8, 0.2).normalized()
 	m.shadow_keep = Color(0.25, 0.3, 0.4, 1.0)
@@ -44,7 +44,6 @@ func _hold_place(far_colour: Color = Color(0.8, 0.7, 0.6, 1.0)) -> void:
 	m.haze.far_colour = far_colour
 	_rig.place.held_manifest = m
 	_rig.place.held_suns = [_sun] as Array[DirectionalLight3D]
-	_rig.bridge.hand_camera(_camera)
 	_rig.bridge._on_place_loaded(&"gate_court")
 	_rig.bridge.present(_clocks)
 

@@ -17,8 +17,9 @@ func before_each() -> void:
 	_rig.set_up()
 	_clocks = ClockView.new()
 	_sun = DirectionalLight3D.new()
-	_camera = Camera3D.new()
-	scene_root.add_child(_camera)
+	# The bridge's own camera (story 007), in the tree as World structure puts it.
+	scene_root.add_child(_rig.bridge.party_view_node())
+	_camera = _rig.bridge.party_view_node().get_child(0) as Camera3D
 	_manifest = PlaceManifest.new()
 	_manifest.sun_direction = Vector3(0.3, 0.8, 0.2).normalized()
 	_manifest.shadow_keep = Color(0.25, 0.3, 0.4, 1.0)
@@ -34,7 +35,6 @@ func before_each() -> void:
 	_manifest.far_far = 6200.0
 	_rig.place.held_manifest = _manifest
 	_rig.place.held_suns = [_sun] as Array[DirectionalLight3D]
-	_rig.bridge.hand_camera(_camera)
 
 
 func after_each() -> void:
@@ -68,9 +68,13 @@ func test_the_far_camera_has_the_world_cameras_pose_and_fov_every_frame() -> voi
 	var far_camera: Camera3D = _rig.bridge.far_camera()
 	assert_not_null(far_camera)
 	for i: int in 5:
-		_camera.transform = Transform3D(Basis.from_euler(Vector3(0.1 * i, 0.5 * i, 0.0)), Vector3(i, 2.0 * i, -3.0 * i))
-		_camera.fov = 50.0 + 3.0 * i
+		# The view moves; the bridge writes its camera, then the far camera, in one present.
+		_rig.view.pose.origin = Vector3(i, 2.0 * i, -3.0 * i)
+		_rig.view.pose.yaw = 0.5 * i
+		_rig.view.pose.pitch = 0.1 * i
+		_rig.view.fov = 50.0 + 3.0 * i
 		_rig.bridge.present(_clocks)
+		assert_eq(_camera.fov, 50.0 + 3.0 * i, "the world camera's fov in frame %d" % i)
 		assert_eq(far_camera.transform, _camera.global_transform, "pose in frame %d" % i)
 		assert_eq(far_camera.fov, _camera.fov, "fov in frame %d" % i)
 

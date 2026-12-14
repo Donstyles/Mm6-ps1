@@ -209,11 +209,11 @@ func _run() -> void:
 	_rig.set_up()
 	root.add_child(_rig.viewport)
 	_rig.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_camera = Camera3D.new()
-	_camera.fov = FOV
-	_rig.viewport.add_child(_camera)
+	# The bridge's own camera (period-rendering story 007), moved through the rig's view.
+	_rig.view.fov = FOV
+	_rig.viewport.add_child(_rig.bridge.party_view_node())
+	_camera = _rig.bridge.party_view_node().get_child(0) as Camera3D
 	_sun = DirectionalLight3D.new()
-	_rig.bridge.hand_camera(_camera)
 	var far: FarPicture = _rig.bridge.far_picture()
 	far.set_sky_texture(_sky_texture())
 	var world_sky: MeshInstance3D = MeshInstance3D.new()

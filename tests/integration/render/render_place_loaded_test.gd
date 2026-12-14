@@ -24,17 +24,17 @@ func before_each() -> void:
 	_rig.set_up()
 	_sun = DirectionalLight3D.new()
 	_sun.shadow_enabled = false
-	# The engine makes the first camera in a viewport current by itself; a stand-in comes first so
-	# the bridge's camera starts not current.
+	# The bridge's own camera (story 007) is made current; a stand-in is in the tree too and the
+	# bridge's camera is set not current, so `place_loaded`'s make-current is seen.
 	_other_camera = Camera3D.new()
 	scene_root.add_child(_other_camera)
-	_camera = Camera3D.new()
-	scene_root.add_child(_camera)
+	scene_root.add_child(_rig.bridge.party_view_node())
+	_camera = _rig.bridge.party_view_node().get_child(0) as Camera3D
+	_camera.current = false
 	_clocks = ClockView.new()
 	_manifest = _make_manifest()
 	_rig.place.held_manifest = _manifest
 	_rig.place.held_suns = [_sun] as Array[DirectionalLight3D]
-	_rig.bridge.hand_camera(_camera)
 
 
 func after_each() -> void:

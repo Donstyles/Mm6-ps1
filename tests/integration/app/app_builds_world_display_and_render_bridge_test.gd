@@ -319,6 +319,31 @@ func test_a_resize_sizes_the_viewport_in_that_frame_and_later_frames_leave_it() 
 	assert_eq(_fault_lines(_sink(services)), [] as Array[String])
 
 
+# Period-rendering story 007: the bridge's PartyView goes under PlaceRoot at stage 10 (e), and each
+# frame's last step writes its camera from the keeper's shown pose and the handed `view_fov`.
+func test_each_frame_writes_the_party_views_camera_from_the_keepers_shown_pose_and_fov() -> void:
+	var services: Services = _boot().services()
+	var bridge: RenderBridge = services.render_bridge
+	assert_not_null(bridge)
+	if bridge == null:
+		return
+	var party_view: Node3D = bridge.party_view_node()
+	var camera: Camera3D = party_view.get_child(0) as Camera3D
+
+	services.frame_loop.run_frames(2, _FRAME_TIME)
+
+	var keeper: PartyViewKeeper = services.movement.view_keeper()
+	var shown: ViewPose = ViewPose.new()
+	keeper.shown_pose(shown)
+	assert_true(party_view.get_parent() == services.world, "under PlaceRoot")
+	assert_true(services.world_display.world_viewport().get_camera_3d() == camera, "WorldViewport's camera")
+	assert_eq(camera.transform, shown.to_transform(), "the shown pose")
+	assert_eq(camera.fov, keeper.fov_deg(), "the handed view_fov")
+	assert_true(keeper.fov_deg() > 0.0, "options were handed before frame one")
+	assert_eq(party_view.transform, Transform3D.IDENTITY, "PartyView stays at identity")
+	assert_eq(_fault_lines(_sink(services)), [] as Array[String])
+
+
 # ---- AC-4: the wiring rows --------------------------------------------------------------------
 
 func test_the_bridge_hears_only_world_structures_place_loaded_wired_last() -> void:

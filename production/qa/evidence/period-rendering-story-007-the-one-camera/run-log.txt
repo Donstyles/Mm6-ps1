@@ -1,0 +1,18 @@
+# Run 1 (the game as it stands): xvfb-run -a -s "-screen 0 1920x1200x24" godot --path . --windowed --resolution 1280x720 --audio-driver Dummy res://tests/integration/app/world_structure_shot.tscn -- --shot-dir=<this dir>   exit 0
+SHOT renderer=gl_compatibility children=InputReader, WorldDisplay, Sound, RenderBridge, InterfaceLayer, FrameLoop party_view_parent=PlaceRoot viewport_camera_is_party_view=true
+SHOT /home/user/Mm6-ps1/production/qa/evidence/period-rendering-story-007-the-one-camera/01-loading-first-frame-1280x720.png OK frame=2 top=loading image=1280x720 TL=4d4d4d TR=4d4d4d BL=4d4d4d BR=4d4d4d centre=4d4d4d
+SHOT /home/user/Mm6-ps1/production/qa/evidence/period-rendering-story-007-the-one-camera/02-exploring-first-frame-gate-court-1280x720.png OK frame=60 top=exploring image=1280x720 TL=d4d7c9 TR=d4d7c9 BL=d4d7c9 BR=d4d7c9 centre=d4d7c9
+SHOT exploring camera=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 1.6, 0.0)] fov=60.0 near=0.10 far=1000.0 cull_mask=524287 current=true
+SHOT frames=60 black_frames=[] recorded_place=gate_court held=gate_court rids=33
+SHOT teardown_ran_from_close_if_asked live_rid_count=0
+warnings at quit: 135 shader-global lines; WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details). ERROR: 6 resources still in use at exit (run with --verbose for details). 
+
+# Run 2 (party stood at the arrival by the shot's set-up): same command with -- --shot-dir=<dir> --stand-at-arrival   exit 0
+SHOT renderer=gl_compatibility children=InputReader, WorldDisplay, Sound, RenderBridge, InterfaceLayer, FrameLoop party_view_parent=PlaceRoot viewport_camera_is_party_view=true
+SHOT /tmp/claude-0/s/486740622801/scratchpad/s2/01-loading-first-frame-1280x720.png OK frame=2 top=loading image=1280x720 TL=4d4d4d TR=4d4d4d BL=4d4d4d BR=4d4d4d centre=4d4d4d
+SHOT stood at arrival frame=40 feet=(15.0, -1.265329, 47.5)
+SHOT /tmp/claude-0/s/486740622801/scratchpad/s2/03-exploring-first-frame-gate-court-stood-at-arrival-1280x720.png OK frame=60 top=exploring image=1280x720 TL=d4d7c9 TR=d4d7c9 BL=b8bbb9 BR=b5b6b5 centre=8f8f8b
+SHOT exploring camera=[X: (0.582908, 0.0, 0.812538), Y: (0.0, 1.0, 0.0), Z: (-0.812538, 0.0, 0.582908), O: (15.0, 0.334671, 47.5)] fov=60.0 near=0.10 far=1000.0 cull_mask=524287 current=true
+SHOT frames=60 black_frames=[] recorded_place=gate_court held=gate_court rids=33
+SHOT teardown_ran_from_close_if_asked live_rid_count=0
+warnings at quit: 135 shader-global lines; WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details). ERROR: 6 resources still in use at exit (run with --verbose for details). 

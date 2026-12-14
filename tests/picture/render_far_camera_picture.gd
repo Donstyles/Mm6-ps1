@@ -70,9 +70,10 @@ func _run() -> void:
 	_rig.set_up()
 	root.add_child(_rig.viewport)
 	_rig.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_camera = Camera3D.new()
-	_camera.fov = 75.0
-	_rig.viewport.add_child(_camera)
+	# The bridge's own camera (period-rendering story 007), moved through the rig's view.
+	_rig.view.fov = 75.0
+	_rig.viewport.add_child(_rig.bridge.party_view_node())
+	_camera = _rig.bridge.party_view_node().get_child(0) as Camera3D
 	_sun = DirectionalLight3D.new()
 	var manifest: PlaceManifest = PlaceManifest.new()
 	manifest.sun_direction = Vector3(0.3, 0.8, 0.2).normalized()
@@ -89,7 +90,6 @@ func _run() -> void:
 	manifest.far_far = 8000.0
 	_rig.place.held_manifest = manifest
 	_rig.place.held_suns = [_sun] as Array[DirectionalLight3D]
-	_rig.bridge.hand_camera(_camera)
 	_rig.bridge._on_place_loaded(&"fixture")
 	var clocks: ClockView = ClockView.new()
 	var far: FarPicture = _rig.bridge.far_picture()
@@ -113,8 +113,8 @@ func _run() -> void:
 	var measured: int = 0
 	for frame: int in FRAMES:
 		var yaw_deg: float = -90.0 + TURN_DEG * float(frame)
-		# Written as PartyView will write it: before `present`, which writes the far camera.
-		_camera.rotation = Vector3(0.0, deg_to_rad(yaw_deg), 0.0)
+		# The view turns; `present` writes the world camera, then the far camera.
+		_rig.view.pose.yaw = deg_to_rad(yaw_deg)
 		_rig.bridge.present(clocks)
 		await RenderingServer.frame_post_draw
 		var image: Image = _grab(_rig.viewport)
@@ -135,7 +135,7 @@ func _run() -> void:
 		node.visible = false
 	world_sky.visible = false
 	far.sky().visible = false
-	_camera.rotation = Vector3.ZERO
+	_rig.view.pose.yaw = 0.0
 	var tilt: Basis = Basis(Vector3.UP, deg_to_rad(50.0))
 	var back: MeshInstance3D = _quad(Transform3D(tilt, Vector3(0.0, 0.0, -5002.0)), Vector2(1200.0, 1200.0), Color(0, 0, 1))
 	var front: MeshInstance3D = _quad(Transform3D(tilt, Vector3(0.0, 0.0, -5000.0)), Vector2(1200.0, 1200.0), Color(1, 0, 0))
