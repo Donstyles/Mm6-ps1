@@ -22,9 +22,11 @@ const BENCHMARK_PATH: String = "res://assets/data/benchmark/benchmark_scenes.jso
 ## The map's file name in the bake's folder.
 const MAP_FILE: String = "map.png"
 ## The look test's `env_haze` figures (period rendering's pictures use the same), standing in for
-## story 037's haze presets.
+## story 037's haze presets, but for the curve: 1.35, not the look test's 1.15, so the haze takes at
+## most 15 percent under 30 m (art bible Section 2, the Near row; place pipeline story 018: 1.15 took
+## 17.6 percent at 30 m).
 const STAND_IN_HAZE_REACH: float = 125.0
-const STAND_IN_HAZE_CURVE: float = 1.15
+const STAND_IN_HAZE_CURVE: float = 1.35
 const STAND_IN_HAZE_MOST: float = 0.93
 const STAND_IN_HAZE_TONE_SPAN: Vector2 = Vector2(20.0, 260.0)
 const STAND_IN_HAZE_NEAR: Color = Color(0.69, 0.715, 0.655, 1.0)

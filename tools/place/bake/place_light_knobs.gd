@@ -37,6 +37,9 @@ var sky_red: float = 0.0
 var sky_green: float = 0.0
 ## The sky's light, linear, blue.
 var sky_blue: float = 0.0
+## The share of open ground's light in full sun that a sky ray below the horizon brings back when
+## it hits something (story 018): the ground's bounce. 0: no bounce, story 008's bake.
+var bounce_albedo: float = 0.0
 ## The sun's light on a face square to it, linear, red.
 var sun_red: float = 0.0
 ## The sun's light, linear, green.
@@ -60,7 +63,7 @@ var room_nudge: float = 0.0
 ## Returns the field names, in file order.
 static func fields() -> Array[StringName]:
 	return [&"light_ray_length", &"ray_lift", &"sun_rays", &"sun_spread_degrees", &"sky_rays",
-			&"smooth_degrees", &"sky_red", &"sky_green", &"sky_blue", &"sun_red", &"sun_green",
+			&"smooth_degrees", &"sky_red", &"sky_green", &"sky_blue", &"bounce_albedo", &"sun_red", &"sun_green",
 			&"sun_blue", &"sun_share_edge", &"shadow_spread_warn", &"shadow_keep_default",
 			&"shade_light_default", &"room_box_slack", &"room_nudge"] as Array[StringName]
 

@@ -249,6 +249,50 @@ func test_a_place_with_no_open_ground_takes_the_defaults_and_the_report_says_so(
 	_has(tones.lines, ["no open ground", "shade_light", "default"])
 
 
+# --- the bounce (story 018) ----------------------------------------------------------------------
+
+func test_a_wall_turned_from_the_sun_takes_the_grounds_bounce_and_open_ground_is_unchanged() -> void:
+	# A 2 m block, 4 m high, on a 40 by 40 m floor; the western sun leaves its east face in shade.
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"outside", [AABB(Vector3(-5, -5, -25), Vector3(50, 30, 50))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.ground(&"stone")
+	builder.box(SHADER, Vector3(20, 0, -4), Vector3(22, 4, 4), true, 0.0)
+	for i: int in 20:
+		for k: int in 20:
+			var x: float = i * 2.0
+			var z: float = -20.0 + k * 2.0
+			builder.quad(SHADER, Vector3(x, 0, z), Vector3(x + 2, 0, z), Vector3(x + 2, 0, z + 2), Vector3(x, 0, z + 2),
+					Vector3.UP)
+	var without: BakeMesh = _cut(builder, CELL)
+	var with_bounce: BakeMesh = _cut(builder, CELL)
+	var row: Dictionary = _knobs_row()
+	row["bounce_albedo"] = 0.3
+	var bounce: PlaceLightBake = _light(builder, PlaceLightKnobs.from_dict(row, PackedStringArray()))
+
+	_light(builder, _knobs()).bake(without, builder.triangles())
+	bounce.bake(with_bounce, builder.triangles())
+
+	var wall_corners: int = 0
+	var floor_corners: int = 0
+	var least_gain: float = INF
+	for i: int in without.corners.size():
+		var tri: BuilderTriangle = builder.triangles()[without.sources[i / 3]]
+		var p: Vector3 = without.positions[without.corners[i]]
+		if tri.facing().is_equal_approx(Vector3.RIGHT) and p.y > 0.25:
+			wall_corners += 1
+			least_gain = minf(least_gain, with_bounce.corner_sky[i].g - without.corner_sky[i].g)
+			assert_eq(with_bounce.corner_share[i], 0.0, "the block's east face is turned from the western sun")
+		elif tri.facing().is_equal_approx(Vector3.UP) and p.x <= 10.0:
+			floor_corners += 1
+			assert_eq(with_bounce.corner_sky[i], without.corner_sky[i], "open ground facing up has no ray below the horizon")
+	assert_true(wall_corners > 0 and floor_corners > 0, "wall corners %d, floor corners %d" % [wall_corners, floor_corners])
+	# A vertical face sends about half its rays below the horizon, and the floor stops them.
+	assert_true(least_gain >= bounce.bounce_light().g * 0.3,
+			"every corner of the turned face gains at least 0.3 of the bounce: least gain %.4f, bounce %.4f"
+			% [least_gain, bounce.bounce_light().g])
+
+
 # --- the figures --------------------------------------------------------------------------------
 
 func test_the_shipped_light_knobs_read_and_a_bad_one_fails_by_name() -> void:
@@ -276,7 +320,7 @@ func _sun() -> Vector3:
 func _knobs_row() -> Dictionary:
 	return {"light_ray_length": 90.0, "ray_lift": 0.06, "sun_rays": 10, "sun_spread_degrees": 5.0,
 			"sky_rays": 20, "smooth_degrees": 50.0, "sky_red": 0.30, "sky_green": 0.33, "sky_blue": 0.38,
-			"sun_red": 0.80, "sun_green": 0.76, "sun_blue": 0.66, "sun_share_edge": 0.5,
+			"bounce_albedo": 0.0, "sun_red": 0.80, "sun_green": 0.76, "sun_blue": 0.66, "sun_share_edge": 0.5,
 			"shadow_spread_warn": 0.02, "shadow_keep_default": 0.32, "shade_light_default": 0.3,
 			"room_box_slack": 0.5, "room_nudge": 0.05}
 

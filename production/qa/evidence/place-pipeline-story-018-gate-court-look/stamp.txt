@@ -1,0 +1,12 @@
+Story 018 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-14T02:15:47.
+haze at 10, 20, 30, 50, 100 m: 0.033, 0.081, 0.136, 0.252, 0.523 (reach 125.0, curve 1.35, most 0.93)
+shadow_keep (0.6353, 0.6706, 0.7294, 1.0), shade_light (0.195, 0.2145, 0.247, 1.0), sun toward (0.612372, 0.5, 0.612372)
+doorway: 2695 drawn triangles within 4 m of the passage; the rooms' haze colours differ by up to 0.0 in 255; the baked haze colour steps by at most 0.00 in 255 across an edge (bound 3.00)
+figure: the ground under its feet has s 1.00 and baked light (0.3333, 0.3373, 0.3333, 0.0) (vertex colour, light / 2)
+figure: ground in its shadow (142, 146, 150), beside it (170, 172, 170), ratio in light (0.668784, 0.700941, 0.758273), shadow_keep (0.6353, 0.6706, 0.7294, 1.0); its dark side (138, 142, 147)
+01-arrival-eye: luminance 1st 67, 5th 76, median 170, 95th 213 in 255
+02-gate-from-inside: luminance 1st 47, 5th 139, median 173, 95th 213 in 255
+03-court-from-stair-top: luminance 1st 39, 5th 57, median 174, 95th 213 in 255
+04-walkway: luminance 1st 37, 5th 63, median 175, 95th 213 in 255
+05-doorway-haze: luminance 1st 38, 5th 127, median 178, 95th 213 in 255
+06-figure-caster: luminance 1st 66, 5th 72, median 176, 95th 213 in 255

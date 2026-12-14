@@ -15,6 +15,14 @@
 ## is the sun's light times the normal's cosine to the sun. Plain surfaces take `s` 0 and no light.
 ## No chance is drawn: the patterns are fixed, so two machines give one picture.
 ##
+## **Bounce** (story 018). A sky ray pointing below the horizon sees no sky; when it hits something
+## within `light_ray_length` it takes the ground's bounce instead: `bounce_albedo` times the light of
+## open ground in full sun (the sky's light plus the sun's times the sun's height), times its share
+## of `sky_rays`. It is part of the sky part, so a mover's shadow never takes it away. So a wall
+## turned from the sun, a vault and an eave are lit from below and fall to the shadow tone, never
+## near black; a floor facing up has no ray below the horizon and is unchanged. `bounce_albedo` 0
+## is story 008's bake exactly.
+##
 ## Example: `var light := PlaceLightBake.new(sun, knobs); light.set_scene(tris, parts); light.bake(mesh, tris)`.
 class_name PlaceLightBake
 extends RefCounted
@@ -61,6 +69,16 @@ static func sun_direction(yaw_degrees: float, pitch_degrees: float) -> Vector3:
 	var yaw: float = deg_to_rad(yaw_degrees)
 	var pitch: float = deg_to_rad(pitch_degrees)
 	return Vector3(sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)).normalized()
+
+
+## Returns the light bounced up from open ground in full sun: `bounce_albedo` times the sky's light
+## plus the sun's times the sun's height (alpha 1). Black when `bounce_albedo` is 0.
+func bounce_light() -> Color:
+	var sky: Color = knobs.sky_colour()
+	var colour: Color = knobs.sun_colour()
+	var height: float = maxf(sun.y, 0.0)
+	var a: float = knobs.bounce_albedo
+	return Color((sky.r + colour.r * height) * a, (sky.g + colour.g * height) * a, (sky.b + colour.b * height) * a, 1.0)
 
 
 ## Returns true when `shader` and `part` make a triangle that shades others in the bake: grounded,
@@ -164,13 +182,20 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 	var reach: float = knobs.light_ray_length
 	var frame: Basis = _frame(n)
 	var open: int = 0
+	var bounced: int = 0
 	for local: Vector3 in _sky_local:
 		var d: Vector3 = frame.x * local.x + frame.y * local.y + frame.z * local.z
-		if d.y >= 0.0 and not hits(origin, origin + d * reach):
-			open += 1
+		if d.y >= 0.0:
+			if not hits(origin, origin + d * reach):
+				open += 1
+		elif knobs.bounce_albedo > 0.0 and hits(origin, origin + d * reach):
+			bounced += 1
 	var sky_share: float = float(open) / float(knobs.sky_rays)
+	var bounce_share: float = float(bounced) / float(knobs.sky_rays)
 	var sky: Color = knobs.sky_colour()
-	var sky_part: Color = Color(sky.r * sky_share, sky.g * sky_share, sky.b * sky_share, 1.0)
+	var bounce: Color = bounce_light()
+	var sky_part: Color = Color(sky.r * sky_share + bounce.r * bounce_share,
+			sky.g * sky_share + bounce.g * bounce_share, sky.b * sky_share + bounce.b * bounce_share, 1.0)
 	var facing_sun: float = n.dot(sun)
 	var s: float = 0.0
 	var sun_part: Color = Color(0, 0, 0, 1)

@@ -111,7 +111,7 @@ max_value = 0.2
 [sub_resource type="Resource" id="Resource_5bg5x"]
 script = ExtResource("2_p8px7")
 name = &"sun_yaw"
-value = 225.0
+value = 135.0
 max_value = 360.0
 
 [sub_resource type="Resource" id="Resource_owbye"]

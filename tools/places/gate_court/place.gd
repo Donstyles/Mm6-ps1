@@ -13,6 +13,14 @@
 ## the court's corners (`court_sw`, `court_ne`), the gate's outer mouth (`gate`), the stair's foot
 ## (`stair_foot`), the lit window (`window`), the ground's extent (`ground_sw`, `ground_ne`) and the
 ## road (`road`); every size is a knob. This script holds no position of its own.
+##
+## **The look** (story 018). No long edge is dead straight and no top dead level (art bible Section 3,
+## "Crude, not geometric"): the gatehouse's shell is moved by the builder's `warp` at `GATE_BEND`,
+## fading to nothing within `BEND_CLEAR` of the passage, so the arch ring meets the passage's true
+## faces and the portcullis still fits; the rampart is moved sideways only (`_flat_bend`, its walkway
+## stays level for the walk) at `RAMPART_BEND`, fading to nothing along the stair. The paving and the
+## ground take a row of vertices `CONTACT` out from every wall's foot and none nearer, so the baked
+## shade where a wall meets the ground is one soft band along it, never a row of notches.
 extends RefCounted
 
 ## The masonry and ground shader (ADR-0002 Decision 5).
@@ -26,7 +34,8 @@ const FACE_STEP: float = 1.0
 ## How far the ground and the paving run in under a wall, in metres: more than the wall's warp
 ## (`warp_reach` 0.34 m), so no slit shows at a wall's foot.
 const UNDER_WALL: float = 0.75
-## How deep masonry is sunk below the ground at its foot, in metres (`wall_foot_sink`'s figure).
+## How deep the gatehouse and the rampart are sunk below the ground at their feet, in metres (the
+## curtain walls take the builder's `wall_foot_sink`).
 const FOOT_SINK: float = 0.6
 ## Segments of the passage's half-round vault.
 const VAULT_SEGMENTS: int = 10
@@ -50,9 +59,23 @@ const GATE_HEAD: Array[Vector2] = [Vector2(1.0, 0.84), Vector2(1.6, 0.575), Vect
 const ROOM_BELOW: float = 0.3
 const ROOM_SIDE: float = 0.25
 const ROOM_ABOVE: float = 0.1
-## The lit window's half-width and half-height, and how far it stands off the wall.
+## The lit window's half-width and half-height, and how far it stands off the (bent) wall.
 const WINDOW_HALF: Vector2 = Vector2(0.35, 0.6)
-const WINDOW_OFF: float = 0.03
+const WINDOW_OFF: float = 0.06
+## The gatehouse shell's warp (a share of the builder's `warp_reach`), and how far from the passage's
+## section (in the wall's plane) it reaches full strength.
+const GATE_BEND: float = 1.0
+const BEND_CLEAR: float = 1.5
+## The rampart's sideways warp, and how far past the stair's ends it reaches full strength.
+const RAMPART_BEND: float = 0.8
+## How far out from a wall's foot the ground's and the paving's contact row lies, in metres: past
+## the walls' warp (`warp_reach` 0.34 m), so the row is always in the open.
+const CONTACT: float = 0.5
+## No grid row lies closer than this outside a contact row toward the wall, in metres.
+const CONTACT_GAP: float = 0.4
+## The gatehouse's and the rampart's faces carry a row of vertices this high above the ground, so
+## their baked shade at the foot is sampled in the open, never drawn up from a black row underground.
+const FOOT_ROW: float = 0.12
 
 var _b: PlaceBuilder
 var _court_lo: Vector3
@@ -68,6 +91,8 @@ var _road: PackedVector3Array
 var _road_half: float
 var _roll: float
 var _fall: float
+var _crown: float
+var _stair_x: Vector2
 
 
 ## Builds the gate court on `builder` from `layout`.
@@ -88,6 +113,9 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	_gate_lo = Vector3(_mouth.x, -FOOT_SINK, _mouth.z - gate_half)
 	_gate_hi = Vector3(_court_lo.x, layout.knob(&"gatehouse_height"), _mouth.z + gate_half)
 	var crown: float = _spring + _passage_half
+	_crown = crown
+	var foot: Vector3 = layout.anchor(&"stair_foot").origin
+	_stair_x = Vector2(foot.x, foot.x + layout.knob(&"stair_steps") * layout.knob(&"stair_tread"))
 
 	var everywhere: AABB = AABB(layout.anchor(&"ground_sw").origin + Vector3(-8, -20, -8), Vector3.ZERO)
 	everywhere = everywhere.expand(layout.anchor(&"ground_ne").origin + Vector3(8, 40, 8))
@@ -128,11 +156,18 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 # court, its walls and the gatehouse stand (run in `UNDER_WALL` under the walls) and the passage
 # left to its own floor. Earth on the road, grass elsewhere; level at the walls' feet.
 func _ground(lo: Vector3, hi: Vector3) -> void:
+	var west: float = _court_lo.x - _wall_thick
+	var east: float = _court_hi.x + _wall_thick
+	var south: float = _court_lo.z - _wall_thick
+	var north: float = _court_hi.z + _rampart_thick
 	var xs: PackedFloat64Array = _breaks(lo.x, hi.x, [_mouth.x, _mouth.x + UNDER_WALL,
-			_court_lo.x - _wall_thick + UNDER_WALL, _court_hi.x + _wall_thick - UNDER_WALL])
+			west + UNDER_WALL, east - UNDER_WALL, _mouth.x - CONTACT, west - CONTACT, east + CONTACT],
+			GROUND_STEP, [_outside(_mouth.x, -1.0), _outside(west, -1.0), _outside(east, 1.0)])
 	var zs: PackedFloat64Array = _breaks(lo.z, hi.z, [_mouth.z - _passage_half, _mouth.z + _passage_half,
-			_gate_lo.z + UNDER_WALL, _gate_hi.z - UNDER_WALL, _court_lo.z - _wall_thick + UNDER_WALL,
-			_court_hi.z + _rampart_thick - UNDER_WALL])
+			_gate_lo.z + UNDER_WALL, _gate_hi.z - UNDER_WALL, south + UNDER_WALL, north - UNDER_WALL,
+			_gate_lo.z - CONTACT, _gate_hi.z + CONTACT, south - CONTACT, north + CONTACT],
+			GROUND_STEP, [_outside(_gate_lo.z, -1.0), _outside(_gate_hi.z, 1.0), _outside(south, -1.0),
+			_outside(north, 1.0)])
 	for i: int in xs.size() - 1:
 		for k: int in zs.size() - 1:
 			var middle: Vector3 = Vector3((xs[i] + xs[i + 1]) * 0.5, 0, (zs[k] + zs[k + 1]) * 0.5)
@@ -196,8 +231,10 @@ func _road_distance(p: Vector3) -> float:
 func _paving() -> void:
 	var lo: Vector2 = Vector2(_court_lo.x - UNDER_WALL, _court_lo.z - UNDER_WALL)
 	var hi: Vector2 = Vector2(_court_hi.x + UNDER_WALL, _court_hi.z + UNDER_WALL)
-	var xs: PackedFloat64Array = _breaks(lo.x, hi.x, [_court_lo.x], FACE_STEP)
-	var zs: PackedFloat64Array = _breaks(lo.y, hi.y, [_gate_lo.z, _gate_hi.z], FACE_STEP)
+	var xs: PackedFloat64Array = _breaks(lo.x, hi.x, [_court_lo.x, _court_lo.x + CONTACT, _court_hi.x - CONTACT],
+			FACE_STEP, [_outside(_court_lo.x, 1.0), _outside(_court_hi.x, -1.0)])
+	var zs: PackedFloat64Array = _breaks(lo.y, hi.y, [_gate_lo.z, _gate_hi.z, _court_lo.z + CONTACT,
+			_court_hi.z - CONTACT], FACE_STEP, [_outside(_court_lo.z, 1.0), _outside(_court_hi.z, -1.0)])
 	for i: int in xs.size() - 1:
 		for k: int in zs.size() - 1:
 			var mx: float = (xs[i] + xs[i + 1]) * 0.5
@@ -231,8 +268,15 @@ func _curtain(height: float) -> void:
 # `walkway_height`, run under the west and east walls, with a parapet along its outer edge.
 func _rampart(walkway: float, parapet: float) -> void:
 	var north_out: float = _court_hi.z + _rampart_thick
-	_b.box(SHADER, Vector3(_court_lo.x - _wall_thick, -FOOT_SINK, _court_hi.z),
-			Vector3(_court_hi.x + _wall_thick, walkway, north_out), true, 0.0)
+	var lo: Vector3 = Vector3(_court_lo.x - _wall_thick, -FOOT_SINK, _court_hi.z)
+	var hi: Vector3 = Vector3(_court_hi.x + _wall_thick, walkway, north_out)
+	var size: Vector3 = hi - lo
+	_bent_grid(lo, Vector3(size.x, 0, 0), Vector3(0, size.y, 0), Vector3.FORWARD, true)
+	_bent_grid(Vector3(lo.x, lo.y, hi.z), Vector3(size.x, 0, 0), Vector3(0, size.y, 0), Vector3.BACK, true)
+	_bent_grid(Vector3(lo.x, hi.y, lo.z), Vector3(size.x, 0, 0), Vector3(0, 0, size.z), Vector3.UP, true)
+	_bent_grid(lo, Vector3(size.x, 0, 0), Vector3(0, 0, size.z), Vector3.DOWN, true)
+	_bent_grid(lo, Vector3(0, 0, size.z), Vector3(0, size.y, 0), Vector3.LEFT, true)
+	_bent_grid(Vector3(hi.x, lo.y, lo.z), Vector3(0, 0, size.z), Vector3(0, size.y, 0), Vector3.RIGHT, true)
 	var line_z: float = north_out - PARAPET_THICK * 0.5
 	_b.wall(SHADER, &"parapet", Vector3(_court_lo.x, walkway, line_z), Vector3(_court_hi.x, walkway, line_z),
 			parapet, PARAPET_THICK)
@@ -265,11 +309,11 @@ func _gatehouse(crown: float) -> void:
 		for k: int in VAULT_SEGMENTS:
 			var a: Vector3 = _arch(x, k)
 			var b: Vector3 = _arch(x, k + 1)
-			_b.quad(SHADER, a, b, Vector3(x, crown, b.z), Vector3(x, crown, a.z), out)
-	_grid(Vector3(lo.x, lo.y, lo.z), Vector3(hi.x - lo.x, 0, 0), Vector3(0, hi.y - lo.y, 0), Vector3.FORWARD)
-	_grid(Vector3(lo.x, lo.y, hi.z), Vector3(hi.x - lo.x, 0, 0), Vector3(0, hi.y - lo.y, 0), Vector3.BACK)
-	_grid(Vector3(lo.x, hi.y, lo.z), Vector3(hi.x - lo.x, 0, 0), Vector3(0, 0, hi.z - lo.z), Vector3.UP)
-	_grid(Vector3(lo.x, lo.y, lo.z), Vector3(hi.x - lo.x, 0, 0), Vector3(0, 0, hi.z - lo.z), Vector3.DOWN)
+			_b.quad(SHADER, _bend(a), _bend(b), _bend(Vector3(x, crown, b.z)), _bend(Vector3(x, crown, a.z)), out)
+	_bent_grid(Vector3(lo.x, lo.y, lo.z), Vector3(hi.x - lo.x, 0, 0), Vector3(0, hi.y - lo.y, 0), Vector3.FORWARD)
+	_bent_grid(Vector3(lo.x, lo.y, hi.z), Vector3(hi.x - lo.x, 0, 0), Vector3(0, hi.y - lo.y, 0), Vector3.BACK)
+	_bent_grid(Vector3(lo.x, hi.y, lo.z), Vector3(hi.x - lo.x, 0, 0), Vector3(0, 0, hi.z - lo.z), Vector3.UP)
+	_bent_grid(Vector3(lo.x, lo.y, lo.z), Vector3(hi.x - lo.x, 0, 0), Vector3(0, 0, hi.z - lo.z), Vector3.DOWN)
 
 
 # The passage: its floor (stone, level at y 0), its two side walls up to the springing and its
@@ -311,11 +355,12 @@ func _portcullis() -> void:
 # The lit window: a plain glowing pane on the gatehouse's court face at `centre`, colliding with
 # nothing.
 func _window(centre: Vector3) -> void:
-	var x: float = centre.x + WINDOW_OFF
-	_b.quad(GLOW, Vector3(x, centre.y - WINDOW_HALF.y, centre.z - WINDOW_HALF.x),
-			Vector3(x, centre.y - WINDOW_HALF.y, centre.z + WINDOW_HALF.x),
-			Vector3(x, centre.y + WINDOW_HALF.y, centre.z + WINDOW_HALF.x),
-			Vector3(x, centre.y + WINDOW_HALF.y, centre.z - WINDOW_HALF.x), Vector3.RIGHT, false)
+	var off: Vector3 = Vector3.RIGHT * WINDOW_OFF
+	var x: float = centre.x
+	_b.quad(GLOW, _bend(Vector3(x, centre.y - WINDOW_HALF.y, centre.z - WINDOW_HALF.x)) + off,
+			_bend(Vector3(x, centre.y - WINDOW_HALF.y, centre.z + WINDOW_HALF.x)) + off,
+			_bend(Vector3(x, centre.y + WINDOW_HALF.y, centre.z + WINDOW_HALF.x)) + off,
+			_bend(Vector3(x, centre.y + WINDOW_HALF.y, centre.z - WINDOW_HALF.x)) + off, Vector3.RIGHT, false)
 
 
 # --- faces ----------------------------------------------------------------------------------------
@@ -324,7 +369,7 @@ func _window(centre: Vector3) -> void:
 func _face_x(x: float, z0: float, z1: float, y0: float, y1: float, out: Vector3) -> void:
 	if z1 - z0 <= 0.0 or y1 - y0 <= 0.0:
 		return
-	_grid(Vector3(x, y0, z0), Vector3(0, 0, z1 - z0), Vector3(0, y1 - y0, 0), out)
+	_bent_grid(Vector3(x, y0, z0), Vector3(0, 0, z1 - z0), Vector3(0, y1 - y0, 0), out)
 
 
 # The parallelogram from `origin` along `u` and `v`, in squares of about `FACE_STEP`, facing `out`.
@@ -340,6 +385,54 @@ func _grid(origin: Vector3, u: Vector3, v: Vector3, out: Vector3) -> void:
 			_b.quad(SHADER, a, b, c, d, out)
 
 
+# `_grid`'s squares with every corner moved: by `_bend` (the gatehouse), or by `_flat_bend` when
+# `flat` (the rampart).
+func _bent_grid(origin: Vector3, u: Vector3, v: Vector3, out: Vector3, flat: bool = false) -> void:
+	if v.x == 0.0 and v.z == 0.0 and origin.y < FOOT_ROW - 0.05 and origin.y + v.y > FOOT_ROW + 0.05:
+		var low: Vector3 = Vector3(0, FOOT_ROW - origin.y, 0)
+		_bent_grid(origin, u, low, out, flat)
+		_bent_grid(origin + low, u, v - low, out, flat)
+		return
+	var nu: int = maxi(1, ceili(u.length() / FACE_STEP))
+	var nv: int = maxi(1, ceili(v.length() / FACE_STEP))
+	for i: int in nu:
+		for k: int in nv:
+			var corners: Array[Vector3] = [origin + u * (float(i) / nu) + v * (float(k) / nv),
+					origin + u * (float(i + 1) / nu) + v * (float(k) / nv),
+					origin + u * (float(i + 1) / nu) + v * (float(k + 1) / nv),
+					origin + u * (float(i) / nu) + v * (float(k + 1) / nv)]
+			for c: int in 4:
+				corners[c] = _flat_bend(corners[c]) if flat else _bend(corners[c])
+			_b.quad(SHADER, corners[0], corners[1], corners[2], corners[3], out)
+
+
+# A gatehouse corner moved by the builder's `warp` at `GATE_BEND`, fading to nothing within
+# `BEND_CLEAR` of the passage's section (its sides, floor and vault, seen along x), so the arch ring
+# stays on the passage's own true faces. A function of position only: shared corners move alike.
+func _bend(p: Vector3) -> Vector3:
+	var dz: float = absf(p.z - _mouth.z)
+	var to_sides: float = Vector2(maxf(dz - _passage_half, 0.0), maxf(p.y - _spring, 0.0) + maxf(-p.y, 0.0)).length()
+	var to_vault: float = maxf(Vector2(p.z - _mouth.z, p.y - _spring).length() - _passage_half, 0.0)
+	return _b.warp(p, GATE_BEND * smoothstep(0.0, BEND_CLEAR, minf(to_sides, to_vault)))
+
+
+# A rampart corner moved sideways only (its height kept, so the walkway stays level) by the
+# builder's `warp` at `RAMPART_BEND`, fading to nothing along the stair's run, so the stair's treads
+# meet the rampart's true face.
+func _flat_bend(p: Vector3) -> Vector3:
+	var along: float = maxf(maxf(_stair_x.x - p.x, p.x - _stair_x.y), 0.0)
+	var moved: Vector3 = _b.warp(p, RAMPART_BEND * smoothstep(0.0, BEND_CLEAR, along))
+	return Vector3(moved.x, p.y, moved.z)
+
+
+# The interval a contact row keeps clear of grid rows: from the wall's `face` outward (`side` -1:
+# toward lower values, 1: higher) up to `CONTACT` plus `CONTACT_GAP`, so no row lies in the wall's
+# warped foot.
+static func _outside(face: float, side: float) -> Vector2:
+	var far: float = face + side * (CONTACT + CONTACT_GAP)
+	return Vector2(minf(face, far), maxf(face, far))
+
+
 # The vault's point `k` of `VAULT_SEGMENTS` at x, from the south springing over the crown to the
 # north springing.
 func _arch(x: float, k: int) -> Vector3:
@@ -347,12 +440,17 @@ func _arch(x: float, k: int) -> Vector3:
 	return Vector3(x, _spring + sin(angle) * _passage_half, _mouth.z - cos(angle) * _passage_half)
 
 
-# The splits from `lo` to `hi`: every `step` from `lo`, and every one of `extra` inside, sorted.
-static func _breaks(lo: float, hi: float, extra: Array, step: float = GROUND_STEP) -> PackedFloat64Array:
+# The splits from `lo` to `hi`: every `step` from `lo` but those strictly inside an interval of
+# `avoid`, and every one of `extra` inside, sorted.
+static func _breaks(lo: float, hi: float, extra: Array, step: float = GROUND_STEP, avoid: Array = []) -> PackedFloat64Array:
 	var out: PackedFloat64Array = PackedFloat64Array()
 	var at: float = lo
 	while at < hi - 0.01:
-		out.append(at)
+		var inside: bool = false
+		for gap: Vector2 in avoid:
+			inside = inside or (at > gap.x + 0.01 and at < gap.y - 0.01)
+		if at <= lo + 0.01 or not inside:
+			out.append(at)
 		at += step
 	out.append(hi)
 	for value: float in extra:
