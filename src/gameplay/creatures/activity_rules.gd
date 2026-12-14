@@ -1,11 +1,12 @@
 ## Creature activity's rules: pure static functions over plain values and `ActivityRows` (ADR-0018
-## Decision 1's rule form; ADR-0020 Decisions 5 and 6). The quiet test, the candidate test, the
-## ranking and the tier cut. No chance, no clock, no engine call, no state of its own: the same
-## rows give the same tiers on every run and in any input order (creature-behaviour rule 4). The
+## Decision 1's rule form; ADR-0020 Decisions 5, 6 and 7). The quiet test, the candidate test, the
+## ranking and the tier cut; across a floor, and hearing and the cry across one (story 105). No
+## chance, no clock, no engine call, no state of its own: the same rows give the same tiers on
+## every run and in any input order (creature-behaviour rule 4). The
 ## activity step (story 102) and the bake's report of spots over the cap (place pipeline story 075)
 ## both call these. Fixed in code, never knobs (ADR-0020 Decision 11): the ranking's order and the
 ## quiet rule.
-## Design: design/gdd/creature-behaviour.md rules 3, 4 and 6.
+## Design: design/gdd/creature-behaviour.md rules 3, 4, 6, 7 and 11; formula 1.
 ##
 ## Example (the activity step):
 ## [codeblock]
@@ -72,6 +73,42 @@ static func is_candidate(distance: float, reach: float, route_cost: float, in_ey
 ## act whose reach covers the party now (an archer on a wall, a caster across a shaft).
 static func in_first_band(route: bool, sight: bool, act_reaches: bool) -> bool:
 	return sight and (route or act_reaches)
+
+
+## ADR-0020 Decision 6, across a floor (GDD rule 6, formula 1's `across_floor`): the line of rule 6
+## between the two is cut (`line_clear` false) and their feet differ in height by more than
+## `floor_gap`. `height_gap` is the difference of the two feet's heights, either sign. Exactly
+## `floor_gap` is not across a floor; a clear line never is, however great the gap.
+static func is_across_floor(line_clear: bool, height_gap: float, knobs: ActivityKnobs) -> bool:
+	return not line_clear and absf(height_gap) > knobs.floor_gap
+
+
+## ADR-0020 Decision 6, hearing across a floor (GDD rule 7, formula 1): footsteps never cross; a
+## loud event (a hero's act released, a landing from more than `loud_landing`) crosses only when
+## the creature's route to the party's piece, open edges only, is within `hear_range` of path, at
+## noise 1 and without `hear_blocked`. `route_cost` is the activity step's (`hear_range`, at most
+## 40 m, is under `route_reach_max`, so its search holds the answer), `ActivityRules.NO_ROUTE`
+## when none: then nothing crosses.
+static func heard_across_floor(loud_event: bool, route_cost: float, hear_range: float) -> bool:
+	return loud_event and route_cost <= hear_range
+
+
+## GDD formula 1's `heard`, past its `NOT asleep` (the senses test `asleep` and Returning first,
+## rule 7): across a floor (`is_across_floor`), `heard_across_floor`; else the flat test, the flat
+## distance between the middles within `hear_reach` (`hear_range x noise`, times `hear_blocked`
+## when the line is cut: the senses' part of formula 1).
+static func heard(across: bool, loud_event: bool, route_cost: float, hear_range: float,
+		flat_distance: float, hear_reach: float) -> bool:
+	if across:
+		return heard_across_floor(loud_event, route_cost, hear_range)
+	return flat_distance <= hear_reach
+
+
+## ADR-0020 Decision 7, a cry across a floor (GDD rule 11): it reaches a pack member only when the
+## member's route to the crier's piece is within `cry_range` of path. `route_cost` is
+## `ActivityRules.NO_ROUTE` when the search bounded by `cry_range` found none.
+static func cry_reaches_across_floor(route_cost: float, cry_range: float) -> bool:
+	return route_cost <= cry_range
 
 
 ## ADR-0020 Decision 6 step 3: fills `out_order` with the indices of `rows`, best first. Keys, in

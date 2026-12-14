@@ -19,6 +19,8 @@
 ## 5. the changes applied in rank order: from Dormant, the body set in the registry at its kept
 ##    place; into Active, the ring joined just behind the cursor; out of Active, the ring left and
 ##    the path queue told to forget; into Dormant, the body taken out of the registry.
+## Across a floor (story 105): `route_cost_of` is formula 1's route for hearing, and
+## `cry_across_floor` is the cry's own search, bounded by `cry_range`, once a crier per `cry_rest`.
 ## Never writes a creature's record. Allocates nothing per frame once every array has held its
 ## largest size (ADR-0020 Guidelines); a tier change moves a registry body, which may.
 ## Design: design/gdd/creature-behaviour.md rules 3, 4 and 40.
@@ -37,6 +39,7 @@ extends RefCounted
 const NO_PIECE: int = -1
 
 const _NO_ENTRY: int = -1
+const _NEVER: float = -INF
 const _ACTIVE: int = ActivityRules.Tier.ACTIVE
 const _STILL: int = ActivityRules.Tier.STILL
 const _DORMANT: int = ActivityRules.Tier.DORMANT
@@ -91,6 +94,11 @@ var _edge_gate: PackedInt32Array = PackedInt32Array()
 
 var _stamp: int = 0
 var _visited: int = 0
+# The cry across a floor (story 105): each crier's world time of its last cry, `_NEVER` before
+# its first; the searches made and the pieces the last cry's searches settled.
+var _cry_at: PackedFloat64Array = PackedFloat64Array()
+var _cry_searches: int = 0
+var _cry_visited: int = 0
 var _recomputes: int = 0
 var _party_piece: int = NO_PIECE
 var _gate_serial: int = 0
@@ -135,6 +143,7 @@ func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: flo
 	_next_in_piece.append(_NO_ENTRY)
 	_prev_in_piece.append(_NO_ENTRY)
 	_listed.append(0)
+	_cry_at.append(_NEVER)
 	_work.resize(entry + 1)
 	_work_entry.append(_NO_ENTRY)
 	_rows.resize(entry + 1)
@@ -258,10 +267,69 @@ func creatures_in_piece(piece: int, out: Array[BearerId]) -> void:
 
 
 ## Creature `id`'s metres of path to the party's piece at the last recompute, or
-## `ActivityRules.NO_ROUTE`.
+## `ActivityRules.NO_ROUTE`. Formula 1's `route_cost` for hearing across a floor
+## (`ActivityRules.heard_across_floor`): `hear_range` is under `route_reach_max`, so the step's
+## search already holds it (ADR-0020 Decision 6), refreshed before any think in a frame whose gates
+## or party piece changed.
 func route_cost_of(id: BearerId) -> float:
 	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
 	return ActivityRules.NO_ROUTE if entry == _NO_ENTRY else _rows.route_cost[entry]
+
+
+## GDD rule 11 across a floor (ADR-0020 Decision 7): writes into `out_reached` (cleared first)
+## those of `members` whose route to `crier`'s piece, in their own size class's route graph with
+## open edges only, is within `cry_range` of path (`ActivityRules.cry_reaches_across_floor`).
+## `members` are the crier's pack members the caller (the cry, the core's senses) found across a
+## floor from it: the line between their eye points cut and `ActivityRules.is_across_floor`.
+## One search a size class among `members`, from the crier's piece, bounded by `cry_range`; at most
+## one cry a crier per `cry_rest` (GDD rule 11's knob, read from data by the caller) of world time:
+## a call within `cry_rest` of the crier's last makes no search and reaches nobody (rule 11: a
+## creature does not cry again for `cry_rest`). A member not reached is left in its tier; waking
+## one reached is `ask_wake`'s, on the same terms as harm (story 104). Nobody is reached from a
+## crier taken out, never added or in no piece. Allocates nothing past `out_reached`'s appends.
+func cry_across_floor(clocks: ClockView, crier: BearerId, members: Array[BearerId],
+		cry_range: float, cry_rest: float, out_reached: Array[BearerId]) -> void:
+	out_reached.clear()
+	var crier_entry: int = _entry_of.get(crier.creature, _NO_ENTRY)
+	if crier_entry == _NO_ENTRY or _living[crier_entry] == 0:
+		return
+	var now: float = clocks.world_time()
+	if now - _cry_at[crier_entry] + ActivityRules.TIME_EPSILON < cry_rest:
+		return
+	_cry_at[crier_entry] = now
+	_cry_visited = 0
+	var start: int = _piece[crier_entry]
+	if start == NO_PIECE or _piece_total <= 0:
+		return
+	for nav_class: int in _class_living.size():
+		var searched: bool = false
+		var base: int = nav_class * _piece_total
+		for member: BearerId in members:
+			var entry: int = _entry_of.get(member.creature, _NO_ENTRY)
+			if entry == _NO_ENTRY or _living[entry] == 0 or _nav_class[entry] != nav_class:
+				continue
+			if not searched:
+				_stamp += 1
+				_cry_searches += 1
+				_cry_visited += _dijkstra(nav_class, start, cry_range, false)
+				searched = true
+			var piece: int = _piece[entry]
+			var cost: float = ActivityRules.NO_ROUTE
+			if piece != NO_PIECE and _cost_stamp[base + piece] == _stamp:
+				cost = _cost[base + piece]
+			if ActivityRules.cry_reaches_across_floor(cost, cry_range):
+				out_reached.append(member)
+
+
+## Route searches `cry_across_floor` has made since this step was made. Tests and the work counts
+## (story 106).
+func cry_search_count() -> int:
+	return _cry_searches
+
+
+## Pieces the last cry's searches settled, all classes together (never past `cry_range` of path).
+func cry_pieces_visited() -> int:
+	return _cry_visited
 
 
 ## Pieces the last recompute's searches settled, all classes together (ADR-0020 Decision 6 step 1:
@@ -381,20 +449,29 @@ static func _copy_row(source: ActivityRows, from: int, target: ActivityRows, to:
 # Decision 6 step 1: Dijkstra from the party's piece over `nav_class`'s reversed graph, open edges
 # only, no piece past `route_reach_max`; each piece settled lists its creatures of the class.
 func _search(nav_class: int) -> void:
+	_visited += _dijkstra(nav_class, _party_piece, _knobs.route_reach_max, true)
+
+
+# Dijkstra from `start` over `nav_class`'s graph reversed (toward `start`), open edges only, no
+# piece past `bound` metres of path; writes `_cost` under `_stamp` and returns the pieces settled.
+# With `listing`, each piece settled lists its creatures of the class (the activity step's search);
+# without, it only writes the costs (the cry's search).
+func _dijkstra(nav_class: int, start: int, bound: float, listing: bool) -> int:
 	var base: int = nav_class * _piece_total
-	var reach_max: float = _knobs.route_reach_max
+	var settled: int = 0
 	_heap_count = 0
-	_cost[base + _party_piece] = 0.0
-	_cost_stamp[base + _party_piece] = _stamp
-	_push(_party_piece, 0.0)
+	_cost[base + start] = 0.0
+	_cost_stamp[base + start] = _stamp
+	_push(start, 0.0)
 	while _heap_count > 0:
 		var piece: int = _heap_piece[0]
 		var cost: float = _heap_cost[0]
 		_pop()
 		if cost > _cost[base + piece]:
 			continue
-		_visited += 1
-		_list_piece(piece, nav_class, cost)
+		settled += 1
+		if listing:
+			_list_piece(piece, nav_class, cost)
 		var edges: int = _place.edges_into(nav_class, piece, _edge_from, _edge_cost, _edge_gate)
 		for index: int in edges:
 			var gate: int = _edge_gate[index]
@@ -402,13 +479,14 @@ func _search(nav_class: int) -> void:
 				continue
 			var next: int = _edge_from[index]
 			var next_cost: float = cost + _edge_cost[index]
-			if next < 0 or next >= _piece_total or next_cost > reach_max:
+			if next < 0 or next >= _piece_total or next_cost > bound:
 				continue
 			if _cost_stamp[base + next] == _stamp and next_cost >= _cost[base + next]:
 				continue
 			_cost[base + next] = next_cost
 			_cost_stamp[base + next] = _stamp
 			_push(next, next_cost)
+	return settled
 
 
 # Tests each living creature of `nav_class` listed in `piece`, with `route_cost` metres of path.
