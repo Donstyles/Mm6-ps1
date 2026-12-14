@@ -72,6 +72,9 @@ var _part_mover: PartMover = null
 # The `chance` writer (stage 7): App's alone, handed only to the new-game task when it is built
 # (ADR-0005 Decision 4; ADR-0003 Decision 12); never a `Services` field.
 var _chance_writer: FieldWriter = null
+# The object fields the record held before the first Boot: the test's pre-filled fields, kept by a
+# Try again's fresh record and never torn down by App (boot story 016).
+var _prefilled: Dictionary[StringName, Object] = {}
 
 
 ## Optional, before `add_child`: a record with some pre-fillable fields already set.
@@ -79,8 +82,14 @@ func setup(prefilled: Services) -> void:
 	_services = prefilled
 
 
-## Runs the Boot stages built so far.
+## Notes the pre-filled fields, then runs the Boot stages built so far.
 func _ready() -> void:
+	_prefilled = _filled_fields(_services)
+	_boot()
+
+
+# Boot stages 1 to 13 into `_services`; run by `_ready` and again by a Try again.
+func _boot() -> void:
 	var stages: BootStages = _stages
 	stages.stage_1(_services, get_tree(), _make_app_exit)
 	var report: ValidationReport = stages.stage_2(_services, not OS.is_debug_build())
@@ -88,9 +97,10 @@ func _ready() -> void:
 		stages.stage_2_window(_services, get_window(), DisplayServer.screen_get_usable_rect())
 	_report = report
 	stages.stage_3(_services, report)
-	if report.stops_boot():
-		# ADR-0007 Decision 8: the start-up failure screen, and nothing after stage 3.
-		stages.stage_3_failure(_services, self, report)
+	if report.stops_boot() or not stages.physics_difference.is_empty():
+		# ADR-0007 Decision 8, architecture § 6.6: the start-up failure screen, nothing after stage 3.
+		stages.stage_3_failure(_services, self, report, stages.physics_difference)
+		_services.start_up_failure.bind_choices(_try_again_pressed, _quit_pressed)
 		return
 	stages.stage_4(_services)
 	stages.stage_5(_services)
@@ -149,6 +159,60 @@ func teardown_modules() -> void:
 		if module != null and is_instance_valid(module) and module != _services.frame_loop \
 				and module.has_method(&"teardown"):
 			module.call(&"teardown")
+
+
+## The failure screen's Try again (ADR-0007 Decision 8; boot story 016): deferred out of the
+## button's own signal with the engine's `call_deferred`, which the manifest allows App here (ADR-0004
+## D7), so the signal finishes before the screen is freed. No FrameLoop or Deferrer exists on the
+## failure path; not named `_on_`, as the spine check's handler rule is for the Deferrer's handlers.
+func _try_again_pressed() -> void:
+	_try_again.call_deferred()
+
+
+## The failure screen's Quit (ADR-0007 Decision 8; boot story 016), deferred like Try again.
+func _quit_pressed() -> void:
+	_quit_from_failure.call_deferred()
+
+
+# Try again: tears down what Boot built in reverse, frees the failure screen, drops the record for a
+# fresh one holding only the pre-filled fields, and runs Boot from stage 1 (ADR-0007 Decision 8;
+# ADR-0005 Decision 5: a Try again is a fresh Boot after a full teardown).
+func _try_again() -> void:
+	var screen: StartUpFailureScreen = _services.start_up_failure
+	if screen == null:
+		return
+	teardown_modules()
+	remove_child(screen)
+	screen.free()
+	var fresh: Services = Services.new()
+	for field: StringName in _prefilled:
+		fresh.set(field, _prefilled[field])
+	_services = fresh
+	_stages = BootStages.new()
+	_report = null
+	_torn_down = false
+	_boot()
+
+
+# Quit: tears down in reverse, marked done so `_exit_tree` reports nothing, then quits. No FrameLoop
+# runs on the failure path, so this does not go through `close_if_asked` (ADR-0005 Decision 10).
+func _quit_from_failure() -> void:
+	if _services.start_up_failure == null or _torn_down:
+		return
+	teardown_modules()
+	get_tree().quit()
+
+
+# Every object field of `record` that is set, by name.
+static func _filled_fields(record: Services) -> Dictionary[StringName, Object]:
+	var filled: Dictionary[StringName, Object] = {}
+	for property: Dictionary in record.get_property_list():
+		if property["type"] != TYPE_OBJECT or not (property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var value: Object = record.get(property["name"])
+		if value != null:
+			filled[StringName(property["name"])] = value
+	return filled
 
 
 ## The owners a stand-in was handed for at stage 10 (a test seam).

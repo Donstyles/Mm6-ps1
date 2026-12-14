@@ -3,13 +3,15 @@
 ## plain engine `Control`s in the engine's default font and theme ("accepted as off-style", since
 ## the kit or the fonts may be what failed), a line that the data is damaged, the first `STOP`
 ## entry, the log's path, and Try again and Quit with their own focus, focus starting on Quit. It is
-## not a kit screen, not a Notice and not a mode, and has no `_process`. What the two buttons do is
-## story 016: their `pressed` signals are not connected yet.
+## not a kit screen, not a Notice and not a mode, and has no `_process`. The two buttons' own
+## `pressed` signals go to App's handlers through `bind_choices` (boot story 016): Try again reruns
+## Boot, Quit closes the game.
 ##
 ## Example:
 ## [codeblock]
 ## var screen: StartUpFailureScreen = StartUpFailureScreen.new()
 ## screen.setup(services.text, first_stop_line, StartUpFailureScreen.log_path())
+## screen.bind_choices(app_on_try_again, app_on_quit)
 ## app.add_child(screen)
 ## [/codeblock]
 class_name StartUpFailureScreen
@@ -80,6 +82,16 @@ func setup(text: Text, first_stop: String, log_file: String) -> void:
 	_quit.focus_neighbor_left = _quit.get_path_to(_try_again)
 
 
+## Connects each button's own `pressed` signal to App's handler for it (ADR-0007 Decision 8; boot
+## story 016). The connections go with the buttons when the screen is freed. A second call does
+## nothing.
+func bind_choices(on_try_again: Callable, on_quit: Callable) -> void:
+	if not _try_again.pressed.is_connected(on_try_again):
+		_try_again.pressed.connect(on_try_again)
+	if not _quit.pressed.is_connected(on_quit):
+		_quit.pressed.connect(on_quit)
+
+
 ## Focus starts on Quit (ADR-0007 Decision 8).
 func _ready() -> void:
 	_quit.grab_focus()
@@ -105,12 +117,12 @@ func log_path_label() -> Label:
 	return _log_path
 
 
-## Try again (story 016 gives it its act).
+## Try again: App's handler tears down and reruns Boot (story 016).
 func try_again_button() -> Button:
 	return _try_again
 
 
-## Quit (story 016 gives it its act).
+## Quit: App's handler tears down and closes the game (story 016).
 func quit_button() -> Button:
 	return _quit
 

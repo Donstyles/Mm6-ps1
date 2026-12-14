@@ -1,12 +1,12 @@
 # Story 016: Try again on the failure screen reruns Boot cleanly, and Quit closes the game
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14
 
 ## Context
 
@@ -37,7 +37,7 @@ The two choices on the start-up failure screen keep Game flow rule 18's offer wh
 
 *From ADR-0007 Validation 15 and Decision 8, and Game flow rule 18:*
 
-- [ ] **GIVEN** the start-up failure screen shown for a broken required file, **WHEN** the file is mended and Try again is chosen, **THEN** everything the first Boot built is torn down in reverse order (every `WeakRef` to it empty, the orphan node count as before) and Boot runs again from stage 1 to frame 1, ending on Title with no fault logged; and **WHEN** instead Quit is chosen, **THEN** App tears down what it built in reverse order and the game closes, with `_exit_tree()` logging no fault.
+- [x] **GIVEN** the start-up failure screen shown for a broken required file, **WHEN** the file is mended and Try again is chosen, **THEN** everything the first Boot built is torn down in reverse order (every `WeakRef` to it empty, the orphan node count as before) and Boot runs again from stage 1 to frame 1, ending on Title with no fault logged; and **WHEN** instead Quit is chosen, **THEN** App tears down what it built in reverse order and the game closes, with `_exit_tree()` logging no fault.
 
 ---
 
@@ -80,7 +80,7 @@ The two choices on the start-up failure screen keep Game flow rule 18's offer wh
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_start_up_try_again_test.gd`, must exist and pass under `bash tests/run.sh`. The screen's look is story 015's screenshot; this story changes no pixels.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/app/app_start_up_try_again_test.gd`, 3 tests, passing (the Quit clause in a child engine process on `app_start_up_quit_probe.tscn`)
 
 ---
 
@@ -88,3 +88,32 @@ The two choices on the start-up failure screen keep Game flow rule 18's offer wh
 
 - Depends on: `production/epics/boot-and-composition-root/story-015-start-up-failure-screen.md`, `production/epics/boot-and-composition-root/story-013-clean-end-after-teardown.md`
 - Unlocks: None
+
+---
+
+## Completion Notes (2026-12-14)
+
+Complete: `tests/integration/app/app_start_up_try_again_test.gd` (3 tests). The real App over a memory copy of the shipped data with `flow/flow_modes.json` not JSON stops on the failure screen; a marker module is put first and last in `built`.
+
+- `test_try_again_after_mending_tears_down_the_first_boot_and_boots_again_to_title`: the file mended in the `MemoryDataSource`, Try again's own `pressed` emitted: markers torn down `last, first`; every `WeakRef` to the first Boot (the record, each object field not pre-filled, each `built` entry) empty; orphan node count as before Boot; no failure screen; the pre-filled `log_sink` and `data_source` kept; Boot reaches stage 12 and, three frames on, Title, with no fault logged by the second Boot.
+- `test_try_again_with_the_file_still_broken_shows_one_fresh_failure_screen`: the first screen freed, exactly one new screen, no FrameLoop, focus on Quit again.
+- `test_quit_tears_down_in_reverse_then_closes_with_no_fault` (child process, story 012's ruling): markers torn down in reverse while in the tree, the process quits in the frame Quit was chosen, exit 0, `_exit_tree` logs no fault, no leak or `ERROR:` line.
+- Seen failing first (before any App change): all 3 failed (`line 124: the first Boot torn down in reverse order expected ["last", "first"], got []`; `line 151: the first screen was freed`; the Quit child killed by `timeout`, `expected 0, got 124`).
+- Breaks, each restored: `teardown_modules()` removed from Try again: `FAIL ...test_try_again_after_mending... line 124: the first Boot torn down in reverse order`; `teardown_modules()` removed from Quit: `FAIL ...test_quit_tears_down... line 168: the last-built module was torn down in the tree` and `line 173: _exit_tree logged no fault`; App keeping the old record (`set_meta`): `line 125: every WeakRef to the first Boot is empty expected 0, got 10`.
+- Built: `StartUpFailureScreen.bind_choices(on_try_again, on_quit)` connects the buttons' own `pressed`; App's `_try_again_pressed` and `_quit_pressed` defer `_try_again` and `_quit_from_failure` with `call_deferred` (allowed in `src/app/`, ADR-0004 D7). `_try_again`: `teardown_modules()` (reverse), the screen removed and freed, a fresh `Services` holding only the object fields set before the first Boot (`App._prefilled`, noted at the top of `_ready`), a fresh `BootStages`, the flags reset, then `_boot()` from stage 1. `_quit_from_failure`: `teardown_modules()` (sets the torn-down flag, so `_exit_tree` reports nothing), then `get_tree().quit()`. App's Boot body moved from `_ready` to `_boot()` unchanged; `app_stage_seven_store_test.gd`'s text helper now reads `_boot`.
+
+### For the lead
+
+1. The two handlers are not named `_on_`: `spine_check.sh`'s handler rule bans `call_deferred` in a `func _on_` body (ADR-0006: defer through the Deferrer), but on the failure path no Deferrer is drained (stage 2 builds it only when Boot goes on, and no FrameLoop runs), so the manifest's own allowance (App may defer the rerun out of the button's signal) is used with the engine's `call_deferred`.
+2. `ui_cancel` (`back`) still has no act on the screen: ADR-0007 D8 names it but not what it does (Quit, or nothing).
+3. A window close on the failure screen is only recorded (`auto_accept_quit` is off from stage 1 and no FrameLoop acts on it), so the window's close button does nothing there.
+
+
+## Lead rulings (2026-12-14, after build)
+
+1. The failure screen's two handlers (`_try_again_pressed`, `_quit_pressed`) use the engine `call_deferred` because no Deferrer is drained on the failure path. Accepted as a named exception: their doc comments say why, and they stay the only App handlers that do so.
+2. `ui_cancel` (back) on the failure screen does nothing. Focus starts on Quit, so a stray back press never quits by accident.
+3. A window close request on the failure screen should act as Quit. That and the separate body text for a physics difference (4) go to story 016b.
+4. On a physics difference the screen should not say "data is damaged". Story 016b asks the text owner for `sys.boot.failed.physics_body`.
+
+Status: Complete.

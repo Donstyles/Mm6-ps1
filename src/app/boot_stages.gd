@@ -24,13 +24,17 @@ const NOT_YET_BUILT: Dictionary[StringName, String] = {
 
 ## The owners a stand-in was handed for, set by `stage_10` (a test seam).
 var stand_ins_handed: Array[StringName] = []
+## The physics behaviour check's line when it saw a difference, set by `stage_1`; "" when the engine
+## behaved as measured (architecture § 6.6). App stops Boot on the failure screen when it is set.
+var physics_difference: String = ""
 # The one `NoWorldQuery` handed while `world_query` is null, shared by Movement and Sound.
 var _world_stand_in: NoWorldQuery = null
 
 
 ## Stage 1: log sink (a `ConsoleLogSink` if null), logger, `app_exit` (from `make_app_exit`),
-## the engine's own quit turned off, `clock_view`, `clock_writer`, `chance`. The physics
-## behaviour check is story 017; the Deferrer is built at the end of stage 2.
+## the engine's own quit turned off, `clock_view`, `clock_writer`, `chance`, and last the physics
+## behaviour check (architecture § 6.6; boot story 017), its difference kept in `physics_difference`
+## and logged as a warning. The Deferrer is built at the end of stage 2.
 func stage_1(services: Services, tree: SceneTree, make_app_exit: Callable) -> void:
 	if services.log_sink == null:
 		services.log_sink = ConsoleLogSink.new()
@@ -47,6 +51,9 @@ func stage_1(services: Services, tree: SceneTree, make_app_exit: Callable) -> vo
 		services.chance = ChanceStreams.new(services.logger)
 	_append_built(services, [services.log_sink, services.logger, services.app_exit,
 			services.clock_view, services.clock_writer, services.chance])
+	physics_difference = PhysicsBehaviourCheck.run()
+	if not physics_difference.is_empty():
+		services.logger.warn(&"app", "%s; boot stops" % physics_difference)
 
 
 ## Every schema the shipped data under `DATA_ROOT` is read with, one new each, in load order.
@@ -105,14 +112,19 @@ func stage_3(services: Services, report: ValidationReport) -> void:
 	_append_built(services, [services.text])
 
 
-## After stage 3 when `report.stops_boot()` (ADR-0007 Decision 8): the start-up failure screen,
-## built in code with the words from `services.text`, the report's first `STOP` entry and the log's
-## path, added under `parent` and kept in `services.start_up_failure`. Nothing after stage 3 runs.
-func stage_3_failure(services: Services, parent: Node, report: ValidationReport) -> void:
+## After stage 3 when `report.stops_boot()` or the physics check saw a difference (ADR-0007
+## Decision 8; architecture § 6.6): the start-up failure screen, built in code with the words from
+## `services.text`, `first_line` (the check's line) or else the report's first `STOP` entry, and the
+## log's path, added under `parent` and kept in `services.start_up_failure`. Nothing after stage 3
+## runs.
+func stage_3_failure(services: Services, parent: Node, report: ValidationReport,
+		first_line: String = "") -> void:
 	if services.start_up_failure != null:
 		return
-	var first_stop: String = ""
+	var first_stop: String = first_line
 	for entry: ReportEntry in report.entries():
+		if not first_stop.is_empty():
+			break
 		if entry.outcome == ValidationReport.Outcome.STOP:
 			first_stop = entry.as_line()
 			break

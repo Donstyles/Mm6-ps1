@@ -54,10 +54,11 @@ func _chance_writer(app: App) -> FieldWriter:
 	return app.call("chance_writer_for_test") as FieldWriter
 
 
-# The text of `func _ready` in App's script, up to the next top-level `func`.
+# The text of App's Boot body, `func _boot` (run by `_ready` and again by the failure screen's Try
+# again, boot story 016), up to the next top-level `func`.
 func _ready_body() -> String:
 	var text: String = FileAccess.get_file_as_string(APP_SOURCE)
-	var start: int = text.find("func _ready()")
+	var start: int = text.find("func _boot()")
 	if start == -1:
 		return ""
 	var end: int = text.find("\nfunc ", start + 1)

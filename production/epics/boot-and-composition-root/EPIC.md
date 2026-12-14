@@ -75,8 +75,9 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 | 013 | [A closed game leaves nothing behind](story-013-clean-end-after-teardown.md) | Integration | In Review | ADR-0005 |
 | 014 | [Stage 10 builds Sound, the kit and the options handout, and the windowed game shows the title](story-014-stage-10-sound-and-kit-show-the-title.md) | UI | In Progress | ADR-0005, ADR-0011, ADR-0012, ADR-0015 |
 | 015 | [A refused required data file stops Boot on the start-up failure screen](story-015-start-up-failure-screen.md) | UI | Complete | ADR-0007, ADR-0005, ADR-0004 |
-| 016 | [Try again on the failure screen reruns Boot cleanly, and Quit closes the game](story-016-failure-screen-try-again-and-quit.md) | Integration | Ready | ADR-0007, ADR-0005 |
-| 017 | [The physics behaviour check passes on the pinned engine, frees every RID, and stops Boot on a difference](story-017-physics-behaviour-check.md) | Integration | Ready | ADR-0010, ADR-0005, ADR-0007 |
+| 016 | [Try again on the failure screen reruns Boot cleanly, and Quit closes the game](story-016-failure-screen-try-again-and-quit.md) | Integration | Complete | ADR-0007, ADR-0005 |
+| 016b | [The window's close button quits from the start-up failure screen, and a physics difference has its own words](story-016b-failure-screen-close-and-physics-text.md) | Integration | Ready | ADR-0007, ADR-0005 |
+| 017 | [The physics behaviour check passes on the pinned engine, frees every RID, and stops Boot on a difference](story-017-physics-behaviour-check.md) | Integration | Complete | ADR-0010, ADR-0005, ADR-0007 |
 | 018 | [The whole-game Boot test reaches Title headless with every Milestone 1 service built](story-018-whole-game-boot-test.md) | Integration | Ready | ADR-0005, ADR-0004 |
 | 019 | [An exported Linux build starts to the title](story-019-export-build-starts-to-title.md) | Integration | Ready | ADR-0007, ADR-0013 |
 
