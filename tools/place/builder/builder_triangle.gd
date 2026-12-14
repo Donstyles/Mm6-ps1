@@ -9,6 +9,10 @@
 class_name BuilderTriangle
 extends RefCounted
 
+## `smooth_group` of a worn slab's joint bevel (`PlaceWornStone._strip`; story 087 ruling 29): its
+## light is smoothed only among the joint's own faces, never into the slab's top.
+const SMOOTH_JOINT: int = 1
+
 ## The first corner.
 var a: Vector3 = Vector3.ZERO
 ## The second corner.
@@ -32,6 +36,13 @@ var tile: String = ""
 var part: int = -1
 ## True when it collides (story 012); cards and sprites never do.
 var solid: bool = true
+## True when it is walked only (ADR-0001 Amendment 2026-12-14 (e); story 087 ruling 16): collision,
+## navigation and the world's measure, with no picture, no light sample and no shader.
+var walked_only: bool = false
+## The light's smoothing group (story 087 ruling 29): a corner's normal is smoothed only over the
+## triangles at its vertex in the same group (and within `smooth_degrees`), so 0, every surface's,
+## smooths as before and a joint bevel (`SMOOTH_JOINT`) meets the slab's top at a hard edge.
+var smooth_group: int = 0
 ## The builder method that made it.
 var call_name: StringName = &""
 ## That method's count in the script, from 1.

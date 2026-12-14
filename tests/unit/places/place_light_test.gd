@@ -28,6 +28,29 @@ const KERB_LO: Vector3 = Vector3(34.3, 0, -10)
 const KERB_HI: Vector3 = Vector3(35.3, 0.8, 10)
 const SHARE_STEP: float = 0.5
 const SHARE_LEAST: float = 0.0625
+## Story 087 ruling 29: a joint bevel's two facets (the gate court's V joint is about 27 degrees a
+## face), the paving fixture's court and the wall it meets, and the tilts read as a slab top and as
+## a bevel face.
+const BEVEL_DEGREES: float = 27.0
+const BEVEL_LOWER_DEGREES: float = 20.0
+const PAVING_AREA: Rect2 = Rect2(0.0, 0.0, 12.0, 10.0)
+const PAVING_CONTACT: Rect2 = Rect2(-2.0, -2.0, 16.0, 2.0)
+const TOP_TILT_MAX: float = 5.0
+const BEVEL_TILT: Vector2 = Vector2(20.0, 35.0)
+## The ray frame's sweep: 430 steps of 0.01 degrees from 3.9 to 8.2 degrees of tilt, and the most the
+## frame's x may turn in one step (story 087 ruling 33: the normalised blend's worst is about 1.55
+## degrees, at 30 degrees from the line it flips on; the frame before the blend jumped 150 to 180
+## degrees at 8.11).
+const FRAME_SWEEP_STEPS: int = 430
+const FRAME_STEP_TURN_MAX: float = 2.0
+## How near a corner is to a point to be at it, in metres.
+const NEAR: float = 1e-5
+## Story 087 ruling 38's block with a parapet sunk `SUNK_PARAPET_SINK` m into its top, and the
+## least green light a seen paving corner beside it takes (the open sky alone gives about 0.3).
+const SUNK_BLOCK_LO: Vector3 = Vector3(10.5, -0.5, -3.5)
+const SUNK_BLOCK_HI: Vector3 = Vector3(13.5, 3.0, 3.5)
+const SUNK_PARAPET_SINK: float = 0.35
+const NEAR_BLACK_GREEN: float = 0.03
 
 
 # --- the sun's direction ------------------------------------------------------------------------
@@ -470,6 +493,80 @@ func test_ground_run_in_under_a_closed_block_takes_its_open_neighbours_light_nev
 	assert_false(light.is_buried(Vector3(5, 0.06, 0)), "open ground is not")
 
 
+func test_paving_in_the_open_under_a_one_sided_overhanging_top_beside_a_leaning_wall_is_not_buried() -> void:
+	# Story 087 ruling 38: a corner whose up ray meets an overhanging top from behind is buried only
+	# when most of its rays meet faces from behind too; here they see the sky or the wall's front.
+	var builder: PlaceBuilder = _paving_place(0.0, 10.0)
+	builder.quad(SHADER, Vector3(6, 0, -5), Vector3(6, 0, 5), Vector3(5.2, 4, 5), Vector3(5.2, 4, -5),
+			Vector3(-1, 0.2, 0))
+	builder.quad(SHADER, Vector3(3.5, 4, -5), Vector3(5.2, 4, -5), Vector3(5.2, 4, 5), Vector3(3.5, 4, 5), Vector3.UP)
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var light: PlaceLightBake = _light(builder, _knobs())
+	var under: Vector3 = Vector3(4.5, _knobs().ray_lift, 0)
+	assert_true(light.hits(under, under + Vector3.UP * 10.0), "the up ray meets the overhanging top")
+
+	light.bake(mesh, builder.triangles())
+
+	assert_false(light.is_buried(under), "paving in the open under the overhang is not buried")
+	var seen: int = 0
+	for i: int in mesh.corners.size():
+		var p: Vector3 = mesh.positions[mesh.corners[i]]
+		if p.y == 0.0 and p.x > 3.6 and p.x < 5.1 and absf(p.z) < 4.0:
+			seen += 1
+			assert_eq(light.raw_buried[i], 0, "the paving corner at %s under the overhang is not buried" % p)
+	assert_true(seen > 0, "paving corners under the overhang: %d" % seen)
+
+
+func test_paving_inside_a_closed_block_under_a_sunk_parapets_foot_is_buried() -> void:
+	# Story 087 ruling 38: the up ray from inside the rampart first meets the parapet's sunk foot, a
+	# face from the front, yet the corner is inside closed masonry.
+	var builder: PlaceBuilder = _sunk_parapet_place()
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var light: PlaceLightBake = _light(builder, _knobs())
+
+	light.bake(mesh, builder.triangles())
+
+	assert_true(light.is_buried(Vector3(12, _knobs().ray_lift, 0)), "inside the block under the parapet is buried")
+	var under_foot: Vector3 = Vector3(12, SUNK_BLOCK_HI.y - SUNK_PARAPET_SINK - _knobs().ray_lift, 0)
+	assert_true(light.is_buried(under_foot), "just under the parapet's sunk foot, inside the block, is buried")
+	var inside: int = 0
+	for i: int in mesh.corners.size():
+		var p: Vector3 = mesh.positions[mesh.corners[i]]
+		if p.y == 0.0 and p.x > 10.9 and p.x < 13.1 and absf(p.z) < 0.4:
+			inside += 1
+			assert_eq(light.raw_buried[i], 1, "the paving corner at %s under the parapet's foot is buried" % p)
+	assert_true(inside > 0, "paving corners under the parapet's foot: %d" % inside)
+
+
+func test_no_seen_paving_corner_beside_a_closed_block_under_a_sunk_parapet_is_near_black() -> void:
+	# Story 087 ruling 38: a corner inside the block called open drew its black into the paving
+	# triangles that cross the block's foot. Every corner of a paving triangle with a corner outside
+	# the block must take light.
+	var builder: PlaceBuilder = _sunk_parapet_place()
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var light: PlaceLightBake = _light(builder, _knobs())
+
+	light.bake(mesh, builder.triangles())
+
+	var seen: int = 0
+	for t: int in mesh.triangle_count():
+		var corners: Array[Vector3] = [mesh.positions[mesh.corners[t * 3]], mesh.positions[mesh.corners[t * 3 + 1]],
+				mesh.positions[mesh.corners[t * 3 + 2]]]
+		if builder.triangles()[mesh.sources[t]].facing().y < 0.9 or corners[0].y != 0.0:
+			continue
+		var outside: bool = false
+		for p: Vector3 in corners:
+			outside = outside or p.x < SUNK_BLOCK_LO.x or p.x > SUNK_BLOCK_HI.x or absf(p.z) > SUNK_BLOCK_HI.z
+		if not outside:
+			continue
+		for k: int in 3:
+			var i: int = t * 3 + k
+			seen += 1
+			var g: float = mesh.corner_sky[i].g + mesh.corner_sun[i].g * mesh.corner_share[i]
+			assert_true(g > NEAR_BLACK_GREEN, "the seen paving corner at %s takes light (green %.3f)" % [corners[k], g])
+	assert_true(seen > 0, "seen paving corners: %d" % seen)
+
+
 # --- the figures --------------------------------------------------------------------------------
 
 func test_the_shipped_light_knobs_read_and_a_bad_one_fails_by_name() -> void:
@@ -667,7 +764,181 @@ func test_each_step_line_gives_seconds_and_seconds_per_10000_output_triangles_an
 	assert_true(lines.has("Steps in all: 3.500 s; 0.7000 s per 10,000 output triangles"), "the steps in all")
 
 
+# --- smoothing groups and the ray frame (story 087 ruling 29) --------------------------------------
+
+func test_a_joint_bevel_does_not_bend_a_slab_tops_normal_and_smooths_only_among_its_own_faces() -> void:
+	# Arrange: a flat slab top meeting a joint bevel of two facets (27 and 20 degrees) at x = 1.
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"outside", [AABB(Vector3(-5, -5, -5), Vector3(10, 10, 10))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.ground(&"stone")
+	builder.quad(SHADER, Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1), Vector3.UP)
+	var tops: int = builder.triangles().size()
+	var mid: Vector3 = Vector3(1.1, -0.1 * tan(deg_to_rad(BEVEL_DEGREES)), 0)
+	var foot: Vector3 = mid + Vector3(0.1, -0.1 * tan(deg_to_rad(BEVEL_LOWER_DEGREES)), 0)
+	builder.quad(SHADER, Vector3(1, 0, 0), mid, mid + Vector3(0, 0, 1), Vector3(1, 0, 1), Vector3.UP)
+	builder.quad(SHADER, mid, foot, foot + Vector3(0, 0, 1), mid + Vector3(0, 0, 1), Vector3.UP)
+	var triangles: Array[BuilderTriangle] = builder.triangles()
+	for k: int in range(tops, triangles.size()):
+		triangles[k].smooth_group = BuilderTriangle.SMOOTH_JOINT
+	var light: PlaceLightBake = PlaceLightBake.new(_sun(), _knobs())
+	var rim: PackedInt32Array = _triangles_at(triangles, Vector3(1, 0, 0))
+	var crease: PackedInt32Array = _triangles_at(triangles, mid)
+	var top: int = _first_with_group(triangles, rim, 0)
+	var bevel: int = _first_with_group(triangles, rim, BuilderTriangle.SMOOTH_JOINT)
+	var upper: int = _first_facing(triangles, crease, BEVEL_DEGREES)
+	var upper_facing: Vector3 = triangles[upper].facing()
+
+	# Act
+	var top_normal: Vector3 = light.normal_at(triangles, rim, top)
+	var bevel_normal: Vector3 = light.normal_at(triangles, rim, bevel)
+	var crease_normal: Vector3 = light.normal_at(triangles, crease, upper)
+
+	# Assert
+	assert_true(top >= 0 and bevel >= 0 and upper >= 0, "the rim has a top and a bevel; the crease has the upper facet")
+	assert_eq(top_normal, Vector3.UP, "the slab top keeps its own facing at its rim: %s" % top_normal)
+	assert_almost_eq(bevel_normal.angle_to(upper_facing), 0.0, 1e-5,
+			"the bevel at the rim is not bent toward the top: %s against %s" % [bevel_normal, upper_facing])
+	assert_true(crease_normal.angle_to(upper_facing) > deg_to_rad(1.0),
+			"the bevel's facets smooth among themselves: %s against %s" % [crease_normal, upper_facing])
+
+
+func test_the_light_inputs_hash_changes_with_a_triangles_smoothing_group_and_returns_when_changed_back() -> void:
+	# Arrange
+	var builder: PlaceBuilder = _kerb_and_block_place()
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var knobs: PlaceLightKnobs = _knobs()
+	var first: String = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	var triangle: BuilderTriangle = builder.triangles()[0]
+
+	# Act
+	triangle.smooth_group = BuilderTriangle.SMOOTH_JOINT
+	var grouped: String = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	triangle.smooth_group = 0
+	var back: String = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+
+	# Assert
+	assert_ne(grouped, first, "a smoothing group changes the hash")
+	assert_eq(back, first, "the group back gives the first hash again")
+	assert_eq(PlaceLightCache.FORMAT, 4, "the cache format is bumped (story 087 ruling 38: the buried rule), so a cache of the old hash is refused")
+
+
+func test_worn_pavings_joint_bevels_are_in_the_joint_group_and_its_slab_tops_are_not() -> void:
+	# Arrange
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"outside", [AABB(Vector3(-50, -50, -50), Vector3(100, 100, 100))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.ground(&"stone")
+	builder.set_wear(PlaceBuilderFixtures.wear_knobs())
+
+	# Act
+	builder.paving(SHADER, &"court", [PAVING_AREA] as Array[Rect2], [] as Array[Rect2],
+			[PAVING_CONTACT] as Array[Rect2], 0.0)
+
+	# Assert
+	var joint: int = 0
+	var bevels: int = 0
+	var wrong: Array[String] = []
+	for t: BuilderTriangle in builder.triangles():
+		var tilt: float = rad_to_deg(t.facing().angle_to(Vector3.UP))
+		if t.smooth_group == BuilderTriangle.SMOOTH_JOINT:
+			joint += 1
+			if t.walked_only or t.call_name != &"paving":
+				wrong.append("a joint triangle not drawn by paving at %s" % t.middle())
+		if t.walked_only or t.call_name != &"paving":
+			continue
+		if tilt < TOP_TILT_MAX and t.smooth_group != 0:
+			wrong.append("a slab top in group %d at %s" % [t.smooth_group, t.middle()])
+		if tilt > BEVEL_TILT.x and tilt < BEVEL_TILT.y:
+			bevels += 1
+			if t.smooth_group != BuilderTriangle.SMOOTH_JOINT:
+				wrong.append("a %.1f degree bevel face in group %d at %s" % [tilt, t.smooth_group, t.middle()])
+	assert_true(joint > 0 and bevels > 0, "joint triangles %d, bevel faces %d" % [joint, bevels])
+	assert_eq(wrong.size(), 0, "first: %s" % [wrong.slice(0, 5)])
+
+
+func test_the_ray_frame_is_todays_on_flat_ground_and_steep_faces_exactly() -> void:
+	# Arrange: tilts at or under 4 degrees took the RIGHT-based frame, and over 8.11 the UP-based one.
+	var cases: Array[Vector3] = []
+	for tilt: float in [0.0, 0.5, 2.0, 3.99, 4.0, 8.2, 10.0, 27.0, 45.0, 80.0, 90.0]:
+		for azimuth: float in [0.0, 37.0, 90.0, 180.0, 251.0]:
+			cases.append(_tilted(tilt, azimuth))
+			cases.append(-_tilted(tilt, azimuth))
+	var differ: Array[String] = []
+
+	# Act
+	for n: Vector3 in cases:
+		var helper: Vector3 = Vector3.UP if absf(n.y) < 0.99 else Vector3.RIGHT
+		var x: Vector3 = helper.cross(n).normalized()
+		var today: Basis = Basis(x, n, n.cross(x).normalized())
+		var frame: Basis = PlaceLightBake._frame(n)
+		if frame != today:
+			differ.append("%s: %s against %s" % [n, frame, today])
+
+	# Assert
+	assert_eq(differ.size(), 0, "first: %s" % [differ.slice(0, 3)])
+
+
+func test_the_ray_frame_turns_smoothly_from_4_to_8_1_degrees_of_tilt() -> void:
+	# Arrange: tilt swept in 0.01 degree steps, up and down facing, at azimuths 30 to 330 degrees from
+	# the normal leaning toward +x (an up-facing normal leaning toward +x, and a down-facing one toward
+	# -x, is where the two frames' tangents are opposite: no turn of one into the other is continuous
+	# there, so that one direction is left out; see the notes at `PlaceLightBake._frame`).
+	var worst: float = 0.0
+	var at: String = ""
+
+	# Act
+	for side: float in [1.0, -1.0]:
+		for azimuth: float in range(30, 331, 30):
+			var before: Basis = PlaceLightBake._frame(_tilted(3.9, azimuth) * side)
+			for k: int in range(1, FRAME_SWEEP_STEPS + 1):
+				var n: Vector3 = _tilted(3.9 + 0.01 * k, azimuth) * side
+				var frame: Basis = PlaceLightBake._frame(n)
+				var turn: float = rad_to_deg(frame.x.angle_to(before.x))
+				if turn > worst:
+					worst = turn
+					at = "tilt %.2f, azimuth %d, side %d" % [3.9 + 0.01 * k, azimuth, side]
+				assert_almost_eq(frame.y.angle_to(n), 0.0, 1e-5, "y is the normal")
+				before = frame
+
+	# Assert
+	assert_true(worst < FRAME_STEP_TURN_MAX, "the frame turns at most %.3f degrees a 0.01 degree step (%s)" % [worst, at])
+
+
 # --- helpers ------------------------------------------------------------------------------------
+
+## The indices of the triangles with a corner at `p`, ascending.
+func _triangles_at(triangles: Array[BuilderTriangle], p: Vector3) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for k: int in triangles.size():
+		var t: BuilderTriangle = triangles[k]
+		if t.a.distance_to(p) < NEAR or t.b.distance_to(p) < NEAR or t.c.distance_to(p) < NEAR:
+			out.append(k)
+	return out
+
+
+## The first of `list` in smoothing group `group`, or -1.
+func _first_with_group(triangles: Array[BuilderTriangle], list: PackedInt32Array, group: int) -> int:
+	for k: int in list:
+		if triangles[k].smooth_group == group:
+			return k
+	return -1
+
+
+## The first of `list` tilted `degrees` from up (within half a degree), or -1.
+func _first_facing(triangles: Array[BuilderTriangle], list: PackedInt32Array, degrees: float) -> int:
+	for k: int in list:
+		if absf(rad_to_deg(triangles[k].facing().angle_to(Vector3.UP)) - degrees) < 0.5:
+			return k
+	return -1
+
+
+## A unit normal tilted `tilt` degrees from up, leaning toward `azimuth` degrees from +x round to +z.
+func _tilted(tilt: float, azimuth: float) -> Vector3:
+	var t: float = deg_to_rad(tilt)
+	var a: float = deg_to_rad(azimuth)
+	return Vector3(sin(t) * cos(a), cos(t), sin(t) * sin(a))
+
 
 func _sun() -> Vector3:
 	return PlaceLightBake.sun_direction(SUN_YAW, SUN_PITCH)
@@ -856,6 +1127,29 @@ func _kerb_and_block_place() -> PlaceBuilder:
 		for k: int in range(-10, 10):
 			builder.quad(SHADER, Vector3(i, 0, k), Vector3(i + 1, 0, k), Vector3(i + 1, 0, k + 1), Vector3(i, 0, k + 1),
 					Vector3.UP)
+	return builder
+
+
+## The open air over 1 m paving squares from x `x0` to `x1` and z -5 to 5.
+func _paving_place(x0: float, x1: float) -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"outside", [AABB(Vector3(-5, -5, -25), Vector3(50, 30, 50))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.ground(&"stone")
+	for i: int in range(int(x0), int(x1)):
+		for k: int in range(-5, 5):
+			builder.quad(SHADER, Vector3(i, 0, k), Vector3(i + 1, 0, k), Vector3(i + 1, 0, k + 1), Vector3(i, 0, k + 1),
+					Vector3.UP)
+	return builder
+
+
+## Paving run in under a closed block whose top a 1 m parapet is sunk into, as the gate court's
+## rampart and parapet are.
+func _sunk_parapet_place() -> PlaceBuilder:
+	var builder: PlaceBuilder = _paving_place(6.0, 18.0)
+	builder.box(SHADER, SUNK_BLOCK_LO, SUNK_BLOCK_HI, true, 0.0)
+	builder.box(SHADER, Vector3(SUNK_BLOCK_LO.x, SUNK_BLOCK_HI.y - SUNK_PARAPET_SINK, -0.5),
+			Vector3(SUNK_BLOCK_HI.x, SUNK_BLOCK_HI.y + 1.5, 0.5), true, 0.0)
 	return builder
 
 

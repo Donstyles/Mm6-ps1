@@ -34,7 +34,7 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a rise of 3.6 m, **THEN** the stair has the step count nearest 3.6 / 0.18, risers equal within 0.005 m, the top meets the target mark within 0.02 m in height, and the report lists no riser over 0.4 m.
+- [ ] **GIVEN** a rise of 3.6 m, **THEN** the stair has the step count nearest 3.6 / 0.18, risers equal within the row's `riser_spread` (0 allowed; amended 2026-12-14 by place pipeline story 087's lead ruling 2, covered by `test_stair_with_riser_spread_0_has_risers_equal_within_5_mm` in `tests/unit/places/place_builder_wear_test.gd`), the top meets the target mark within 0.02 m in height, and the report lists no riser over 0.4 m.
 - [ ] **GIVEN** a switchback of 3 turns, **THEN** landings are at least 1.6 m deep, flights do not overlap in plan and a `small` path climbs it.
 - [ ] **GIVEN** two terraces, **THEN** each level is at least 3 m deep, its retaining wall's height equals the level difference within 0.05 m and leans back 5 degrees, and the levels join only by stairs the script declared.
 - [ ] **GIVEN** a stair, **THEN** every step is within its 12 triangle budget and collides on both faces.

@@ -17,6 +17,10 @@
 ## it collapsed and never splits it, so it reaches the cell holding its centre. Any other triangle
 ## left with two equal corners is dropped and counted in `BakeMesh.collapsed`.
 ##
+## **Walked-only triangles** (ADR-0001 Amendment 2026-12-14 (e)) weld among themselves after the
+## drawn ones: no vertex is shared between the two, and neither splits the other's edges, so the
+## drawn mesh is what it would be without them.
+##
 ## Example: `var mesh := PlaceWeld.weld(builder.triangles())`, then `PlaceCellCut.cut(mesh, size)`.
 class_name PlaceWeld
 extends RefCounted
@@ -45,12 +49,21 @@ static func tolerance_at(largest: float) -> float:
 ## Welds `triangles` into a new mesh and splits its T-junctions; the counts are on the mesh.
 static func weld(triangles: Array[BuilderTriangle]) -> BakeMesh:
 	var mesh: BakeMesh = BakeMesh.new()
-	var points: PackedVector3Array = PackedVector3Array()
-	for tri: BuilderTriangle in triangles:
-		points.append(tri.a)
-		points.append(tri.b)
-		points.append(tri.c)
-	var ids: PackedInt32Array = _weld_points(points, mesh)
+	# Drawn triangles weld first, then walked-only ones among themselves (ADR-0001 Amendment
+	# 2026-12-14 (e)): the two never share a vertex, so neither splits the other's edges.
+	var ids: PackedInt32Array = PackedInt32Array()
+	ids.resize(triangles.size() * 3)
+	for walked: bool in [false, true]:
+		var points: PackedVector3Array = PackedVector3Array()
+		var at: PackedInt32Array = PackedInt32Array()
+		for t: int in triangles.size():
+			if triangles[t].walked_only == walked:
+				points.append_array(PackedVector3Array([triangles[t].a, triangles[t].b, triangles[t].c]))
+				at.append(t)
+		var welded: PackedInt32Array = _weld_points(points, mesh)
+		for n: int in at.size():
+			for k: int in 3:
+				ids[at[n] * 3 + k] = welded[n * 3 + k]
 	for t: int in triangles.size():
 		var a: int = ids[t * 3]
 		var b: int = ids[t * 3 + 1]
@@ -65,7 +78,13 @@ static func weld(triangles: Array[BuilderTriangle]) -> BakeMesh:
 	for t: int in triangles.size():
 		if triangles[t].is_sprite():
 			sprites[t] = true
-	_split_t_junctions(mesh, sprites)
+	var walked_vertex: PackedByteArray = PackedByteArray()
+	walked_vertex.resize(mesh.positions.size())
+	for t: int in mesh.triangle_count():
+		if triangles[mesh.sources[t]].walked_only:
+			for k: int in 3:
+				walked_vertex[mesh.corners[t * 3 + k]] = 1
+	_split_t_junctions(mesh, sprites, walked_vertex)
 	return mesh
 
 
@@ -114,7 +133,8 @@ static func _weld_points(points: PackedVector3Array, mesh: BakeMesh) -> PackedIn
 
 # Splits every edge at the vertices lying on it; a triangle whose source is in `sprites` passes
 # through whole.
-static func _split_t_junctions(mesh: BakeMesh, sprites: Dictionary[int, bool]) -> void:
+static func _split_t_junctions(mesh: BakeMesh, sprites: Dictionary[int, bool],
+		walked_vertex: PackedByteArray = PackedByteArray()) -> void:
 	var buckets: Dictionary[Vector3i, PackedInt32Array] = {}
 	for v: int in mesh.positions.size():
 		var key: Vector3i = _key(mesh.positions[v], EDGE_GRID)
@@ -128,7 +148,7 @@ static func _split_t_junctions(mesh: BakeMesh, sprites: Dictionary[int, bool]) -
 			var j: int = mesh.corners[t * 3 + (k + 1) % 3]
 			var edge: Vector2i = Vector2i(mini(i, j), maxi(i, j))
 			if not on_edge.has(edge):
-				on_edge[edge] = _vertices_on(mesh, edge, buckets)
+				on_edge[edge] = _vertices_on(mesh, edge, buckets, walked_vertex)
 				mesh.t_splits += on_edge[edge].size()
 	var corners: PackedInt32Array = PackedInt32Array()
 	var sources: PackedInt32Array = PackedInt32Array()
@@ -181,7 +201,8 @@ static func _along(on_edge: Dictionary[Vector2i, PackedInt32Array], from: int, t
 
 ## The vertices strictly inside `edge` within the tolerance, sorted along it from its lower id.
 static func _vertices_on(mesh: BakeMesh, edge: Vector2i,
-		buckets: Dictionary[Vector3i, PackedInt32Array]) -> PackedInt32Array:
+		buckets: Dictionary[Vector3i, PackedInt32Array], walked_vertex: PackedByteArray = PackedByteArray()) -> PackedInt32Array:
+	var kind: int = walked_vertex[edge.x] if edge.x < walked_vertex.size() else 0
 	var a: Vector3 = mesh.positions[edge.x]
 	var b: Vector3 = mesh.positions[edge.y]
 	var span: float = _distance(a, b)
@@ -202,7 +223,7 @@ static func _vertices_on(mesh: BakeMesh, edge: Vector2i,
 		if not buckets.has(key):
 			continue
 		for v: int in buckets[key]:
-			if v == edge.x or v == edge.y:
+			if v == edge.x or v == edge.y or (v < walked_vertex.size() and walked_vertex[v] != kind):
 				continue
 			var p: Vector3 = mesh.positions[v]
 			var t: float = _dot(p - a, b - a) / length_sq

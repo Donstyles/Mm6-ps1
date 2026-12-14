@@ -56,6 +56,40 @@ class StepBuild:
 		context.write(&"triangles", builder.triangles())
 
 
+## The walked surface's fit (ADR-0001 Amendment 2026-12-14 (e) 3; place pipeline story 087 ruling
+## 20): after the build and before collision, every call that made walked-only collision is checked
+## against its drawn stone by `PlaceProxyFit`, failing the bake on (a), (b), (d) or (e) by call,
+## position and distance; the report gives each call's largest above, below and face-back.
+class StepProxyFit:
+	extends BakeStep
+
+	## Returns `proxy_fit`.
+	func step_name() -> StringName:
+		return &"proxy_fit"
+
+	## Reads the builder.
+	func inputs() -> Array[StringName]:
+		return [&"builder"] as Array[StringName]
+
+	## Writes the fit's lines.
+	func outputs() -> Array[StringName]:
+		return [&"proxy_fit"] as Array[StringName]
+
+	## Checks the fit and reports it.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		if builder == null:
+			return
+		var fit: Dictionary = PlaceProxyFit.check(builder.triangles(), builder.wear_knobs())
+		for line: String in fit["faults"]:
+			context.report.fail(line)
+		for line: String in fit["lines"]:
+			context.report.note(line)
+		if (fit["lines"] as PackedStringArray).is_empty():
+			context.report.note("proxy fit: no walked-only surface")
+		context.write(&"proxy_fit", fit)
+
+
 ## Decision 9's check: every mark and part id against `ids.txt`, failing on each of its faults.
 class StepIds:
 	extends BakeStep
@@ -124,6 +158,32 @@ class StepWeld:
 				% [(triangles as Array).size(), mesh.triangle_count(), mesh.positions.size(), mesh.welded,
 				mesh.t_splits, mesh.collapsed])
 		context.write(&"mesh", mesh)
+
+
+## The open-edge check after the weld (story 087 ruling 38): fails on a crack in the drawn
+## surface, a drawn edge used by one triangle beside which another drawn face's vertex lies unshared
+## (`PlaceOpenEdges`), one line a crack.
+class StepOpenEdges:
+	extends BakeStep
+
+	## Returns `open_edges`.
+	func step_name() -> StringName:
+		return &"open_edges"
+
+	## Reads the builder's triangles and the welded mesh.
+	func inputs() -> Array[StringName]:
+		return [&"triangles", &"mesh"] as Array[StringName]
+
+	## Checks.
+	func run(context: BakeContext) -> void:
+		var triangles: Variant = context.read(&"triangles")
+		var mesh: BakeMesh = context.read(&"mesh")
+		if triangles == null or mesh == null:
+			return
+		var lines: PackedStringArray = PlaceOpenEdges.faults(mesh, triangles as Array[BuilderTriangle])
+		for line: String in lines:
+			context.report.fail(line)
+		context.report.note("open edges: %d cracks" % lines.size())
 
 
 ## Step 3 (Decision 6): cut every triangle that crosses a cell border, and find each cell's triangles.
@@ -289,9 +349,17 @@ class StepSunSplitOther:
 	func inputs() -> Array[StringName]:
 		return [&"builder", &"mesh", &"light", &"light_hash"] as Array[StringName]
 
-	## Splits.
+	## Splits, then fails a seen triangle left with its buried corners' own light (story 087
+	## rulings 37 and 38, `PlaceLightBake.unfilled_faults`), when the light's corner state is the mesh's.
 	func run(context: BakeContext) -> void:
 		Shared.split_by_share(context, false)
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		var light: PlaceLightBake = context.read(&"light")
+		if builder == null or mesh == null or light == null or not light.has_state_for(mesh):
+			return
+		for line: String in light.unfilled_faults(mesh, builder.triangles()):
+			context.report.fail(line)
 
 
 ## Collision (Decision 14; story 012), made from the builder triangles after step 5 and from
@@ -324,6 +392,14 @@ class StepCollision:
 		var knobs: PlaceBakeKnobs = context.bake_knobs
 		var collision: PlaceCollisionBake = PlaceCollisionBake.new(knobs.cell_size, knobs.collision_chunk_max,
 				knobs.place_collision_triangles_max, context.ground_kinds)
+		var wear: PlaceWearKnobs = builder.wear_knobs()
+		var walked_faults: PackedStringArray = PackedStringArray()
+		var walked: int = PlaceWalkedLight.fill(mesh, builder.triangles(), wear.proxy_light_reach if wear != null else 0.0,
+				wear.proxy_face_back_max if wear != null else 0.0, walked_faults)
+		for line: String in walked_faults:
+			context.report.fail(line)
+		if walked > 0:
+			context.report.note("walked light: %d walked-only corners took the drawn surface's light (ADR-0001 Amendment 2026-12-14 (e))" % walked)
 		collision.build(mesh, builder.triangles())
 		if collision.errors.is_empty():
 			collision.add_bodies(context.space)

@@ -70,6 +70,18 @@ const _SLIDE_DZ: float = 0.05
 const _SLIDE_HELD: int = 10
 const _SLIDE_SHOT: int = 5
 const _SLIDE_LIMIT: int = 240
+## Place pipeline story 087's staged poses: file, feet (x, z; y from `ground_at`), yaw and pitch in
+## degrees. 01 to 04 match story 017's ac2-04, ac2-06, ac2-07 and ac2-09 (their SHOT lines' feet
+## and yaw; 04 at ac2-09's FRAME 2385 feet, facing south); 05 is the stair from the court, 06 the
+## treads from the stair head looking down.
+const _POSES: Array = [
+	["pose-01-walking-court.png", Vector3(64.066, 0.0, 30.532), 271.91, 0.0],
+	["pose-02-mid-stair.png", Vector3(73.574, 0.0, 44.988), 269.24, 0.0],
+	["pose-03-turned-on-stair.png", Vector3(74.400, 0.0, 44.999), 90.0, 0.0],
+	["pose-04-landing-dip.png", Vector3(60.118, 0.0, 42.265), 0.0, 0.0],
+	["pose-05-stair-from-court.png", Vector3(65.0, 0.0, 38.0), 225.0, -10.0],
+	["pose-06-treads-from-stair-head.png", Vector3(75.75, 0.0, 45.0), 90.0, -30.0],
+]
 
 var _app: App = null
 var _sink: PrintingSink = null
@@ -211,6 +223,52 @@ func _walk(services: Services) -> void:
 			func(feet: Vector3) -> bool: return feet.x <= 62.0)
 	await _face("face_inner_edge", _yaw_toward(Vector3.FORWARD))
 	await _drop("drop_off_walkway", _yaw_toward(Vector3.FORWARD), "ac2-09-landing-dip.png")
+	await _poses()
+
+
+# Place pipeline story 087's staged poses: each stands the party with the public `place_at` on the
+# ground `ground_at` finds under fixed feet, turns the pitch through the real look input, waits
+# `_SETTLE_FRAMES` and saves the frame. Staged, not walked, so a riser that changed height does not
+# move the frame between the story's before and after pictures. Each prints a POSE line.
+func _poses() -> void:
+	for pose: Array in _POSES:
+		await _pose(pose[0], pose[1], pose[2], pose[3])
+
+
+# One staged pose: feet at `at` (x and z; y from `ground_at`), facing `yaw_deg`, pitch `pitch_deg`.
+func _pose(file_name: String, at: Vector3, yaw_deg: float, pitch_deg: float) -> void:
+	_begin_leg("pose_" + file_name.get_basename(), "staged")
+	_hold_forward(false)
+	var yaw: float = deg_to_rad(yaw_deg)
+	var hit: GroundHit = GroundHit.new()
+	var found: bool = _world_query.call(&"ground_at", Vector3(at.x, _STAGE_TOP, at.z), _STAGE_TOP,
+			_STAGE_BOTTOM, 0.0, Vector3.FORWARD.rotated(Vector3.UP, yaw), hit)
+	var point: Vector3 = hit.point if found else at
+	var placed: bool = bool(_movement.call(&"place_at", point, yaw))
+	_have_prev = false
+	var limit: int = _LIMIT_SPARE
+	while absf(pitch_deg - rad_to_deg(float(_movement.call(&"tilt")))) > _FACE_DONE_DEG and _leg_frames < limit:
+		_tilt_by(pitch_deg - rad_to_deg(float(_movement.call(&"tilt"))))
+		await _tick()
+	for index: int in _SETTLE_FRAMES:
+		await _tick()
+	print("POSE %s at=(%.3f, %.3f) yaw_deg=%.2f pitch_deg=%.2f ground_found=%s point=%s answered=%s feet=%s tilt_deg=%.2f" % [
+			file_name, at.x, at.z, yaw_deg, pitch_deg, found, point, placed, _feet(),
+			rad_to_deg(float(_movement.call(&"tilt")))])
+	_save_view(file_name)
+	_end_leg()
+
+
+# Sends one mouse motion tilting the view by `degrees` (positive up), at most `_TURN_MAX_DEG`:
+# positive y looks down (`MovementFormulas.look_step`), so the pixels are the negative of the degrees.
+func _tilt_by(degrees: float) -> void:
+	var step: float = clampf(degrees, -_TURN_MAX_DEG, _TURN_MAX_DEG)
+	if absf(step) < 0.001:
+		return
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.relative = Vector2(0.0, -step / _degrees_per_pixel)
+	motion.position = get_viewport().get_visible_rect().size * 0.5
+	Input.parse_input_event(motion)
 
 
 # AC-1: mark A 30 deg up from the view line (turned about the camera's right axis), mark B on the

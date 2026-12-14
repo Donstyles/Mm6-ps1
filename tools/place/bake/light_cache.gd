@@ -3,8 +3,9 @@
 ## mark does not relight the place.
 ##
 ## **The hash.** `inputs_hash` covers what the light reads: every builder triangle (its corners in
-## order, room, shader, ground kind, tile, part, corner offsets and solidity), each part's style (a
-## mover casts no baked shadow), every light knob, the sun's `sun_yaw` and `sun_pitch`, and the
+## order, room, shader, ground kind, tile, part, corner offsets, solidity, walked only and smoothing
+## group; format 3, story 087 ruling 29), each part's style (a mover casts no baked shadow), every
+## light knob, the sun's `sun_yaw` and `sun_pitch`, and the
 ## welded and cut mesh the light is baked on. Each split's entry is keyed by that hash and the mesh it
 ## starts from (`step_key`), so the haze cuts' change to the mesh before the second split is in its
 ## key too. Same key, same inputs, same output: the reused data is the data a full bake writes.
@@ -23,7 +24,7 @@ class_name PlaceLightCache
 extends RefCounted
 
 ## The cache's own format; a file of another is not read.
-const FORMAT: int = 1
+const FORMAT: int = 4
 ## The file's name in the place's baked folder.
 const FILE_NAME: String = "light_cache.bin"
 ## The file's first four bytes.
@@ -183,6 +184,8 @@ static func inputs_hash(triangles: Array[BuilderTriangle], parts: Array[PlacePar
 		numbers.append(t.room)
 		numbers.append(t.part)
 		numbers.append(1 if t.solid else 0)
+		numbers.append(1 if t.walked_only else 0)
+		numbers.append(t.smooth_group)
 		numbers.append(t.offsets.size())
 		offsets.append_array(t.offsets)
 		names.append("%s|%s|%s" % [t.shader, t.ground_kind, t.tile])

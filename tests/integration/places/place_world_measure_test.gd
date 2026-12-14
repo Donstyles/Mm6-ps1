@@ -33,6 +33,12 @@ const NO_BREAKS: String = "world measure: 0 breaks of rule 25"
 const WATER_STANDING: int = 4 * 32
 ## Decision 6's walkable ground: normal y above this.
 const WALKABLE_Y: float = 0.5
+## Story 087's worn fixture: the flight's figures, the sums' tolerance and a walked riser's plumb.
+const WORN_RISE: float = 4.2
+const WORN_STEPS: int = 14
+const WORN_GOING: float = 0.5
+const WORN_SUM: float = 0.005
+const WORN_PLUMB_Y: float = 1e-3
 
 ## The AC-1 fixture's breaks, and the same fixed (each exactly at its limit: AC-2).
 const BROKEN: Dictionary = {"passage_width": 0.9, "door_height": 1.9, "riser": 0.45, "slope": 42.0,
@@ -80,6 +86,85 @@ func test_the_same_fixture_with_each_break_fixed_lists_nothing() -> void:
 	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), _arrivals(FIXED))
 	# Assert
 	assert_eq(check.findings, PackedStringArray(), "nothing is listed")
+
+
+# --- place pipeline story 087: worn stone at the largest figures ---------------------------------
+
+func test_worn_stone_largest_row_seed_1_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(1, _largest_knobs())
+
+
+func test_worn_stone_largest_row_seed_2_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(2, _largest_knobs())
+
+
+func test_worn_stone_largest_row_seed_3_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(3, _largest_knobs())
+
+
+func test_worn_stone_largest_row_seed_7_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(7, _largest_knobs())
+
+
+func test_worn_stone_largest_row_seed_gate_court_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(_gate_court_seed(), _largest_knobs())
+
+
+func test_worn_stone_kept_row_seed_1_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(1, _kept_knobs())
+
+
+func test_worn_stone_kept_row_seed_2_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(2, _kept_knobs())
+
+
+func test_worn_stone_kept_row_seed_3_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(3, _kept_knobs())
+
+
+func test_worn_stone_kept_row_seed_7_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(7, _kept_knobs())
+
+
+func test_worn_stone_kept_row_seed_gate_court_lists_nothing_and_fits_its_walked_surface() -> void:
+	_worn_case(_gate_court_seed(), _kept_knobs())
+
+
+## Story 087 rulings 20 and 21: the worn fixture on `place_seed` at `knobs`, read on the walked
+## surface. The world's measure lists nothing; `proxy_fit` passes; every walked walkable face is at
+## most `wear_slope_max_deg`; every walked riser is plumb (none overhangs the tread below); the
+## risers sum to the rise and the goings to the run within 0.005 m; no riser passes the climb limit.
+func _worn_case(place_seed: int, knobs: PlaceWearKnobs) -> void:
+	# Arrange
+	var builder: PlaceBuilder = _worn_fixture(place_seed, knobs)
+	# Act
+	var fit: Dictionary = PlaceProxyFit.check(builder.triangles(), knobs)
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), _arrivals(FIXED))
+	# Assert
+	assert_eq(fit["faults"], PackedStringArray(), "proxy_fit passes on seed %d" % place_seed)
+	assert_eq(check.findings, PackedStringArray(), "nothing is listed on seed %d" % place_seed)
+	assert_ge(_standing(check), 1, "the worn place has standing ground: %s" % [check.notes])
+	var risers: int = 0
+	for t: BuilderTriangle in builder.triangles():
+		if not t.walked_only:
+			continue
+		var n: Vector3 = t.facing().normalized()
+		if n.y > WALKABLE_Y:
+			assert_le(rad_to_deg(acos(n.y)), knobs.wear_slope_max_deg + 0.01, "a walked face at %s" % t.middle())
+		elif t.call_name == &"stair" and n.dot(Vector3.LEFT) > 0.7:
+			risers += 1
+			assert_le(absf(n.y), WORN_PLUMB_Y, "a walked riser at %s is plumb" % t.middle())
+	assert_ge(risers, WORN_STEPS, "every riser has walked faces")
+	var record: Dictionary = builder.wear_record(&"flight")
+	var rise: float = 0.0
+	var run: float = 0.0
+	for riser: float in record["risers"]:
+		rise += riser
+	for going: float in record["goings"]:
+		run += going
+	assert_almost_eq(rise, WORN_RISE, WORN_SUM, "the risers sum to the rise")
+	assert_almost_eq(run, WORN_GOING * WORN_STEPS, WORN_SUM, "the goings sum to the run")
+	assert_le(record["worst_riser"], knobs.riser_limit() + 1e-4, "no riser, drawn or walked, passes the limit")
 
 
 # --- AC-2 ----------------------------------------------------------------------------------------
@@ -250,6 +335,45 @@ func _fixture(m: Dictionary) -> PlaceBuilder:
 	builder.end_part()
 	assert_eq(builder.errors(), PackedStringArray(), "the fixture builds")
 	return builder
+
+
+## Story 087's worn place on `place_seed` at `knobs`: a rampart 4.2 m high along z 10 to 11 (x 0 to 30), its top the walk the flight meets; a worn flight of 14 risers over 4.2 m,
+## goings about 0.5 m, 2 m wide, rising along +x from (20, 0, 9) with its backs run into the
+## rampart; worn paving over x 0 to 30, z 0 to 10, its contacts the rampart's foot and the flight's
+## footprint; and corner dirt along the rampart's foot either side of the flight. `_arrivals(FIXED)`
+## (at (2, 0, 2) and (20, 0, 2)) stand on the paving.
+func _worn_fixture(place_seed: int, knobs: PlaceWearKnobs) -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder(place_seed)
+	builder.room(&"outside", [AABB(Vector3(-5, -5, -5), Vector3(40, 20, 20))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.set_wear(knobs)
+	builder.ground(&"stone")
+	builder.box(SHADER, Vector3(0, 0, 10), Vector3(30, WORN_RISE, 11), true, 0.0)
+	builder.stair(SHADER, &"flight", Vector3(20, 0, 9), Vector3.RIGHT, WORN_RISE, WORN_STEPS, WORN_GOING, 2.0, Vector3.BACK)
+	var contacts: Array[Rect2] = [Rect2(0, 10, 30, 1), Rect2(20, 8, 7, 2)]
+	builder.paving(SHADER, &"court", [Rect2(0, 0, 30, 10)] as Array[Rect2], [] as Array[Rect2], contacts, 0.0)
+	builder.corner_dirt(&"dirt_west", PackedVector3Array([Vector3(0, 0, 10), Vector3(19.5, 0, 10)]), Vector3.FORWARD)
+	builder.corner_dirt(&"dirt_east", PackedVector3Array([Vector3(27.5, 0, 10), Vector3(30, 0, 10)]), Vector3.FORWARD)
+	assert_eq(builder.errors(), PackedStringArray(), "the worn fixture builds")
+	return builder
+
+
+## The larger of the shipped rows' figures (`PlaceBuilderFixtures.wear_knobs()`).
+func _largest_knobs() -> PlaceWearKnobs:
+	return PlaceBuilderFixtures.wear_knobs()
+
+
+## The shipped kept row, the gate court's (story 087 lead ruling 1).
+func _kept_knobs() -> PlaceWearKnobs:
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceWearKnobs = PlaceWearKnobs.read_file(PlaceWearKnobs.FILE, &"kept", problems)
+	assert_eq(problems, PackedStringArray(), "the kept row reads")
+	return knobs
+
+
+## The gate court's own seed, from its layout.
+func _gate_court_seed() -> int:
+	return PlaceLayout.read("res://assets/places/gate_court/layout.tscn").place_seed()
 
 
 ## Two 1 m wall stubs 3 m high in the plane x 5 either side of an opening `half` wide each way of z.

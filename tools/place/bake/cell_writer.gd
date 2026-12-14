@@ -109,6 +109,12 @@ static func corner_normals(mesh: BakeMesh, triangles: Array[BuilderTriangle], li
 	return out
 
 
+## Returns true when `source` is drawn: every builder triangle but a walked-only one (ADR-0001
+## Amendment 2026-12-14 (e)), which is in no cell mesh.
+static func draws(source: BuilderTriangle) -> bool:
+	return not source.walked_only
+
+
 ## Returns the scene of cell `cell` holding triangles `cell_triangles` of the mesh; faults go to
 ## `problems`.
 func cell_scene(cell: Vector2i, cell_triangles: PackedInt32Array) -> PackedScene:
@@ -134,6 +140,8 @@ func cell_node(cell: Vector2i, cell_triangles: PackedInt32Array) -> Node3D:
 	var refused: Dictionary[String, bool] = {}
 	for t: int in cell_triangles:
 		var source: BuilderTriangle = _triangles[_mesh.sources[t]]
+		if not draws(source):
+			continue
 		if source.part >= 0:
 			parts_left += 1
 			continue

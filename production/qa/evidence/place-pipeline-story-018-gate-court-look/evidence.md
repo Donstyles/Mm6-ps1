@@ -266,3 +266,5 @@ Notes:
 - The gate's outline checked against the arch: a later pass (ruling 27).
 - The stand-in caster's body: ADR-0014's figure shader.
 - Section 4's shadow-tone amendment (answer 3): proposed for the owner. Not made here.
+
+Stills replaced 2026-12-14 on story 087's art director sign-off (ruling 35, creative director ruling 57).

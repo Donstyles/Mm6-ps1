@@ -23,9 +23,15 @@
 ## near black; a floor facing up has no ray below the horizon and is unchanged. `bounce_albedo` 0
 ## is story 008's bake exactly.
 ##
-## **Buried corners** (story 018). A sample whose ray straight up from its start first meets a face
-## from behind starts inside closed masonry or under the ground: a wall's sunk foot, paving run in
-## under a wall. Nothing there is ever seen, but its black light was drawn up into the seen face or
+## **Buried corners** (story 018; story 087 ruling 38). A sample starts inside closed masonry or
+## under the ground (a wall's sunk foot, paving run in under a wall) when its ray straight up from
+## its start hits something and at least `BURIED_BACK_SHARE` of the rays the sample casts (sky,
+## bounce and sun) meet a face from behind (`is_buried`). A ray meets one from behind when, over its
+## whole length, it crosses more faces from behind than from the front: where no solid is sunk into
+## another that is its first face met from behind, and inside one sunk into another (the parapet's
+## foot 0.35 m into the walkway) it still comes out of the outer solid. The up ray alone misled both
+## ways: a corner under a one-sided overhanging top in the open met the top from behind, and one
+## inside the rampart met the parapet's sunk foot from the front. Nothing there is ever seen, but its black light was drawn up into the seen face or
 ## ground beside it by the triangles that cross the wall's foot, and the sun splits cut those
 ## triangles into a row of dark ticks. So a buried corner takes the light and `s` of the darkest
 ## open corner next to it along its triangles' edges (sky plus sun times `s`, summed over the
@@ -48,6 +54,22 @@ const GOLDEN_ANGLE: float = PI * (3.0 - sqrt(5.0))
 const FILL_ROUNDS: int = 6
 ## `fill_round` of a buried corner no round filled: it keeps its own light.
 const NEVER_FILLED: int = 255
+## The least share of a sample's rays, first meeting a face from behind, that buries it when its up
+## ray hits something too (story 087 ruling 38). Inside closed masonry nearly every ray does; in the
+## open under an overhang only the few toward the overhang's back do.
+const BURIED_BACK_SHARE: float = 0.5
+## The most faces a ray's crossings are counted over for `is_buried`, and how far past each it
+## starts again, in metres.
+const CROSSINGS_MOST: int = 16
+const CROSSING_STEP: float = 1e-4
+## The ray frame's blend (`_frame`, story 087 ruling 29): the RIGHT-based frame at up to
+## `FRAME_RIGHT_DEGREES` of tilt, the UP-based frame past `FRAME_UP_DEGREES` (`absf(n.y)` under
+## `FRAME_UP_Y`, the frame's switch before the blend), and a blend between.
+const FRAME_RIGHT_DEGREES: float = 4.0
+const FRAME_UP_Y: float = 0.99
+const FRAME_UP_DEGREES: float = 8.109614
+## The least squared length of the blended tangent used; under it the RIGHT-based frame stands.
+const FRAME_BLEND_LEAST: float = 1e-12
 
 ## The unit direction toward the sun.
 var sun: Vector3 = Vector3.UP
@@ -84,6 +106,10 @@ var _scene_facing: PackedVector3Array = PackedVector3Array()
 var _state_corners: PackedInt32Array = PackedInt32Array()
 var _state_sources: PackedInt32Array = PackedInt32Array()
 var _state_vertices: int = -1
+## The start and normal of the sample being worked, read (once) by `is_buried` when it is asked
+## about that same start, so it counts the rays that sample casts.
+var _cast_from: Vector3 = Vector3(INF, INF, INF)
+var _cast_normal: Vector3 = Vector3.UP
 
 
 ## Makes a bake for the sun toward `sun_direction` (unit) with `light_knobs`.
@@ -124,7 +150,7 @@ func bounce_light() -> Color:
 ## Returns true when `shader` and `part` make a triangle that shades others in the bake: grounded,
 ## not a sprite, not a mover's.
 static func shades(triangle: BuilderTriangle, parts: Array[PlacePart]) -> bool:
-	if not PlaceShaderTable.is_grounded(triangle.shader) or not triangle.offsets.is_empty():
+	if triangle.walked_only or not PlaceShaderTable.is_grounded(triangle.shader) or not triangle.offsets.is_empty():
 		return false
 	if triangle.part >= 0 and triangle.part < parts.size() and parts[triangle.part].style == PlacePart.Style.MOVER:
 		return false
@@ -279,17 +305,107 @@ func vertex_buried(v: int) -> bool:
 	return false
 
 
-## Returns true when a sample started at `origin` is buried: the ray straight up from it first meets
-## a face from behind (inside closed masonry, or under the ground).
+## Returns true when a sample started at `origin` is buried (inside closed masonry, or under the
+## ground): the ray straight up from it hits something, and at least `BURIED_BACK_SHARE` of the rays
+## cast from it meet a face from behind (more crossings from behind than from the front). Those are
+## the rays of the sample being worked there (its normal's sky, bounce and sun rays); asked about any
+## other start, or for a sample that casts none, the sky pattern round straight up.
 func is_buried(origin: Vector3) -> bool:
+	var n: Vector3 = _cast_normal if _cast_from == origin else Vector3.UP
+	_cast_from = Vector3(INF, INF, INF)
+	if _first_face(origin, origin + Vector3.UP * knobs.light_ray_length) == -1:
+		return false
+	var directions: PackedVector3Array = _ray_set(n)
+	if directions.is_empty():
+		directions = _ray_set(Vector3.UP)
+	var back: int = 0
+	for d: Vector3 in directions:
+		if _crossings(origin, d) > 0:
+			back += 1
+	return float(back) >= BURIED_BACK_SHARE * float(directions.size())
+
+
+## Returns one line for each grounded drawn triangle of `mesh` (from `triangles`) whose every corner
+## is `NEVER_FILLED` (buried, no open neighbour) while its centroid or an edge's midpoint, each lifted
+## `ray_lift` up its facing, is not buried: a seen face would keep a buried corner's own black (story
+## 087 rulings 37 and 38). Empty unless the corner state is `mesh`'s.
+func unfilled_faults(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	if not has_state_for(mesh) or fill_round.size() != mesh.corners.size():
+		return lines
+	for t: int in mesh.triangle_count():
+		var tri: BuilderTriangle = triangles[mesh.sources[t]]
+		if tri.walked_only or tri.is_sprite() or not PlaceShaderTable.is_grounded(tri.shader):
+			continue
+		if fill_round[t * 3] != NEVER_FILLED or fill_round[t * 3 + 1] != NEVER_FILLED or fill_round[t * 3 + 2] != NEVER_FILLED:
+			continue
+		var a: Vector3 = mesh.positions[mesh.corners[t * 3]]
+		var b: Vector3 = mesh.positions[mesh.corners[t * 3 + 1]]
+		var c: Vector3 = mesh.positions[mesh.corners[t * 3 + 2]]
+		var lift: Vector3 = tri.facing() * knobs.ray_lift
+		for p: Vector3 in [(a + b + c) / 3.0, (a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5]:
+			_cast_from = p + lift
+			_cast_normal = tri.facing()
+			if not is_buried(p + lift):
+				lines.append("light: %s's triangle %s, %s, %s keeps its buried corners' own light, yet %s on it is not buried"
+						% [tri.call_label(), a, b, c, p])
+				break
+	return lines
+
+
+# The face of the scene a segment from `from` to `to` first meets: -1 when it meets none, -2 when
+# it meets one the scene does not number. Counts a ray.
+func _first_face(from: Vector3, to: Vector3) -> int:
 	rays += 1
 	if _scene == null:
-		return false
-	var hit: Dictionary = _scene.intersect_segment(origin, origin + Vector3.UP * knobs.light_ray_length)
+		return -1
+	var hit: Dictionary = _scene.intersect_segment(from, to)
 	if hit.is_empty():
-		return false
-	var face: int = int(hit.get("face_index", -1))
-	return face >= 0 and face < _scene_facing.size() and _scene_facing[face].y > 0.0
+		return -1
+	return int(hit.get("face_index", -2))
+
+
+# True when a ray along `d` met face `face` of the scene from behind.
+func _from_behind(face: int, d: Vector3) -> bool:
+	return face >= 0 and face < _scene_facing.size() and _scene_facing[face].dot(d) > 0.0
+
+
+# The directions a sample with normal `n` casts: its sky pattern above the horizon (and below it
+# when `bounce_albedo` is over 0), and its sun rays when it faces the sun.
+func _ray_set(n: Vector3) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	var frame: Basis = _frame(n)
+	for local: Vector3 in _sky_local:
+		var d: Vector3 = frame.x * local.x + frame.y * local.y + frame.z * local.z
+		if d.y >= 0.0 or knobs.bounce_albedo > 0.0:
+			out.append(d)
+	if n.dot(sun) > 0.0:
+		for d: Vector3 in _sun_rays:
+			if n.dot(d) > 0.0:
+				out.append(d)
+	return out
+
+
+# The faces a ray from `origin` along unit `d` crosses within `light_ray_length`, from behind less
+# from the front, over at most `CROSSINGS_MOST` of them: over 0 where it started inside a solid.
+func _crossings(origin: Vector3, d: Vector3) -> int:
+	var to: Vector3 = origin + d * knobs.light_ray_length
+	var from: Vector3 = origin
+	var sum: int = 0
+	for i: int in CROSSINGS_MOST:
+		rays += 1
+		if _scene == null:
+			return sum
+		var hit: Dictionary = _scene.intersect_segment(from, to)
+		if hit.is_empty():
+			return sum
+		var face: int = int(hit.get("face_index", -1))
+		if face >= 0 and face < _scene_facing.size():
+			sum += 1 if _scene_facing[face].dot(d) > 0.0 else -1
+		from = (hit["position"] as Vector3) + d * CROSSING_STEP
+		if (to - from).dot(d) <= 0.0:
+			return sum
+	return sum
 
 
 # Gives every buried corner (`buried[i]` 1) of a grounded triangle the light and `s` of the darkest
@@ -366,17 +482,20 @@ static func vertex_sources(mesh: BakeMesh) -> Dictionary[int, PackedInt32Array]:
 	return out
 
 
-## Returns the smoothed normal of builder triangle `source` at a vertex used by `at_vertex`.
+## Returns the smoothed normal of builder triangle `source` at a vertex used by `at_vertex`: the
+## triangles there in `source`'s `smooth_group` within `smooth_degrees` of its facing (story 087
+## ruling 29: a joint bevel and a slab top meet at a hard edge).
 func normal_at(triangles: Array[BuilderTriangle], at_vertex: PackedInt32Array, source: int) -> Vector3:
 	var own: Vector3 = triangles[source].facing()
 	if own == Vector3.ZERO:
 		return Vector3.UP
 	var limit: float = cos(deg_to_rad(knobs.smooth_degrees))
+	var group: int = triangles[source].smooth_group
 	var sum: Vector3 = Vector3.ZERO
 	for u: int in at_vertex:
 		var t: BuilderTriangle = triangles[u]
 		var facing: Vector3 = t.facing()
-		if facing != Vector3.ZERO and facing.dot(own) >= limit:
+		if facing != Vector3.ZERO and t.smooth_group == group and facing.dot(own) >= limit:
 			sum += facing * ((t.c - t.a).cross(t.b - t.a).length() * 0.5)
 	return own if sum.length_squared() == 0.0 else sum.normalized()
 
@@ -396,11 +515,12 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 	var bounced: int = 0
 	for local: Vector3 in _sky_local:
 		var d: Vector3 = frame.x * local.x + frame.y * local.y + frame.z * local.z
-		if d.y >= 0.0:
-			if not hits(origin, origin + d * reach):
+		if d.y >= 0.0 or knobs.bounce_albedo > 0.0:
+			var face: int = _first_face(origin, origin + d * reach)
+			if d.y >= 0.0 and face == -1:
 				open += 1
-		elif knobs.bounce_albedo > 0.0 and hits(origin, origin + d * reach):
-			bounced += 1
+			elif d.y < 0.0 and face != -1:
+				bounced += 1
 	var sky_share: float = float(open) / float(knobs.sky_rays)
 	var bounce_share: float = float(bounced) / float(knobs.sky_rays)
 	var sky: Color = knobs.sky_colour()
@@ -413,19 +533,42 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 	if facing_sun > 0.0:
 		var lit: int = 0
 		for d: Vector3 in _sun_rays:
-			if n.dot(d) > 0.0 and not hits(origin, origin + d * reach):
-				lit += 1
+			if n.dot(d) > 0.0:
+				if _first_face(origin, origin + d * reach) == -1:
+					lit += 1
 		s = float(lit) / float(knobs.sun_rays)
 		var colour: Color = knobs.sun_colour()
 		sun_part = Color(colour.r * facing_sun, colour.g * facing_sun, colour.b * facing_sun, 1.0)
+	_cast_from = origin
+	_cast_normal = n
 	var sample: Array = [n, sky_part, sun_part, s, is_buried(origin)]
 	(_cache[v] as Array).append(sample)
 	return sample
 
 
-# A fixed frame with `y` along `n`: x and z square to it, chosen without chance.
+# A fixed frame with `y` along `n`: x and z square to it, chosen without chance. x is `t` x `n` for a
+# helper tangent `t`: `RIGHT` projected onto the surface at up to `FRAME_RIGHT_DEGREES` of tilt from
+# up or down, `UP` projected past `FRAME_UP_DEGREES` (where `absf(n.y)` is under 0.99), and between
+# them `normalize((1 - w) * P(UP) + w * P(RIGHT))`, P(v) being v projected onto the surface and made
+# unit, with `w` a smoothstep from 1 to 0 over the tilt (story 087 rulings 29 and 33), so the sky
+# pattern turns with the tilt and does not spin at 8.1 degrees. Flat ground and steep faces keep the
+# frame they had exactly. The two tangents are opposite for an up-facing normal leaning toward +x (a
+# down-facing one toward -x): no frame turns continuously from one to the other round the whole band
+# (their turns round it differ), so on that one line the blend passes through zero, at about 6.05
+# degrees (`w` 0.5), and its x turns over there.
 static func _frame(n: Vector3) -> Basis:
-	var helper: Vector3 = Vector3.UP if absf(n.y) < 0.99 else Vector3.RIGHT
+	var up: float = absf(n.y)
+	var helper: Vector3 = Vector3.UP
+	if up >= FRAME_UP_Y:
+		helper = Vector3.RIGHT
+		var tilt: float = rad_to_deg(acos(minf(up, 1.0)))
+		if tilt > FRAME_RIGHT_DEGREES:
+			var w: float = 1.0 - smoothstep(FRAME_RIGHT_DEGREES, FRAME_UP_DEGREES, tilt)
+			var along_up: Vector3 = (Vector3.UP - n * n.y).normalized()
+			var along_right: Vector3 = (Vector3.RIGHT - n * n.x).normalized()
+			var blend: Vector3 = along_up * (1.0 - w) + along_right * w
+			if blend.length_squared() > FRAME_BLEND_LEAST:
+				helper = blend
 	var x: Vector3 = helper.cross(n).normalized()
 	var z: Vector3 = n.cross(x).normalized()
 	return Basis(x, n, z)

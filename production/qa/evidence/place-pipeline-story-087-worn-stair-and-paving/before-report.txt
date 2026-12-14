@@ -1,0 +1,150 @@
+Bake report: gate_court
+Physics engine: Jolt Physics
+Source 1 layout: res://assets/places/gate_court/layout.tscn 3ce4e6655e604fe74e8ed3c7e2fd0bc760e8305ba824ab7b44edf1a1f12dcdc8
+Source 2 script: res://tools/places/gate_court/place.gd 734e4cc02339f07fa72c70d49f855161fab3afa4e82f2ffa9c69973089480409
+Source 3 ids.txt: res://assets/places/gate_court/ids.txt 1f2e280c82bd1ebe484355230b04619323271f5b33c6d8595a2c6133ab986531
+Step build: 0.190 s; 0.0356 s per 10,000 output triangles
+Step ids: 0.000 s; 0.0000 s per 10,000 output triangles
+Step weld: 2.691 s; 0.5051 s per 10,000 output triangles
+Step cut: 0.061 s; 0.0114 s per 10,000 output triangles
+Step rooms: 0.105 s; 0.0197 s per 10,000 output triangles
+Step light: 0.097 s; 0.0182 s per 10,000 output triangles
+Step sun_split_walkable: 0.034 s; 0.0063 s per 10,000 output triangles
+Step collision: 1.717 s; 0.3223 s per 10,000 output triangles
+Step nav: 3.069 s; 0.5762 s per 10,000 output triangles
+Step part_shapes: 0.012 s; 0.0022 s per 10,000 output triangles
+Step snap: 0.087 s; 0.0164 s per 10,000 output triangles
+Step placement_checks: 0.000 s; 0.0000 s per 10,000 output triangles
+Step world_measure: 8.632 s; 1.6204 s per 10,000 output triangles
+Step route_reach: 0.000 s; 0.0000 s per 10,000 output triangles
+Step haze_cuts: 0.859 s; 0.1613 s per 10,000 output triangles
+Step sun_split_other: 0.052 s; 0.0098 s per 10,000 output triangles
+Step shadow_tones: 0.563 s; 0.1056 s per 10,000 output triangles
+Step haze_colour: 0.261 s; 0.0491 s per 10,000 output triangles
+Step cells: 1.203 s; 0.2258 s per 10,000 output triangles
+Step parts: 0.451 s; 0.0847 s per 10,000 output triangles
+Output triangles: 53270 (drawn: cells 52906, parts 364)
+Steps in all: 20.083 s; 3.7701 s per 10,000 output triangles
+Line: builder triangles: 25782; rooms: 2; openings: 1; parts: 1
+Line: ids listed: 2; ids present: 2
+Line: id gate_court/arrival/road (arrival)
+Line: id gate_court/gate/main (gate)
+Line: weld: 25782 triangles in, 26292 out; 12851 vertices; 64495 corners welded; 286 T-junction splits; 0 collapsed
+Line: cut at cell borders (64.0 m): 26292 triangles before, 26680 after; 197 vertices made; 2 cells
+Line: light layers: 2 of 18 (room_light_reach_max 12.00 m, room_box_slack 0.50 m); 1 too-near pairs
+Line: light layers: too near: 'outside'-'gate_passage'
+Line: light: reused from the light cache; inputs hash a3347342505e0bf802ef71cabffde6c520cea648dc795530af469d046d81d58c
+Line: light: sun yaw 135.0, pitch 30.0, toward (0.612372, 0.5, 0.612372); 16037 samples, 577749 rays of 90.0 m; 12454 corners buried, 9666 took their open neighbours' light
+Line: sun split (walkable): reused from the light cache; key 0f4dc16b4556fe74c16bf82ca78934b1a04d7b324b0920daea2dbbad07f47ffb; 11492 vertices added; longest walkable edge across a change of s 0.500 m (sun_share_edge 0.5 m); largest change of s across an open edge over 0.0625 m 0.500 (sun_share_step 0.5)
+Line: collision: 49255 triangles in 32 chunks over 2 cells; largest chunk 1736 (collision_chunk_max 2500); 2 probes
+Line: navigation triangles per class: small 548, medium 505, large 498, huge 414 (cell_size 0.125 m, cell_height 0.125 m, 2 cells)
+Line: rule 25: the mesh (radius 0.5 m, height 2.0 m, climb 0.375 m, slope 40.0 degrees) has 534 triangles
+Line: rule 25: riser 1.06 m, over 0.4 m: wall #2 at (44.07, 5.26, 46.31)
+Line: rule 25: riser 1.05 m, over 0.4 m: wall #2 at (44.07, 5.25, 46.82)
+Line: rule 25: riser 1.04 m, over 0.4 m: wall #2 at (44.07, 5.24, 47.08)
+Line: rule 25: riser 1.03 m, over 0.4 m: wall #2 at (44.07, 5.23, 47.58)
+Line: rule 25: riser 1.13 m, over 0.4 m: wall #4 at (83.90, 5.33, 46.54)
+Line: rule 25: riser 1.12 m, over 0.4 m: wall #4 at (83.88, 5.32, 47.01)
+Line: rule 25: riser 1.11 m, over 0.4 m: wall #4 at (83.89, 5.31, 47.50)
+Line: rule 25: riser 1.10 m, over 0.4 m: wall #4 at (83.91, 5.30, 48.02)
+Line: rule 25: riser 1.09 m, over 0.4 m: wall #4 at (83.90, 5.29, 48.28)
+Line: rule 25: riser 0.90 m, over 0.4 m: quad #3499 at (71.00, 0.94, 46.00)
+Line: rule 25: riser 0.90 m, over 0.4 m: quad #3504 at (71.50, 0.94, 46.00)
+Line: rule 25: riser 1.80 m, over 0.4 m: quad #3510 at (72.50, 1.75, 46.00)
+Line: rule 25: riser 1.80 m, over 0.4 m: quad #3518 at (73.50, 4.20, 46.00)
+Line: rule 25: riser 1.50 m, over 0.4 m: quad #3518 at (74.00, 4.20, 46.00)
+Line: rule 25: riser 1.20 m, over 0.4 m: quad #3523 at (74.50, 4.20, 46.00)
+Line: rule 25: riser 0.90 m, over 0.4 m: quad #3523 at (75.00, 4.20, 46.00)
+Line: rule 25: riser 0.60 m, over 0.4 m: quad #3528 at (75.50, 4.20, 46.00)
+Line: rule 25: riser 1.14 m, over 0.4 m: wall #5 at (44.54, 5.34, 48.57)
+Line: rule 25: riser 1.16 m, over 0.4 m: wall #5 at (44.79, 5.36, 48.57)
+Line: rule 25: riser 1.18 m, over 0.4 m: wall #5 at (45.04, 5.38, 48.58)
+Line: rule 25: riser 1.20 m, over 0.4 m: wall #5 at (45.30, 5.40, 48.60)
+Line: rule 25: riser 1.22 m, over 0.4 m: wall #5 at (45.55, 5.42, 48.62)
+Line: rule 25: riser 1.24 m, over 0.4 m: wall #5 at (45.79, 5.44, 48.63)
+Line: rule 25: riser 1.25 m, over 0.4 m: wall #5 at (46.04, 5.45, 48.65)
+Line: rule 25: riser 1.26 m, over 0.4 m: wall #5 at (46.53, 5.46, 48.64)
+Line: rule 25: riser 1.23 m, over 0.4 m: wall #5 at (47.52, 5.43, 48.64)
+Line: rule 25: riser 1.12 m, over 0.4 m: wall #5 at (48.95, 5.32, 48.62)
+Line: rule 25: riser 1.11 m, over 0.4 m: wall #5 at (49.20, 5.31, 48.61)
+Line: rule 25: riser 1.09 m, over 0.4 m: wall #5 at (49.44, 5.29, 48.61)
+Line: rule 25: riser 1.08 m, over 0.4 m: wall #5 at (49.69, 5.28, 48.61)
+Line: rule 25: riser 1.07 m, over 0.4 m: wall #5 at (49.93, 5.27, 48.61)
+Line: rule 25: riser 1.06 m, over 0.4 m: wall #5 at (50.19, 5.26, 48.60)
+Line: rule 25: riser 1.10 m, over 0.4 m: wall #5 at (51.94, 5.30, 48.57)
+Line: rule 25: riser 1.13 m, over 0.4 m: wall #5 at (52.97, 5.33, 48.57)
+Line: rule 25: riser 1.15 m, over 0.4 m: wall #5 at (53.74, 5.35, 48.54)
+Line: rule 25: riser 1.19 m, over 0.4 m: wall #5 at (70.10, 5.39, 48.92)
+Line: rule 25: riser 1.17 m, over 0.4 m: wall #5 at (69.85, 5.37, 48.93)
+Line: rule 25: riser 1.21 m, over 0.4 m: wall #5 at (70.36, 5.41, 48.91)
+Line: rule 25: riser 1.27 m, over 0.4 m: wall #5 at (71.59, 5.47, 48.51)
+Line: rule 25: riser 1.04 m, over 0.4 m: wall #5 at (75.30, 5.24, 48.61)
+Line: rule 25: riser 1.01 m, over 0.4 m: wall #5 at (75.54, 5.21, 48.60)
+Line: rule 25: riser 0.99 m, over 0.4 m: wall #5 at (75.79, 5.19, 48.61)
+Line: rule 25: riser 0.97 m, over 0.4 m: wall #5 at (76.05, 5.17, 48.61)
+Line: rule 25: riser 0.96 m, over 0.4 m: wall #5 at (76.31, 5.16, 48.61)
+Line: rule 25: riser 0.94 m, over 0.4 m: wall #5 at (76.57, 5.14, 48.62)
+Line: rule 25: riser 0.93 m, over 0.4 m: wall #5 at (76.82, 5.13, 48.62)
+Line: rule 25: riser 0.95 m, over 0.4 m: wall #5 at (78.33, 5.15, 48.66)
+Line: rule 25: riser 0.98 m, over 0.4 m: wall #5 at (78.81, 5.18, 48.66)
+Line: rule 25: riser 1.00 m, over 0.4 m: wall #5 at (79.04, 5.20, 48.66)
+Line: rule 25: riser 1.03 m, over 0.4 m: wall #5 at (79.49, 5.23, 48.66)
+Line: rule 25: riser 1.05 m, over 0.4 m: wall #5 at (79.74, 5.25, 48.64)
+Line: rule 25: riser 1.02 m, over 0.4 m: wall #5 at (83.64, 5.22, 48.54)
+Line: rule 25: riser 0.60 m, over 0.4 m: box #2 at (71.00, 0.60, 46.00)
+Line: rule 25: riser 0.90 m, over 0.4 m: box #3 at (71.50, 0.90, 46.00)
+Line: rule 25: riser 1.20 m, over 0.4 m: box #4 at (72.00, 1.20, 46.00)
+Line: rule 25: riser 1.50 m, over 0.4 m: box #5 at (72.50, 1.50, 46.00)
+Line: rule 25: riser 1.80 m, over 0.4 m: box #6 at (73.00, 1.80, 46.00)
+Line: rule 25: riser 1.50 m, over 0.4 m: box #6 at (72.50, 1.50, 44.50)
+Line: rule 25: passage under 1.0 by 2.0 m at (41.88, -0.00, 37.12): 0.42 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (44.12, 0.00, 16.12): 0.45 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (44.12, 0.00, 24.88): 0.52 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (44.38, 0.00, 37.12): 0.66 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (44.38, 0.00, 45.62): 0.89 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (44.38, 4.20, 48.38): 0.73 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (77.38, 0.00, 45.88): 0.72 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (83.62, 4.20, 48.38): 0.59 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (83.62, 0.00, 16.12): 0.63 m wide, 2.00 m high
+Line: rule 25: passage under 1.0 by 2.0 m at (83.88, 0.00, 45.88): 0.38 m wide, 2.00 m high
+Line: rule 25: ridden top holds no 1.6 m disc: part 'gate_court/gate/main' (quad #5593) holds at most 0.40 m
+Line: part shapes: 1 parts; 364 collision faces
+Line: snap: 1 marks with snap on; 1 moved over snap_report 0.25 m (ray from 0.25 m above to 3.0 m below)
+Line: snap: 'arrival' (gate_court/arrival/road) moved 0.27 m down, from (15.00, -1.00, 47.50) to (15.00, -1.27, 47.50), onto quad #144
+Line: fall_out_height: -7.369 m (lowest collision vertex -2.369 m less fall_out_margin 5.0 m)
+Line: notes: 0
+Line: placements: 1; creatures 0 of creatures_awake_max 24
+Line: world measure: body_radius 0.4 m, body_height 1.8 m, step_height 0.4 m, max_slope 40.0 degrees; passages 1.0 by 2.0 m, platforms 1.6 m, gaps 3.5 m (4.5 m from a mover), risers to 0.8 m with tops holding 0.8 m, samples every 0.25 m
+Line: world measure: 105344 ground samples, 98177 standing, 93427 reached from 1 arrival points
+Line: world measure: 0 breaks of rule 25
+Line: route reach: no route graph is baked yet (place pipeline stories 068 and 069), so no class's reach is measured; route_reach_max 150 m, activity_settle_max 32, warned past activity_job_frames_warn 6
+Line: haze cuts: 0 fades; 0 vertices added; longest edge beside or above an opening 0.000 m (haze_fade_edge 0.25 m)
+Line: sun split (grounded): reused from the light cache; key 2bd9830c6af430ed0c0d7eb67ff67d260d38a927480ea5adafedbfdc256c6f66; 1821 vertices added; longest grounded edge across a change of s 0.500 m (sun_share_edge 0.5 m); largest change of s across an open edge over 0.0625 m 0.500 (sun_share_step 0.5)
+Line: shadow tones: shadow_keep (0.2588, 0.3137, 0.4314), the median sun_keep of 33788 open-ground corners in full sun
+Line: shadow tones: sun_keep over open ground in full sun: range (0.0588 to 0.5490, 0.0784 to 0.6039, 0.1294 to 0.7059)
+Line: shadow tones: sun_keep: 0 grounded corners clamped at light 1 (their full light over 1 in a channel)
+Line: shadow tones: shade_light (0.2000, 0.2200, 0.2525), the median of 20929 open-ground corners in shade
+Line: floor under cover: shadow_keep (0.2588, 0.3137, 0.4314); never-black floor 20 in 255; left out as never seen: 36 buried corners, 8078 corners with no light at all
+Line: floor under cover: room outside: a full shade patch draws at darkest 1.3 in 255 (red), at (48.75, -0.02, 49.07); median 34.6; over 12851 walkable corners with s 0 (8078 with no light left out)
+Line: floor under cover: room gate_passage: a full shade patch draws at darkest 2.6 in 255 (red), at (40.00, 0.00, 29.00); median 8.5; over 294 walkable corners with s 0 (0 with no light left out)
+Line: haze colour: 159810 corners
+Line: cell 0_0: 31082 triangles; made in 413.642 ms
+Line: cell 1_0: 22188 triangles; made in 306.010 ms
+Line: cells: 2 cells; 4 meshes; 52906 triangles drawn; 364 part triangles left out (baked as parts); 2 materials; light over 2 clamped at 0 corners; packing flags 0
+Line: parts: 1 scenes; 364 triangles drawn
+Line: cell 0_0: 1116667 bytes
+Line: cell 1_0: 816443 bytes
+Line: cells: 1933110 bytes in all; 3 shared materials in materials/
+Line: map: res://assets/baked/gate_court/map.png, 569 by 313 px, 8 m squares, 4 px a metre, A1 from (0, 0); columns A to P, rows 1 to 8; no route
+Line: map: mark 'court_sw' (anchor) at square F3, (44.00, 0.00, 16.00)
+Line: map: mark 'court_ne' (anchor) at square K6, (84.00, 0.00, 46.00)
+Line: map: mark 'gate' (anchor) at square E4, (38.00, 0.00, 31.00)
+Line: map: mark 'stair_foot' (anchor) at square I6, (70.00, 0.00, 45.00)
+Line: map: mark 'window' (anchor) at square F5, (44.00, 5.20, 34.50)
+Line: map: mark 'ground_sw' (anchor) at square B1, (8.00, 0.00, 4.00)
+Line: map: mark 'ground_ne' (anchor) at square P8, (120.00, 0.00, 60.00)
+Line: map: mark 'arrival' (placement) at square B6, (15.00, -1.27, 47.50)
+Warning: floor under cover: room outside: a full shade patch can draw 1.3 in 255 (red) at (48.75, -0.02, 49.07), under the never-black floor of 20 in 255
+Warning: floor under cover: room gate_passage: a full shade patch can draw 2.6 in 255 (red) at (40.00, 0.00, 29.00), under the never-black floor of 20 in 255
+Warning: map: no benchmark route for 'gate_court' in res://assets/data/benchmark/benchmark_scenes.json (ADR-0013); NO ROUTE is written on the map
+Result: OK

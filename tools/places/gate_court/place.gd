@@ -24,10 +24,12 @@
 ## or a crack where two pieces of it meet (story 018 rework). Its court face stands `GATE_PROUD`
 ## into the court and the curtain walls run `WALL_INTO_GATE` into it, so the joint is a closed
 ## step, never a slit. The rampart is moved sideways only (`_flat_bend`, its walkway stays level
-## for the walk) at `RAMPART_BEND`, fading to nothing along the stair; its parapet's top rises and
+## for the walk) at `RAMPART_BEND` along its whole length (story 087); its parapet's top rises and
 ## falls by `PARAPET_WOBBLE`. Every masonry face carries a vertex row `FOOT_ROW` above the ground
-## and keeps it there. The paving and the ground take a row of vertices `CONTACT` out from every
-## wall's foot and none nearer.
+## and keeps it there. The ground takes a row of vertices `CONTACT` out from every wall's foot and
+## none nearer. **Worn stone** (story 087): the stair, the paving and the dirt in the court's inner
+## corners are the builder's `stair`, `paving` and `corner_dirt`, at the `WEAR_ROW` row of
+## `place_wear_knobs.json`.
 extends RefCounted
 
 ## The masonry and ground shader (ADR-0002 Decision 5).
@@ -108,6 +110,15 @@ const CONTACT_GAP: float = 0.4
 ## The gatehouse's and the rampart's faces carry a row of vertices this high above the ground, so
 ## their baked shade at the foot is sampled in the open, never drawn up from a black row underground.
 const FOOT_ROW: float = 0.12
+## The court's growth state: its row of `tools/place/data/place_wear_knobs.json` (story 087, lead
+## ruling 1: a held threshold on the sanctuary road).
+const WEAR_ROW: StringName = &"kept"
+## How far the paving's wall contacts reach out behind each wall's face, metres: past the walls.
+const CONTACT_FAR: float = 20.0
+## How far the wall-foot dirt runs back into a wall (past its warp, `warp_reach` 0.34 m), and how
+## far the rampart's dirt stops short of the stair's ends, metres.
+const DIRT_INSET: float = 0.4
+const DIRT_CLEAR: float = 0.3
 
 var _b: PlaceBuilder
 var _court_lo: Vector3
@@ -167,13 +178,19 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	builder.room(&"outside")
 	_ground(layout.anchor(&"ground_sw").origin, layout.anchor(&"ground_ne").origin)
 	builder.ground(&"stone")
-	_paving()
+	var problems: PackedStringArray = PackedStringArray()
+	builder.set_wear(PlaceWearKnobs.read_file(PlaceWearKnobs.FILE, WEAR_ROW, problems), problems)
+	_paving(layout.knob(&"stair_width"))
+	builder.ground(&"stone")
 	_curtain(layout.knob(&"wall_height"))
 	_rampart(layout.knob(&"walkway_height"), layout.knob(&"parapet_height"))
 	_stair(layout.anchor(&"stair_foot").origin, layout.knob(&"stair_steps"), layout.knob(&"stair_tread"),
 			layout.knob(&"stair_width"), layout.knob(&"walkway_height"))
 	_gatehouse(crown)
 	_window(layout.anchor(&"window").origin)
+	# After every wall and the gatehouse: the dirt reads their drawn faces (story 087 ruling 37).
+	_wall_dirt(layout.knob(&"stair_width"))
+	builder.ground(&"stone")
 	builder.room(&"gate_passage")
 	builder.ground(&"stone")
 	_passage()
@@ -261,28 +278,28 @@ func _road_distance(p: Vector3) -> float:
 	return best
 
 
-# The court's paving: level at y 0, in squares of `FACE_STEP`, run in under the curtain walls and
-# the gatehouse but not under the passage (and its room's `ROOM_SIDE` either side), whose floor
-# is its own. It takes a contact row `CONTACT` out from the curtain walls' face and from the
-# gatehouse's proud court face.
-func _paving() -> void:
+# The court's paving (story 087): the builder's `paving`, courses of settled, jointed slabs that roll,
+# run in `UNDER_WALL` under the curtain walls and the gatehouse but not under the passage (and its
+# room's `ROOM_SIDE` either side), whose floor is its own. Its contacts are every wall's footprint,
+# the gatehouse (its proud face and the passage's threshold) and the stair's footprint, so the walls'
+# `FOOT_ROW` stays in the open and the passage's floor meets the court flush.
+func _paving(stair_width: float) -> void:
 	var lo: Vector2 = Vector2(_court_lo.x - UNDER_WALL, _court_lo.z - UNDER_WALL)
 	var hi: Vector2 = Vector2(_court_hi.x + UNDER_WALL, _court_hi.z + UNDER_WALL)
 	var p0: float = _mouth.z - _passage_half - ROOM_SIDE
 	var p1: float = _mouth.z + _passage_half + ROOM_SIDE
-	var xs: PackedFloat64Array = _breaks(lo.x, hi.x, [_court_lo.x, _gate_hi.x, _court_lo.x + CONTACT,
-			_gate_hi.x + CONTACT, _court_hi.x - CONTACT], FACE_STEP, [_outside(_court_lo.x, 1.0),
-			_outside(_gate_hi.x, 1.0), _outside(_court_hi.x, -1.0)])
-	var zs: PackedFloat64Array = _breaks(lo.y, hi.y, [_gate_lo.z, _gate_hi.z, p0, p1, _court_lo.z + CONTACT,
-			_court_hi.z - CONTACT], FACE_STEP, [_outside(_court_lo.z, 1.0), _outside(_court_hi.z, -1.0)])
-	for i: int in xs.size() - 1:
-		for k: int in zs.size() - 1:
-			var mx: float = (xs[i] + xs[i + 1]) * 0.5
-			var mz: float = (zs[k] + zs[k + 1]) * 0.5
-			if mx < _gate_hi.x and mz > p0 and mz < p1:
-				continue
-			_b.quad(SHADER, Vector3(xs[i], 0, zs[k]), Vector3(xs[i + 1], 0, zs[k]),
-					Vector3(xs[i + 1], 0, zs[k + 1]), Vector3(xs[i], 0, zs[k + 1]), Vector3.UP)
+	var area: Rect2 = Rect2(lo, hi - lo)
+	var hole: Rect2 = Rect2(lo.x, p0, _gate_hi.x - lo.x, p1 - p0)
+	var far: float = CONTACT_FAR
+	var size: Vector2 = Vector2(_court_hi.x - _court_lo.x, _court_hi.z - _court_lo.z)
+	var contacts: Array[Rect2] = [
+		Rect2(_court_lo.x - far, _court_lo.z - far, far, size.y + far * 2.0),
+		Rect2(_court_lo.x - far, _court_lo.z - far, size.x + far * 2.0, far),
+		Rect2(_court_hi.x, _court_lo.z - far, far, size.y + far * 2.0),
+		Rect2(_court_lo.x - far, _court_hi.z, size.x + far * 2.0, far),
+		Rect2(_court_lo.x - far, _gate_lo.z, _gate_hi.x - _court_lo.x + far, _gate_hi.z - _gate_lo.z),
+		Rect2(_stair_x.x, _court_hi.z - stair_width, _stair_x.y - _stair_x.x, stair_width)]
+	_b.paving(SHADER, &"court_paving", [area] as Array[Rect2], [hole] as Array[Rect2], contacts, 0.0)
 
 
 # --- the walls ------------------------------------------------------------------------------------
@@ -309,31 +326,52 @@ func _curtain(height: float) -> void:
 # The north wall: a closed rampart `rampart_thick` through whose level top is the walkway at
 # `walkway_height`, run under the west and east walls, with a parapet along its outer edge whose
 # foot row stands `FOOT_ROW` above the walkway and whose top rises and falls by `PARAPET_WOBBLE`.
+# Every face is cut in the walkway's `WALK_STEP` squares, so each edge two faces share has the same
+# vertices on both and `_flat_bend` moves them alike: a face cut coarser left the walkway's middle
+# vertices off its top edge, a see-through crack (story 087 ruling 38).
 func _rampart(walkway: float, parapet: float) -> void:
 	var north_out: float = _court_hi.z + _rampart_thick
 	var lo: Vector3 = Vector3(_court_lo.x - _wall_thick, -FOOT_SINK, _court_hi.z)
 	var hi: Vector3 = Vector3(_court_hi.x + _wall_thick, walkway, north_out)
 	var size: Vector3 = hi - lo
-	_bent_grid(lo, Vector3(size.x, 0, 0), Vector3(0, size.y, 0), Vector3.FORWARD, true)
-	_bent_grid(Vector3(lo.x, lo.y, hi.z), Vector3(size.x, 0, 0), Vector3(0, size.y, 0), Vector3.BACK, true)
+	_bent_grid(lo, Vector3(size.x, 0, 0), Vector3(0, size.y, 0), Vector3.FORWARD, true, WALK_STEP)
+	_bent_grid(Vector3(lo.x, lo.y, hi.z), Vector3(size.x, 0, 0), Vector3(0, size.y, 0), Vector3.BACK, true, WALK_STEP)
 	_bent_grid(Vector3(lo.x, hi.y, lo.z), Vector3(size.x, 0, 0), Vector3(0, 0, size.z), Vector3.UP, true, WALK_STEP)
-	_bent_grid(lo, Vector3(size.x, 0, 0), Vector3(0, 0, size.z), Vector3.DOWN, true)
-	_bent_grid(lo, Vector3(0, 0, size.z), Vector3(0, size.y, 0), Vector3.LEFT, true)
-	_bent_grid(Vector3(hi.x, lo.y, lo.z), Vector3(0, 0, size.z), Vector3(0, size.y, 0), Vector3.RIGHT, true)
+	_bent_grid(lo, Vector3(size.x, 0, 0), Vector3(0, 0, size.z), Vector3.DOWN, true, WALK_STEP)
+	_bent_grid(lo, Vector3(0, 0, size.z), Vector3(0, size.y, 0), Vector3.LEFT, true, WALK_STEP)
+	_bent_grid(Vector3(hi.x, lo.y, lo.z), Vector3(0, 0, size.z), Vector3(0, size.y, 0), Vector3.RIGHT, true, WALK_STEP)
 	var line_z: float = north_out - PARAPET_THICK * 0.5
 	_b.wall(SHADER, &"parapet", Vector3(_court_lo.x, walkway, line_z), Vector3(_court_hi.x, walkway, line_z),
 			parapet, PARAPET_THICK, true, 1.0, FOOT_ROW, PARAPET_WOBBLE)
 
 
-# The stair: `steps` closed treads `tread` deep and `width` wide, against the north wall, rising
-# east from `foot` (the first tread's front, on its middle line) to the walkway.
+# The stair: `steps` worn treads about `tread` deep and `width` wide against the north wall, rising
+# east from `foot` (the first tread's front, on its middle line) to the walkway, by the builder's
+# `stair` (story 087), its backs run into the rampart.
 func _stair(foot: Vector3, steps: float, tread: float, width: float, walkway: float) -> void:
-	var count: int = roundi(steps)
-	var rise: float = walkway / count
-	var back: float = _court_hi.z
-	for i: int in count:
-		_b.box(SHADER, Vector3(foot.x + tread * i, -FOOT_SINK * 0.5, back - width),
-				Vector3(foot.x + tread * (i + 1), rise * (i + 1), back), true, 0.0)
+	_b.stair(SHADER, &"stair", foot, Vector3.RIGHT, walkway, roundi(steps), tread, width, Vector3.BACK)
+
+
+# Dirt along the court's inner wall feet (story 087): the south, east and west walls, the
+# gatehouse's court face either side of the passage, and the rampart either side of the stair.
+func _wall_dirt(stair_width: float) -> void:
+	var lo: Vector3 = _court_lo
+	var hi: Vector3 = _court_hi
+	var p0: float = _mouth.z - _passage_half - ROOM_SIDE
+	var p1: float = _mouth.z + _passage_half + ROOM_SIDE
+	var runs: Array = [
+		[&"dirt_south", Vector3(lo.x, 0, lo.z), Vector3(hi.x, 0, lo.z), Vector3.BACK],
+		[&"dirt_east", Vector3(hi.x, 0, lo.z), Vector3(hi.x, 0, hi.z), Vector3.LEFT],
+		[&"dirt_west_south", Vector3(lo.x, 0, lo.z), Vector3(lo.x, 0, _gate_lo.z), Vector3.RIGHT],
+		[&"dirt_west_north", Vector3(lo.x, 0, _gate_hi.z), Vector3(lo.x, 0, hi.z), Vector3.RIGHT],
+		[&"dirt_gate_south", Vector3(_gate_hi.x, 0, _gate_lo.z), Vector3(_gate_hi.x, 0, p0), Vector3.RIGHT],
+		[&"dirt_gate_north", Vector3(_gate_hi.x, 0, p1), Vector3(_gate_hi.x, 0, _gate_hi.z), Vector3.RIGHT],
+		[&"dirt_north_west", Vector3(lo.x, 0, hi.z), Vector3(_stair_x.x - DIRT_CLEAR, 0, hi.z), Vector3.FORWARD],
+		[&"dirt_north_east", Vector3(_stair_x.y + DIRT_CLEAR, 0, hi.z), Vector3(hi.x, 0, hi.z), Vector3.FORWARD]]
+	for run: Array in runs:
+		_b.corner_dirt(run[0], PackedVector3Array([run[1], run[2]]), run[3], DIRT_INSET)
+	# The stair's open side stands on the paving as one battered face: no dirt is laid along it.
+	var _unused: float = stair_width
 
 
 # The gatehouse's outer shell: its west and east faces with the arch cut, its north and south
@@ -579,11 +617,10 @@ func _bend(p: Vector3) -> Vector3:
 
 
 # A rampart corner moved sideways only (its height kept, so the walkway stays level) by the
-# builder's `warp` at `RAMPART_BEND`, fading to nothing along the stair's run, so the stair's treads
-# meet the rampart's true face.
+# builder's `warp` at `RAMPART_BEND` along its whole length: the stair's treads run `back_tuck` into
+# it (story 087), so its wander shows behind the flight too.
 func _flat_bend(p: Vector3) -> Vector3:
-	var along: float = maxf(maxf(_stair_x.x - p.x, p.x - _stair_x.y), 0.0)
-	var moved: Vector3 = _b.warp(p, RAMPART_BEND * smoothstep(0.0, BEND_CLEAR, along))
+	var moved: Vector3 = _b.warp(p, RAMPART_BEND)
 	return Vector3(moved.x, p.y, moved.z)
 
 

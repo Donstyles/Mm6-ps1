@@ -20,6 +20,8 @@
 class_name PlaceBuilder
 extends RefCounted
 
+## A walked-only triangle's shader: none (story 087 ruling 16).
+const WALKED_SHADER: StringName = &""
 ## The tolerance on an opening's unit normal and axes, and on their right angles (ADR-0001
 ## Decision 12).
 const AXIS_TOLERANCE: float = 1e-4
@@ -56,6 +58,10 @@ var _call_number: int = 0
 # The place's warp (x, y, z) and grain noise, made on first use from `seed_for`.
 var _warp_noise: Array[FastNoiseLite] = []
 var _grain_noise: FastNoiseLite = null
+
+# The worn-stone figures and the calls that use them (story 087), made by `set_wear`.
+var _wear: PlaceWearKnobs = null
+var _worn: WornStone = null
 
 
 ## Builds an empty builder for a place with seed `place_seed` and haze colour `place_haze`. Only
@@ -535,6 +541,105 @@ func sprite(shader: StringName, centre: Vector3, size: float, roll: float = 0.0)
 	return made
 
 
+# --- worn stone (story 087) ----------------------------------------------------------------------
+
+## Hands the builder the worn-stone figures `knobs` (a growth state's row of
+## `place_wear_knobs.json`) that `stair`, `paving` and `corner_dirt` read. Each line of `problems`
+## (the file's faults, by field name) is refused here, so `check()` fails the bake on a bad file.
+func set_wear(knobs: PlaceWearKnobs, problems: PackedStringArray = PackedStringArray()) -> void:
+	_begin(&"set_wear")
+	for line: String in problems:
+		_refuse(line)
+	if knobs == null:
+		if problems.is_empty():
+			_refuse("no wear knobs")
+		return
+	_wear = knobs
+	_worn = WornStone.new(self, _knobs.row_step, _knobs.warp_reach, knobs)
+
+
+## Builds a worn flight from `foot` (the first riser's foot, on the flight's middle line) rising
+## `rise` over `steps` risers along `along`, each tread about `going` deep and the flight `width`
+## wide, its back run `back_tuck` into the wall that lies toward `against`. Risers vary by up to
+## `riser_spread` and sum to `rise`; goings vary by up to `going_spread` and sum to the run; no tread
+## is level, nosings are worn in the walking band, risers lean back, the open side is one battered
+## face, its arris chipped; dirt in its inner corners when the row says so. Seeded by
+## `seed_for(stair_name)`. Refused: no wear knobs, a bad direction, or a riser that would pass
+## min(`step_height`, `agent_max_climb`) less `riser_margin` (naming `riser_spread`). Returns how
+## many triangles it made.
+func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vector3, rise: float,
+		steps: int, going: float, width: float, against: Vector3) -> int:
+	_begin(&"stair")
+	if not _shader_ok(shader) or not _wear_ok():
+		return 0
+	return _worn.stair(shader, stair_name, foot, along, rise, steps, going, width, against)
+
+
+## Lays settled, jointed paving over `areas` (rectangles in plan, x and z) less `holes`, at about
+## `y0`: courses of slabs, a slow roll, settled, sunk, broken and patched slabs, V joints; within
+## `contact_fade` of every rectangle of `contacts` (wall feet, thresholds) the wear fades to `y0`.
+## Seeded by `seed_for(paving_name)`. Returns how many triangles it made.
+func paving(shader: StringName, paving_name: StringName, areas: Array[Rect2], holes: Array[Rect2],
+		contacts: Array[Rect2], y0: float = 0.0) -> int:
+	_begin(&"paving")
+	if not _shader_ok(shader) or not _wear_ok():
+		return 0
+	return _worn.paving(shader, paving_name, areas, holes, contacts, y0)
+
+
+## Lays seeded runs of an earth wedge along the inner corner `line` (points on the floor at the
+## wall's or riser's foot), sloping out toward `side`, its top run `inset` back into the wall: at most
+## `dirt_height_max` high and `dirt_slope_max_deg` steep. Its line corners stand in the open in front
+## of the drawn upright faces already built along `line` (story 087 ruling 37), so call it after the
+## walls it meets. Seeded by `seed_for(dirt_name)`. Refused:
+## no wear knobs, fewer than 2 points, or no `earth` ground kind. Returns how many triangles it made.
+func corner_dirt(dirt_name: StringName, line: PackedVector3Array, side: Vector3, inset: float = 0.4,
+		shader: StringName = &"spatial_env_baked") -> int:
+	_begin(&"corner_dirt")
+	if not _shader_ok(shader) or not _wear_ok():
+		return 0
+	return _worn.corner_dirt(shader, dirt_name, line, side, inset)
+
+
+## Builds the quad a, b, c, d (corners going round) facing `toward`'s side as two **walked-only**
+## triangles (ADR-0001 Amendment 2026-12-14 (e)): collision, navigation and the world's measure, with
+## no shader and no picture, the ground kind from `ground()`, labelled with the call it is built
+## under. Used only under a call that owns the drawn surface it stands for (`stair`, `paving`),
+## never to patch the walk round a bad face. Returns how many triangles it made.
+func walked_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> int:
+	var across: Vector3 = (b - a).cross(d - a) + (d - c).cross(b - c)
+	if across.dot(toward) < 0.0:
+		var swap: Vector3 = b
+		b = d
+		d = swap
+	return _record_walked(a, c, b) + _record_walked(a, d, c)
+
+
+## Builds the walked-only triangle a, b, c facing `toward`'s side, as `walked_quad` does. Returns 1,
+## or 0 with no area.
+func walked_tri(a: Vector3, b: Vector3, c: Vector3, toward: Vector3) -> int:
+	if (c - a).cross(b - a).dot(toward) < 0.0:
+		return _record_walked(a, c, b)
+	return _record_walked(a, b, c)
+
+
+## Returns the worn-stone figures handed to `set_wear`, or null.
+func wear_knobs() -> PlaceWearKnobs:
+	return _wear
+
+
+## Returns what worn call `call_name` worked out (`WornStone.record`), or an empty dictionary.
+func wear_record(call_name: StringName) -> Dictionary:
+	return _worn.record(call_name) if _worn != null else {}
+
+
+func _wear_ok() -> bool:
+	if _worn == null:
+		_refuse("no wear knobs; call set_wear first")
+		return false
+	return true
+
+
 # --- seeded functions of position -------------------------------------------------------------
 
 ## Returns `point` moved by the place's slow noise, up to about `warp_reach * amount` metres
@@ -694,6 +799,26 @@ func _record(shader: StringName, a: Vector3, b: Vector3, c: Vector3, solid: bool
 	t.tile = _tile
 	t.part = _part
 	t.solid = solid
+	t.call_name = _call
+	t.call_number = _call_number
+	_triangles.append(t)
+	return 1
+
+
+# Records a walked-only triangle a, b, c (front-face order): solid, no shader, no picture.
+func _record_walked(a: Vector3, b: Vector3, c: Vector3) -> int:
+	if (c - a).cross(b - a).length_squared() < 1e-12:
+		return 0
+	var t: BuilderTriangle = BuilderTriangle.new()
+	t.a = a
+	t.b = b
+	t.c = c
+	t.room = _room
+	t.shader = WALKED_SHADER
+	t.ground_kind = _ground
+	t.part = _part
+	t.solid = true
+	t.walked_only = true
 	t.call_name = _call
 	t.call_number = _call_number
 	_triangles.append(t)

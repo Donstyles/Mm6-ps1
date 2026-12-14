@@ -71,6 +71,9 @@ const SLIDE_START_GAP: float = 0.05
 const SLIDE_X_SLACK: float = 0.02
 const SLIDE_CORNER_SLACK: float = 0.3
 const SLIDE_RELIEF: float = 0.05
+## Story 087 ruling 22's rampart slide runs along the rampart's court face over these x, metres.
+const RAMPART_FROM_X: float = 58.0
+const RAMPART_TO_X: float = 62.0
 const FACE_RAY_HEIGHTS: Array[float] = [0.3, 1.0]
 const FACE_RAY_STEP: float = 0.1
 ## The heights the face limit is read at: the paving to the top of a body lifted by `step_height`.
@@ -311,6 +314,65 @@ func test_story_085_a_party_sliding_at_45_degrees_along_the_east_wall_holds_the_
 	assert_eq(slows, PackedStringArray(), "z speed never under half of %.4f a step away from the corner" % free_dz)
 	assert_eq(lifts, PackedStringArray(), "the feet stay within %.2f of y 0" % SLIDE_RELIEF)
 	assert_eq(stucks, PackedStringArray(), "no STUCK event along the route")
+
+
+## Story 087 ruling 22: a party held into the rampart's court face at 45 degrees slides along it
+## from x `RAMPART_FROM_X` to `RAMPART_TO_X` (the x 60 failure, where the walker once climbed the
+## wall-foot dirt into the rampart) without its feet passing the warped face less its radius by more
+## than `SLIDE_X_SLACK`, and with no STUCK event.
+func test_story_087_a_party_sliding_at_45_degrees_along_the_rampart_at_x_58_to_62_holds_the_face() -> void:
+	# Arrange
+	if not await _loaded():
+		return
+	var layout: PlaceLayout = PlaceLayout.read(LAYOUT)
+	var face_z: float = layout.anchor(&"court_ne").origin.z
+	var walker: CylinderWalker = WalkerBodies.walker(_harness.query, null, _harness.registry)
+	var start: Vector3 = Vector3(RAMPART_FROM_X, 0.0, face_z - RADIUS - SLIDE_START_GAP)
+	var state: WalkerState = WalkerBodies.on_ground(Vector3(start.x, _ground_y(start + Vector3.UP * RAY_ABOVE), start.z))
+	var velocity: Vector3 = Vector3(1.0, 0.0, 1.0).normalized() * SPEED
+	var overruns: PackedStringArray = PackedStringArray()
+	var stucks: PackedStringArray = PackedStringArray()
+	var most_z: float = -INF
+	# Act
+	for i: int in LEG_STEPS:
+		if state.feet.x >= RAMPART_TO_X:
+			break
+		var before: Vector3 = state.feet
+		_events.clear()
+		walker.step(state, velocity, STEP, WorldQuery.MASK_BODY, _events)
+		for event: WalkEvent in _events:
+			if event.kind == WalkEvent.Kind.STUCK:
+				stucks.append("step %d feet %s" % [i, before])
+		most_z = maxf(most_z, state.feet.z)
+		var limit: float = _north_limit(state.feet, face_z)
+		if state.feet.z > limit + SLIDE_X_SLACK:
+			overruns.append("step %d feet %s limit %.3f" % [i, state.feet, limit])
+			if overruns.size() > 6:
+				break
+	# Assert
+	assert_true(state.feet.x >= RAMPART_TO_X, "slid to x %.1f: %s" % [RAMPART_TO_X, state.feet])
+	assert_eq(overruns, PackedStringArray(), "z never passes the warped face less the radius by %.2f (most z %.3f)" % [SLIDE_X_SLACK, most_z])
+	assert_eq(stucks, PackedStringArray(), "no STUCK event along the rampart")
+
+
+## The most z the party's feet at `feet` may reach against the rampart's warped court face, as
+## `_face_limit` reads the east face, with rays along +z at x offsets within the radius.
+func _north_limit(feet: Vector3, face_z: float) -> float:
+	var space: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(_harness.world_3d.space)
+	var limit: float = INF
+	var offsets: int = int(RADIUS / FACE_RAY_STEP)
+	for k: int in range(-offsets, offsets + 1):
+		var dx: float = k * FACE_RAY_STEP
+		var chord: float = sqrt(maxf(RADIUS * RADIUS - dx * dx, 0.0))
+		for y: float in FACE_LIMIT_HEIGHTS:
+			var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+					Vector3(feet.x + dx, y, face_z - 2.0), Vector3(feet.x + dx, y, face_z + 3.0))
+			ray.hit_back_faces = true
+			var hit: Dictionary = space.intersect_ray(ray)
+			if hit.is_empty() or absf((hit["position"] as Vector3).z - face_z) > 0.2:
+				continue
+			limit = minf(limit, (hit["position"] as Vector3).z - chord)
+	return limit if limit < INF else face_z - RADIUS
 
 
 ## The most x the party's feet at `feet` may reach against the warped east face (lead ruling 2): over
