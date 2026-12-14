@@ -232,9 +232,9 @@ func _run_launch(services: Services, root: KitScreen, press_on: int) -> Seen:
 						and services.kit.screens().top().root() == root
 				seen.first_notes.append("parent=%s over_world=%s" % [root.get_parent(), over_world.visible])
 				seen.first_motion_on = services.kit.parts().units.motion_on()
-				var line: Control = Screens.find_piece(root, LoadingScreen.LINE_ID)
-				seen.first_arrival_offset = line.offset_transform_position \
-						if line.offset_transform_enabled else Vector2.ZERO
+				var slip: Control = Screens.find_piece(root, LoadingScreen.SLIP_ID)
+				seen.first_arrival_offset = slip.offset_transform_position \
+						if slip.offset_transform_enabled else Vector2.ZERO
 		elif top == &"exploring":
 			seen.reached_exploring = true
 			seen.exploring_root_parent = root.get_parent()
@@ -310,9 +310,10 @@ func test_the_line_takes_focus_cannot_act_is_never_unavailable_and_describes_its
 		assert_true(state.focusable)
 		assert_eq(state.reason, "", "no reason said")
 		assert_eq(state.look, KitPiece.Look.FOCUSED)
+	# Story 046 (rule 7, amended 2026-12-14): with focus it is drawn as at Rest, with no hand.
 	var choice: KitChoice = line as KitChoice
-	assert_true(choice != null and choice.hand_side() == &"left", "the brass hand lies at its left")
-	assert_true(services.kit.focus().hand().visible, "the one hand is shown beside it")
+	assert_true(choice != null and choice.hand_side() == &"none", "no brass hand lies beside it")
+	assert_false(services.kit.focus().hand().visible, "the one hand is hidden")
 
 
 func test_the_mark_steps_once_every_working_step_through_all_8_positions_with_the_world_stopped() -> void:
@@ -364,3 +365,129 @@ func _check_the_mark_turns(motion_off: bool) -> void:
 				"every position the %.3f s of Loading reached" % loading_s)
 	if motion_off:
 		assert_eq(seen.first_arrival_offset, Vector2.ZERO, "in place on its first frame")
+
+
+# ---- Story 046: the line reads on a vellum slip and shows no hand ------------------------------
+
+# The launch path's data with `words` as English's `loading.working`.
+func _memory_with_words(words: String) -> MemoryDataSource:
+	var memory: MemoryDataSource = _memory(true)
+	var table: Dictionary = JSON.parse_string(memory.read_text(_LOADING_TEXT))
+	table["entries"][String(_WORDS_KEY)]["words"] = words
+	memory.put(_LOADING_TEXT, JSON.stringify(table))
+	return memory
+
+
+# Boots the launch path on `source` by hand and runs two frames, so the Loading sheet is laid out.
+func _shown_loading(source: DataSource) -> KitScreen:
+	var app: App = _boot(source, true)
+	var owner: Object = app.services().get(&"loading_owner")
+	if owner == null:
+		return null
+	app.services().frame_loop.run_frames(2, _FRAME_TIME)
+	return (owner.call(&"handle") as ScreenHandle).root()
+
+
+func test_story_046_the_shipped_status_line_focused_row_is_its_rest_row() -> void:
+	# Arrange: the rows exactly as shipped
+	var shipped: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/ui/ui_look.json"))
+	var rows: Dictionary = {}
+	for row: Dictionary in shipped["rows"]:
+		if row["kind"] == "status_line":
+			var copy: Dictionary = row.duplicate(true)
+			copy.erase("state")
+			rows[row["state"]] = copy
+	# Assert (AC-71)
+	assert_true(rows.has("rest") and rows.has("focused"), "a Rest and a Focused row: %s" % [rows.keys()])
+	assert_eq(rows.get("focused"), rows.get("rest"), "the Focused row equals the Rest row")
+	var focused: Dictionary = rows.get("focused", {})
+	assert_eq(focused.get("ink"), "ink")
+	assert_eq(focused.get("ground"), "vellum")
+	for key: String in ["stroke", "stroke_u", "hand", "hand_gap_u"]:
+		assert_false(focused.has(key), "no %s" % key)
+
+
+func test_story_046_with_focus_the_line_is_drawn_as_at_rest_with_no_hand_madder_or_stroke() -> void:
+	# Arrange
+	var root: KitScreen = _shown_loading(_memory(true))
+	if root == null:
+		fail("no Loading sheet")
+		return
+	var line: KitStatusLine = Screens.find_piece(root, LoadingScreen.LINE_ID) as KitStatusLine
+	var hand: KitHand = _apps[0].services().kit.focus().hand()
+	# Assert: focus is on it, and the look drawn is the Rest look
+	assert_eq(line.look(), KitPiece.Look.FOCUSED, "focus is on the line (a reader is told)")
+	assert_eq(line.drawn_look(), KitPiece.Look.REST, "drawn as at Rest")
+	var focused_ink: Color = line.ink_color()
+	var focused_words_px: float = line.drawn_width_px()
+	var focused_left_u: float = line.words_left_u()
+	assert_eq(focused_ink, _apps[0].services().kit.parts().look.ink(&"ink"), "ink, not madder")
+	assert_eq(line.stroke_kind(), &"none")
+	assert_eq(line.stroke_px(), 0, "no stroke")
+	assert_eq(line.hand_side(), &"none")
+	assert_eq(line.hand_rect_u(), Rect2(), "no hand rect")
+	assert_false(hand.visible, "the one hand is hidden")
+	# Act: the same line at Rest
+	line.set_look(KitPiece.Look.REST)
+	# Assert: the same box drawn
+	assert_eq(line.ink_color(), focused_ink)
+	assert_eq(line.drawn_width_px(), focused_words_px)
+	assert_eq(line.stroke_px(), 0)
+	assert_eq(line.words_left_u(), focused_left_u, "the words in the same place")
+
+
+func test_story_046_the_line_lies_on_a_vellum_slip_that_arrives_with_it() -> void:
+	# Arrange
+	var root: KitScreen = _shown_loading(_memory(true))
+	if root == null:
+		fail("no Loading sheet")
+		return
+	var slip: KitPlate = root.get_node_or_null(^"Slip") as KitPlate
+	var line: KitPiece = Screens.find_piece(root, LoadingScreen.LINE_ID)
+	# Assert (AC-3)
+	assert_not_null(slip, "a KitPlate named Slip")
+	if slip == null:
+		return
+	assert_eq(slip.piece_id, LoadingScreen.SLIP_ID)
+	assert_eq(slip.look_kind, &"plate")
+	assert_eq(slip.entry_now().ground, &"vellum", "its ground is vellum")
+	assert_true(line.get_parent() == slip, "the line is the slip's child")
+	assert_eq(slip.anchor_to, KitPiece.AnchorTo.SHEET)
+	assert_eq(slip.place_u, Rect2(256, 164, 128, 32), "English fits the starting slip")
+	assert_eq(line.place_u, Rect2(260, 170, 120, 20))
+	assert_true(slip.rect_u().encloses(line.rect_u()), "the line inside the slip")
+	assert_eq(root.arrival_path, ^"Slip")
+	assert_true(root.arrival_content() == slip, "the slip and its line arrive together")
+	assert_false((line as KitLettered).is_shortened(), "Loading is whole")
+
+
+func test_story_046_the_slip_grows_about_its_middle_to_fit_longer_words() -> void:
+	# Arrange: a translation about four times as long as English
+	var root: KitScreen = _shown_loading(_memory_with_words("Loading the court of the gate"))
+	if root == null:
+		fail("no Loading sheet")
+		return
+	var slip: KitPiece = Screens.find_piece(root, LoadingScreen.SLIP_ID)
+	var line: KitLettered = Screens.find_piece(root, LoadingScreen.LINE_ID) as KitLettered
+	# Assert
+	assert_true(slip.place_u.size.x > 128.0 and slip.place_u.size.x < 280.0, "grown, under the cap: %s" % slip.place_u)
+	assert_almost_eq(slip.place_u.get_center().x, 320.0, 0.001, "centred in the sheet frame")
+	assert_eq(slip.place_u.size.y, 32.0)
+	assert_eq(line.place_u.size.x, slip.place_u.size.x - 8.0, "the line keeps its 4-unit inset each side")
+	assert_true(slip.rect_u().encloses(line.rect_u()), "the line inside the slip")
+	assert_false(line.is_shortened(), "the words fit in full")
+
+
+func test_story_046_the_slip_is_capped_at_280_units_and_longer_words_end_in_an_ellipsis() -> void:
+	# Arrange
+	var words: String = "Loading the court of the gate, the roads about it and every hall beyond its walls"
+	var root: KitScreen = _shown_loading(_memory_with_words(words))
+	if root == null:
+		fail("no Loading sheet")
+		return
+	var slip: KitPiece = Screens.find_piece(root, LoadingScreen.SLIP_ID)
+	var line: KitLettered = Screens.find_piece(root, LoadingScreen.LINE_ID) as KitLettered
+	# Assert
+	assert_eq(slip.place_u, Rect2(180, 164, 280, 32), "capped at 280 units, centred")
+	assert_true(slip.rect_u().encloses(line.rect_u()), "the line inside the slip")
+	assert_true(line.is_shortened(), "rule 37: the words end in an ellipsis")

@@ -8,17 +8,24 @@
 [node name="LoadingScreen" type="Control"]
 script = ExtResource("1_loading")
 piece_id = &"loading"
-arrival_path = NodePath("WorkingLine")
+arrival_path = NodePath("Slip")
 
 [node name="Table" type="Control" parent="."]
 script = ExtResource("2_plate")
 look_kind = &"table_top"
 piece_id = &"table"
 
-[node name="WorkingLine" type="Control" parent="."]
+[node name="Slip" type="Control" parent="."]
+script = ExtResource("2_plate")
+look_kind = &"plate"
+piece_id = &"slip"
+place_u = Rect2(256, 164, 128, 32)
+anchor_to = 1
+
+[node name="WorkingLine" type="Control" parent="Slip"]
 script = ExtResource("3_line")
 piece_id = &"working_line"
-place_u = Rect2(180, 170, 280, 20)
+place_u = Rect2(260, 170, 120, 20)
 anchor_to = 1
 text_key = &"loading.working"
 

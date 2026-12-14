@@ -202,11 +202,7 @@
 			"state": "focused",
 			"ground": "vellum",
 			"voice": "hand",
-			"ink": "madder",
-			"stroke": "under",
-			"stroke_u": 1.0,
-			"hand": "left",
-			"hand_gap_u": 3.0,
+			"ink": "ink",
 			"margins_u": [
 				2.0,
 				0.0,

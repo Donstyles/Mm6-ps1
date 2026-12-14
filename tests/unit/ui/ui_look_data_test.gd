@@ -168,3 +168,41 @@ func test_a_face_that_lacks_a_letter_is_reported_by_the_boot_check() -> void:
 	assert_eq(harness.logger.fault_count(), 1)
 	var said: String = str(harness.sink.entries)
 	assert_true(said.contains("title"), said)
+
+
+# Interface kit story 046 (rule 7, amended 2026-12-14; AC-71): a status line cannot act, so its
+# focused row letters as at Rest, in ink, with no stroke and no hand. The exception is named for
+# `status_line` only and does not reach `choice`.
+func test_a_status_lines_focused_row_in_ink_is_taken_and_the_exception_does_not_reach_a_choice() -> void:
+	var rows: Array = KitLookRows.look_rows()
+	rows[1] = KitLookRows.look_row("choice", "focused", {"ink": "ink"})
+	rows.append(KitLookRows.look_row("status_line", "rest"))
+	rows.append(KitLookRows.look_row("status_line", "focused"))
+	var harness: DataHarness = KitLookRows.load_files(KitLookRows.files(rows))
+
+	var line: KitLookEntry = _entry(harness, &"status_line", &"focused")
+	assert_not_null(line, "a status line's focused row in ink is taken")
+	if line != null:
+		assert_eq([line.ink, line.stroke, line.hand], [&"ink", &"none", &"none"])
+	assert_null(_entry(harness, &"choice", &"focused"), "a choice's focused row in ink is refused")
+	assert_true(_refused_paths(harness).contains("choice.focused.ink"), _refused_paths(harness))
+	assert_eq(KitLookSchema.DRAWN_AS_REST, [&"status_line"] as Array[StringName], "the one named exception")
+	assert_true(KitLookSchema.pair_allowed(&"focused", &"ink", &"vellum", &"status_line"))
+	assert_false(KitLookSchema.pair_allowed(&"focused", &"ink", &"vellum", &"choice"))
+	assert_false(KitLookSchema.pair_allowed(&"focused", &"ink", &"vellum"))
+
+
+func test_a_status_line_row_with_a_hand_or_a_stroke_is_refused() -> void:
+	var rows: Array = [
+		KitLookRows.look_row("status_line", "rest"),
+		KitLookRows.look_row("status_line", "focused", {"hand": "left", "hand_gap_u": 3.0}),
+		KitLookRows.look_row("status_line", "pressed", {"ink": "madder", "stroke": "under", "stroke_u": 1.0}),
+	]
+	var harness: DataHarness = KitLookRows.load_files(KitLookRows.files(rows))
+
+	assert_not_null(_entry(harness, &"status_line", &"rest"))
+	assert_null(_entry(harness, &"status_line", &"focused"), "no hand on a piece that cannot act")
+	assert_null(_entry(harness, &"status_line", &"pressed"), "no stroke on a piece that cannot act")
+	var refused: String = _refused_paths(harness)
+	assert_true(refused.contains("status_line.focused.hand"), refused)
+	assert_true(refused.contains("status_line.pressed.stroke"), refused)

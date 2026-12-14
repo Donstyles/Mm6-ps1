@@ -44,6 +44,11 @@ const STATE_INKS: Dictionary = {
 	&"unavailable": [&"faded_ink", &"dark_cut"],
 	&"unavailable_focused": [&"faded_ink", &"dark_cut"],
 }
+## Rule 7's named exception (2026-12-14, story 044's art-director review; story 046): the kinds that
+## take focus and cannot act, which have no Focused look. Their focused row letters in an ink rule 7
+## allows at Rest, and no row of theirs carries a stroke or a hand. Only `status_line`: the
+## exception does not reach `choice` or any other kind.
+const DRAWN_AS_REST: Array[StringName] = [&"status_line"]
 const _OWNER: StringName = &"interface-foundation"
 # key, whole, lo, hi, meaning (GDD Tuning Knobs)
 const _KNOBS: Array = [
@@ -143,9 +148,18 @@ func _init() -> void:
 	extra_rows_file(&"ui_sounds", 1, false, &"sound_defs")
 
 
-## True when rule 7 lets `state` letter in `ink` on `ground`.
-static func pair_allowed(state: StringName, ink: StringName, ground: StringName) -> bool:
-	return (INK_GROUNDS.get(ink, []) as Array).has(ground) and (STATE_INKS.get(state, []) as Array).has(ink)
+## True when rule 7 lets `state` letter in `ink` on `ground`; `kind`, when given, applies the
+## `DRAWN_AS_REST` exception (a status line's focused row letters as at Rest).
+static func pair_allowed(state: StringName, ink: StringName, ground: StringName, kind: StringName = &"") -> bool:
+	return (INK_GROUNDS.get(ink, []) as Array).has(ground) and state_inks(state, kind).has(ink)
+
+
+## The inks rule 7 allows `kind` to letter in at `state`: `STATE_INKS`, except that a kind in
+## `DRAWN_AS_REST` letters at `focused` in the inks of `rest`.
+static func state_inks(state: StringName, kind: StringName = &"") -> Array:
+	if state == &"focused" and DRAWN_AS_REST.has(kind):
+		return STATE_INKS[&"rest"] as Array
+	return STATE_INKS.get(state, []) as Array
 
 
 func _rgb(rows: RowSpec) -> void:
@@ -161,11 +175,20 @@ func _hold_block_widths(values: Dictionary, out: CheckSink) -> void:
 		values["block_w_min"] = values["block_w_max"]
 
 
-# Rule 7: a stroke has a width; then the lettering pairs.
+# Rule 7: a stroke has a width; a piece that cannot act shows no stroke and no hand; then the
+# lettering pairs.
 func _check_look_row(row: Dictionary, out: CheckSink) -> void:
+	var where: String = "%s.%s" % [row["kind"], row["state"]]
 	if StringName(row["stroke"]) != &"none" and float(row["stroke_u"]) <= 0.0:
-		out.refuse_row("%s.%s.stroke_u" % [row["kind"], row["state"]], "a width above 0 for a stroke", row["stroke_u"])
+		out.refuse_row("%s.stroke_u" % where, "a width above 0 for a stroke", row["stroke_u"])
 		return
+	if DRAWN_AS_REST.has(StringName(row["kind"])):
+		if StringName(row["stroke"]) != &"none":
+			out.refuse_row("%s.stroke" % where, "no stroke on a piece that cannot act", row["stroke"])
+			return
+		if StringName(row["hand"]) != &"none":
+			out.refuse_row("%s.hand" % where, "no hand on a piece that cannot act", row["hand"])
+			return
 	_check_lettering(row, out)
 
 
@@ -180,5 +203,5 @@ func _check_lettering(row: Dictionary, out: CheckSink) -> void:
 	if not (INK_GROUNDS[row["ink"]] as Array).has(row["ground"]):
 		out.refuse_row("%s.ground" % where, "a ground rule 7 letters %s on" % row["ink"], row["ground"])
 		return
-	if not (STATE_INKS[row["state"]] as Array).has(row["ink"]):
+	if not state_inks(StringName(row["state"]), StringName(row["kind"])).has(row["ink"]):
 		out.refuse_row("%s.ink" % where, "an ink rule 7 allows at %s" % row["state"], row["ink"])

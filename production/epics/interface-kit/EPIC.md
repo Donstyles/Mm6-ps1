@@ -113,7 +113,7 @@ Stories 001 to 011 are the minimum kit the title needs at Boot stage 10; build t
 | 043 | [Every act on the kit sheet can be done with keys alone and with a controller alone, and a drag starts only past `drag_start`](story-043-nothing-by-pointer-alone.md) | Integration | Ready | 1 (the kit sheet); the menu proof re-runs it with Hero menus | ADR-0011, ADR-0009 |
 | 044 | [The launch Loading shows a Loading sheet: the kit's ground over the whole window, one lettered line, and the working mark turning at the sheet frame's lower right](story-044-the-loading-screen.md) | UI | Done | 2 | ADR-0011, ADR-0004, ADR-0005 |
 | 045 | [The title's ground fills the window at any aspect, at launch and after a resize, because a shown sheet's root is laid out over the whole canvas on every relayout](story-045-the-title-ground-fills-the-window-at-any-aspect.md) | UI | Done | 1 | ADR-0011 |
-| 046 | [The Loading line reads on a vellum slip and shows no hand: a status line drawn as Rest with focus, silent on confirm](story-046-the-loading-line-reads-on-a-vellum-slip-and-shows-no-hand.md) | UI | Ready | 2 | ADR-0011 |
+| 046 | [The Loading line reads on a vellum slip and shows no hand: a status line drawn as Rest with focus, silent on confirm](story-046-the-loading-line-reads-on-a-vellum-slip-and-shows-no-hand.md) | UI | Done | 2 | ADR-0011 |
 
 ## Definition of Done
 
