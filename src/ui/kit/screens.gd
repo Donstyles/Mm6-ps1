@@ -112,6 +112,14 @@ func apply_change(change: ModeChange, holder: KitPiece, focus: Focus, canvas: Re
 			_show(change.mode_entered, holder, focus, canvas)
 
 
+## Kit only, step 1, on a change of the window or the options: every shown sheet's root, Covered
+## ones included, is set to `canvas` (rule 10: a sheet's ground runs on to the edges of the canvas),
+## the one rule `_show` uses too. A panel keeps its own `place_u`. The kit lays the roots out after.
+func fit_sheets(canvas: Rect2) -> void:
+	for handle: ScreenHandle in _shown:
+		_fit(handle, canvas)
+
+
 ## Frees every kept root not in the tree (those in it go with it) and drops the handles' list.
 ## Safe to call twice.
 func teardown() -> void:
@@ -197,8 +205,7 @@ func _show(mode_id: StringName, holder: KitPiece, focus: Focus, canvas: Rect2) -
 	var root: KitScreen = handle.root()
 	if root.get_parent() != holder:
 		holder.add_child(root)
-	if handle.def().form == ScreenDef.Form.SHEET:
-		root.place_u = canvas
+	_fit(handle, canvas)
 	root.lay_out(Vector2.ZERO)
 	_shown.append(handle)
 	focus.push_layer(root, find_piece(root, handle.def().first_piece))
@@ -224,3 +231,9 @@ func _hide(mode_id: StringName, holder: KitPiece, focus: Focus) -> void:
 	var now: ScreenHandle = top()
 	if now != null:
 		now.mark_shown(ScreenHandle.Shown.OPEN)
+
+
+# Rule 10: a sheet's root is the whole canvas; a panel's root keeps the `place_u` its scene gave it.
+func _fit(handle: ScreenHandle, canvas: Rect2) -> void:
+	if handle.def().form == ScreenDef.Form.SHEET:
+		handle.root().place_u = canvas

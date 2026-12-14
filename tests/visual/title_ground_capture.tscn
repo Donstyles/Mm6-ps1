@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/visual/title_ground_capture.gd" id="1_capture"]
+
+[node name="TitleGroundCapture" type="Node"]
+script = ExtResource("1_capture")

@@ -1,7 +1,7 @@
 # Story 045: The title's ground fills the window at any aspect, at launch and after a resize, because a shown sheet's root is laid out over the whole canvas on every relayout
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: UI
 > **Estimate**: S
@@ -93,3 +93,22 @@ What the code does today (read for this story, not a ruling on the fix): `Screen
 - Depends on: `story-006-kit-node-layers-and-steps-at-boot.md`, `story-010-a-screen-shows-the-frame-after-its-mode.md`, `story-012-sheet-frame-on-screen.md` (all Complete)
 - Depends on (other epics): `production/epics/boot-and-composition-root/story-020-app-builds-world-display-and-render-bridge.md` (Complete: the world picture under the title and the shot that found this); `production/epics/title-screen/story-002-title-screen-built-once-and-bound-to-title.md`
 - Unlocks: `story-034-resize-keeps-focus-and-below-comfort.md` (builds on the sheet root following the canvas); a Loading sheet that sees a resize (story 044)
+
+## Completion notes (2026-12-14)
+
+Fix in `src/ui/kit/` only: `Screens.fit_sheets(canvas)` lays every shown sheet root over the new canvas (covered sheets too), through the same private `_fit` that `_show` uses; `Kit._refresh_units` calls it before `lay_out`. Panels keep their own `place_u`. `TitleScreen` and `src/app/` unchanged.
+
+Tests: `tests/integration/ui/ui_sheet_fills_canvas_test.gd`, 4 tests (AC-1), seen failing with the fix disabled at `Rect2(0, 0, 640, 360)` and `Rect2(0, 0, 1440, 810)`, boot 020's shot 02 exactly. Capture scene: `tests/visual/title_ground_capture.tscn` (`--shot-dir=`, `--names=`, `--resize=WxH,WxH`).
+
+Evidence in `production/qa/evidence/interface-kit-story-045-title-ground/`, read back. In all six: 0 pixels of `4d4d4d`, 0 black, the four corners `5c3e24`, the title root the whole window, the plate centred within 1 px.
+
+| Picture | Run | ui_scale | Canvas (units) | Sheet frame (px) | Plate (px) | Focus |
+|---|---|---|---|---|---|---|
+| 01 | launch 1280x720 | 2.0 | 640x360 | (0,0) 1280x720 | (320,120) 640x480 | new_game |
+| 02 | launch 1440x1080 | 2.25 | 640x480 | (0,135) 1440x810 | (360,270) 720x540 | new_game |
+| 03 | launch 2560x1080 | 3.0 | 853.33x360 | (320,0) 1920x1080 | (800,180) 960x720 | new_game |
+| 04 | resize run, launch 1280x720 | 2.0 | 640x360 | (0,0) 1280x720 | (320,120) 640x480 | load after one Down |
+| 05 | next frame after resize to 1440x1080 | 2.25 | 640x480 | (0,135) 1440x810 | (360,270) 720x540 | load (kept) |
+| 06 | next frame after resize to 2560x1080 | 3.0 | 853.33x360 | (320,0) 1920x1080 | (800,180) 960x720 | load (kept) |
+
+Lead ruling: accepted. AC-3's focus check lives in the capture output and pictures; its automated form is story 034's. The `interface` test filter matches no path; use `ui` and `title`.

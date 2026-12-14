@@ -566,7 +566,8 @@ func _valid_piece(piece: Variant) -> bool:
 	return piece != null and is_instance_valid(piece)
 
 
-# Decision 6 step 1: one refill per change of the window or of the options handed.
+# Decision 6 step 1: one refill per change of the window or of the options handed; the kit, its
+# layers and every shown sheet root are set to the new canvas, then all is laid out top down.
 func _refresh_units() -> void:
 	if _window == null or _parts == null or _parts.units == null:
 		return
@@ -582,6 +583,9 @@ func _refresh_units() -> void:
 	place_u = whole
 	for layer: KitPiece in _layer_pieces:
 		layer.place_u = whole
+	# Rule 10: a shown sheet follows the canvas, by the rule `Screens._show` uses (story 045).
+	if _screens != null:
+		_screens.fit_sheets(whole)
 	lay_out(Vector2.ZERO)
 
 
