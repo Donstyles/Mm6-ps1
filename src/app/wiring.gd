@@ -32,6 +32,13 @@ func wire_input(input: InputSystem, modes: ModeRequests) -> void:
 	modes.top_changed.connect(input._on_top_changed)
 
 
+## 6a The party view keeper: Game flow's `mode_changed`, whose handler only records the modes that
+## left or were closed, settled by the keeper's `borrow` or `step_view` (ADR-0017 Decision 3).
+func wire_party_view_keeper(keeper: PartyViewKeeper, modes: ModeRequests) -> void:
+	_record(&"wire_party_view_keeper", [keeper, modes])
+	modes.mode_changed.connect(keeper._on_mode_changed)
+
+
 ## 15 Options handout: the one listener of `options_changed` (ADR-0015 Decision 8); the handout
 ## connects itself in `listen()`.
 func wire_options_handout(handout: OptionsHandout, view: OptionsView) -> void:

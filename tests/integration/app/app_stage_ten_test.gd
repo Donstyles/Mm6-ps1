@@ -8,7 +8,7 @@ const _DATA_ROOT: String = "res://assets/data"
 ## The slot slugs of `OptionsHandout` a Callable() leaves empty, as `NOT_YET_BUILT` names them.
 ## `flow` is filled: the `flow.pause_on_focus_loss` row ships and Game flow's setter is its slot.
 const _SLOT_OWNER: Dictionary = {&"hud": &"hud", &"feedback": &"combat_presentation",
-		&"movement": &"movement", &"flow": &""}
+		&"flow": &""}
 
 var _app: App = null
 
@@ -67,7 +67,7 @@ func test_hand_all_ran_once_before_frame_one_and_called_every_filled_slot() -> v
 
 	var handout: OptionsHandout = services.options_handout
 	assert_eq(handout.hand_all_count(), 1)
-	assert_eq(handout.empty_slots(), [&"hud", &"feedback", &"movement"] as Array[StringName])
+	assert_eq(handout.empty_slots(), [&"hud", &"feedback"] as Array[StringName])
 	assert_true(services.kit._options_handed, "the kit holds its options")
 	assert_true(services.sound.options_pending(), "Sound holds its options for its first step")
 
@@ -100,7 +100,7 @@ func test_the_null_slots_and_stand_ins_handed_are_exactly_the_not_yet_built_owne
 	listed.sort()
 	assert_eq(named, listed)
 	assert_true(BootStages.NOT_YET_BUILT.has(&"hero_actions"))
-	assert_eq(BootStages.NOT_YET_BUILT.size(), 5)
+	assert_eq(BootStages.NOT_YET_BUILT.size(), 4)
 
 
 func test_a_prefilled_world_query_is_kept_and_no_stand_in_is_handed_for_it() -> void:

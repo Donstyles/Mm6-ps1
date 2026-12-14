@@ -58,10 +58,11 @@ var _part_bodies: Array[RID] = []
 
 
 ## A rig over `place`, the party standing at `feet` facing `yaw`, walking at `walk_speed`;
-## `overrides` change the movement tuning's starting values.
+## `overrides` change the movement tuning's starting values; `kinds` are the `GroundKind` rows
+## (empty: `WalkerBodies.kinds()`, which name no footfall; story 015 hands its own).
 func _init(place: FakeWorldQuery, feet: Vector3 = Vector3.ZERO, yaw: float = 0.0,
 		walk_speed: float = WALK_SPEED_BASE, overrides: Dictionary = {},
-		max_world_step: float = MAX_WORLD_STEP) -> void:
+		max_world_step: float = MAX_WORLD_STEP, kinds: Array = []) -> void:
 	world = place
 	_max_world_step = max_world_step
 	_writer = ClockWriter.new(clocks)
@@ -70,7 +71,8 @@ func _init(place: FakeWorldQuery, feet: Vector3 = Vector3.ZERO, yaw: float = 0.0
 	knobs = Fixtures.knobs(overrides)
 	stats.set_stat(BearerId.party(), MovementSchema.WALK_SPEED, walk_speed)
 	movement = Movement.new(clocks, input, stats, world, registry, registry.block_reporter(), knobs,
-			ViewKnobs.from_row(VIEW_ROW), WalkerBodies.collision(), WalkerBodies.kinds(),
+			ViewKnobs.from_row(VIEW_ROW), WalkerBodies.collision(),
+			WalkerBodies.kinds() if kinds.is_empty() else kinds,
 			max_world_step, WALK_SPEED_BASE, Deferrer.new(1000, logger), logger, barring)
 	movement.start_at(feet, yaw)
 

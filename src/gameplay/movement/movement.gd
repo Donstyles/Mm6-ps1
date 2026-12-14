@@ -16,7 +16,8 @@
 ## (rules 17 and 18; story 011): safe ground trails `safe_ground_time` behind the party On ground
 ## (`SafeGround`); a fall out, a `cannot_stand` landing or stand, a stopped creature-top carry, or
 ## `stuck_return_time` of the stuck test's overlap on the world clock returns the body to safe
-## ground on that step; `place_at` stands the party on free ground or refuses.
+## ground on that step; `place_at` stands the party on free ground or refuses. Sound (story 015):
+## each footfall is recorded and asked from the `f6_present` step `present_sounds` (`PartyFootfalls`).
 ## Not thread-safe: stepped on the main thread only.
 ##
 ## Example:
@@ -146,6 +147,10 @@ var _placed_feet: Vector3 = Vector3.ZERO
 var _placed_facing: float = 0.0
 var _placed_ground: GroundHit = GroundHit.new()
 var _last_return_frame: int = -1
+# Story 015: this step's footfalls for the `f6_present` sound step, and Sound's requests (null
+# until `bind_sound`).
+var _footfall_sounds: PartyFootfalls
+var _sound_requests: SoundRequests = null
 
 
 ## ADR-0005 Decision 2 injection. `stats` answers `stat_value` (see `_stats`); `collision` and
@@ -181,6 +186,7 @@ func _init(clocks: ClockView, input: InputActions, stats: RefCounted, world: Wor
 	_push_sink = PartyPushSink.new(_state.push, knobs, logger)
 	_view_keeper = PartyViewKeeper.new(view_knobs, clocks, logger)
 	_eye_lift = EyeLift.new(view_knobs, knobs.body)
+	_footfall_sounds = PartyFootfalls.new(kinds)
 	_state.body.id = _party
 
 
@@ -284,6 +290,18 @@ func push_sink() -> PushSink:
 	return _push_sink
 
 
+## Story 015, Boot stage 10 after Sound: the requests `present_sounds` asks (ADR-0012 Decision 5).
+func bind_sound(requests: SoundRequests) -> void:
+	_sound_requests = requests
+
+
+## Movement's `f6_present` step, before Sound's (EPIC lead ruling 3; ADR-0012 Decision 5; AC-38):
+## asks for this frame's footfalls, each the sound its ground kind's `footfall` names, placed at
+## the party's feet. Nothing is asked before `bind_sound`, and nothing twice.
+func present_sounds(_clocks: ClockView) -> void:
+	_footfall_sounds.ask(_sound_requests)
+
+
 ## The `w4_bodies` step (ADR-0004 Decision 2): reads `world_step` once; while the level in force
 ## is not Running the body is held, speed and all (rule 2), and no count runs. Else the walk
 ## (formulas 3 and 4) plus the push (formula 6) is handed to the walker; a cause of rule 17 met
@@ -294,6 +312,7 @@ func push_sink() -> PushSink:
 ## facing, tilt and lift (story 012b; rules 9 and 19).
 func step(clocks: ClockView) -> void:
 	var dt: float = clocks.world_step()
+	_footfall_sounds.clear()
 	_read_walk_slowly()
 	if clocks.level_in_force() != ClockView.Level.RUNNING:
 		_state.held = true
@@ -344,13 +363,19 @@ func step(clocks: ClockView) -> void:
 	_announce()
 
 
-## Disconnects every connection made to this module (ADR-0005 Decision 10). Safe to call twice.
+## Disconnects every connection made to this module and to its keeper (App's `mode_changed` to
+## `_on_mode_changed`; the keeper has no `teardown()` and is not in `built`) (ADR-0005 Decision 10).
+## Safe to call twice.
 func teardown() -> void:
 	for connection: Dictionary in get_incoming_connections():
+		(connection["signal"] as Signal).disconnect(connection["callable"])
+	for connection: Dictionary in _view_keeper.get_incoming_connections():
 		(connection["signal"] as Signal).disconnect(connection["callable"])
 	_walk_events.clear()
 	_frame_events.clear()
 	_clear_notes()
+	_footfall_sounds.clear()
+	_sound_requests = null
 	_state.pressed.clear()
 	_state.shove_ids.clear()
 	_state.shove_times.clear()
@@ -420,6 +445,7 @@ func _walk_heard() -> bool:
 
 func _say_footfalls() -> void:
 	for count: int in _footfalls:
+		_footfall_sounds.note(_footfall_kind, _state.body.feet)
 		footfall.emit(_footfall_kind)
 	_footfalls = 0
 

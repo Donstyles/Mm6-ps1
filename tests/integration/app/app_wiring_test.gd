@@ -158,7 +158,8 @@ func _owners(services: Services) -> Dictionary:
 func _listeners(services: Services) -> Dictionary:
 	return {"Game flow": services.game_flow, "Input": services.input, "Settings": services.settings,
 			"options handout": services.options_handout, "kit": services.kit,
-			"Sound": services.sound}
+			"Sound": services.sound,
+			"party view keeper": services.movement.view_keeper() if services.movement != null else null}
 
 
 # One catalogue row of the fixture owner: signal `got`, listeners in `names`, in the given build.
@@ -322,7 +323,7 @@ func test_game_flow_teardown_removes_its_connection_and_is_safe_twice() -> void:
 
 ## Services fields whose module holds a Deferrer, and the presentation fields that never do
 ## (ADR-0006 Decisions 5 and 8 rule 1). A field not built is skipped and counted.
-const HOLDER_FIELDS: Array[StringName] = [&"game_flow", &"options_handout"]
+const HOLDER_FIELDS: Array[StringName] = [&"game_flow", &"options_handout", &"movement"]
 const PRESENTATION_FIELDS: Array[StringName] = [&"kit", &"sound", &"title_owner"]
 
 

@@ -18,13 +18,14 @@ const INTERFACE_LAYER: int = 10
 const NOT_YET_BUILT: Dictionary[StringName, String] = {
 	&"hero_actions": "hero-actions",
 	&"world_query": "world-queries-and-navigation",
-	&"movement": "party-movement-and-view",
 	&"hud": "hud",
 	&"combat_presentation": "combat-presentation",
 }
 
 ## The owners a stand-in was handed for, set by `stage_10` (a test seam).
 var stand_ins_handed: Array[StringName] = []
+# The one `NoWorldQuery` handed while `world_query` is null, shared by Movement and Sound.
+var _world_stand_in: NoWorldQuery = null
 
 
 ## Stage 1: log sink (a `ConsoleLogSink` if null), logger, `app_exit` (from `make_app_exit`),
@@ -211,6 +212,7 @@ func stage_7(services: Services) -> FieldWriter:
 func stage_9(services: Services) -> PartMover:
 	var mover: PartMover = _build_mover_registry(services)
 	_build_instance_slots(services)
+	_build_movement(services)
 	return mover
 
 
@@ -224,6 +226,44 @@ func _build_mover_registry(services: Services) -> PartMover:
 		return null
 	services.mover_registry = MoverRegistry.new(services.clock_view, knobs.registry_grid, services.logger)
 	return services.mover_registry.take_part_mover()
+
+
+# Stage 9, last of the play modules (ADR-0005 Decision 9; party movement story 015): Movement over
+# the `WorldQuery` (the stand-in while none is built), the registry and its `BlockReporter`, Input,
+# its stat rows' values (`MovementStatValues`, the stand-in for `PartyStats`, and
+# `party_walk_speed`'s base), its knobs, the view knobs, the collision knobs, the ground kinds,
+# Game flow's `max_world_step`, the Deferrer and App's logger. No roster yet, so no `BarringView`;
+# Hits, Hero actions and Creature behaviour are not built, so `hits.bind_actors` and their
+# `bind_view` lines wait for them. Needs the registry (stage 9) and Input (stage 6).
+func _build_movement(services: Services) -> void:
+	if services.movement != null or services.mover_registry == null or services.input == null:
+		return
+	var knobs: MovementKnobs = services.data.knobs(MovementSchema.TUNING_FILE_ID) as MovementKnobs
+	var view_knobs: ViewKnobs = services.data.knobs(MovementSchema.VIEW_FILE_ID) as ViewKnobs
+	var collision: CollisionKnobs = services.data.knobs(&"world_collision_knobs") as CollisionKnobs
+	var flow: FlowTuning = services.data.knobs(&"flow_tuning") as FlowTuning
+	if knobs == null or view_knobs == null or collision == null or flow == null:
+		services.logger.fault(&"app", "stage 9: a movement, view, collision or flow knobs record is missing, so Movement is not built")
+		return
+	var stats: MovementStatValues = MovementStatValues.new(
+			services.data.records(MovementSchema.STATS_FILE_ID), services.logger)
+	services.movement = Movement.new(services.clock_view, services.input, stats,
+			_world_query(services), services.mover_registry,
+			services.mover_registry.block_reporter(), knobs, view_knobs, collision,
+			services.data.records(&"world_ground_kinds"), flow.max_world_step,
+			stats.base_of(MovementSchema.WALK_SPEED), services.deferrer, services.logger)
+	_append_built(services, [services.movement])
+
+
+# The `WorldQuery` to hand: the field, or one `NoWorldQuery` made once and named in
+# `stand_ins_handed` once (never stored in `Services`).
+func _world_query(services: Services) -> WorldQuery:
+	if services.world_query != null:
+		return services.world_query
+	if _world_stand_in == null:
+		_world_stand_in = NoWorldQuery.new()
+		stand_ins_handed.append(&"world_query")
+	return _world_stand_in
 
 
 # Stage 9: `InstanceSlots` on the render knobs' total and shares, with App's logger.
@@ -252,14 +292,18 @@ func stage_10(services: Services, parent: Node, window: WindowSize,
 	if services.sound != null:
 		return
 	_build_sound(services, parent, bus_prefix)
+	if services.movement != null and services.sound != null:
+		services.movement.bind_sound(services.sound.requests())
 	_build_kit(services, parent, window)
 	_build_title(services)
 	if services.sound == null or services.kit == null:
 		return
-	# Hud, feedback and movement slots stay empty until their owners are built (`NOT_YET_BUILT`).
+	# Hud and feedback slots stay empty until their owners are built (`NOT_YET_BUILT`).
+	var movement_set: Callable = Callable() if services.movement == null else services.movement.set_options
 	services.options_handout = OptionsHandout.new(services.settings, services.input.set_options,
 			services.kit.set_options, Callable(), services.sound.set_options, Callable(),
-			services.game_flow.set_pause_on_focus_loss, Callable(), services.logger)
+			services.game_flow.set_pause_on_focus_loss, movement_set, services.logger)
+	services.options_handout.movement_from_options = ViewOptions.from_options
 	_append_built(services, [services.options_handout])
 	services.options_handout.hand_all()
 
@@ -301,7 +345,7 @@ func _save_writers(services: Services) -> Array[SaveWriter]:
 	return writers
 
 
-# Stage 10 (c): the pool, the output, the take loader, a still listener, then `sound`.
+# Stage 10 (c): the pool, the output, the take loader, the listener over the keeper, then `sound`.
 func _build_sound(services: Services, parent: Node, bus_prefix: StringName) -> void:
 	var knobs: SoundTuning = services.data.knobs(&"sound_knobs") as SoundTuning
 	if knobs == null:
@@ -317,14 +361,15 @@ func _build_sound(services: Services, parent: Node, bus_prefix: StringName) -> v
 	var pool: VoiceBusPool = VoiceBusPool.new(bus_prefix, voices, knobs.output_ceiling,
 			knobs.limiter_release, services.logger)
 	var output: EngineVoiceOutput = EngineVoiceOutput.new(pool, services.logger)
-	var query: WorldQuery = services.world_query
-	if query == null:
-		query = NoWorldQuery.new()
-		stand_ins_handed.append(&"world_query")
+	var query: WorldQuery = _world_query(services)
+	# ADR-0012 Decision 14: the listener reads the keeper's shown pose; the still stand-in only
+	# while Movement is not built.
+	var listener: ListenerView = StillListener.new() if services.movement == null \
+			else PartyListener.new(services.movement.view_keeper())
 	var takes: ChanceSource = services.chance.presentation_stream(&"sound.takes", knobs.takes_seed)
 	var sound: Sound = Sound.new()
 	sound.setup(services.clock_view, defs, profiles, rooms, knobs, PARTY_SIZE, output,
-			ResTakeLoader.new(), StillListener.new(), query, takes, services.logger)
+			ResTakeLoader.new(), listener, query, takes, services.logger)
 	parent.add_child(sound)
 	services.sound = sound
 	_append_built(services, [pool, output, sound])
@@ -390,6 +435,8 @@ func stage_11(services: Services) -> void:
 	var wiring: Wiring = Wiring.new()
 	wiring.wire_game_flow(services.game_flow, services.input, services.deferrer)
 	wiring.wire_input(services.input, services.game_flow)
+	if services.movement != null:
+		wiring.wire_party_view_keeper(services.movement.view_keeper(), services.game_flow)
 	if services.options_handout != null:
 		wiring.wire_options_handout(services.options_handout, services.settings)
 	if services.kit != null:
@@ -414,11 +461,19 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 	loop.add_step(&"f0_modes", services.game_flow.apply_pending)
 	loop.add_step(&"f0_modes", services.game_flow.step_loading)
 	loop.add_step(&"f4_stage", services.game_flow.count_stage)
+	if services.movement != null:
+		# ADR-0004 Decision 2: Movement's step in `w4_bodies` after the parts' owner (not built);
+		# the keeper's `step_view` last in `f4_stage`.
+		loop.add_step(&"w4_bodies", services.movement.step)
+		loop.add_step(&"f4_stage", services.movement.view_keeper().step_view)
 	# ADR-0004 Decision 2: Input's `read_input` first in `f2_input`, then the kit's step reads it.
 	loop.add_step(&"f2_input", services.input.read_input)
 	if services.kit != null:
 		loop.add_step(&"f2_input", services.kit.step_interface)
 		loop.add_step(&"f6_present", services.kit.present)
+	if services.movement != null:
+		# EPIC lead ruling 3: footfalls asked from Movement's `f6_present` step, before Sound's.
+		loop.add_step(&"f6_present", services.movement.present_sounds)
 	if services.sound != null:
 		loop.add_step(&"f6_present", services.sound.present)
 	loop.add_step(&"f7_between", close_if_asked)

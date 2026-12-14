@@ -41,7 +41,6 @@ const UNBUILT_TYPES: Array[StringName] = []
 
 ## `[signal, listener]` pairs not wired yet. Only shrinks, as each module's wire is added.
 const NOT_YET_WIRED: Array = [
-	[&"mode_changed", "party view keeper"],
 	[&"mode_changed", "Save and load"],
 	[&"level_changed", "World structure"],
 	[&"top_changed", "World structure"],

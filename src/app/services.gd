@@ -58,6 +58,9 @@ var mover_registry: MoverRegistry
 ## How many instance uniforms each taker may hold (stage 9; ADR-0002 Key Interfaces). Handed to
 ## Figures, the parts' owner and Combat presentation at stage 10 by their stories.
 var instance_slots: InstanceSlots
+## Party movement and the party view (stage 9, last of the play modules; ADR-0005 Decision 9,
+## ADR-0017; party movement story 015). Its keeper is `movement.view_keeper()`. Not pre-fillable.
+var movement: Movement
 ## Sound (stage 10 (c)), set up and added under App.
 var sound: Sound
 ## The interface's root piece (stage 10 (f)), under the `InterfaceLayer`.
