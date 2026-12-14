@@ -3,7 +3,7 @@
 **Story**: `production/epics/place-pipeline/story-018-gate-court-look-signed-off.md`
 **Drawn by**: `tests/picture/places_gate_court_picture.gd` (bakes gate court in a second engine process, as the owner bakes it, then draws it). Stills kept with `xvfb-run -a godot --audio-driver Dummy --fixed-fps 60 --path . -s tests/picture/places_gate_court_picture.gd -- --stills`.
 **Renderer**: Godot 4.7.2, Compatibility (`gl_compatibility`) on Mesa llvmpipe, 960 by 540, 75-degree view, eye 1.6 m. `stamp.txt` beside this file holds the run's measured lines.
-**What is drawn**: the baked cells and the portcullis part through the production shaders (`spatial_env_baked`, `spatial_fx_glow`), the manifest's haze figures, `shadow_keep` and sun, one sun from the render bridge with the bridge's own shadow look. No textures exist yet (story 029 and the kit stories bring them), so every surface is white under its baked light: these are clay stills. Values read lighter and flatter in hue than textured stone and earth will; the stills judge light, shade, haze and shape, not material.
+**What is drawn**: the baked cells and the portcullis part through the production shaders (`spatial_env_baked`, `spatial_fx_glow`), the manifest's haze figures, `shadow_keep` and sun, one sun from the render bridge with the bridge's own shadow look. No textures exist yet (story 029 and the kit stories bring them), so every surface but the portcullis is white under its baked light: these are clay stills. Since the third rework the portcullis is drawn with a timber stand-in tile (Ochre's role, one step under its ceiling). Values read lighter and flatter in hue than textured stone and earth will; the stills judge light, shade, haze and shape, not material.
 
 **Resubmission (2026-12-14, story 018 rework under lead rulings 7 and 8).** All seven stills are retaken from the same eyes as the first submission (01 to 06 unchanged; 07 is new). What changed since the sign-off below was written:
 - **Why the wall-foot line broke into ticks (05), and the fix.** A light sample that starts inside closed masonry or under the ground (a wall's sunk foot row, paving run in under a wall or the gatehouse) took black light. Nothing there is seen, but the triangles that cross a wall's foot interpolated that black up into the seen face and out into the seen paving, and the sun splits then cut those triangles diagonally, so the black reached the seen side in a V once per 0.5 m column: the serrated, dashed line. The light bake now finds such a corner (the ray straight up from it meets a face from behind) and gives it the light of the darkest open corner next to it on the same face. Where something meets the ground, the ground and the face now keep the shade they have there, with no black drawn into them. 12,411 of the place's corners are buried; 9,701 take a neighbour's light (the rest are sunk bottoms and sealed wall ends, never seen).
@@ -17,31 +17,36 @@
 - **The gatehouse's court face stands 1 m proud** (was 0.3 m). Its return is now a continuous face from foot to top (02 left, about x 305; 03 about x 250 to 275; 05 and 07).
 - **The place's shade is lifted.** The sky's light is raised at its own hue, (0.30, 0.33, 0.38) to (0.40, 0.44, 0.505). The sun is lowered by twice as much, (0.80, 0.76, 0.66) to (0.60, 0.54, 0.41), so sunlit open ground (sky plus half the sun at gate court's 30-degree pitch) keeps its colour per channel: (0.70, 0.71, 0.71). As a result the sun reads warmer on faces turned toward it. The bounce is unchanged.
 
-## The seven stills (looked at, 2026-12-14, second resubmission)
+**Third resubmission (2026-12-14, story 018 third rework under lead ruling 21).** All seven stills retaken from the same eyes after a rebake. What changed:
+- **The portcullis's head follows the arch.** The stepped head (three narrowing timber rows, `GATE_HEAD`) is replaced by one leaf whose head follows the vault's curve 0.05 m inside it, at the vault's own angles. From the court its outline is the arch's.
+- **It has its own timber tone.** The leaf is drawn with a timber stand-in tile (`assets/art/world/tiles/timber.png`: vertical boards, mean (168, 124, 51), Ochre one step under its ceiling), through the materials store's shared material for that texture. Every other surface is still white clay.
+- Nothing else changed: the light figures, the walls and the gatehouse are as in the second resubmission.
+
+## The seven stills (looked at, 2026-12-14, third resubmission)
 
 | File | Eye | What it shows (looked at) |
 |---|---|---|
-| `01-arrival-eye-960x540.png` | The arrival placement, facing up the road | The gatehouse and curtain walls a blue-grey threshold mass on the rise, lighter than before; the gatehouse's lit south face a warm pale strip; the arch a darker hole. Its top dips and its corners lean. The rolling ground's shadows are soft. 1st-percentile luminance 77. |
-| `02-gate-from-inside-960x540.png` | On the court, 13 m from the gatehouse, looking at the inner mouth | The gatehouse's court face, now 1 m proud: on the left (about x 305) its return is one shaded face from the foot to near the top; on the right (about x 605 to 620) a lit return. Inside the arch the shut portcullis's stepped head (about x 440 to 500) shows as a dark stepped shape against the vault (see above). The west wall's shadow over the south-west corner (left) is a lifted blue-grey. The north-west corner seam (about x 730) is unchanged (kit 041). |
+| `01-arrival-eye-960x540.png` | The arrival placement, facing up the road | The gatehouse and curtain walls a blue-grey threshold mass on the rise, lighter than before; the gatehouse's lit south face a warm pale strip; in the arch the outer face of the shut portcullis reads as an ochre arched door. Its top dips and its corners lean. The rolling ground's shadows are soft. 1st-percentile luminance 77. |
+| `02-gate-from-inside-960x540.png` | On the court, 13 m from the gatehouse, looking at the inner mouth | The gatehouse's court face, now 1 m proud: on the left (about x 305) its return is one shaded face from the foot to near the top; on the right (about x 605 to 620) a lit return. Inside the arch the shut portcullis is a dark warm-brown arched leaf with faint vertical boards (about x 440 to 520), its head following the arch a hand inside the vault; the vault and the right jamb show beside and above it in their cool grey. No stepped or square shape. The leaf draws about (26, 22, 14) against the vault's (51, 52, 53). The west wall's shadow over the south-west corner (left) is a lifted blue-grey. The north-west corner seam (about x 730) is unchanged (kit 041). |
 | `03-court-from-stair-top-960x540.png` | At the stair's head, looking south-west over the court | The rampart's and east wall's shadows across the court, wide and soft, now a mid blue-grey rather than near charcoal. The gatehouse stands proud of the west wall with a clear return (about x 250 to 275). Faint streaks remain in the fall-off on the right (about x 800 to 900). |
 | `04-walkway-960x540.png` | On the walkway near its west end, looking east | The parapet's shadow along the walkway's right half, soft, with smudges that follow its rising and falling top toward the far end (about x 600 to 700); no lattice-step dashes on enlargement. The walkway's open edge is still level (kit 044). |
 | `05-doorway-haze-960x540.png` | On the court 7 m from the inner mouth, portcullis lifted | The passage a framed hole: vault and jambs charcoal, never black (1st percentile 35), the floor's sunlit band, the road pale beyond. No staircase in the vault. The proud face's edges are clean. No haze step at either mouth. |
 | `06-figure-caster-960x540.png` | 6 m from the caster on the court, side-on to the sun | The capsule's shadow a blue-grey strip on the paving (102, 108, 122 against 168, 168, 168 beside it), the same family as the shaded east wall behind; its dark side (93, 101, 117). |
-| `07-figure-at-shadow-edge-960x540.png` | The figure on the rampart's baked shadow's edge | The mover's shadow and the rampart's baked shadow read as one lifted tone. Measured: mover (87, 95, 107), baked (82, 89, 103), sunlit paving (160, 160, 156). The rampart's face (left) is a cool mid grey. The portcullis's stepped head shows inside the arch (about x 820 to 875). |
+| `07-figure-at-shadow-edge-960x540.png` | The figure on the rampart's baked shadow's edge | The mover's shadow and the rampart's baked shadow read as one lifted tone. Measured: mover (87, 95, 107), baked (82, 89, 103), sunlit paving (160, 160, 156). The rampart's face (left) is a cool mid grey. Inside the arch the portcullis is the same round-headed brown leaf (about x 800 to 870, y 155 to 250), the vault's grey to its right; no staircase. |
 
 ## Measured (the picture test's checks, all passing: 47 checks)
 
-- Every still draws at 960 by 540, not blank. Not flat: the smallest 5th to 95th spread is 02's, 127 to 213. Never black: the lowest 1st percentile is 35 (05).
+- Every still draws at 960 by 540, not blank. Not flat: the smallest 5th to 95th spread is 02's, 127 to 213. Never black: the lowest 1st percentile is 32 (07, the portcullis's leaf; it was 35, 05).
 - **Check 9, the shade's depth (new)**: in still 07 the rampart's full baked shadow on open paving draws (82, 89, 103), luminance 88.4, against sunlit paving (160, 160, 156), 159.9: 0.553 of it (per channel 0.512, 0.555, 0.658), inside 0.50 to 0.62. Seen failing on the old figures at 0.406 (61, 68, 78 against 164, 166, 162).
 - Near air: 0.136 at 30 m. Doorway: the baked haze colour steps by 0.00 in 255 across every edge within 4 m of the passage.
 - Caster (06): the ground in its shadow keeps 0.337, 0.382, 0.497 of the light beside it, its ground's `sun_keep` 0.2745, 0.3255, 0.4471.
 - Still 07 (story 079's checks 7 and 8): the mover's shadow is lighter than the baked shadow by 5.6, 6.2, 4.4 in 255, never darker (ruling 1's 8). A full cut there draws (82.0, 89.9, 102.5), the baked shadow within 1. The dark side (85, 93, 107) is within 2.2 of the mover's shadow; its 1st percentile is 92.
 - `shadow_keep` (0.2588, 0.3137, 0.4314), was (0.149, 0.1725, 0.2353); `shade_light` (0.20, 0.22, 0.2525).
-- The darkest shade in each still, as 1st-percentile luminance over 07's sunlit paving: 01 0.48, 02 0.31, 03 0.37, 04 0.39, 05 0.22, 06 0.47, 07 0.29. Section 4's tones, as a share of Lichen grey's luminance: Sanctuary `#505860` 0.555, Enclosed ground `#283028` 0.29 (see the story's builder notes: read that way, the open court's recesses pass the Sanctuary tone).
+- The darkest shade in each still, as 1st-percentile luminance over 07's sunlit paving: 01 0.46, 02 0.30, 03 0.37, 04 0.39, 05 0.22, 06 0.47, 07 0.20 (the timber leaf; 0.29 before it). Section 4's tones, as a share of Lichen grey's luminance: Sanctuary `#505860` 0.555, Enclosed ground `#283028` 0.29 (see the story's builder notes: read that way, the open court's recesses pass the Sanctuary tone).
 
 ## Known faults for the art-director to judge
 
-- The portcullis's stepped head reads as a stepped shadow on clay (02, 07); it is geometry.
+- The portcullis (02, 07) is now the darkest surface in those frames: about 22 in 255 on its shaded court face, over the never-black floor of 20. Its tile's value (Ochre one step down) is a stand-in for the art-director to rule on; the full Ochre ceiling would be about 10 percent lighter.
 - Clay stills; no wall-foot or corner deepening (kit 049); corner seams (kit 041); the walkway's open edge level (kit 044).
 - Fine streaks in the soft fall-off of the baked shadows (03 right): `sun_rays`, advisory.
 - The sun now reads warmer on sunlit faces (the gatehouse's south face in 01), a result of holding sunlit ground fixed while lifting the sky.
@@ -170,6 +175,16 @@ Notes (a failed sign-off names the story to fix; the story stays In Review):
 **To re-submit.** The vault's stepped edge drawn as a soft fade (the sun split story in, gate court rebaked), the gatehouse's return widened if the lead takes it now, and all seven stills retaken from the same eyes. Criterion 2 is judged again on 02, 04, 05 and 07; criteria 1, 3, 4 and 5 stand as passed here unless the retake changes what they show. If the shade is lifted before then, every still changes and all five criteria are judged again on the new set.
 
 ## art-director sign-off (second resubmission)
+
+Verdict:
+
+Signed:
+
+Date:
+
+Notes:
+
+## art-director sign-off (third resubmission)
 
 Verdict:
 

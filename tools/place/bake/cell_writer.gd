@@ -1,11 +1,13 @@
 ## Step 9's writer (ADR-0001 Decisions 6 and 7; ADR-0002's vertex format; ADR-0020 Decision 1;
 ## place pipeline story 011): turns one cell's triangles of the bake's mesh into a scene of meshes
-## only, one `MeshInstance3D` a room and shader. A cell scene holds no script, no physics body, no
+## only, one `MeshInstance3D` a room, shader and tile. A cell scene holds no script, no physics body, no
 ## texture and no engine light; its materials are `PlaceMaterialsStore`'s shared files.
 ##
-## **Order.** Meshes go in room number order, then in `PlaceShaderTable`'s order, so a cell's
-## meshes for one room are ADR-0020's piece. Each is named `room_<n>_<shader>` and carries the
-## metadata `room` (int) and `shader` (StringName).
+## **Order.** Meshes go in room number order, then in `PlaceShaderTable`'s order, then by tile
+## ("" first), so a cell's meshes for one room are ADR-0020's piece. Each is named
+## `room_<n>_<shader>` (with a tile, `room_<n>_<shader>__<tile file>`) and carries the metadata
+## `room` (int) and `shader` (StringName), and `tile` (String) when it has one. A tile's material is
+## the store's for the shader and that texture (story 018, third rework).
 ##
 ## **A mesh.** `cast_shadow` off; `layers` the room's light layer bit (ADR-0002 Decision 12), the
 ## engine's first layer for a surface with no room or no layer yet. Its one surface:
@@ -74,6 +76,7 @@ var _rooms: Array[RoomInfo]
 var _normals: PackedVector3Array
 var _store: PlaceMaterialsStore
 var _flags: int
+var _textures: Dictionary[String, Texture2D] = {}
 
 
 ## A writer for `mesh`, whose triangles came from `triangles` and lie in `rooms`, with one normal a
@@ -126,7 +129,7 @@ func cell_node(cell: Vector2i, cell_triangles: PackedInt32Array) -> Node3D:
 	if _mesh.corner_haze.size() != _mesh.corners.size():
 		problems.append("cell %s: the corners have no haze colour (step haze_colour has not run)" % cell_id(cell))
 		return root
-	var groups: Dictionary[Vector2i, PackedInt32Array] = {}
+	var groups: Dictionary[Array, PackedInt32Array] = {}
 	var order: Array[StringName] = PlaceShaderTable.names()
 	var refused: Dictionary[String, bool] = {}
 	for t: int in cell_triangles:
@@ -141,19 +144,33 @@ func cell_node(cell: Vector2i, cell_triangles: PackedInt32Array) -> Node3D:
 			problems.append("cell %s: %s names shader '%s', not a place shader of ADR-0002's table"
 					% [cell_id(cell), source.call_label(), source.shader])
 			continue
-		var key: Vector2i = Vector2i(source.room, order.find(source.shader))
+		var key: Array = group_key(source, order)
 		if not groups.has(key):
 			groups[key] = PackedInt32Array()
 		groups[key].append(t)
-	var keys: Array[Vector2i] = []
-	keys.assign(groups.keys())
-	keys.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.x < q.x or (p.x == q.x and p.y < q.y))
-	for key: Vector2i in keys:
-		var shader: StringName = order[key.y]
-		var node: MeshInstance3D = _mesh_node(cell, key.x, shader, groups[key])
+	for key: Array in sorted_keys(groups):
+		var shader: StringName = order[key[1]]
+		var node: MeshInstance3D = _mesh_node(cell, key[0], shader, groups[key])
 		root.add_child(node)
 		node.owner = root
 	return root
+
+
+## Returns the mesh group `source` belongs to: `[room, shader's place in order, tile]`.
+static func group_key(source: BuilderTriangle, order: Array[StringName]) -> Array:
+	return [source.room, order.find(source.shader), source.tile]
+
+
+## Returns `groups`' keys (`group_key`s) in room, then shader, then tile order ("" first).
+static func sorted_keys(groups: Dictionary) -> Array:
+	var keys: Array = groups.keys()
+	keys.sort_custom(func(p: Array, q: Array) -> bool:
+		if p[0] != q[0]:
+			return p[0] < q[0]
+		if p[1] != q[1]:
+			return p[1] < q[1]
+		return String(p[2]) < String(q[2]))
+	return keys
 
 
 ## Returns `"<x>_<z>"` for `cell`.
@@ -271,9 +288,13 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 	if not fault.is_empty():
 		problems.append("cell %s, room %d, %s: packing flags %d leave a mesh that does not read back: %s"
 				% [cell_id(cell), room, shader, _flags, fault])
-	array_mesh.surface_set_material(0, _store.material(shader))
+	var tile: String = _triangles[_mesh.sources[group[0]]].tile if not group.is_empty() else ""
+	array_mesh.surface_set_material(0, _store.material(shader, _texture(tile)))
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.name = "room_%d_%s" % [room, shader]
+	if not tile.is_empty():
+		node.name = "room_%d_%s__%s" % [room, shader, tile.get_file().get_basename()]
+		node.set_meta(&"tile", tile)
 	node.mesh = array_mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var layer: int = _rooms[room].layer if room >= 0 and room < _rooms.size() else 0
@@ -283,6 +304,17 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 	meshes += 1
 	drawn += group.size()
 	return node
+
+
+# The texture of `tile` (a path), loaded once; null for "".
+func _texture(tile: String) -> Texture2D:
+	if tile.is_empty():
+		return null
+	if not _textures.has(tile):
+		_textures[tile] = load(tile) as Texture2D
+		if _textures[tile] == null:
+			problems.append("tile '%s' does not load as a texture" % tile)
+	return _textures[tile]
 
 
 # `values` (one a corner of `source`) at point `p`, by `p`'s barycentric weights in `source`;

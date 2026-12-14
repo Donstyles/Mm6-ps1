@@ -1,8 +1,8 @@
 ## The production place builder (ADR-0001 Decisions 3, 5, 8 and 12; Key Interfaces), rewritten
 ## from the look test's `soup.gd`. A place script fills it: rooms, openings, ground kinds, parts,
 ## and shape calls that each name the ADR-0002 shader that draws what they make. Every triangle
-## is recorded with the room, ground kind and part current when it was built, and the call that
-## made it.
+## is recorded with the room, ground kind, tile and part current when it was built, and the call
+## that made it.
 ##
 ## Chance comes only from `seed_for`, a seed made of the place's seed and a name (ADR-0001
 ## Decision 5). A bad call is refused: it builds nothing, and `errors()` gets a line naming the
@@ -45,6 +45,7 @@ var _seed_names: Array[StringName] = []
 
 var _room: int = -1
 var _ground: StringName = &""
+var _tile: String = ""
 var _part: int = -1
 var _part_label: String = ""
 
@@ -175,6 +176,18 @@ func ground(kind: StringName) -> void:
 		_refuse("ground kind '%s' is not in world_ground_kinds.json" % kind)
 		return
 	_ground = kind
+
+
+## Makes the texture at `path` (a world tile under `assets/art/world/tiles/`, its colour map) the
+## texture of every triangle built after it; "" for none, the shaders' white (story 018, third
+## rework). A surface's own colour comes from its tile, never from its light (art bible Section 4,
+## "Textures carry material; the region carries light"). Refused: a path that is not a texture.
+func tile(path: String) -> void:
+	_begin(&"tile")
+	if not path.is_empty() and not ResourceLoader.exists(path, "Texture2D"):
+		_refuse("tile '%s' is not a texture" % path)
+		return
+	_tile = path
 
 
 ## Starts part `id` of kind `kind`: geometry built until `end_part` is the part's (ADR-0001
@@ -678,6 +691,7 @@ func _record(shader: StringName, a: Vector3, b: Vector3, c: Vector3, solid: bool
 	t.room = _room
 	t.shader = shader
 	t.ground_kind = _ground
+	t.tile = _tile
 	t.part = _part
 	t.solid = solid
 	t.call_name = _call

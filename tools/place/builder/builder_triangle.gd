@@ -1,5 +1,5 @@
 ## One triangle the place builder made (ADR-0001 Decision 6, step 1): its corners, its room, its
-## shader, its ground kind, its part, whether it collides, and the builder call that made it.
+## shader, its ground kind, its tile, its part, whether it collides, and the builder call that made it.
 ##
 ## The corners are in the engine's front-face order: clockwise seen from the front, the order
 ## the look test's working meshes used. So `facing()`, the front face's direction, is
@@ -26,6 +26,8 @@ var room: int = -1
 var shader: StringName = &""
 ## The ground kind current when it was built.
 var ground_kind: StringName = &""
+## The tile current when it was built: a texture's path, or "" for none (`PlaceBuilder.tile`).
+var tile: String = ""
 ## The index of the part it belongs to in `PlaceBuilder.parts()`, or -1.
 var part: int = -1
 ## True when it collides (story 012); cards and sprites never do.

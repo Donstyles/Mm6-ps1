@@ -35,6 +35,9 @@ const HOT: Color = Color(2.6, 0.4, 0.2, 1.0)
 ## Colours read back in 8 bits.
 const COLOUR_SLACK: float = PlaceCellWriter.COLOUR_SLACK
 const SLACK: float = 1e-6
+## A world tile on disk, and the name its mesh takes (story 018, third rework).
+const TILE: String = "res://assets/art/world/tiles/paving.png"
+const TILE_NAME: String = "paving"
 
 
 # --- what a cell holds --------------------------------------------------------------------------
@@ -313,13 +316,41 @@ func test_the_store_gives_one_material_a_shader_and_texture_and_refuses_a_textur
 	assert_false(DirAccess.dir_exists_absolute("user://never_written"), "and nothing is written")
 
 
+func test_a_tiles_triangles_are_their_own_mesh_after_the_untiled_one_drawn_with_the_stores_material_for_that_texture() -> void:
+	var made: Dictionary = _made(false, false, false, true)
+	var store: PlaceMaterialsStore = PlaceMaterialsStore.new()
+	var writer: PlaceCellWriter = PlaceCellWriter.new(made["mesh"], made["triangles"], made["rooms"], made["normals"],
+			store, PlaceCellWriter.PACK_FLAGS)
+	var texture: Texture2D = load(TILE) as Texture2D
+
+	var root: Node3D = writer.cell_node(CELL, made["list"])
+
+	assert_eq(writer.problems, PackedStringArray(), "no faults")
+	var names: Array[String] = []
+	for child: Node in root.get_children():
+		names.append(String(child.name))
+	assert_eq(names, ["room_0_spatial_env_baked", "room_0_spatial_env_baked__" + TILE_NAME, "room_0_spatial_env_cutout",
+			"room_1_spatial_env_baked"] as Array[String], "room, then shader, then tile with none first")
+	var tiled: MeshInstance3D = root.get_node("room_0_spatial_env_baked__" + TILE_NAME) as MeshInstance3D
+	var plain: MeshInstance3D = root.get_node("room_0_spatial_env_baked") as MeshInstance3D
+	if tiled != null and plain != null:
+		assert_eq(tiled.get_meta(&"tile", ""), TILE, "the tiled mesh names its tile")
+		assert_false(plain.has_meta(&"tile"), "an untiled mesh names none")
+		assert_eq(tiled.mesh.get_faces().size(), 6, "the tiled quad's two triangles, and only those")
+		assert_true(tiled.mesh.surface_get_material(0) == store.material(SHADER, texture), "the store's material for the texture")
+		assert_eq((tiled.mesh.surface_get_material(0) as ShaderMaterial).get_shader_parameter(PlaceMaterialsStore.TEXTURE_PARAMETER),
+				texture, "drawn with the tile")
+		assert_true(plain.mesh.surface_get_material(0) == store.material(SHADER), "the untiled mesh keeps the shader's own material")
+	root.free()
+
+
 # --- helpers ------------------------------------------------------------------------------------
 
 ## The hall (room 0, its own dark haze) with a door onto the open air (room 1), a cut-out panel in
 ## the hall, the cage part when `with_cage`, and, when `wide`, the open air's floor in 4 m tiles
 ## out to 60 m, whose texture coordinates in metres a 16-bit packing moves. Welded, cut at 64 m,
 ## lit with fixed figures, hazed. Every triangle lies in cell (-1, 0).
-func _made(with_cage: bool, wide: bool = false, with_pool: bool = false) -> Dictionary:
+func _made(with_cage: bool, wide: bool = false, with_pool: bool = false, tiled: bool = false) -> Dictionary:
 	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
 	builder.room(&"hall", [AABB(AT + Vector3(-6, 0, -8), Vector3(12, 4, 8))] as Array[AABB], HALL_HAZE)
 	builder.room(&"outside", [AABB(AT + Vector3(-62, -1, 0), Vector3(62, 10, 40))] as Array[AABB],
@@ -332,6 +363,10 @@ func _made(with_cage: bool, wide: bool = false, with_pool: bool = false) -> Dict
 	builder.quad(SHADER, AT + Vector3(-6, 0, -8), AT + Vector3(-1, 0, -8), AT + Vector3(-1, 0, 0), AT + Vector3(-6, 0, 0), Vector3.UP)
 	builder.quad(SHADER, AT + Vector3(-6, 0, 0), AT + Vector3(-3.5, 0, 0), AT + Vector3(-3.5, 3, 0), AT + Vector3(-6, 3, 0), Vector3.FORWARD)
 	builder.quad(CUTOUT, AT + Vector3(-5, 0, -6), AT + Vector3(-2, 0, -6), AT + Vector3(-2, 2, -6), AT + Vector3(-5, 2, -6), Vector3.BACK)
+	if tiled:
+		builder.tile(TILE)
+		builder.quad(SHADER, AT + Vector3(-5, 0, -7), AT + Vector3(-4, 0, -7), AT + Vector3(-4, 1, -7), AT + Vector3(-5, 1, -7), Vector3.BACK)
+		builder.tile("")
 	if with_cage:
 		builder.part("test/lift/cage", &"lift", false, true)
 		builder.box(SHADER, AT + Vector3(-4, 0.05, -4), AT + Vector3(-3, 2, -3), true, 0.0)

@@ -332,25 +332,26 @@ func _scene(mesh: BakeMesh, normals: PackedVector3Array, rooms: Array[RoomInfo],
 			shifted[source] = _moved(_triangles[source], origin)
 	var writer: _PartWriter = _PartWriter.new(local, shifted, rooms, local_normals, store)
 	var order: Array[StringName] = PlaceShaderTable.names()
-	var groups: Dictionary[Vector2i, PackedInt32Array] = {}
+	var groups: Dictionary[Array, PackedInt32Array] = {}
 	for t: int in local.triangle_count():
 		var source: BuilderTriangle = shifted[local.sources[t]]
 		if not PlaceShaderTable.for_places(source.shader):
 			errors.append("parts: part '%s': %s names shader '%s', not a place shader of ADR-0002's table" % [part.id, source.call_label(), source.shader])
 			continue
-		var key: Vector2i = Vector2i(source.room, order.find(source.shader))
+		if part.travels and not source.tile.is_empty():
+			errors.append("parts: part '%s': %s names tile '%s'; a travelling part's material takes no tile yet" % [part.id, source.call_label(), source.tile])
+			continue
+		var key: Array = PlaceCellWriter.group_key(source, order)
 		if not groups.has(key):
 			groups[key] = PackedInt32Array()
 		groups[key].append(t)
-	var keys: Array[Vector2i] = []
-	keys.assign(groups.keys())
-	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+	var keys: Array = PlaceCellWriter.sorted_keys(groups)
 	var root: Node3D = Node3D.new()
 	root.name = "part_" + file_name(_place_name, part.id)
 	root.set_meta(&"part_id", part.id)
-	for key: Vector2i in keys:
-		var shader: StringName = order[key.y]
-		var node: MeshInstance3D = writer.part_mesh(key.x, shader, groups[key])
+	for key: Array in keys:
+		var shader: StringName = order[key[1]]
+		var node: MeshInstance3D = writer.part_mesh(key[0], shader, groups[key])
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part.style == PlacePart.Style.MOVER \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if part.travels:
@@ -397,6 +398,7 @@ static func _moved(tri: BuilderTriangle, origin: Vector3) -> BuilderTriangle:
 	out.room = tri.room
 	out.shader = tri.shader
 	out.ground_kind = tri.ground_kind
+	out.tile = tri.tile
 	out.part = tri.part
 	out.solid = tri.solid
 	out.call_name = tri.call_name

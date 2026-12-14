@@ -2,7 +2,8 @@
 ## exist): the first threshold of the sanctuary road. A walled court about 40 by 30 m on a low rise
 ## of rolling ground, straddling the cell border x = 64. The road climbs from the west to a squat
 ## gatehouse in the court's west wall, pierced by a round-arched passage closed by a timber
-## portcullis (the mover `gate_court/gate/main`). Inside, a paved court; against the north wall a
+## portcullis (the mover `gate_court/gate/main`, its head following the arch, drawn with the
+## timber tile `TIMBER_TILE`). Inside, a paved court; against the north wall a
 ## stair of `stair_steps` treads climbs east to the rampart walkway on top of that wall, behind a
 ## parapet; the walkway ends at the east wall. One window high on the gatehouse's court face is lit.
 ##
@@ -53,12 +54,17 @@ const ROLL_FULL: float = 12.0
 const ROAD_SHOULDER: float = 3.0
 ## The wall walk's parapet: how thick, and how far its line stands in from the wall's outer face.
 const PARAPET_THICK: float = 0.5
-## The portcullis: its thickness, how far it stands in from the outer mouth, its gap to the
-## passage's sides, and the stepped head's rows (height above the springing, half-width share).
+## The portcullis: its thickness, how far it stands in from the outer mouth, and its gap to the
+## passage's sides and to the vault (its head follows the arch this far inside it).
 const GATE_THICK: float = 0.4
 const GATE_IN: float = 1.0
 const GATE_SIDE_GAP: float = 0.05
-const GATE_HEAD: Array[Vector2] = [Vector2(1.0, 0.84), Vector2(1.6, 0.575), Vector2(1.9, 0.29)]
+## The portcullis leaf's rows below the springing are at most this far apart, in metres (the
+## builder's `row_step`), so its baked light is sampled up its height.
+const GATE_ROW: float = 0.5
+## The portcullis's colour map: the timber stand-in tile (Ochre's ramp, art bible Section 4), so
+## the leaf reads as timber, never as the vault's stone in shade (story 018, third rework).
+const TIMBER_TILE: String = "res://assets/art/world/tiles/timber.png"
 ## The gate passage's room box past the passage: below its floor (above the gatehouse's foot),
 ## either side (past the passage's side walls, so the portcullis's sides are inside) and above
 ## the crown.
@@ -172,7 +178,10 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	builder.ground(&"stone")
 	_passage()
 	builder.part("gate_court/gate/main", &"gate")
+	builder.ground(&"wood")
+	builder.tile(TIMBER_TILE)
 	_portcullis()
+	builder.tile("")
 	builder.end_part()
 
 
@@ -451,19 +460,53 @@ func _passage() -> void:
 			_b.quad(SHADER, a0, b0, _arch(x1, k + 1), _arch(x1, k), inward)
 
 
-# The portcullis, a closed timber leaf `GATE_IN` in from the outer mouth with a stepped head under
-# the vault: built at rest, shut.
+# The portcullis, a closed timber leaf `GATE_IN` in from the outer mouth and `GATE_THICK` through,
+# built at rest, shut. Its head follows the vault's curve `GATE_SIDE_GAP` inside it, at the vault's
+# own angles (`VAULT_SEGMENTS`), so from the court its outline is the arch's, never a stepped shape
+# (story 018, third rework; until then three narrowing rows stood over the leaf). Its two broad
+# faces are cut on one lattice: a column at each of the head's points, rows every `GATE_ROW` up to
+# the springing and then at the head's heights, so each column's strip shares every vertex with its
+# neighbours and the leaf's edges share theirs with the faces: closed, with no T-junction.
 func _portcullis() -> void:
 	var x0: float = _mouth.x + GATE_IN
 	var x1: float = x0 + GATE_THICK
-	var half: float = _passage_half - GATE_SIDE_GAP
-	_b.box(SHADER, Vector3(x0, 0, _mouth.z - half), Vector3(x1, _spring, _mouth.z + half), true, 0.0)
-	var bottom: float = _spring
-	for row: Vector2 in GATE_HEAD:
-		var top: float = _spring + row.x
-		var w: float = _passage_half * row.y
-		_b.box(SHADER, Vector3(x0, bottom, _mouth.z - w), Vector3(x1, top, _mouth.z + w), true, 0.0)
-		bottom = top
+	var r: float = _passage_half - GATE_SIDE_GAP
+	var zs: PackedFloat64Array = PackedFloat64Array()
+	var tops: PackedFloat64Array = PackedFloat64Array()
+	for k: int in VAULT_SEGMENTS + 1:
+		var angle: float = PI * float(k) / VAULT_SEGMENTS
+		zs.append(_mouth.z - cos(angle) * r)
+		tops.append(_spring + sin(angle) * r)
+	var rows: int = maxi(1, ceili(_spring / GATE_ROW - 1e-6))
+	var ys: PackedFloat64Array = PackedFloat64Array()
+	for j: int in rows + 1:
+		ys.append(_spring * j / rows)
+	for k: int in range(1, VAULT_SEGMENTS / 2 + 1):
+		ys.append(tops[k])
+	for x: float in [x0, x1]:
+		var out: Vector3 = Vector3.LEFT if x == x0 else Vector3.RIGHT
+		for i: int in VAULT_SEGMENTS:
+			var low: float = minf(tops[i], tops[i + 1])
+			for j: int in ys.size() - 1:
+				if ys[j + 1] <= low + 1e-4:
+					_b.quad(SHADER, Vector3(x, ys[j], zs[i]), Vector3(x, ys[j], zs[i + 1]),
+							Vector3(x, ys[j + 1], zs[i + 1]), Vector3(x, ys[j + 1], zs[i]), out)
+			if tops[i] < tops[i + 1]:
+				_b.tri(SHADER, Vector3(x, low, zs[i]), Vector3(x, low, zs[i + 1]), Vector3(x, tops[i + 1], zs[i + 1]), out)
+			elif tops[i + 1] < tops[i]:
+				_b.tri(SHADER, Vector3(x, low, zs[i]), Vector3(x, low, zs[i + 1]), Vector3(x, tops[i], zs[i]), out)
+	for i: int in VAULT_SEGMENTS:
+		_b.quad(SHADER, Vector3(x0, 0, zs[i]), Vector3(x1, 0, zs[i]), Vector3(x1, 0, zs[i + 1]), Vector3(x0, 0, zs[i + 1]),
+				Vector3.DOWN)
+		var a: Vector3 = Vector3(x0, tops[i], zs[i])
+		var b: Vector3 = Vector3(x0, tops[i + 1], zs[i + 1])
+		var outward: Vector3 = Vector3(0, (a.y + b.y) * 0.5 - _spring, (a.z + b.z) * 0.5 - _mouth.z)
+		_b.quad(SHADER, a, Vector3(x1, a.y, a.z), Vector3(x1, b.y, b.z), b, outward)
+	for side: int in [0, VAULT_SEGMENTS]:
+		var toward: Vector3 = Vector3.FORWARD if side == 0 else Vector3.BACK
+		for j: int in rows:
+			_b.quad(SHADER, Vector3(x0, ys[j], zs[side]), Vector3(x1, ys[j], zs[side]),
+					Vector3(x1, ys[j + 1], zs[side]), Vector3(x0, ys[j + 1], zs[side]), toward)
 
 
 # The lit window: a plain glowing pane on the gatehouse's court face at `centre` (the mark stands on

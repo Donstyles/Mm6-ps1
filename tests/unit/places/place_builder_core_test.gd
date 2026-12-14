@@ -6,6 +6,8 @@ extends "res://tests/support/test_case.gd"
 const KEEP_BOX: AABB = AABB(Vector3(-4, 0, -4), Vector3(8, 5, 8))
 const AIR_BOX: AABB = AABB(Vector3(-50, -5, -50), Vector3(100, 60, 100))
 const KEEP_HAZE: Color = Color(0.2, 0.22, 0.25, 1.0)
+## A world tile on disk (story 018, third rework: a triangle carries its tile's path).
+const TILE: String = "res://assets/art/world/tiles/paving.png"
 
 
 # --- seed_for -----------------------------------------------------------------------------------
@@ -172,6 +174,27 @@ func test_a_ground_kind_not_in_the_list_is_refused_by_name() -> void:
 	if errors.size() == 1:
 		assert_true(errors[0].begins_with("ground #2: ") and errors[0].contains("lava"), errors[0])
 	assert_eq(builder.triangles()[0].ground_kind, &"stone", "the refused kind did not take hold")
+
+
+func test_a_tile_is_recorded_on_every_triangle_after_it_until_cleared_and_a_non_texture_is_refused() -> void:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.tile(TILE)
+	builder.quad(&"spatial_env_water", Vector3.ZERO, Vector3.RIGHT, Vector3(1, 0, 1), Vector3.BACK, Vector3.UP)
+	builder.tile("res://assets/art/world/tiles/no_such_tile.png")
+	builder.quad(&"spatial_env_water", Vector3.ZERO, Vector3.RIGHT, Vector3(1, 0, 1), Vector3.BACK, Vector3.UP)
+	builder.tile("")
+	builder.quad(&"spatial_env_water", Vector3.ZERO, Vector3.RIGHT, Vector3(1, 0, 1), Vector3.BACK, Vector3.UP)
+
+	var tris: Array[BuilderTriangle] = builder.triangles()
+	var errors: PackedStringArray = builder.errors()
+
+	assert_eq(tris.size(), 6, "two triangles a quad")
+	assert_eq(tris[0].tile, TILE, "the tile is recorded")
+	assert_eq(tris[3].tile, TILE, "a refused tile does not take hold")
+	assert_eq(tris[5].tile, "", "cleared by an empty path")
+	assert_eq(errors.size(), 1, str(errors))
+	if errors.size() == 1:
+		assert_true(errors[0].begins_with("tile #2: ") and errors[0].contains("no_such_tile"), errors[0])
 
 
 func test_a_second_open_air_room_is_refused_by_name() -> void:
