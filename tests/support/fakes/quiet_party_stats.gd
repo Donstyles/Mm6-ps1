@@ -1,8 +1,9 @@
-## A `FakePartyStats` that makes no text key per read (Hits story 035): the timed busy frame's stats,
-## so the time `FrameTimer` gives Hits' steps is Hits' own and not the double's string formatting
-## (about 1.6 us a read). Final values are kept per bearer under `QuietReceivers.key_of`, then per
-## stat name, and answered as `FakePartyStats` answers them. Story 037: a bearer with no stat set
-## is answered without making a default dictionary, and the key is worked out in place.
+## A `FakePartyStats` (so a `FakeParty`, heroes-and-party story 003) that makes no text key per
+## read (Hits story 035): the timed busy frame's stats, so the time `FrameTimer` gives Hits' steps
+## is Hits' own and not the double's string formatting (about 1.6 us a read). Final values are kept
+## per bearer under `QuietReceivers.key_of`, then per stat name, and answered as `FakePartyStats`
+## answers them. Story 037: a bearer with no stat set is answered without making a default
+## dictionary, and the key is worked out in place.
 class_name QuietPartyStats
 extends FakePartyStats
 

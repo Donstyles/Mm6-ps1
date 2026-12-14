@@ -24,6 +24,9 @@ func _base_witnesses() -> Array[Object]:
 		RecordingModeChoices.new(),  # ModeChoices
 		RecordingCollectStep.new(),  # CollectStep
 		RecordingSaveWriter.new(&"w", _witness_journal),  # SaveWriter
+		FakeParty.new(),  # PartyStats
+		FakeParty.new().pools(),  # PartyPools
+		RecordingBuildPart.new(&"w", _witness_journal),  # PartyBuildPart
 		RecordingPlaceTasks.new(),  # PlaceTasks
 	]
 

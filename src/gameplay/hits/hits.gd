@@ -93,8 +93,8 @@ var _kinds: Dictionary[StringName, HarmKind] = {}
 ## text is formatted per hit (story 037).
 var _ward_stats: Dictionary[StringName, StringName] = {}
 var _tuning: HitsTuning
-## Heroes and party's `PartyStats` once that base exists; read only through `_stat`.
-var _stats: RefCounted
+## Heroes and party's `PartyStats` (ADR-0018 Decision 3); read only through `_stat`.
+var _stats: PartyStats
 var _receivers: HarmReceivers
 var _world: WorldQuery
 var _registry: MoverRegistry
@@ -163,9 +163,8 @@ var _party_id: BearerId = BearerId.party()
 ## ADR-0018's constructor (Key Interfaces): the sealed kinds and knobs from `DataCatalog`,
 ## Heroes and party's stats, the receiver router, the world and the registry, Hits' own `hits`
 ## chance stream, the frame's clocks, the one deferrer and the game's log (ADR-0005).
-## `stats` is typed `RefCounted` until Heroes and party's `PartyStats` base exists; it must answer
-## `stat_value(bearer: BearerId, stat_name: StringName) -> float`.
-func _init(kinds: Array[HarmKind], tuning: HitsTuning, stats: RefCounted, receivers: HarmReceivers,
+## `stats` is Heroes and party's `PartyStats`; Hits reads `stat_value` and `health_of` from it.
+func _init(kinds: Array[HarmKind], tuning: HitsTuning, stats: PartyStats, receivers: HarmReceivers,
 		world: WorldQuery, registry: MoverRegistry, chance: ChanceSource, clocks: ClockView,
 		deferrer: Deferrer, logger: Log) -> void:
 	for kind: HarmKind in kinds:

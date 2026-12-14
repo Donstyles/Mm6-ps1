@@ -77,9 +77,9 @@ enum _Note { RETURNED, PLACED, PRESSED_THROUGH }
 
 var _clocks: ClockView
 var _input: InputActions
-## Heroes and party's `PartyStats` once that base exists (as Hits holds it): it must answer
+## Heroes and party's `PartyStats` (ADR-0018 Decision 3), as Hits holds it: Movement reads
 ## `stat_value(bearer: BearerId, stat_name: StringName) -> float`.
-var _stats: RefCounted
+var _stats: PartyStats
 var _world: WorldQuery
 var _registry: MoverRegistry
 var _blocks: BlockReporter
@@ -158,7 +158,7 @@ var _sound_requests: SoundRequests = null
 ## `max_world_step` is Game flow's (rule 3's cap on a stick's turn); `walk_speed_base` is
 ## `party_walk_speed`'s base (formula 7's `bob_scale`; the stat row's `base_value`); `barring` is
 ## the roster's barring mark (rule 14), null marking none.
-func _init(clocks: ClockView, input: InputActions, stats: RefCounted, world: WorldQuery,
+func _init(clocks: ClockView, input: InputActions, stats: PartyStats, world: WorldQuery,
 		registry: MoverRegistry, blocks: BlockReporter, knobs: MovementKnobs,
 		view_knobs: ViewKnobs, collision: CollisionKnobs, kinds: Array, max_world_step: float,
 		walk_speed_base: float, deferrer: Deferrer, logger: Log,
