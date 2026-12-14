@@ -268,3 +268,4 @@ Notes:
 - Section 4's shadow-tone amendment (answer 3): proposed for the owner. Not made here.
 
 Stills replaced 2026-12-14 on story 087's art director sign-off (ruling 35, creative director ruling 57).
+Stills 03 and 04 replaced 2026-12-14 on story 088's art director sign-off (story 087 ruling 35).

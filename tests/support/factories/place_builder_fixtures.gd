@@ -10,7 +10,7 @@ const PLACE_HAZE: Color = Color(0.6, 0.62, 0.66, 1.0)
 const WEAR_LARGEST: Dictionary = {"riser_spread": 0.03, "riser_margin": 0.03, "going_spread": 0.04,
 		"going_min": 0.45, "tread_tilt_max_deg": 2.5, "tread_dish": 0.02, "lip_wear_depth": 0.058,
 		"lip_wear_back": 0.095, "lip_wear_band": 0.7, "lip_share_min": 0.85, "riser_batter_deg": 3.0, "side_batter_deg": 4.0,
-		"back_tuck": 0.35, "line_wander": 0.10, "tread_short_max": 0.0, "chip_depth": 0.06, "chip_length_min": 0.08,
+		"back_tuck": 0.35, "line_wander": 0.10, "tread_short_max": 0.06, "chip_depth": 0.06, "chip_length_min": 0.08,
 		"chip_length_max": 0.3, "chip_share": 0.45, "course_min": 0.5, "course_max": 1.0, "slab_min": 0.5,
 		"slab_max": 1.3, "floor_roll": 0.4, "floor_roll_scale": 0.12, "floor_roll_reach": 3.0, "slab_settle": 0.03,
 		"slab_tilt_max_deg": 3.0, "slab_lip_max": 0.04, "joint_width": 0.09, "joint_depth": 0.02,

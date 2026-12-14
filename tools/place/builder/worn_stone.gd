@@ -186,9 +186,37 @@ class Flight:
 		var middle: float = 1.0 - (1.0 - LIP_BAND_EDGE) * smoothstep(0.0, band, a)
 		return lip[i] * lip_depth * middle * (1.0 - smoothstep(band, half, a))
 
-	## Tread `i`'s open edge: the battered side at its top, pulled in by its own `short`.
+	## Tread `i`'s drawn open edge: its full-length edge pulled in by its own `short` (story 088).
 	func s_tread(i: int) -> float:
-		return s_open(tops[i]) + (short[i] if i < short.size() else 0.0)
+		return s_full(i) + (short[i] if i < short.size() else 0.0)
+
+	## The open side's `s` at `u` along the run and height `y` below the strips' top row (story 088 ruling
+	## 2): the battered side (`s_open`) pulled in by a lofted cut, fading to none at the sunk foot over the
+	## lofted tread height. The cut runs straight along the run between knots at each riser's foot, where
+	## it is the larger of the two treads' cuts (each end's own cut at the flight's foot and far end), so
+	## under any tread it is never less than that tread's own and the side's top row never juts out
+	## under the tread's cut edge as a ledge. It is one surface in `u` and `y`, so where a strip's first
+	## column (tread i - 1's back corner) stands a riser below its second (tread i's front), and where the
+	## two treads are cut to different lengths, no sliver facing along the flight (as wide as the riser's
+	## batter, sky-lit darker than the side, a hairline from the court) runs down the side.
+	func s_loft(u: float, y: float) -> float:
+		var i: int = 0
+		while i < n - 1 and u > fronts[i + 1]:
+			i += 1
+		var t: float = clampf((u - fronts[i]) / maxf(fronts[i + 1] - fronts[i], EPS), 0.0, 1.0)
+		var cut: float = lerpf(_knot_cut(i), _knot_cut(i + 1), t)
+		var top: float = lerpf(tops[i - 1] if i > 0 else tops[0], tops[i], t)
+		return s_open(y) + cut * clampf((y + STAIR_SINK) / maxf(top + STAIR_SINK, EPS), 0.0, 1.0)
+
+	# The lofted cut at riser `k`'s foot (`fronts[k]`): the larger of its two treads' cuts.
+	func _knot_cut(k: int) -> float:
+		return maxf(short[maxi(k - 1, 0)], short[mini(k, n - 1)])
+
+	## Tread `i`'s full-length open edge: the battered side at its top. The walked flight, the fit and
+	## the riser limit read this, so `tread_short_max` cuts the drawn treads only (story 088, ADR-0001
+	## (e): the walked treads stay full length).
+	func s_full(i: int) -> float:
+		return s_open(tops[i])
 
 	## Where riser `i`'s top meets tread `i`, along the run.
 	func front(i: int) -> float:
@@ -199,13 +227,13 @@ class Flight:
 		return -half + side_tan * maxf(y, -STAIR_SINK) + side_tan * STAIR_SINK * 0.0
 
 	## Works out the walked open side's line (ruling 31): straight from the first tread's open edge
-	## to the top tread's, moved out until it is nowhere behind a drawn tread's open edge.
+	## to the top tread's, moved out until it is nowhere behind a tread's full-length open edge.
 	func set_edge() -> void:
 		var run: float = fronts[n] - fronts[0]
 		edge_k = (s_open(tops[n - 1]) - s_open(tops[0])) / run if n > 1 and run > EPS else 0.0
 		edge_a = INF
 		for i: int in n:
-			edge_a = minf(edge_a, s_tread(i) - edge_k * fronts[i + 1])
+			edge_a = minf(edge_a, s_full(i) - edge_k * fronts[i + 1])
 
 	## The walked open side's `s` at `u` along the run.
 	func s_edge(u: float) -> float:
@@ -334,11 +362,12 @@ func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vec
 
 
 # The most the drawn tread tops (dish in, lip and chips out) stand above (x) and lie below (y) their
-# walked treads, sampled every `SAMPLE` over each tread.
+# walked treads, sampled every `SAMPLE` over each tread at full length (a cut tread's top is the same
+# plane, so the tilt scale, and with it the walked flight, does not move with `short`).
 func _fit(f: Flight) -> Vector2:
 	var most: Vector2 = Vector2.ZERO
 	for i: int in f.n:
-		var s: float = f.s_tread(i)
+		var s: float = f.s_full(i)
 		while s <= f.half + _wear.back_tuck + EPS:
 			var u: float = f.front(i)
 			while u <= f.fronts[i + 1] + EPS:
@@ -365,24 +394,21 @@ func _build_flight(shader: StringName, f: Flight, foot: Vector3, u_dir: Vector3,
 	var chips: Array[PackedVector3Array] = []
 	f.walk_cols = _walked_columns(f)
 	for i: int in f.n:
-		var s0: float = f.s_tread(i)
-		var ss: PackedFloat64Array = PackedFloat64Array([s0, s0 + strip, -f.band, -f.band * 0.5, 0.0, f.band * 0.5,
-				f.band, f.half, f.half + w.back_tuck])
-		var count: int = maxi(1, ceili((f.half - s0) / _row_step))
-		for k: int in count:
-			ss.append(lerpf(s0 + strip, f.half, float(k) / count))
-		s_lists.append(_tidy(ss, s0, f.half + w.back_tuck))
+		s_lists.append(_tread_columns(f, f.s_tread(i), strip))
+		# The tread's `u` points (lip column, chip ends) are read at full length, so a cut tread keeps
+		# them and the walked tread, which is split at them, does not move (story 088).
+		var full: PackedFloat64Array = _tread_columns(f, f.s_full(i), strip)
 		var start: float = f.front(i)
 		var end: float = f.fronts[i + 1]
 		var us: PackedFloat64Array = PackedFloat64Array([start, end])
-		var lip_u: float = _lip_column(f, i, s_lists[i], foot, frame)
+		var lip_u: float = _lip_column(f, i, full, foot, frame)
 		if lip_u < end - 0.05:
 			us.append(lip_u)
 		var steps_u: int = maxi(1, ceili((end - start) / _row_step))
 		for k: int in steps_u:
 			us.append(lerpf(start, end, float(k) / steps_u))
 		var tread_chips: PackedVector3Array = PackedVector3Array()
-		var chip_end: float = _chip_end_max(f, i, s_lists[i][0], foot, frame)
+		var chip_end: float = _chip_end_max(f, i, full[0], foot, frame)
 		var at: float = lip_u + 0.02
 		while at < end - 0.05:
 			var length: float = rng.randf_range(w.chip_length_min, w.chip_length_max)
@@ -418,6 +444,17 @@ func _build_flight(shader: StringName, f: Flight, foot: Vector3, u_dir: Vector3,
 			made += _dirt(shader, rng, wall_line, -a_dir, DIRT_WALL_INSET)
 		_b.set(&"_ground", ground)
 	return made
+
+
+# A tread's columns across, from its open edge `s0`: the edge, the chip strip `strip` in from it, the
+# walking band's edges and middle, the wall line, the tuck, and rows of at most `row_step` between.
+func _tread_columns(f: Flight, s0: float, strip: float) -> PackedFloat64Array:
+	var ss: PackedFloat64Array = PackedFloat64Array([s0, s0 + strip, -f.band, -f.band * 0.5, 0.0, f.band * 0.5,
+			f.band, f.half, f.half + _wear.back_tuck])
+	var count: int = maxi(1, ceili((f.half - s0) / _row_step))
+	for k: int in count:
+		ss.append(lerpf(s0 + strip, f.half, float(k) / count))
+	return _tidy(ss, s0, f.half + _wear.back_tuck)
 
 
 # Tread `i`'s top: a grid on its `s` and `u` lists, the front column worn down by the lip and the open
@@ -530,7 +567,9 @@ static func _chip_drop(chips: PackedVector3Array, u: float) -> float:
 func _riser(shader: StringName, f: Flight, i: int, s_lists: Array[PackedFloat64Array], foot: Vector3,
 		frame: Basis) -> int:
 	var ss: PackedFloat64Array = s_lists[i]
-	var low_ss: PackedFloat64Array = s_lists[i - 1] if i > 0 else ss.duplicate()
+	# The first riser's sunk foot keeps the full-length tread's columns (story 088): at the cut ones its
+	# chords, bent by the line wander, stood 0.005 m in front of the walked riser's foot (seed 1).
+	var low_ss: PackedFloat64Array = s_lists[i - 1] if i > 0 else _tread_columns(f, f.s_full(0), _wear.chip_depth / CHIP_STEEP)
 	if i == 0:
 		low_ss[0] = f.s_open(-STAIR_SINK)
 	var u0: float = f.fronts[i]
@@ -558,6 +597,8 @@ func _riser(shader: StringName, f: Flight, i: int, s_lists: Array[PackedFloat64A
 # Tread `i`'s strip of the open side, from the sunk foot up to the riser's foot and the tread's open
 # edge, in the flight's `rows` (each about `row_step` or less); it leans toward the wall with the
 # side's batter. Its first column is the strip below's last, split at the same shares.
+# Below its top row each column stands on `Flight.s_loft` (story 088 ruling 2), so a cut tread's
+# step from its neighbour folds only in the top row, under the riser's open end.
 func _side(shader: StringName, f: Flight, i: int, s_lists: Array[PackedFloat64Array], us: PackedFloat64Array,
 		chips: PackedVector3Array, foot: Vector3, frame: Basis, rows: int) -> int:
 	var tops: Array[Vector3] = _side_tops(f, i, s_lists, us, chips)
@@ -576,7 +617,14 @@ func _side(shader: StringName, f: Flight, i: int, s_lists: Array[PackedFloat64Ar
 			for pair: Vector2i in [Vector2i(a, r), Vector2i(a + 1, r), Vector2i(a + 1, r + 1), Vector2i(a, r + 1)]:
 				var t: Vector3 = tops[pair.x]
 				var share: float = float(pair.y) / rows
-				var here: Vector3 = _at(foot, frame, t.x, lerpf(-STAIR_SINK, t.y, share), lerpf(bottom_s, t.z, share))
+				# Below the top row the side stands on the lofted surface (ruling 2). The top row is the
+				# treads' own cut edges, and the last strip's last column is the far end's open column,
+				# which runs straight from the sunk foot to the top tread's back corner.
+				var y: float = lerpf(-STAIR_SINK, t.y, share)
+				var s: float = f.s_loft(t.x, y)
+				if pair.y == rows or (i == f.n - 1 and pair.x == last):
+					s = lerpf(bottom_s, t.z, share)
+				var here: Vector3 = _at(foot, frame, t.x, y, s)
 				if pair.x == 0:
 					here += lean * share
 				elif pair.x == last:
@@ -782,11 +830,11 @@ func _walked_zip(top: PackedVector3Array, top_s: PackedFloat64Array, bottom: Pac
 
 
 # The largest step from one tread to the next, read within `FIT_REACH` either side of each riser
-# line across the width (the first from the floor), tilt, dish and all; the lip only lowers.
+# line across the full width (the first from the floor), tilt, dish and all; the lip only lowers.
 func _worst_riser(f: Flight) -> float:
 	var worst: float = 0.0
 	for i: int in f.n:
-		var s: float = f.s_tread(i)
+		var s: float = f.s_full(i)
 		while s <= f.half + EPS:
 			var high: float = -INF
 			var u: float = f.front(i)

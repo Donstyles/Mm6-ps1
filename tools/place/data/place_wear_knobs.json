@@ -24,7 +24,7 @@
 			"side_batter_deg": 4.0,
 			"back_tuck": 0.35,
 			"line_wander": 0.10,
-			"tread_short_max": 0.0,
+			"tread_short_max": 0.06,
 			"chip_depth": 0.05,
 			"chip_length_min": 0.08,
 			"chip_length_max": 0.25,

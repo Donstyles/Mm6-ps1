@@ -38,6 +38,18 @@ const FAR_END_LOOK: float = 0.1
 ## Ruling 55's fixture: the kept row's drawn `tread_tilt_max_deg` and a lip shallow enough that no
 ## hollow fault (b) comes before, and hides, a face in front (d).
 const KEPT_TILT_DEG: float = 2.0
+## Story 088: how near a tread's cut matches its record (a corner's float rounding), metres.
+const SHORT_NEAR: float = 1e-4
+## Story 088: the treads differ in length: their cuts span at least this share of `tread_short_max`.
+const SHORT_SPREAD_SHARE: float = 0.5
+## Story 088: a drawn riser faces down the flight (-x) at least this much; an open-side face out (-z).
+const RISER_FACING: float = 0.7
+const SIDE_FACING: float = 0.5
+## Story 088: a riser's corners lie from its foot line to at most this along the run (its batter).
+const RISER_BAT_MAX: float = 0.05
+# How far under the tread it stands below an open-side face facing along the flight may reach: the
+# side's top row (`row_step` 0.5 in the fixtures), where the riser's open end meets it (story 088 ruling 2).
+const SIDE_FOLD_DROP: float = 0.5
 const SHALLOW_LIP: float = 0.05
 ## The dirt fixture's wall: half its thickness, and how far either side of a dirt corner its face is
 ## looked for, metres (past the 0.34 m warp).
@@ -733,6 +745,212 @@ func test_the_kept_rows_flight_at_the_kept_band_and_tilt_draws_no_face_in_front_
 		assert_eq(problems, PackedStringArray(), "the kept row reads")
 		assert_eq(builder.errors(), PackedStringArray(), "the flight builds (seed %d)" % place_seed)
 		assert_eq(fit["faults"], PackedStringArray(), "the kept row's drawn stair fits its walked surface (seed %d)" % place_seed)
+
+
+## Story 088 criterion 2 (ADR-0001 (e)): `tread_short_max` cuts the drawn treads only. On every seed of
+## the wander fixture, the walked flight built at the fixtures' largest `tread_short_max` is the walked
+## flight built at 0, corner for corner: the walked treads stay full length.
+func test_the_walked_flight_is_the_same_at_any_tread_short_max() -> void:
+	for place_seed: int in WANDER_SEEDS:
+		# Arrange
+		var full_knobs: PlaceWearKnobs = PlaceBuilderFixtures.wear_knobs()
+		full_knobs.tread_short_max = 0.0
+		var full: PlaceBuilder = _builder(full_knobs, place_seed)
+		var cut: PlaceBuilder = _builder(PlaceBuilderFixtures.wear_knobs(), place_seed)
+		# Act
+		for builder: PlaceBuilder in [full, cut]:
+			builder.stair(SHADER, &"flight", WANDER_FOOT, Vector3.RIGHT, RISE, STEPS, GOING, WIDTH, Vector3.BACK)
+		# Assert
+		assert_true(PlaceBuilderFixtures.wear_knobs().tread_short_max > 0.0, "the fixtures cut treads short")
+		assert_eq(cut.errors(), PackedStringArray(), "the flight builds (seed %d)" % place_seed)
+		var was: PackedVector3Array = _walked_corners(full, &"stair", false)
+		var now: PackedVector3Array = _walked_corners(cut, &"stair", false)
+		assert_eq(now.size(), was.size(), "as many walked corners (seed %d)" % place_seed)
+		var worst: float = 0.0
+		var worst_at: Vector3 = Vector3.ZERO
+		for k: int in mini(was.size(), now.size()):
+			if was[k].distance_to(now[k]) > worst:
+				worst = was[k].distance_to(now[k])
+				worst_at = was[k]
+		assert_le(worst, NEAR, "the walked corner at %s moved %.4f m (seed %d)" % [worst_at, worst, place_seed])
+
+
+## Story 088 criterion 3: at the fixtures' largest `tread_short_max`, each drawn tread's open edge is
+## its full-length edge cut short by its own figure in the record, never by more than
+## `tread_short_max`, and the figures differ; every open-edge corner of every tread is a corner of the
+## open side, and every riser's open end (its top, and its foot above the first) is a corner of the
+## open side within the weld. Read with no line wander, so a tread's open edge runs along x.
+func test_each_tread_ends_at_its_own_length_and_the_open_side_and_riser_ends_follow_it() -> void:
+	for place_seed: int in WANDER_SEEDS:
+		# Arrange
+		var full_knobs: PlaceWearKnobs = PlaceBuilderFixtures.wear_knobs()
+		full_knobs.line_wander = 0.0
+		full_knobs.tread_short_max = 0.0
+		var knobs: PlaceWearKnobs = PlaceBuilderFixtures.wear_knobs()
+		knobs.line_wander = 0.0
+		var full: PlaceBuilder = _builder(full_knobs, place_seed)
+		var cut: PlaceBuilder = _builder(knobs, place_seed)
+		# Act
+		for builder: PlaceBuilder in [full, cut]:
+			builder.stair(SHADER, &"flight", WANDER_FOOT, Vector3.RIGHT, RISE, STEPS, GOING, WIDTH, Vector3.BACK)
+		# Assert
+		assert_eq(cut.errors(), PackedStringArray(), "the flight builds (seed %d)" % place_seed)
+		var record: Dictionary = cut.wear_record(&"flight")
+		var short: PackedFloat64Array = record["short"]
+		var fronts: PackedFloat64Array = PackedFloat64Array([0.0])
+		for going: float in record["goings"]:
+			fronts.append(fronts[fronts.size() - 1] + going)
+		var was: PackedFloat64Array = _open_z(full, fronts)
+		var now: PackedFloat64Array = _open_z(cut, fronts)
+		assert_eq(short.size(), STEPS, "one figure a tread (seed %d)" % place_seed)
+		var least: float = INF
+		var most: float = -INF
+		for i: int in mini(short.size(), STEPS):
+			least = minf(least, short[i])
+			most = maxf(most, short[i])
+			assert_le(short[i], knobs.tread_short_max + NEAR, "tread %d's cut is inside tread_short_max (seed %d)" % [i, place_seed])
+			assert_almost_eq(now[i] - was[i], short[i], SHORT_NEAR, "tread %d ends at its own length (seed %d)" % [i, place_seed])
+		assert_ge(most - least, knobs.tread_short_max * SHORT_SPREAD_SHARE, "the treads differ in length (seed %d)" % place_seed)
+		var side: Dictionary[Vector3i, bool] = {}
+		var risers: Array[PackedVector3Array] = []
+		for i: int in STEPS:
+			risers.append(PackedVector3Array())
+		for t: BuilderTriangle in _made_by(cut, &"stair"):
+			if t.walked_only:
+				continue
+			var n: Vector3 = t.facing().normalized()
+			if n.dot(Vector3.FORWARD) > SIDE_FACING:
+				for p: Vector3 in [t.a, t.b, t.c]:
+					side[Vector3i((p / PlaceWeld.LEAST).round())] = true
+			elif n.dot(Vector3.LEFT) > RISER_FACING:
+				for p: Vector3 in [t.a, t.b, t.c]:
+					var i: int = _riser_of(fronts, p.x - WANDER_FOOT.x)
+					if i >= 0:
+						risers[i].append(p)
+		for p: Vector3 in _open_corners(cut, fronts, now):
+			assert_true(_on_side(side, p), "the tread's open corner at %s is a corner of the open side (seed %d)" % [p, place_seed])
+		for i: int in STEPS:
+			var top: Vector3 = Vector3.INF
+			var low: Vector3 = Vector3.INF
+			for p: Vector3 in risers[i]:
+				var at_foot: bool = absf(p.x - WANDER_FOOT.x - fronts[i]) < SHORT_NEAR
+				if at_foot and p.z < low.z:
+					low = p
+				elif not at_foot and p.z < top.z:
+					top = p
+			assert_true(top != Vector3.INF and _on_side(side, top), "riser %d's open top %s meets the open side (seed %d)" % [i, top, place_seed])
+			if i > 0:
+				assert_true(low != Vector3.INF and _on_side(side, low), "riser %d's open foot %s meets the open side (seed %d)" % [i, low, place_seed])
+
+
+## Story 088 criterion 1, in the builder: at the fixtures' largest `tread_short_max`, on every seed of
+## the wander fixture, the flight's drawn faces leave no crack the open-edge check names and the drawn
+## stair fits its walked surface (ADR-0001 (e), every rule).
+func test_the_flight_at_the_largest_tread_short_max_has_no_crack_and_fits_on_every_seed() -> void:
+	for place_seed: int in WANDER_SEEDS:
+		# Arrange
+		var knobs: PlaceWearKnobs = PlaceBuilderFixtures.wear_knobs()
+		var builder: PlaceBuilder = _builder(knobs, place_seed)
+		builder.stair(SHADER, &"flight", WANDER_FOOT, Vector3.RIGHT, RISE, STEPS, GOING, WIDTH, Vector3.BACK)
+		var triangles: Array[BuilderTriangle] = builder.triangles()
+		# Act
+		var cracks: PackedStringArray = PackedStringArray()
+		for line: String in PlaceOpenEdges.faults(PlaceWeld.weld(triangles), triangles):
+			if line.contains("stair"):
+				cracks.append(line)
+		var fit: Dictionary = PlaceProxyFit.check(triangles, knobs)
+		# Assert
+		assert_eq(builder.errors(), PackedStringArray(), "the flight builds (seed %d)" % place_seed)
+		assert_eq(cracks, PackedStringArray(), "no crack in the flight (seed %d)" % place_seed)
+		assert_eq(fit["faults"], PackedStringArray(), "the drawn stair fits its walked surface (seed %d)" % place_seed)
+
+
+## Story 088 ruling 2: where a cut tread's open-side strip meets its neighbour's, the open side
+## steps by the difference of their cuts. Below the strip's top row that step is lofted along the run,
+## so no drawn face facing along the flight (a sliver 0.011 to 0.018 m across, sky-lit darker than the
+## side, a dark hairline from the court) runs down the open side more than `SIDE_FOLD_DROP` under the
+## tread it stands below. Risers, chip ends and the far end are not on the open side's face.
+func test_no_open_side_face_facing_along_the_flight_runs_down_below_its_treads_top_row() -> void:
+	for place_seed: int in WANDER_SEEDS:
+		# Arrange
+		var builder: PlaceBuilder = _builder(PlaceBuilderFixtures.wear_knobs(), place_seed)
+		# Act
+		builder.stair(SHADER, &"flight", WANDER_FOOT, Vector3.RIGHT, RISE, STEPS, GOING, WIDTH, Vector3.BACK)
+		# Assert
+		assert_eq(builder.errors(), PackedStringArray(), "the flight builds (seed %d)" % place_seed)
+		var record: Dictionary = builder.wear_record(&"flight")
+		var fronts: PackedFloat64Array = PackedFloat64Array([0.0])
+		for going: float in record["goings"]:
+			fronts.append(fronts[fronts.size() - 1] + going)
+		var tops: PackedFloat64Array = PackedFloat64Array()
+		for riser: float in record["risers"]:
+			tops.append((tops[tops.size() - 1] if tops.size() > 0 else 0.0) + riser)
+		var worst: float = 0.0
+		var at: Vector3 = Vector3.ZERO
+		for t: BuilderTriangle in _made_by(builder, &"stair"):
+			var n: Vector3 = t.facing().normalized()
+			if t.walked_only or absf(n.x) <= SIDE_FACING or absf(n.y) >= WALKABLE_Y:
+				continue
+			var u: float = t.middle().x - WANDER_FOOT.x
+			if u >= fronts[STEPS] - RISER_BAT_MAX:
+				continue
+			var i: int = 0
+			while i < STEPS and fronts[i + 1] <= u:
+				i += 1
+			var floor_y: float = tops[i - 1] if i > 0 else -WornStone.STAIR_SINK
+			if floor_y - t.middle().y > worst:
+				worst = floor_y - t.middle().y
+				at = t.middle()
+		assert_le(worst, SIDE_FOLD_DROP, "no face along the flight runs down the open side, deepest %.3f m under its tread at %s (seed %d)" % [worst, at, place_seed])
+
+
+# Each tread's drawn open edge: the least z of its drawn walkable corners, a tread's corners being those
+# along the run past its riser's foot line up to its back edge (`fronts` from the foot).
+func _open_z(builder: PlaceBuilder, fronts: PackedFloat64Array) -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	out.resize(STEPS)
+	out.fill(INF)
+	for t: BuilderTriangle in _made_by(builder, &"stair"):
+		if t.walked_only or t.facing().normalized().y <= WALKABLE_Y:
+			continue
+		for p: Vector3 in [t.a, t.b, t.c]:
+			var i: int = _tread_along(fronts, p.x - WANDER_FOOT.x)
+			if i >= 0:
+				out[i] = minf(out[i], p.z)
+	return out
+
+
+# The drawn walkable corners on each tread's open edge (`open_z`).
+func _open_corners(builder: PlaceBuilder, fronts: PackedFloat64Array, open_z: PackedFloat64Array) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for t: BuilderTriangle in _made_by(builder, &"stair"):
+		if t.walked_only or t.facing().normalized().y <= WALKABLE_Y:
+			continue
+		for p: Vector3 in [t.a, t.b, t.c]:
+			var i: int = _tread_along(fronts, p.x - WANDER_FOOT.x)
+			if i >= 0 and absf(p.z - open_z[i]) < SHORT_NEAR:
+				out.append(p)
+	return out
+
+
+# The tread a drawn walkable corner `u` along the run lies on, or -1.
+static func _tread_along(fronts: PackedFloat64Array, u: float) -> int:
+	for i: int in fronts.size() - 1:
+		if u > fronts[i] + NEAR and u <= fronts[i + 1] + NEAR:
+			return i
+	return -1
+
+
+# The riser a drawn riser corner `u` along the run belongs to (its foot line to its batter), or -1.
+static func _riser_of(fronts: PackedFloat64Array, u: float) -> int:
+	for i: int in fronts.size() - 1:
+		if u >= fronts[i] - NEAR and u <= fronts[i] + RISER_BAT_MAX:
+			return i
+	return -1
+
+
+static func _on_side(side: Dictionary[Vector3i, bool], p: Vector3) -> bool:
+	return side.has(Vector3i((p / PlaceWeld.LEAST).round()))
 
 
 # How far drawn corner `p` stands in front (+x) of the walked faces `walked` on its line along x, or

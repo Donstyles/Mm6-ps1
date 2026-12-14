@@ -1,0 +1,13 @@
+road               walkable  bob 0.0104@91  ns 0.0111@109 (eye 0.0141 feet +0.003 at (16.884, -1.142, 45.633))  up +0.005 down +0.000
+to_shut_gate       walkable  bob 0.0105@415  ns 0.0112@316 (eye 0.0142 feet +0.003 at (27.967, -0.502, 35.050))  up +0.004 down +0.000
+press_shut_gate    contact   bob 0.0189@486  ns 0.0105@479 (eye 0.0105 feet +0.000 at (38.080, -0.000, 31.034))  up +0.005 down +0.000
+court              walkable  bob 0.0105@564  ns 0.0110@834 (eye 0.0090 feet -0.002 at (73.629, 0.105, 30.213))  up +0.005 down -0.005
+wall_hug_45        contact   bob 0.0106@1013  ns 0.0107@979 (eye 0.0077 feet -0.003 at (81.745, -0.076, 28.126))  up +0.005 down -0.004
+to_stair_side      walkable  bob 0.0104@1114  ns 0.0112@1276 (eye 0.0082 feet -0.003 at (73.269, -0.071, 35.756))  up +0.004 down -0.004
+to_stair_foot      walkable  bob 0.0105@1427  ns 0.0113@1391 (eye 0.0133 feet +0.002 at (69.026, 0.080, 41.069))  up +0.004 down -0.006
+stair_lower        walkable  bob 0.0105@1553  ns 0.0086@1511 (eye 0.0076 feet -0.001 at (70.393, 0.286, 44.928))  up +0.333 down -0.002  step eye 0.0736@1544 limit 0.0799 risers 0.290,0.333,0.318,0.282,0.315,0.281,0.309,0.305,0.288
+stair_upper        walkable  bob 0.0118@1718  ns 0.0044@1703 (eye 0.0044 feet +0.000 at (74.420, 2.711, 44.998))  up +0.328 down -0.001  step eye 0.0742@1733 limit 0.0788 risers 0.288,0.283,0.283,0.311,0.328
+onto_walkway       walkable  bob 0.0105@1789  ns 0.0108@1789 (eye 0.0108 feet +0.000 at (76.690, 4.201, 46.146))  up +0.001 down -0.002
+walkway_east       walkable  bob 0.0104@1859  ns 0.0104@1859 (eye 0.0104 feet +0.000 at (77.846, 4.200, 47.199))  up +0.000 down +0.000
+walkway_west       walkable  bob 0.0104@2009  ns 0.0104@2009 (eye 0.0104 feet +0.000 at (81.773, 4.200, 47.257))  up +0.000 down +0.000
+drop_off_walkway   walkable  bob 0.0300@2342  ns 0.0105@2337 (eye 0.0105 feet +0.000 at (60.115, 4.200, 46.341))  up +0.002 down -0.223
