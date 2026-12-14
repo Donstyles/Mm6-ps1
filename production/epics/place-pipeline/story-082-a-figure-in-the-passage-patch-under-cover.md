@@ -94,3 +94,7 @@ Story 018 is signed; this story adds an eighth eye and a check. It changes the l
 - Depends on (the comparison criterion only): `production/epics/place-pipeline/story-081-report-route-reach-job-frames-and-floor-under-cover.md`
 - Depends on (only if under 20 and the preset is the lever): `production/epics/place-pipeline/story-037-painted-sky-and-per-place-haze.md` (Ready, not built)
 - Unlocks: none
+
+## Lead note from story 081 (2026-12-14)
+
+Story 081's floor-under-cover line now reports gate court's passage floor under cover at **2.6 in 255 darkest** (red, at (40.00, 0.00, 29.00)), median 8.5, over 294 corners, against ADR-0020's worked 24 to 28. The bake gives the passage floor about a tenth to a quarter of the sky's light. Read this first, and bring it to the technical director and art director with this story's picture before anything changes. This story also takes 081's ruling 4: leave out corners under another solid walkable surface (the ground under the paving), which clears the `outside` warning at 1.3 in 255. Then take both floor warnings out of `gate_court_walk_test.gd`'s `LISTED_WARNINGS` if they clear.

@@ -568,6 +568,34 @@ class StepParts:
 		context.write(&"part_scenes", parts)
 
 
+## The report's route reach and job frames (story 081; ADR-0020 amendment 2026-12-14 (b)): for each
+## size class, the most pieces any piece reaches within `route_reach_max` and the frames an activity
+## job from it takes, warned past `activity_job_frames_warn`; `PlaceRouteReach`. It reads no key yet:
+## no step writes the pieces or the route graph until place pipeline stories 068 and 069, so the
+## line says so; story 069 adds its graph to `inputs()` and hands it to `PlaceRouteReach.measure`.
+class StepRouteReach:
+	extends BakeStep
+
+	## Returns `route_reach`.
+	func step_name() -> StringName:
+		return &"route_reach"
+
+	## Reads nothing yet (the route graph is story 069's).
+	func inputs() -> Array[StringName]:
+		return [] as Array[StringName]
+
+	## Writes nothing: a report line.
+	func outputs() -> Array[StringName]:
+		return [] as Array[StringName]
+
+	## Reports the reach, or that no route graph is baked.
+	func run(context: BakeContext) -> void:
+		if context.report_knobs == null:
+			context.report.note("route reach: no report knobs were read, so the line is left out")
+			return
+		PlaceRouteReach.report_none(context.report, context.report_knobs)
+
+
 ## Step 6 (Decision 6, Decision 13; story 010): triangles near openings cut for the haze fade and
 ## halved beside and above to `haze_fade_edge`, light and `s` baked at the new vertices, and the
 ## warning for an opening whose rooms' colours differ by over 166 in 255.
@@ -694,7 +722,8 @@ class StepCells:
 
 ## The two tones (Decision 6, "Two tones from the bake"; stories 008 and 079): every corner's
 ## `sun_keep` (into the mesh's `corner_keep`, for the cell and part writers' `CUSTOM1`), and the
-## place's `shadow_keep` and `shade_light`.
+## place's `shadow_keep` and `shade_light`; then the report's floor under cover (story 081), which
+## needs `shadow_keep`.
 class StepShadowTones:
 	extends BakeStep
 
@@ -724,6 +753,7 @@ class StepShadowTones:
 			context.report.warn("shadow tones: %s" % line)
 		context.write(&"shadow_keep", tones.shadow_keep)
 		context.write(&"shade_light", tones.shade_light)
+		Shared.floor_under_cover(context, mesh, builder, context.read(&"light"), tones.shadow_keep)
 
 
 ## The helpers the steps share (story 084): a sibling inner class, so a step calls
@@ -731,6 +761,30 @@ class StepShadowTones:
 ## (tests/README.md, leak traps).
 class Shared:
 	extends RefCounted
+
+	## Adds the floor under cover's lines to the report (story 081; ADR-0001 amendment 2026-12-14
+	## (d)): per room, the darkest a full shade patch draws on walkable ground with `s` 0 under
+	## `shadow_keep`, warned under the never-black floor. Warnings, never failures.
+	## A buried corner the light's fill never reached is left out (never seen; `light`'s corner state).
+	static func floor_under_cover(context: BakeContext, mesh: BakeMesh, builder: PlaceBuilder, light: PlaceLightBake,
+			shadow_keep: Color) -> void:
+		if context.report_knobs == null:
+			context.report.note("floor under cover: no report knobs were read, so the line is left out")
+			return
+		var unseen: PackedByteArray = PackedByteArray()
+		if light != null and light.has_state_for(mesh) and light.fill_round.size() == mesh.corners.size():
+			unseen.resize(mesh.corners.size())
+			for i: int in mesh.corners.size():
+				unseen[i] = 1 if light.fill_round[i] == PlaceLightBake.NEVER_FILLED else 0
+		else:
+			context.report.note("floor under cover: the light's corner state is not this mesh's, so no buried corner is left out")
+		var unread: PackedStringArray = PackedStringArray()
+		var means: Dictionary[String, Color] = PlaceFloorUnderCover.tile_means(builder.triangles(), unread)
+		for line: String in unread:
+			context.report.warn(line)
+		var floor_line: PlaceFloorUnderCover = PlaceFloorUnderCover.measure(mesh, builder.triangles(), builder.rooms(),
+				shadow_keep, means, context.report_knobs.never_black_floor, unseen)
+		floor_line.report_into(context.report)
 
 	## Returns the haze bake of the built place with the render data's haze figures.
 	static func haze_of(context: BakeContext, builder: PlaceBuilder) -> PlaceHazeBake:

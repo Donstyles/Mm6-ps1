@@ -61,6 +61,7 @@ func _bake(first_delta: float) -> int:
 	context.bake_knobs = PlaceBakeKnobs.read_file(PlaceBakeKnobs.FILE, problems)
 	context.builder_knobs = PlaceBuilderKnobs.read_file(PlaceBuilderKnobs.FILE, problems)
 	context.light_knobs = PlaceLightKnobs.read_file(PlaceLightKnobs.FILE, problems)
+	context.report_knobs = PlaceReportKnobs.read_files(PlaceReportKnobs.FILE, PlaceReportKnobs.ACTIVITY_FILE, problems)
 	PlaceBake.read_render_figures(PlaceBake.RENDER_KNOBS_PATH, context, problems)
 	for line: String in problems:
 		report.fail(line)

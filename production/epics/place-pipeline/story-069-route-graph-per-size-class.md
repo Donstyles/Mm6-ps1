@@ -40,6 +40,7 @@ Creature activity asks one question of a place: can this creature walk to the pa
 - [ ] **GIVEN** a walkable edge the rule-25 report lists as a drop deeper than `step_height`, **THEN** no creature edge crosses it; **AND** a `ladder` join is an edge only while `ladders_traversable` is true (lead ruling 7).
 - [ ] **GIVEN** the four ADR-0010 classes and the party's rule-25 class, **THEN** `route_classes` holds five CSR graphs (offsets, to, cost, gate) and `edges_from(class, piece, ...)` fills the three arrays without allocating after the first call.
 - [ ] **GIVEN** the same sources baked twice, **THEN** the graph bytes are identical; the report gives edges a class and the bytes, and a 1,000-piece fixture stays under 200 KB.
+- [ ] **GIVEN** gate court baked with its graph, **THEN** its report gives story 081's route-reach line per class (most pieces within `route_reach_max`, the piece, the job frames), and the reach search's time at the 1,000-piece fixture is reported (story 081 lead rulings 1 and 5).
 - [ ] **GIVEN** `FakeRouteGates`, **THEN** `is_open` answers per part and `serial()` rises by one on every open or close and never otherwise.
 
 ---

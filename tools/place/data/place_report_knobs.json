@@ -1,0 +1,7 @@
+{
+	"schema": 1,
+	"knobs": {
+		"activity_job_frames_warn": 6,
+		"never_black_floor": 20
+	}
+}

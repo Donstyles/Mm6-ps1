@@ -28,6 +28,8 @@ const GREEN_PLACE: float = 256.0
 const BLUE_PLACE: float = 65536.0
 ## The sRGB curve's figures (`screen.gdshaderinc`'s `to_light()`).
 const LINEAR_BELOW: float = 0.04045
+## The light below which `to_display()` is the straight line (`screen.gdshaderinc`).
+const LIGHT_BELOW: float = 0.0031308
 const LINEAR_SLOPE: float = 12.92
 const CURVE_OFFSET: float = 0.055
 const CURVE_SCALE: float = 1.055
@@ -37,6 +39,13 @@ const CURVE_POWER: float = 2.4
 ## The measure of light a display value `c` stands for: the sRGB curve.
 static func to_light(c: float) -> float:
 	return c / LINEAR_SLOPE if c < LINEAR_BELOW else pow((c + CURVE_OFFSET) / CURVE_SCALE, CURVE_POWER)
+
+
+## The display value a measure of light `l` stands for: `to_light()`'s inverse, as
+## `screen.gdshaderinc`'s `to_display()` has it (story 081, the floor under cover). Below 0 reads as 0.
+static func to_display(l: float) -> float:
+	l = maxf(l, 0.0)
+	return l * LINEAR_SLOPE if l < LIGHT_BELOW else CURVE_SCALE * pow(l, 1.0 / CURVE_POWER) - CURVE_OFFSET
 
 
 ## One channel's keep: the share of `to_light(min(sky + sun, 1))` that leaves `to_light(min(sky, 1))`,

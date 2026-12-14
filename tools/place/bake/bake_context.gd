@@ -30,6 +30,9 @@ var bake_knobs: PlaceBakeKnobs = null
 var builder_knobs: PlaceBuilderKnobs = null
 ## The light bake's and the room check's figures (story 008, `place_light_knobs.json`).
 var light_knobs: PlaceLightKnobs = null
+## The report lines' figures (story 081, `place_report_knobs.json` and the game's activity knobs):
+## route reach and job frames, the floor under cover. Null: those lines are left out, said in a line.
+var report_knobs: PlaceReportKnobs = null
 ## `room_light_reach_max` from the render data, in metres; below 0 when it is null (story 009).
 var room_light_reach_max: float = -1.0
 ## `room_overlap_warn` from the render data, in cubic metres (story 009).

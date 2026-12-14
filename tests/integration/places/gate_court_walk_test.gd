@@ -36,6 +36,11 @@ const FRAME_LIMIT: int = 900
 const LISTED_WARNINGS: Array[String] = [
 	"shadow tones: shadow_keep: the ratio's spread over open ground",
 	"map: no benchmark route for 'gate_court'",
+	# Place pipeline story 081: the floor under cover on paper, a warning for the level designer;
+	# story 082 checks the passage's in a picture before anything changes (ADR-0002 amendment
+	# 2026-12-14 (fourth)).
+	"floor under cover: room outside:",
+	"floor under cover: room gate_passage:",
 ]
 ## The ids the manifest must hold.
 const GATE_ID: StringName = &"gate_court/gate/main"
