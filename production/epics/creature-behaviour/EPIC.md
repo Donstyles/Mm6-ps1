@@ -87,7 +87,7 @@ Stories 101 to 106 carry ADR-0020's creature work ("What the epics must build", 
 | 108 | [A wake into a full Still tier keeps Still at 24: the demotion goes through step 4, else the woken creature takes a slot up to the 32 ceiling](story-108-a-wake-into-a-full-still-tier.md) | Logic | Done | 3 | ADR-0020 (D6, D7; amendment 2026-12-14 (b)) |
 | 109 | [Still over its cap with nobody ranked out: a rule proposed with a failing test and ruled by the lead](story-109-still-over-its-cap-with-nobody-ranked-out.md) | Logic | Done | 3 | ADR-0020 (D6; amendment 2026-12-14 (b)) |
 | 110 | [The cut frame inside four tenths: each piece's creatures listed in the slice that settles it and a cheaper rank, so a job's last frame only ranks and cuts](story-110-the-cut-frame-inside-four-tenths.md) | Logic | Done | 3 | ADR-0020 (D6, D8; amendment 2026-12-14 (b)), ADR-0013 (amendment 2026-12-14 (b)) |
-| 111 | [The activity PERF line judges the cut as interval frame (1)](story-111-the-perf-line-judges-the-cut-as-interval-frame-1.md) | Logic | Ready | 3 | ADR-0013 (amendment 2026-12-14 (d)) |
+| 111 | [The activity PERF line judges the cut as interval frame (1)](story-111-the-perf-line-judges-the-cut-as-interval-frame-1.md) | Logic | Done | 3 | ADR-0013 (amendment 2026-12-14 (d)) |
 
 Cross-epic: place pipeline stories 068 (pieces), 069 (route graph, `RouteGates` base and fake) and 073 (`creatures_placed_max`); place pipeline story 075 reuses `ActivityRules`. Not carried here: Conditions stepping only marked creatures (an ask of the Conditions epic), Figures hiding a Dormant creature's figure (ADR-0014's ask), the real `RouteGates` adapter (system 14).
 

@@ -16,9 +16,11 @@
 ## frame of every recompute job included (story 107: the recompute is a job of at most
 ## `activity_settle_max` pieces a frame, cut in its last frame). Its mean, worst frame, worst slice
 ## (a job's frame that does not cut) and worst cut frame are written as a `PERF creature_activity:`
-## log line against the proposed 0.1 ms mean and 0.4 ms in any one frame (ADR-0013 amendment
-## 2026-12-14 (b), row 8), with the figure x 1.5. ADVISORY: no time is asserted (ADR-0013
-## Decision 3); counts block. The sweep of `activity_settle_max` is not a test (story 107 lead
+## log line, each figure x 1.5: the mean against the proposed 0.1 ms and every frame that does not
+## cut against 0.4 ms (ADR-0013 amendment 2026-12-14 (b), row 8); the cut frames, interval frame (1)
+## of amendment 2026-12-14 (d), their worst against its 1.6 ms ceiling and their mean's charge
+## (mean x 1.5 less 0.4 ms) against row 14's 1.0 ms reserve (story 111). ADVISORY: no time is
+## asserted (ADR-0013 Decision 3); counts block. The sweep of `activity_settle_max` is not a test (story 107 lead
 ## ruling 7): `tools/perf/creature_settle_sweep.gd` loads this suite and calls `timed_walk` once a
 ## value.
 extends "res://tests/support/test_case.gd"
@@ -67,6 +69,13 @@ const WARM_UP_FRAMES: int = 15
 ## ADR-0013 row 8's proposed times, ms: the step's mean, and any one frame's, a slice included.
 const MEAN_BUDGET_MS: float = 0.1
 const RECOMPUTE_BUDGET_MS: float = 0.4
+## ADR-0013 amendment 2026-12-14 (d), interval frame (1), the activity cut: its ceiling, ms at the
+## class (4 times the step's 0.4 ms one-frame line), against which the cut frames' worst x 1.5 is
+## read.
+const CUT_CEILING_MS: float = 1.6
+## ADR-0013 amendment 2026-12-14 (d): row 14's reserve, ms, from which interval frame (1)'s charge
+## (the cut frames' mean x 1.5 less `RECOMPUTE_BUDGET_MS`) is taken.
+const CUT_RESERVE_MS: float = 1.0
 const USEC_PER_MS: float = 1000.0
 const PERF_PREFIX: String = "PERF creature_activity:"
 const PERF_TAG: StringName = &"perf"
@@ -206,9 +215,10 @@ func assert_gt_zero(value: int, what: String) -> bool:
 
 
 ## Builds the 256-placement place with `activity_settle_max` at `settle_max`, walks it with every
-## activity step timed, and returns the timing (`_walk`'s keys, usec) with two more: `figures`, the
-## run's figures as the PERF lines write them, and `counts_broken`, the frames with more than 24
-## Active, more than 48 bodies or thinks past the ring's bound. The PERF test above and
+## activity step timed, and returns the timing (`_walk`'s keys, usec) with three more: `figures`,
+## the run's figures as the PERF lines write them, `cut_charge_ms`, interval frame (1)'s charge, ms
+## (`cut_charge_ms` below), and `counts_broken`, the frames with more than 24 Active, more than 48
+## bodies or thinks past the ring's bound. The PERF test above and
 ## `tools/perf/creature_settle_sweep.gd` (story 107 lead ruling 7) both call it.
 func timed_walk(settle_max: int) -> Dictionary:
 	_reset_counts()
@@ -218,6 +228,7 @@ func timed_walk(settle_max: int) -> Dictionary:
 	_paths.timer = timer
 	var timing: Dictionary = _walk(timer)
 	timing["figures"] = _figures(timing)
+	timing["cut_charge_ms"] = cut_charge_ms(timing)
 	timing["counts_broken"] = _active_over_cap + _bodies_over_cap + _thinks_over_bound
 	return timing
 
@@ -269,6 +280,7 @@ func _walk(timer: FrameTimer) -> Dictionary:
 	var slice_frames: int = 0
 	var slice_times: PackedInt32Array = PackedInt32Array()
 	var worst: int = 0
+	var uncut_worst: int = 0
 	var timed: int = 0
 	_frames_run = 0
 	for frame: int in total_frames:
@@ -289,11 +301,13 @@ func _walk(timer: FrameTimer) -> Dictionary:
 				recompute_frames += 1
 				recompute_usec += usec
 				recompute_worst = maxi(recompute_worst, usec)
-			elif _activity.is_job_running():
-				slice_frames += 1
-				slice_usec += usec
-				slice_worst = maxi(slice_worst, usec)
-				slice_times.append(usec)
+			else:
+				uncut_worst = maxi(uncut_worst, usec)
+				if _activity.is_job_running():
+					slice_frames += 1
+					slice_usec += usec
+					slice_worst = maxi(slice_worst, usec)
+					slice_times.append(usec)
 		_frame.step_w4(_clocks)
 		_check_frame(frame, gate_open)
 		_frames_run += 1
@@ -312,6 +326,7 @@ func _walk(timer: FrameTimer) -> Dictionary:
 		"slice_usec": slice_usec,
 		"slice_worst": slice_worst,
 		"worst": worst,
+		"uncut_worst": uncut_worst,
 		"slice_p99": _percentile(slice_times, SLICE_PERCENTILE),
 		"job_frames": _activity.last_job_frames(),
 	}
@@ -421,8 +436,10 @@ func _perf_line(timing: Dictionary) -> String:
 			_figures(timing), OS.get_name(), OS.get_processor_name(), OS.get_processor_count()]
 
 
-# One run's figures: the mean against 0.1 ms, the worst frame against 0.4 ms (x 1.5 beside each),
-# the slice and cut frames, and the last job's frames.
+# One run's figures, each x 1.5 beside it: the mean against 0.1 ms; the cut frames (interval frame
+# (1), ADR-0013 amendment 2026-12-14 (d)), their worst against `CUT_CEILING_MS` and their mean's
+# charge against `CUT_RESERVE_MS`; every frame that does not cut, and the slice frames, against
+# 0.4 ms; and the last job's frames.
 func _figures(timing: Dictionary) -> String:
 	var frames: int = int(timing["frames"])
 	var cut_frames: int = int(timing["recompute_frames"])
@@ -430,20 +447,51 @@ func _figures(timing: Dictionary) -> String:
 	if frames == 0:
 		return "NOT MEASURED: nothing timed"
 	var mean_ms: float = float(timing["step_usec"]) / float(frames) / USEC_PER_MS
-	var worst_ms: float = float(timing["worst"]) / USEC_PER_MS
-	var cut_mean: float = 0.0 if cut_frames == 0 \
-			else float(timing["recompute_usec"]) / float(cut_frames) / USEC_PER_MS
+	var uncut_ms: float = float(timing["uncut_worst"]) / USEC_PER_MS
+	var cut_mean: float = _cut_mean_ms(timing)
+	var cut_worst: float = float(timing["recompute_worst"]) / USEC_PER_MS
+	var charge: float = cut_charge_ms(timing)
 	var slice_mean: float = 0.0 if slice_frames == 0 \
 			else float(timing["slice_usec"]) / float(slice_frames) / USEC_PER_MS
-	return "frames %d, mean %.4f ms (x %.1f %.4f) against %.1f ms: %s; worst frame %.4f ms (x %.1f %.4f) against %.1f ms: %s; cut frames %d, mean %.4f, worst %.4f ms; slice frames %d, mean %.4f, 99th percentile %.4f, worst %.4f ms; last job %d frames" % [
+	var slice_p99: float = float(timing["slice_p99"]) / USEC_PER_MS
+	var slice_worst: float = float(timing["slice_worst"]) / USEC_PER_MS
+	return "frames %d, mean %.4f ms (x %.1f %.4f) against %.1f ms: %s; cut frames (interval frame (1)) %d, mean %.4f ms, worst %.4f ms (x %.1f %.4f) against the %.1f ms ceiling: %s, charge %.4f ms (mean x %.1f %.4f less %.1f) against the %.1f ms reserve: %s; worst frame not a cut %.4f ms (x %.1f %.4f) against %.1f ms: %s; slice frames %d, mean %.4f, 99th percentile %.4f ms (x %.1f %.4f) against %.1f ms: %s, worst %.4f ms (x %.1f %.4f) against %.1f ms: %s; last job %d frames" % [
 			frames, mean_ms, MARGIN, mean_ms * MARGIN, MEAN_BUDGET_MS,
-			"UNDER" if mean_ms * MARGIN <= MEAN_BUDGET_MS else "OVER (advisory)",
-			worst_ms, MARGIN, worst_ms * MARGIN, RECOMPUTE_BUDGET_MS,
-			"UNDER" if worst_ms * MARGIN <= RECOMPUTE_BUDGET_MS else "OVER (advisory)",
-			cut_frames, cut_mean, float(timing["recompute_worst"]) / USEC_PER_MS,
-			slice_frames, slice_mean, float(timing["slice_p99"]) / USEC_PER_MS,
-			float(timing["slice_worst"]) / USEC_PER_MS,
+			_verdict(mean_ms * MARGIN, MEAN_BUDGET_MS),
+			cut_frames, cut_mean, cut_worst, MARGIN, cut_worst * MARGIN, CUT_CEILING_MS,
+			_verdict(cut_worst * MARGIN, CUT_CEILING_MS, cut_frames),
+			charge, MARGIN, cut_mean * MARGIN, RECOMPUTE_BUDGET_MS, CUT_RESERVE_MS,
+			_verdict(charge, CUT_RESERVE_MS, cut_frames),
+			uncut_ms, MARGIN, uncut_ms * MARGIN, RECOMPUTE_BUDGET_MS,
+			_verdict(uncut_ms * MARGIN, RECOMPUTE_BUDGET_MS),
+			slice_frames, slice_mean, slice_p99, MARGIN, slice_p99 * MARGIN, RECOMPUTE_BUDGET_MS,
+			_verdict(slice_p99 * MARGIN, RECOMPUTE_BUDGET_MS, slice_frames),
+			slice_worst, MARGIN, slice_worst * MARGIN, RECOMPUTE_BUDGET_MS,
+			_verdict(slice_worst * MARGIN, RECOMPUTE_BUDGET_MS, slice_frames),
 			int(timing["job_frames"])]
+
+
+## Interval frame (1)'s charge on row 14's reserve, ms (ADR-0013 amendment 2026-12-14 (d)): the cut
+## frames' mean x 1.5 less the step's 0.4 ms one-frame line, and 0 when that mean sits under the
+## line or nothing cut (a frame under its line takes nothing from the reserve).
+func cut_charge_ms(timing: Dictionary) -> float:
+	return maxf(0.0, _cut_mean_ms(timing) * MARGIN - RECOMPUTE_BUDGET_MS)
+
+
+# The cut frames' mean, ms, container (0 when nothing cut).
+static func _cut_mean_ms(timing: Dictionary) -> float:
+	var cut_frames: int = int(timing["recompute_frames"])
+	if cut_frames == 0:
+		return 0.0
+	return float(timing["recompute_usec"]) / float(cut_frames) / USEC_PER_MS
+
+
+# An advisory verdict: `figure_ms` (already x 1.5) against `line_ms`, from `timed` frames (none
+# timed is no verdict: a place whose job is one frame has no slices).
+static func _verdict(figure_ms: float, line_ms: float, timed: int = 1) -> String:
+	if timed == 0:
+		return "NOT MEASURED"
+	return "UNDER" if figure_ms <= line_ms else "OVER (advisory)"
 
 
 # The `fraction` percentile of `times` (0 when empty), nearest rank.
