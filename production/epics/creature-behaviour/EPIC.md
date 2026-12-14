@@ -82,7 +82,7 @@ Stories 101 to 106 carry ADR-0020's creature work ("What the epics must build", 
 | 103 | [A door, gate or lift that opens a route wakes the creatures behind it before their first think, and a party dropping into a pit wakes the pit as its feet pass in](story-103-waking-by-gate-and-drop.md) | Logic | Complete | 3 | ADR-0020 (D7) |
 | 104 | [Harm makes a Still creature Hunting in the frame of the harm, a cry wakes every creature it reaches whatever its tier, and a wake past the ceiling waits its turn](story-104-waking-by-harm-and-cry.md) | Logic | Complete | 3 | ADR-0020 (D7), ADR-0006 |
 | 105 | [Across a floor, footsteps never reach a creature, a loud event and a cry reach it only by an open route within range of path, and an archer with reach ranks with route candidates](story-105-across-a-floor-by-route.md) | Logic | Complete | 3 | ADR-0020 (D6, D7) |
-| 106 | [On a two-floor place with 200 placements, thinks, registry bodies, path requests and the roster's read stay within the Active and Still caps](story-106-work-counts-on-a-two-floor-place.md) | Integration | Ready | 3 | ADR-0020 (D5, D6, D8) |
+| 106 | [On a two-floor place with 200 placements, thinks, registry bodies, path requests and the roster's read stay within the Active and Still caps](story-106-work-counts-on-a-two-floor-place.md) | Integration | Done | 3 | ADR-0020 (D5, D6, D8) |
 
 Cross-epic: place pipeline stories 068 (pieces), 069 (route graph, `RouteGates` base and fake) and 073 (`creatures_placed_max`); place pipeline story 075 reuses `ActivityRules`. Not carried here: Conditions stepping only marked creatures (an ask of the Conditions epic), Figures hiding a Dormant creature's figure (ADR-0014's ask), the real `RouteGates` adapter (system 14).
 

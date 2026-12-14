@@ -152,6 +152,10 @@ static func rank(rows: ActivityRows, out_order: PackedInt32Array, count: int = -
 ##    quiet and ranked below for `demote_delay`; a creature that is not quiet never moves down.
 ## 3. Up: in rank order, a creature whose target is above its tier moves up at once into a free
 ##    slot of its target tier, else of the next tier down that is still above its own.
+## 4. Still held to `still_max`: when step 2 moved a creature down from Active into a Still tier
+##    full of creatures ranked out and not yet due to leave, the lowest-ranked of those (quiet,
+##    target Dormant) goes Dormant at once, its clock cut short, as Decision 7 makes room in Active
+##    (story 106: the registry holds at most `active_max + still_max` bodies).
 static func cut_tiers(rows: ActivityRows, order: PackedInt32Array, dt: float, active_max: int,
 		still_max: int, knobs: ActivityKnobs, count: int = -1) -> void:
 	if count < 0:
@@ -206,6 +210,15 @@ static func cut_tiers(rows: ActivityRows, order: PackedInt32Array, dt: float, ac
 				rows.below_time[index] = NOT_BELOW
 				break
 			want += 1
+	var back: int = count - 1
+	while still_count > still_max and back >= 0:
+		var index: int = order[back]
+		if rows.tier[index] == Tier.STILL and rows.target[index] == Tier.DORMANT \
+				and rows.quiet[index] == 1:
+			rows.tier[index] = Tier.DORMANT
+			rows.below_time[index] = NOT_BELOW
+			still_count -= 1
+		back -= 1
 
 
 # True when entry `a` ranks before entry `b` (the keys of `rank`).

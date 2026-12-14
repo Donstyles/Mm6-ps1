@@ -278,3 +278,18 @@ func test_promotion_is_at_once_into_a_free_slot() -> void:
 	])
 	_cut(rows, 0.0, 1, 1)
 	assert_eq(Array(rows.tier), [A, S])
+
+
+func test_a_still_tier_over_its_cap_lets_its_lowest_ranked_creature_ranked_out_go_at_once() -> void:
+	# Story 106: the one Still slot is held by a creature ranked out, not yet due to leave, when
+	# an Active creature comes due down to Still.
+	var rows: ActivityRows = _rows([
+		[1, true, true, true, 1.0, 1.0, D],
+		[2, true, true, false, 2.0, 1.0, A],
+		[3, true, true, false, 90.0, 9.0, S],
+	])
+	rows.below_time[1] = NEARLY
+	rows.below_time[2] = REST
+	_cut(rows, REST, 1, 1)
+	assert_eq(Array(rows.tier), [A, S, D], "Still held to one: the ranked-out creature let go")
+	assert_eq(rows.below_time[2], ActivityRules.NOT_BELOW, "its clock cleared")
