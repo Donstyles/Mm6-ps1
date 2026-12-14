@@ -293,3 +293,164 @@ func test_a_still_tier_over_its_cap_lets_its_lowest_ranked_creature_ranked_out_g
 	_cut(rows, REST, 1, 1)
 	assert_eq(Array(rows.tier), [A, S, D], "Still held to one: the ranked-out creature let go")
 	assert_eq(rows.below_time[2], ActivityRules.NOT_BELOW, "its clock cleared")
+
+
+# --- Story 108: step 4 written once, called by the cut and by a wake (ADR-0020 amendment
+# 2026-12-14 (b)) ---
+
+# Rows a wake is served over: ranked, targets written, as `CreatureActivity` does before a wake.
+func _wake_rows(spec: Array, active_max: int, still_max: int) -> Array:
+	var rows: ActivityRows = _rows(spec)
+	var order: PackedInt32Array = _order(rows)
+	ActivityRules.target_tiers(rows, order, active_max, still_max)
+	return [rows, order]
+
+
+func test_hold_still_lets_the_lowest_ranked_quiet_creatures_ranked_out_go_and_no_other() -> void:
+	# Five Still, two Still targets: the 3rd, not quiet, is ranked out but never let go.
+	var rows: ActivityRows = _rows([
+		[1, false, true, true, 1.0, 1.0, S],
+		[2, false, true, false, 5.0, 2.0, S],
+		[3, false, true, false, 20.0, 3.0, S],
+		[4, true, true, false, 30.0, 4.0, S],
+		[5, true, true, false, 40.0, 5.0, S],
+	])
+	var order: PackedInt32Array = _order(rows)
+	ActivityRules.target_tiers(rows, order, 0, 2)
+	rows.below_time[4] = NEARLY
+	var still: int = ActivityRules.hold_still(rows, order, 2)
+	assert_eq(Array(rows.target), [S, S, D, D, D], "the fixture: the 3rd to 5th ranked out")
+	assert_eq(Array(rows.tier), [S, S, S, D, D], "the two quiet ones let go, the 3rd kept")
+	assert_eq(still, 3, "over the cap with nobody left to let go: the count says so")
+	assert_eq(rows.below_time[4], ActivityRules.NOT_BELOW, "its clock cut short")
+
+
+func test_hold_still_over_its_cap_with_nobody_ranked_out_lets_nobody_go() -> void:
+	var rows: ActivityRows = _rows([
+		[1, true, true, true, 1.0, 1.0, S],
+		[2, true, true, false, 5.0, 2.0, S],
+	])
+	var order: PackedInt32Array = _order(rows)
+	ActivityRules.target_tiers(rows, order, 0, 2)
+	assert_eq(ActivityRules.hold_still(rows, order, 1), 2, "both target Still: the count stays over")
+	assert_eq(Array(rows.tier), [S, S])
+
+
+func test_the_cut_and_a_wake_let_the_same_creature_go_for_the_same_rows() -> void:
+	# One Active slot held by a quiet creature (2nd), two Still slots full (3rd, 4th), and a
+	# creature not quiet (1st, Dormant) that takes the Active target: the quiet three share the two
+	# Still targets, so the 4th, lowest-ranked, is ranked out.
+	var spec: Array = [
+		[1, false, true, true, 1.0, 1.0, D],
+		[2, true, true, false, 5.0, 2.0, A],
+		[3, true, true, false, 6.0, 3.0, S],
+		[4, true, true, false, 7.0, 4.0, S],
+	]
+	# The cut: the 2nd is due down (2.0 s below) and the 1st moves up into its slot.
+	var cut: ActivityRows = _rows(spec)
+	cut.below_time[1] = NEARLY
+	_cut(cut, REST, 1, 2)
+	# A wake: the 1st asks its wake; the 2nd is the lowest-ranked quiet Active creature.
+	var woken: Array = _wake_rows(spec, 1, 2)
+	var wake: ActivityRows = woken[0]
+	var served: bool = ActivityRules.serve_wake(wake, woken[1], 0, 1, 1, 2)
+	assert_true(served)
+	assert_eq(Array(cut.tier), [A, S, S, D], "the cut: the 4th let go")
+	assert_eq(Array(wake.tier), Array(cut.tier), "the wake: the same tiers, the same one let go")
+
+
+func test_a_wake_into_a_full_still_tier_lets_the_ranked_out_one_go_and_still_stays_full() -> void:
+	# Story 108 AC 1 over plain arrays: Active 2 (the 3rd quiet), Still 2 (4th, 5th), a Dormant
+	# creature woken (not quiet): the 5th is ranked out.
+	var woken: Array = _wake_rows([
+		[1, false, true, true, 1.0, 1.0, D],
+		[2, false, true, true, 2.0, 1.0, A],
+		[3, true, true, false, 5.0, 2.0, A],
+		[4, true, true, false, 6.0, 3.0, S],
+		[5, true, true, false, 7.0, 4.0, S],
+	], 2, 2)
+	var rows: ActivityRows = woken[0]
+	var served: bool = ActivityRules.serve_wake(rows, woken[1], 0, 2, 3, 2)
+	assert_true(served)
+	assert_eq(Array(rows.tier), [A, A, S, S, D], "the quiet one down, the ranked-out one let go")
+
+
+func test_a_wake_with_nobody_to_let_go_goes_past_the_cap_and_demotes_nobody() -> void:
+	# AC 2: the quiet Active one (3rd) ranks below both Still creatures: it is the one ranked out,
+	# and no Still creature is quiet with target Dormant.
+	var woken: Array = _wake_rows([
+		[1, false, true, true, 1.0, 1.0, D],
+		[2, false, true, true, 2.0, 1.0, A],
+		[3, true, true, false, 9.0, 9.0, A],
+		[4, true, true, false, 6.0, 3.0, S],
+		[5, true, true, false, 7.0, 4.0, S],
+	], 2, 2)
+	var rows: ActivityRows = woken[0]
+	var served: bool = ActivityRules.serve_wake(rows, woken[1], 0, 2, 3, 2)
+	assert_true(served)
+	assert_eq(Array(rows.tier), [A, A, A, S, S], "past the cap: 3 Active, Still stays 2")
+
+
+func test_at_the_ceiling_with_nobody_to_let_go_a_wake_waits_and_changes_nothing() -> void:
+	# AC 3: Active at the ceiling (3), the quiet one (3rd) ranked out, and both Still creatures
+	# not quiet (their move up failed: a running mark), so nobody can be let go.
+	var woken: Array = _wake_rows([
+		[1, false, true, true, 1.0, 1.0, D],
+		[2, false, true, true, 2.0, 1.0, A],
+		[3, true, true, false, 9.0, 9.0, A],
+		[4, false, true, false, 6.0, 3.0, S],
+		[5, false, true, false, 7.0, 4.0, S],
+		[6, false, true, true, 3.0, 1.0, A],
+	], 2, 2)
+	var rows: ActivityRows = woken[0]
+	rows.below_time[2] = REST
+	var served: bool = ActivityRules.serve_wake(rows, woken[1], 0, 2, 3, 2)
+	assert_false(served, "it waits")
+	assert_eq(Array(rows.tier), [D, A, A, S, S, A], "nobody demoted, nobody let go")
+	assert_eq(rows.below_time[2], REST, "the quiet one's clock untouched")
+
+
+func test_a_woken_still_creature_gives_its_own_still_slot_to_the_quiet_active_one() -> void:
+	# The woken one (1st) is Still; the 5th, Still, is ranked out but Still does not grow.
+	var woken: Array = _wake_rows([
+		[1, false, true, true, 1.0, 1.0, S],
+		[2, false, true, true, 2.0, 1.0, A],
+		[3, true, true, false, 5.0, 2.0, A],
+		[4, true, true, false, 6.0, 3.0, D],
+		[5, true, true, false, 7.0, 4.0, S],
+	], 2, 2)
+	var rows: ActivityRows = woken[0]
+	var served: bool = ActivityRules.serve_wake(rows, woken[1], 0, 2, 3, 2)
+	assert_true(served)
+	assert_eq(rows.target[4], D, "the fixture: the 5th ranked out")
+	assert_eq(Array(rows.tier), [A, A, S, D, S], "a swap: Still stays 2, nobody let go")
+
+
+func test_two_wakes_in_one_frame_the_first_lets_one_go_the_second_finds_nobody_quiet() -> void:
+	# Active 1 (the 2nd, quiet), Still 1 (the 3rd, ranked out), two Dormant creatures woken.
+	var woken: Array = _wake_rows([
+		[1, false, true, true, 1.0, 1.0, D],
+		[2, true, true, false, 5.0, 2.0, A],
+		[3, true, true, false, 7.0, 4.0, S],
+		[4, false, true, true, 1.5, 1.0, D],
+	], 1, 1)
+	var rows: ActivityRows = woken[0]
+	var first: bool = ActivityRules.serve_wake(rows, woken[1], 0, 1, 3, 1)
+	var after_first: Array = Array(rows.tier)
+	var second: bool = ActivityRules.serve_wake(rows, woken[1], 3, 1, 3, 1)
+	assert_true(first and second)
+	assert_eq(after_first, [A, S, D, D], "the first: the quiet one down, the ranked-out one let go")
+	assert_eq(Array(rows.tier), [A, S, D, A], "the second: nobody quiet in Active, past the cap")
+
+
+func test_with_still_max_zero_a_wake_never_makes_a_still_creature() -> void:
+	# ADR-0020's rollback plan: no Still tier. The quiet Active one cannot move down, so the wake
+	# goes past the cap.
+	var woken: Array = _wake_rows([
+		[1, false, true, true, 1.0, 1.0, D],
+		[2, true, true, false, 5.0, 2.0, A],
+	], 1, 0)
+	var rows: ActivityRows = woken[0]
+	var served: bool = ActivityRules.serve_wake(rows, woken[1], 0, 1, 2, 0)
+	assert_true(served)
+	assert_eq(Array(rows.tier), [A, A], "two Active, none Still")

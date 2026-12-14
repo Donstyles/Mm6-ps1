@@ -66,6 +66,10 @@ const PAST_DELAY_FRAMES: int = 150
 ## A Dormant creature in the AC 5 fixture, past every reach of the party.
 const LONE_FEET: Vector3 = Vector3(50.0, 0.0, 0.0)
 const STRIKE_REACH: float = 3.0
+## Story 108's rows: 58 creatures 0.25 m apart from FIRST_X, all within 16 m; a creature walked off
+## to 27 m ranks below every one of them and stays within `REACH` + `activity_margin`.
+const CLOSE_SPACING: float = 0.25
+const AWAY_FEET: Vector3 = Vector3(27.0, 0.0, 0.0)
 
 const A: int = ActivityRules.Tier.ACTIVE
 const S: int = ActivityRules.Tier.STILL
@@ -461,3 +465,197 @@ func test_a_dormant_creature_has_no_body_and_nothing_can_strike_it() -> void:
 	assert_eq(near_lone.size(), 0, "a strike at its feet finds nobody")
 	assert_eq(_activity.tier_of(still), S)
 	assert_true(_numbers(near_still).has(still.creature), "a Still creature can be struck")
+
+
+# --- Story 108: a wake into a full Still tier (ADR-0020 amendment 2026-12-14 (b), Decision 7) -----
+# A wake's demotion of the lowest-ranked quiet Active creature goes through step 4
+# (`ActivityRules.hold_still`): with nobody to let go it is not demoted, and the woken creature
+# takes a slot past the cap up to the ceiling, or waits there. A woken Still creature leaves its
+# own Still slot for the demoted one. Each frame of these runs keeps Still at most 24 and the
+# registry within its bounds (AC 4).
+
+# Every creature added in these runs, in order; the bodies are counted over them.
+var _all: Array[BearerId] = []
+
+
+# `count` creatures numbered from `first`, the `index`th at FIRST_X + index x CLOSE_SPACING: 58 of
+# them stay within 16 m of the party, each a candidate.
+func _add_close_row(first: int, count: int) -> Array[BearerId]:
+	var ids: Array[BearerId] = []
+	for index: int in count:
+		var number: int = first + index
+		ids.append(_add(number, Vector3(FIRST_X + float(number - 1) * CLOSE_SPACING, 0.0, 0.0)))
+	_all.append_array(ids)
+	return ids
+
+
+func _bodies() -> int:
+	var total: int = 0
+	for id: BearerId in _all:
+		if _registry.has_body(id):
+			total += 1
+	return total
+
+
+# AC 4 on one frame: Still at most `creatures_still_max`; the registry's bodies are the Active and
+# Still creatures, at most 48 while Active is within its cap and never past the ceiling's 56.
+func _check_held(label: String) -> bool:
+	var active: int = _count(A)
+	var still: int = _count(S)
+	var bodies: int = _bodies()
+	var bound: int = ACTIVE_MAX + STILL_MAX if active <= ACTIVE_MAX else CEILING + STILL_MAX
+	var held: bool = still <= STILL_MAX and active <= CEILING and bodies == active + still \
+			and bodies <= bound
+	if not held:
+		assert_true(false, "%s: %d Active, %d Still, %d bodies" % [label, active, still, bodies])
+	return held
+
+
+# Steps `count` frames, checking AC 4 after each; false at the first frame that breaks it.
+func _step_held(count: int, label: String) -> bool:
+	for frame: int in count:
+		_step()
+		if not _check_held("%s, frame %d" % [label, frame]):
+			return false
+	return true
+
+
+# The 23 nearest engaged, the 24th quiet: a full Active tier with one quiet creature.
+func _engage_all_but_last(held: Array[BearerId]) -> BearerId:
+	var engaged: Array[BearerId] = []
+	for index: int in ACTIVE_MAX - 1:
+		engaged.append(held[index])
+	_engage(engaged)
+	return held[ACTIVE_MAX - 1]
+
+
+func test_a_wake_into_a_full_still_tier_keeps_still_at_twenty_four() -> void:
+	# The lead's named test. 24 Active (the 24th quiet), 24 Still, and a Dormant creature a cry
+	# rouses: it ranks above the quiet ones, so the 48th, the lowest-ranked quiet Still creature,
+	# is ranked out (target Dormant).
+	_build()
+	var held: Array[BearerId] = _add_close_row(1, ACTIVE_MAX + STILL_MAX)
+	var roused: BearerId = _add_close_row(ACTIVE_MAX + STILL_MAX + 1, 1)[0]
+	_step()
+	var quiet: BearerId = _engage_all_but_last(held)
+	var ranked_out: BearerId = held[ACTIVE_MAX + STILL_MAX - 1]
+	_step()
+	var full: bool = _count(A) == ACTIVE_MAX and _count(S) == STILL_MAX \
+			and _activity.tier_of(roused) == D
+
+	_activity.ask_wake(roused, CreatureActivity.WAKE_CRY)
+	_step()
+
+	assert_true(full, "the fixture: 24 Active, 24 Still, the roused one Dormant")
+	assert_eq(_activity.tier_of(roused), A, "the roused one is Active")
+	assert_eq(_activity.tier_of(quiet), S, "the quiet Active one dropped to Still")
+	assert_eq(_activity.tier_of(ranked_out), D, "step 4 let the lowest-ranked quiet Still one go")
+	assert_false(_registry.has_body(ranked_out), "Dormant: its body out of the registry")
+	assert_eq(_count(A), ACTIVE_MAX, "Active 24")
+	assert_eq(_count(S), STILL_MAX, "Still 24")
+	assert_eq(_bodies(), ACTIVE_MAX + STILL_MAX, "48 bodies")
+	assert_eq(_paths.forgotten, [quiet.creature] as Array[int], "only the demoted one left the ring")
+	assert_true(_step_held(INTERVAL_FRAMES * 10, "after the wake"))
+
+
+func test_a_wake_into_a_full_still_tier_with_nobody_ranked_out_goes_past_the_cap_and_demotes_nobody() -> void:
+	# The quiet Active one walks off to 27 m, ranked below every Still creature: it is the one
+	# ranked out (its demote_delay clock runs), and no Still creature is quiet with target Dormant.
+	_build()
+	var held: Array[BearerId] = _add_close_row(1, ACTIVE_MAX + STILL_MAX)
+	var roused: BearerId = _add_close_row(ACTIVE_MAX + STILL_MAX + 1, 1)[0]
+	_step()
+	var quiet: BearerId = _engage_all_but_last(held)
+	_creatures.set_feet(quiet, AWAY_FEET)
+	_step(INTERVAL_FRAMES)
+
+	_activity.ask_wake(roused, CreatureActivity.WAKE_CRY)
+	_step()
+	_creatures.set_mind(roused, &"hunting")
+
+	assert_eq(_activity.tier_of(quiet), A, "nobody to let go: the quiet Active one is not demoted")
+	assert_eq(_activity.tier_of(roused), A, "the roused one takes a slot past the cap")
+	assert_eq(_activity.ring().size(), ACTIVE_MAX + 1, "25 Active, within the ceiling")
+	assert_eq(_count(S), STILL_MAX, "Still stays 24")
+	assert_eq(_paths.forgotten.size(), 0, "nobody left the ring")
+	assert_true(_check_held("the wake's frame"))
+	assert_true(_step_held(PAST_DELAY_FRAMES, "past demote_delay"))
+	assert_eq(_activity.tier_of(quiet), D, "ranked out, quiet for demote_delay: Dormant")
+	assert_eq(_count(A), ACTIVE_MAX, "back within the cap")
+	assert_eq(_bodies(), ACTIVE_MAX + STILL_MAX, "48 bodies")
+
+
+func test_at_the_ceiling_with_nobody_to_let_go_a_further_wake_waits_and_nobody_is_demoted() -> void:
+	# Still holds 24 creatures whose move up failed (a running mark: not quiet), eight roused past
+	# the cap fill the ceiling, then one Active creature turns quiet. Two more are roused.
+	_build()
+	var held: Array[BearerId] = _add_close_row(1, ACTIVE_MAX + STILL_MAX)
+	var late: Array[BearerId] = _add_close_row(ACTIVE_MAX + STILL_MAX + 1, PAST_CAP + WAITING)
+	_step()
+	var engaged: Array[BearerId] = []
+	for index: int in ACTIVE_MAX:
+		engaged.append(held[index])
+	_engage(engaged)
+	for index: int in range(ACTIVE_MAX, ACTIVE_MAX + STILL_MAX):
+		_creatures.set_mark(held[index], true)
+	_step()
+	var past_cap: Array[BearerId] = []
+	for index: int in PAST_CAP:
+		past_cap.append(late[index])
+		_activity.ask_wake(late[index], CreatureActivity.WAKE_CRY)
+	_step()
+	_engage(past_cap)
+	var at_ceiling: int = _activity.ring().size()
+	var quiet: BearerId = engaged[3]
+	_creatures.set_mind(quiet, &"unaware")
+	var further: BearerId = late[PAST_CAP]
+	var behind: BearerId = late[PAST_CAP + 1]
+
+	_activity.ask_wake(further, CreatureActivity.WAKE_CRY)
+	_activity.ask_wake(behind, CreatureActivity.WAKE_CRY)
+	_step()
+	var waits: bool = _activity.is_wake_waiting(further) and _activity.is_wake_waiting(behind)
+	var reason: StringName = _activity.wake_reason_of(further)
+	var quiet_tier: int = _activity.tier_of(quiet)
+	var forgotten: int = _paths.forgotten.size()
+	var held_frame: bool = _check_held("the wakes' frame")
+	_activity.remove_creature(engaged[0])
+	_step()
+
+	assert_eq(at_ceiling, CEILING, "eight roused past 24: 32 Active")
+	assert_true(waits, "both further wakes wait as requests")
+	assert_eq(reason, CreatureActivity.WAKE_CRY, "with their reason on record")
+	assert_eq(quiet_tier, A, "nobody demoted for them")
+	assert_eq(forgotten, 0, "nobody left the ring")
+	assert_true(held_frame)
+	assert_eq(_activity.tier_of(further), A, "a slot freed: the first asked is served first")
+	assert_false(_activity.is_wake_waiting(further))
+	assert_true(_activity.is_wake_waiting(behind), "the one behind still waits")
+	assert_eq(_activity.tier_of(quiet), A, "the quiet one still not demoted")
+	assert_eq(_activity.ring().size(), CEILING, "never past the ceiling")
+	assert_true(_check_held("the slot's frame"))
+
+
+func test_harm_to_a_still_creature_in_a_full_house_gives_its_still_slot_to_the_quiet_active_one() -> void:
+	# The woken creature leaves Still as the quiet Active one enters: Still does not grow, so step 4
+	# lets nobody go, though the 48th (walked off to 27 m) is ranked out below a Dormant candidate.
+	_build()
+	var held: Array[BearerId] = _add_close_row(1, ACTIVE_MAX + STILL_MAX)
+	var waiting_below: BearerId = _add_close_row(ACTIVE_MAX + STILL_MAX + 1, 1)[0]
+	_step()
+	var quiet: BearerId = _engage_all_but_last(held)
+	var ranked_out: BearerId = held[ACTIVE_MAX + STILL_MAX - 1]
+	_creatures.set_feet(ranked_out, AWAY_FEET)
+	_step(INTERVAL_FRAMES)
+	var struck: BearerId = held[ACTIVE_MAX + 5]
+
+	_harm(struck)
+	_step()
+
+	assert_eq(_activity.tier_of(struck), A, "the harmed one is Active")
+	assert_eq(_activity.tier_of(quiet), S, "the quiet Active one takes its Still slot")
+	assert_eq(_activity.tier_of(ranked_out), S, "nobody let go: Still did not grow")
+	assert_eq(_activity.tier_of(waiting_below), D, "and no slot freed for the Dormant candidate")
+	assert_eq(_count(A), ACTIVE_MAX, "Active 24, within the cap")
+	assert_eq(_count(S), STILL_MAX, "Still 24")
+	assert_true(_check_held("the wake's frame"))

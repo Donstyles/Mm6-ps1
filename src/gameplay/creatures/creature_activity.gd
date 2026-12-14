@@ -24,11 +24,14 @@
 ## Waking (story 104; ADR-0020 Decision 7): `ask_wake` (harm, a cry, a push) only records a request
 ## and asks a recompute in the next step. There each request, in the order asked and before the
 ## tier cut, takes a free Active slot under `creatures_active_max`; else the place of the
-## lowest-ranked quiet Active creature, which moves down to Still at once; else, when every Active
-## creature is engaged, a slot past the cap up to `creatures_active_ceiling`; else it waits, and
-## every request behind it, until a slot frees (a recompute after an Active creature is taken out,
-## or the interval's). A request waiting ranks as a creature that is not quiet. `creatures_within`
-## is the cry's listing (GDD rule 11), any tier.
+## lowest-ranked quiet Active creature, which moves down to Still at once when step 4 leaves the
+## Still tier room for it (story 108: a woken Still creature gives up its own slot, else the
+## lowest-ranked quiet Still creature ranked out goes Dormant at once; `creatures_still_max` holds
+## on every frame); else, when no Active creature is quiet or nobody can be let go, a slot past
+## the cap up to `creatures_active_ceiling`; else it waits, and every request behind it, until a
+## slot frees (a recompute after an Active creature is taken out, or the interval's). A request
+## waiting ranks as a creature that is not quiet. `creatures_within` is the cry's listing (GDD
+## rule 11), any tier.
 ## Never writes a creature's record. Allocates nothing per frame once every array has held its
 ## largest size (ADR-0020 Guidelines); a tier change moves a registry body, which may.
 ## Design: design/gdd/creature-behaviour.md rules 3, 4 and 40.
@@ -54,7 +57,6 @@ const WAKE_PUSH: StringName = &"push"
 const _NO_ENTRY: int = -1
 const _NEVER: float = -INF
 const _ACTIVE: int = ActivityRules.Tier.ACTIVE
-const _STILL: int = ActivityRules.Tier.STILL
 const _DORMANT: int = ActivityRules.Tier.DORMANT
 
 var _knobs: ActivityKnobs
@@ -536,50 +538,28 @@ func _recompute(since_last: float) -> void:
 			_registry.remove_body(id)
 
 
-# ADR-0020 Decision 7, before the tier cut: the requests in the order asked, each into a free
-# Active slot, else the place of the lowest-ranked quiet Active creature (moved down to Still at
-# once), else past the cap up to the ceiling; the first that finds none waits, and the rest behind
-# it. Writes only the working set's tiers; the recompute applies them.
+# ADR-0020 Decision 7 with amendment 2026-12-14 (b), before the tier cut: the targets of the
+# working set (`ActivityRules.target_tiers`, which the cut writes again the same), then the requests
+# in the order asked, each through `ActivityRules.serve_wake`: a free Active slot; else the place of
+# the lowest-ranked quiet Active creature, moved down to Still only when step 4 (`hold_still`)
+# leaves the Still tier room for it; else past the cap up to the ceiling. The first that finds none
+# waits, and the rest behind it. Writes only the working set's tiers; the recompute applies them.
 func _serve_wakes(work: int) -> void:
 	if _wake_count == 0:
 		return
-	var active: int = 0
-	for row: int in work:
-		if _work.tier[row] == _ACTIVE:
-			active += 1
+	ActivityRules.target_tiers(_work, _order, _active_max, _still_max, work)
 	var served: int = 0
 	while served < _wake_count:
 		var entry: int = _wake_queue[served]
-		var row: int = _work_row[entry]
-		if active >= _active_max:
-			var quiet_row: int = _lowest_quiet_active(work)
-			if quiet_row != _NO_ENTRY:
-				_work.tier[quiet_row] = _STILL
-				_work.below_time[quiet_row] = ActivityRules.NOT_BELOW
-				active -= 1
-			elif active >= _ceiling:
-				break
-		_work.tier[row] = _ACTIVE
-		_work.below_time[row] = ActivityRules.NOT_BELOW
-		active += 1
+		if not ActivityRules.serve_wake(_work, _order, _work_row[entry], _active_max, _ceiling,
+				_still_max, work):
+			break
 		_waking[entry] = 0
 		_wake_reason[entry] = &""
 		served += 1
 	for at: int in _wake_count - served:
 		_wake_queue[at] = _wake_queue[at + served]
 	_wake_count -= served
-
-
-# The working-set row of the lowest-ranked quiet Active creature (a request waiting ranks as not
-# quiet), or -1 when every Active creature is engaged.
-func _lowest_quiet_active(work: int) -> int:
-	var at: int = work - 1
-	while at >= 0:
-		var row: int = _order[at]
-		if _work.tier[row] == _ACTIVE and _work.quiet[row] == 1:
-			return row
-		at -= 1
-	return _NO_ENTRY
 
 
 # Takes `entry`'s request, if one waits, out of the order.
