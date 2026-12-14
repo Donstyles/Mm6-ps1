@@ -1,0 +1,13 @@
+{
+	"schema": 1,
+	"knobs": {
+		"pvs_eye_step": 2.0,
+		"pvs_rays_per_sample": 1024,
+		"pvs_opening_step": 0.25,
+		"pvs_guard": 4.0,
+		"pvs_wide_warn": 0.25,
+		"pvs_eye_height": 1.6,
+		"pvs_jump_rise": 0.0,
+		"view_far_max": 4000.0
+	}
+}

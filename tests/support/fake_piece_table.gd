@@ -1,7 +1,9 @@
 ## A `PieceTable` a test fills by hand (place pipeline story 068): a set count of pieces and far
 ## forms, and boxes in order, each answering one piece; a point in no box answers -1, and a piece
 ## past the count has no cell or room. Like the real table it is refilled, never replaced, and
-## `piece_at` allocates nothing.
+## `piece_at` allocates nothing. Until `mark_seen` or `mark_seen_far` is called it has no visibility
+## table, so every valid piece sees everything (story 021 lead ruling 8); the first mark makes an
+## empty table, and from then only the marked pairs are seen. `hold` clears the table.
 ##
 ## Example:
 ## [codeblock]
@@ -25,6 +27,17 @@ func hold(pieces: int, far_forms: int) -> void:
 	_far = far_forms
 	_boxes.clear()
 	_box_pieces.clear()
+	_seen = PackedByteArray()
+
+
+## Marks piece `b` seen from piece `a` in the table, making an empty table first if there is none.
+func mark_seen(a: int, b: int) -> void:
+	_mark(a, b)
+
+
+## Marks far form `i` seen from piece `a` in the table, making an empty table first if there is none.
+func mark_seen_far(a: int, i: int) -> void:
+	_mark(a, _count + i)
 
 
 ## Adds `box`, answering `piece` for a point in it; the first box added wins.
@@ -64,3 +77,11 @@ func cell_of_piece(_piece: int) -> int:
 ## -1: the fake has no rooms.
 func room_of_piece(_piece: int) -> int:
 	return -1
+
+
+func _mark(a: int, bit: int) -> void:
+	var row: int = row_byte_count()
+	if _seen.size() != _count * row:
+		_seen = PackedByteArray()
+		_seen.resize(_count * row)
+	_seen[a * row + (bit >> 3)] |= 1 << (bit & 7)

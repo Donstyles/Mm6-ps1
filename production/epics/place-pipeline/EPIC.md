@@ -101,7 +101,7 @@ The stories are in dependency order: each depends only on earlier ones. They are
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
 | 020 | [A place script stacks layers and joins them by stairs, shafts, lifts, drops, ladders and far-side shortcuts, and the bake reports the route graph, loops and one-way joins](story-020-layers-folds-and-joins.md) | Logic | Done 2026-12-14 (route graph, loops, one-way joins, reach, clearance; ladders off until a climb rule) | 2 | ADR-0001, ADR-0010 |
-| 021 | [The bake writes, for every piece, the pieces and far forms seen from anywhere in it, by rays from the walkable eye samples, and reuses the table while its hash is unchanged](story-021-room-visibility-table.md) | Logic | Ready | 2 | ADR-0020 (D2), ADR-0001, ADR-0002 |
+| 021 | [The bake writes, for every piece, the pieces and far forms seen from anywhere in it, by rays from the walkable eye samples, and reuses the table while its hash is unchanged](story-021-room-visibility-table.md) | Logic | Done 2026-12-14 (seen_bits per piece by eye-sample rays, reused by inputs hash; 0.42 s cold on gate_court) | 2 | ADR-0020 (D2), ADR-0001, ADR-0002 |
 | 022 | [`PieceCuller` hides, when the eye changes piece, every cell mesh and part picture the eye piece's row rules out, through the rendering server, so a crowd one floor down costs nothing to draw](story-022-drawing-follows-the-table.md) | Integration | Ready | 2 | ADR-0020 (D3), ADR-0002, ADR-0008, ADR-0013 |
 
 Build order for 021 and 022 (they keep their numbers so earlier references stay valid): 068, then 021, then 076, then 022.

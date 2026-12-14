@@ -1,7 +1,7 @@
 # Story 021: The bake writes, for every piece, the pieces and far forms seen from anywhere in it, by rays from the walkable eye samples, and reuses the table while its hash is unchanged
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: L
@@ -35,15 +35,15 @@ Rewritten 2026-12-14 against ADR-0020, which replaces this story's first brief (
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a stacked fixture (an upper floor piece, a lower floor piece 10 m below it, opaque stone between, no opening), **WHEN** it is baked, **THEN** the lower piece is not in the upper piece's row; **AND** with a grating opening cut in the floor between them, the lower piece is in the upper piece's row.
-- [ ] **GIVEN** a piece behind, in turn, a stand of cut-out foliage, a water top, a glow card and a closed door part, **WHEN** it is baked, **THEN** the piece behind is seen each time (none of them occludes); **AND** behind a grounded opaque wall of the same size it is not seen.
-- [ ] **GIVEN** a wall with one 0.25 by 1 m arrow slit 120 m from the nearest eye sample, **WHEN** it is baked, **THEN** the piece beyond the slit is in the sample's piece's row (step 4, the opening grid).
-- [ ] **GIVEN** two pieces whose boxes lie 3 m apart with an opaque wall between and no ray between them, **THEN** each is in the other's row (step 5, the `pvs_guard` of 4 m); at 5 m apart they are not.
-- [ ] **GIVEN** a shaft whose walkable edge the rule-25 report lists as a drop deeper than `step_height`, with a side room seen only through an opening halfway down, **THEN** the drop column's samples mark the side room in the row of the shaft's piece (step 2).
-- [ ] **GIVEN** a piece with no eye sample (a room the party never stands in), **THEN** its row is the union of the rows of the pieces whose boxes touch it, and no row in any fixture is empty.
-- [ ] **GIVEN** the same sources baked twice, **THEN** `seen_bits` and `visibility_hash` are byte-identical; **AND** after moving one placement, a note or a part's settings the report says the table was reused and the bytes are unchanged; **AND** after moving one occluder triangle the table is recomputed (ADR-0020 Validation 3).
-- [ ] **GIVEN** a fixture of P pieces and F far-form boxes, **THEN** each row is `ceil((P + F) / 8)` bytes, far-form bit `P + i` is set exactly when a ray continued past the place's outer bound reaches far-form box `i`, and the report gives pieces, samples, rays, seen pieces per piece (median and largest), the time, and every piece seen from more than `pvs_wide_warn` of the place.
-- [ ] **GIVEN** the same place baked with its samples split over 1 and over 4 processes, **THEN** the merged table is byte-identical.
+- [x] **GIVEN** a stacked fixture (an upper floor piece, a lower floor piece 10 m below it, opaque stone between, no opening), **WHEN** it is baked, **THEN** the lower piece is not in the upper piece's row; **AND** with a grating opening cut in the floor between them, the lower piece is in the upper piece's row.
+- [x] **GIVEN** a piece behind, in turn, a stand of cut-out foliage, a water top, a glow card and a closed door part, **WHEN** it is baked, **THEN** the piece behind is seen each time (none of them occludes); **AND** behind a grounded opaque wall of the same size it is not seen.
+- [x] **GIVEN** a wall with one 0.25 by 1 m arrow slit 120 m from the nearest eye sample, **WHEN** it is baked, **THEN** the piece beyond the slit is in the sample's piece's row (step 4, the opening grid).
+- [x] **GIVEN** two pieces whose boxes lie 3 m apart with an opaque wall between and no ray between them, **THEN** each is in the other's row (step 5, the `pvs_guard` of 4 m); at 5 m apart they are not.
+- [x] **GIVEN** a shaft whose walkable edge the rule-25 report lists as a drop deeper than `step_height`, with a side room seen only through an opening halfway down, **THEN** the drop column's samples mark the side room in the row of the shaft's piece (step 2).
+- [x] **GIVEN** a piece with no eye sample (a room the party never stands in), **THEN** its row is the union of the rows of the pieces whose boxes touch it, and no row in any fixture is empty.
+- [x] **GIVEN** the same sources baked twice, **THEN** `seen_bits` and `visibility_hash` are byte-identical; **AND** after moving one placement, a note or a part's settings the report says the table was reused and the bytes are unchanged; **AND** after moving one occluder triangle the table is recomputed (ADR-0020 Validation 3).
+- [x] **GIVEN** a fixture of P pieces and F far-form boxes, **THEN** each row is `ceil((P + F) / 8)` bytes, far-form bit `P + i` is set exactly when a ray continued past the place's outer bound reaches far-form box `i`, and the report gives pieces, samples, rays, seen pieces per piece (median and largest), the time, and every piece seen from more than `pvs_wide_warn` of the place.
+- [x] **GIVEN** the same place baked with its samples split over 1 and over 4 processes, **THEN** the merged table is byte-identical.
 
 ---
 
@@ -85,7 +85,7 @@ Rewritten 2026-12-14 against ADR-0020, which replaces this story's first brief (
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/place_visibility_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-14, 4030 passed)
 
 ---
 
@@ -100,3 +100,35 @@ Rewritten 2026-12-14 against ADR-0020, which replaces this story's first brief (
 ## Lead ruling (2026-12-14, from creature-behaviour story 102)
 
 The visibility row's bit order is fixed: piece `p` is bit `p & 7` of byte `p >> 3`. Creature activity reads it that way.
+
+---
+
+## Lead rulings (2026-12-14, night)
+
+1. Jump rise: `pvs_jump_rise` is 0, because Party movement rule 8 has no jump. The eye samples are at eye height only until a jump rule exists.
+2. `view_far_max` (4000) is a bake-only cap in `tools/place/data/visibility_knobs.json`, matching ADR-0020's 300 to 4,000 m range. Story 072 bakes each place's own `view_far` below it. The technical director's next ADR-0020 revision lists it.
+3. Drops are found from the open edges of the walked navigation mesh, with a ray straight down, because the rule-25 report carries no drops as data.
+4. The guard (seen at 3 m, not seen at 5 m) measures the piece boxes without slack.
+5. The table is reused through the light cache file (`PlaceLightCache`, step `visibility`, keyed by the inputs hash), the same pattern as the light step. It is not read back from the previous manifest.
+6. Ray against piece box is a plain test per box for now. If the step costs more than 3 s on gate_court, or the cold bake warns at 80 %, this story adds a grid walk.
+7. No runtime visibility knobs yet: nothing in `src/` reads them. `far_reach` is 0.0 until story 070 brings far forms. It is in the inputs hash, so the table is rebaked once then. EPIC ruling 21's runtime file is created by the first story whose game code reads a figure.
+8. `PieceTable.sees(a, b)` with no table, or a table of the wrong size (an older manifest), answers true for any two valid pieces, so story 022 hides nothing it cannot prove hidden. Invalid pieces give false.
+9. (After part A.) A piece that sees more than `pvs_wide_warn` of the place gets a note, not a warning. In a small place, every piece seeing every other is expected. Story 077's worst-view check is where a real excess shows.
+10. Part A's 10,000-call allocation test for `row_of` was never seen to fail on its own assertion. Part B watches it fail by making `row_of` allocate for one run, then puts the code back.
+
+---
+
+## Completion Notes
+
+**Files.** Part A: `tools/place/bake/visibility_bake.gd` (`PlaceVisibilityBake`), `tools/place/bake/place_visibility_knobs.gd`, `tools/place/data/visibility_knobs.json`, `StepVisibility` in `tools/place/bake/place_bake_steps.gd`, the `visibility` step in `tools/place/bake/light_cache.gd`, `seen_bits` and `visibility_hash` through `place_manifest.gd` and `manifest_writer.gd`, and `sees`, `sees_far`, `row_of` and `row_byte_count` on `src/world/piece_table.gd` and `tests/support/fake_piece_table.gd`. Part B: `tests/unit/places/place_visibility_test.gd` (new), and one fix in `visibility_bake.gd`.
+
+**Design.** Occluders are the drawn, opaque, no-part triangles, one concave shape a piece on `OCCLUDER_LAYER`. Eye samples lie on the rule-25 mesh at `pvs_eye_step`. Drop columns come from the mesh's open edges, found by a ray straight down. Each sample casts `pvs_rays_per_sample` spiral rays, turned by a `StableHash.stream_seed` angle, and then one ray through every point of each opening's grid. A ray marks the piece of the triangle it hits and every grown piece box it crosses before the hit. A ray that hits nothing marks the far-form boxes within `far_reach`. Finish: each piece sees itself, the guard pairs see each other, and an unsampled piece takes the union of the rows of the sampled pieces touching it. Samples cast in any split merge to the same table. The table is reused through `PlaceLightCache` under the inputs hash.
+
+**Fix found by part B.** `bake()` run twice on one object kept the first run's rows, because `_resize_rows` clears only when the size changes. The ray, skip and longest-hit figures and the faults also added up across runs. A rebake after an occluder moved still marked pieces that were no longer seen. `make_samples` now starts a run: it clears the rows, the figures and `errors`. The step makes a fresh bake each time, so shipped tables were not affected. `test_a_bake_rebaked_after_an_occluder_moved_matches_a_fresh_bake` and `test_one_bake_baked_twice_gives_the_same_table_and_figures` were seen to fail before the fix.
+
+**Tests.** `place_visibility_test.gd`: 27 tests covering all nine acceptance criteria and story 068 ruling 1, on one 1,024 m cell with slack 0.5, the shipped knobs, two-face walls and a scratch physics space freed after each test. Every test was seen to fail: 21 deliberate breaks of `visibility_bake.gd`, one behaviour at a time and each restored, each failed at least one test. Runs: the file 27/27, `place_` 506/506, `world` 662/662, `spine_check.sh` exit 0, full `tests/run.sh` 4030/4030 (exit 0, no leak line).
+
+**Step cost.** On gate_court: 0.416 s cold, 0.278 s reused. All steps take 28.7 s cold. That is far under ruling 6's 3 s, so no grid walk.
+
+**Rulings applied.** 1 (`pvs_jump_rise` 0), 2 (`view_far_max` 4000, bake-only), 3 (drops found by a ray down from the open edges), 4 (the guard uses unslacked boxes; tested at 3, 4.5 and 5 m), 5 (`PlaceLightCache`, step `visibility`), 6 (a plain per-box test), 7 (`far_reach` 0.0, in the hash), 8 (`sees` answers true with no table), 9 (wide pieces give a note), 10 (the `row_of` allocation test fails when `row_of` keeps a 3-byte array a call. It does not fail on a temporary per-call copy, because it measures net static memory and object count, not transient allocation).
+11. (After part B.) The allocation probe measures net static memory and object counts, so a copy made and dropped within one call goes unseen. That is the project's existing pattern and is accepted here. A stricter probe would be a test-support story of its own.

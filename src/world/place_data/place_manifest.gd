@@ -49,6 +49,12 @@ extends Resource
 ## Per cell, in `cells` order: the index of its first piece. A cell's pieces run to the next cell's
 ## first, or to the piece count for the last cell; a room maps to its piece by its offset in the run.
 @export var piece_lookup: PackedInt32Array = PackedInt32Array()
+## The visibility table (ADR-0020 Decision 2; place pipeline story 021): one row a piece of
+## `ceil((pieces + far forms) / 8)` bytes; piece `p` is bit `p & 7` of byte `p >> 3` of the row, far
+## form `i` is bit `pieces + i`. Empty until the bake writes it; `PieceTable.sees` then answers true.
+@export var seen_bits: PackedByteArray = PackedByteArray()
+## The hex SHA-256 of what `seen_bits` was made from (story 021); empty until the bake writes it.
+@export var visibility_hash: String = ""
 ## The world camera's `far` for this place, in metres: the longest step-3 ray plus 5 percent, 300 to
 ## 4,000 (ADR-0020 Decision 4). 0 until the bake writes it; the render bridge then keeps the knob's.
 @export var view_far: float = 0.0

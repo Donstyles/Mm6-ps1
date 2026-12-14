@@ -8,8 +8,13 @@
 ## of pieces. It allocates nothing. Refilling allocates: call `refill` inside a place task only.
 ## Main thread only.
 ##
-## The visibility table (story 021), the route graph (story 069) and the far forms (story 070) add
-## their queries here; until the manifest carries far forms `far_form_count()` is 0.
+## The visibility table (story 021) is the manifest's `seen_bits`: one row a piece of
+## `row_byte_count()` bytes, piece `p` bit `p & 7` of byte `p >> 3`, far form `i` bit `pieces + i`.
+## `sees`, `sees_far`, `row_of` and `row_byte_count` allocate nothing. With no table, or one of the
+## wrong size (an older manifest), every valid piece sees every valid piece and far form, so nothing
+## is hidden that the table cannot prove hidden (story 021 lead ruling 8); an invalid one sees nothing.
+## The route graph (story 069) and the far forms (story 070) add their queries here; until the
+## manifest carries far forms `far_form_count()` is 0.
 ##
 ## Usage:
 ## [codeblock]
@@ -33,6 +38,8 @@ var _cell_of: Dictionary[Vector2i, int] = {}
 # The side of a cell's square; 0 with no place held.
 var _cell_size: float = 0.0
 var _far_forms: int = 0
+# The manifest's `seen_bits`; empty with none.
+var _seen: PackedByteArray = PackedByteArray()
 
 
 ## Holds `manifest`'s pieces, replacing the last place's; null holds none. The same object
@@ -45,9 +52,11 @@ func refill(manifest: PlaceManifest) -> void:
 	_cell_of.clear()
 	_cell_size = 0.0
 	_far_forms = 0
+	_seen = PackedByteArray()
 	if manifest == null:
 		return
 	_pieces = manifest.pieces.duplicate()
+	_seen = manifest.seen_bits.duplicate()
 	_lookup = manifest.piece_lookup.duplicate()
 	for cell: PlaceCell in manifest.cells:
 		_rooms.append(cell.rooms if cell != null else null)
@@ -101,6 +110,61 @@ func room_of_piece(piece: int) -> int:
 ## True when `piece` is a piece of the held place.
 func has_piece(piece: int) -> bool:
 	return piece >= 0 and piece < piece_count()
+
+
+## The bytes of one row of the visibility table: `ceil((piece_count() + far_form_count()) / 8)`;
+## 0 with no place held. Allocates nothing.
+func row_byte_count() -> int:
+	return (piece_count() + far_form_count() + 7) >> 3
+
+
+## True when piece `b` may be seen from anywhere in piece `a`. True for any two valid pieces when the
+## place has no table or one of the wrong size (lead ruling 8); false when either is not a piece.
+## Allocates nothing.
+func sees(a: int, b: int) -> bool:
+	if not has_piece(a) or not has_piece(b):
+		return false
+	if not _has_table():
+		return true
+	return (_seen[a * row_byte_count() + (b >> 3)] & (1 << (b & 7))) != 0
+
+
+## True when far form `i` may be seen from anywhere in piece `a`. True for a valid piece and far form
+## when the place has no table or one of the wrong size (lead ruling 8); false when either is not
+## one. Allocates nothing.
+func sees_far(a: int, i: int) -> bool:
+	if not has_piece(a) or i < 0 or i >= far_form_count():
+		return false
+	if not _has_table():
+		return true
+	var bit: int = piece_count() + i
+	return (_seen[a * row_byte_count() + (bit >> 3)] & (1 << (bit & 7))) != 0
+
+
+## Copies piece `a`'s row into `into`, which must be `row_byte_count()` bytes and not shared with
+## another array (a shared one is copied on write, which allocates). With no table, or one of the
+## wrong size, the row has every piece's and far form's bit set and none past them (lead ruling 8).
+## Returns false, leaving `into` as it was, when `a` is not a piece or `into` is not one row long.
+## Allocates nothing.
+func row_of(a: int, into: PackedByteArray) -> bool:
+	var row: int = row_byte_count()
+	if not has_piece(a) or into.size() != row:
+		return false
+	if _has_table():
+		var from: int = a * row
+		for k: int in row:
+			into[k] = _seen[from + k]
+		return true
+	var bits: int = piece_count() + far_form_count()
+	for k: int in row:
+		into[k] = 0xFF if (k + 1) * 8 <= bits else (1 << (bits - k * 8)) - 1
+	return true
+
+
+# True when the held table is one row a piece.
+func _has_table() -> bool:
+	var row: int = row_byte_count()
+	return row > 0 and _seen.size() == piece_count() * row
 
 
 func _key(plan: Vector2) -> Vector2i:

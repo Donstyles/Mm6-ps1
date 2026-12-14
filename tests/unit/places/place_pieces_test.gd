@@ -27,6 +27,11 @@ const POINT_LOW: Vector3 = Vector3(-8.0, -1.0, -8.0)
 const POINT_HIGH: Vector3 = Vector3(136.0, 9.0, 72.0)
 ## The calls whose allocations are counted.
 const CALLS: int = 10000
+## The visibility rows of the five-piece fixture (story 021), one byte a piece: piece 0 sees 0 and 2,
+## piece 1 sees 1, piece 2 sees 0, 2 and 4, piece 3 sees 3, piece 4 sees 2 and 4.
+const SEEN_ROWS: PackedByteArray = [0b00101, 0b00010, 0b10101, 0b01000, 0b10100]
+## Every piece of the five-piece fixture's bit set: the row of a place with no table (lead ruling 8).
+const ALL_FIVE: int = 0b11111
 
 
 # --- numbering ----------------------------------------------------------------------------------
@@ -107,10 +112,10 @@ func test_place_pieces_max_is_4096_in_the_shipped_bake_data_and_0_is_refused() -
 	assert_eq(refused.size(), 1, str(refused))
 
 
-func test_the_pieces_step_runs_after_the_cells_and_before_the_parts() -> void:
+func test_the_pieces_step_runs_after_the_cells_and_before_the_visibility_table() -> void:
 	var at: int = PlaceBake.ORDER.find(&"pieces")
 	assert_eq(PlaceBake.ORDER[at - 1], &"cells", "after cells")
-	assert_eq(PlaceBake.ORDER[at + 1], &"parts", "before parts")
+	assert_eq(PlaceBake.ORDER[at + 1], &"visibility", "before the visibility table (story 021)")
 	assert_eq(PlaceBake.check_order(PlaceBake.steps()), PackedStringArray(), "every key it reads is written earlier")
 
 
@@ -244,6 +249,116 @@ func test_the_fake_table_answers_its_boxes_and_is_refilled_not_replaced() -> voi
 	assert_true(is_same(held, table))
 	assert_eq(table.piece_count(), 0)
 	assert_eq(table.piece_at(Vector3(1, 1, 1)), -1)
+
+
+# --- visibility (story 021) ---------------------------------------------------------------------
+
+func test_sees_reads_bit_b_and_7_of_byte_b_shr_3_of_row_a() -> void:
+	# Arrange
+	var table: PieceTable = PieceTable.new()
+	var manifest: PlaceManifest = _manifest(PackedVector3Array([COURT_SAMPLE_0]))
+	manifest.seen_bits = SEEN_ROWS.duplicate()
+	# Act
+	table.refill(manifest)
+	# Assert
+	assert_eq(table.row_byte_count(), 1, "five pieces, no far forms: one byte a row")
+	for a: int in 5:
+		for b: int in 5:
+			assert_eq(table.sees(a, b), (SEEN_ROWS[a] & (1 << b)) != 0, "piece %d sees piece %d" % [a, b])
+	assert_false(table.sees(0, 5), "no piece 5")
+	assert_false(table.sees(-1, 0), "no piece -1")
+	assert_false(table.sees_far(0, 0), "no far forms until story 070")
+
+
+func test_with_no_table_or_a_wrong_sized_one_valid_pieces_see_each_other_and_invalid_ones_do_not() -> void:
+	# Arrange: lead ruling 8; an older manifest has no table, a damaged one the wrong size.
+	var table: PieceTable = PieceTable.new()
+	var manifest: PlaceManifest = _manifest(PackedVector3Array([COURT_SAMPLE_0]))
+	for bits: PackedByteArray in [PackedByteArray(), PackedByteArray([0, 0, 0])]:
+		manifest.seen_bits = bits
+		# Act
+		table.refill(manifest)
+		# Assert
+		for a: int in 5:
+			for b: int in 5:
+				assert_true(table.sees(a, b), "%d bytes: piece %d sees piece %d" % [bits.size(), a, b])
+		assert_false(table.sees(0, 5), "%d bytes: no piece 5" % bits.size())
+		assert_false(table.sees(5, 0), "%d bytes: no piece 5" % bits.size())
+		assert_false(table.sees(-1, 0), "%d bytes: no piece -1" % bits.size())
+		assert_false(table.sees_far(0, 0), "%d bytes: no far form 0" % bits.size())
+	table.refill(null)
+	assert_false(table.sees(0, 0), "no place held: no piece 0")
+	assert_eq(table.row_byte_count(), 0, "no place held: no row")
+
+
+func test_row_of_copies_the_row_into_the_given_bytes_or_every_bit_with_no_table_and_refuses_a_bad_piece_or_size() -> void:
+	# Arrange
+	var table: PieceTable = PieceTable.new()
+	var manifest: PlaceManifest = _manifest(PackedVector3Array([COURT_SAMPLE_0]))
+	manifest.seen_bits = SEEN_ROWS.duplicate()
+	table.refill(manifest)
+	var into: PackedByteArray = PackedByteArray([0xFF])
+	# Act and assert
+	assert_true(table.row_of(2, into), "piece 2's row")
+	assert_eq(into, PackedByteArray([SEEN_ROWS[2]]), "piece 2's row")
+	assert_false(table.row_of(5, into), "no piece 5")
+	assert_false(table.row_of(-1, into), "no piece -1")
+	assert_false(table.row_of(0, PackedByteArray([0, 0])), "the bytes are not one row")
+	manifest.seen_bits = PackedByteArray()
+	table.refill(manifest)
+	assert_true(table.row_of(3, into), "no table: piece 3's row")
+	assert_eq(into, PackedByteArray([ALL_FIVE]), "no table: every piece and no bit past them")
+
+
+func test_row_byte_count_is_pieces_plus_far_forms_over_8_rounded_up() -> void:
+	var table: FakePieceTable = FakePieceTable.new()
+	for spec: Array in [[0, 0, 0], [1, 0, 1], [8, 0, 1], [9, 0, 2], [7, 1, 1], [7, 2, 2], [16, 1, 3]]:
+		table.hold(spec[0], spec[1])
+		assert_eq(table.row_byte_count(), spec[2], "%d pieces and %d far forms" % [spec[0], spec[1]])
+
+
+func test_10000_calls_each_of_sees_sees_far_row_of_and_row_byte_count_allocate_nothing() -> void:
+	# Arrange
+	var table: FakePieceTable = FakePieceTable.new()
+	table.hold(12, 3)
+	table.mark_seen(1, 7)
+	table.mark_seen_far(4, 2)
+	var into: PackedByteArray = PackedByteArray()
+	into.resize(table.row_byte_count())
+	var sink: int = 0
+	for i: int in 15:
+		sink += int(table.sees(i % 12, i)) + int(table.sees_far(i % 12, i % 3)) + int(table.row_of(i % 12, into))
+	sink = 0
+	var memory_before: int = OS.get_static_memory_usage()
+	var objects_before: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	# Act
+	for i: int in CALLS:
+		sink += int(table.sees(i % 13, i % 12)) + int(table.sees_far(i % 12, i % 4)) + int(table.row_of(i % 12, into)) \
+				+ table.row_byte_count()
+	# Assert
+	assert_eq(Performance.get_monitor(Performance.OBJECT_COUNT) - objects_before, 0.0, "objects made")
+	assert_eq(OS.get_static_memory_usage() - memory_before, 0, "bytes allocated")
+	assert_true(sink > 0, "the calls ran")
+
+
+func test_the_fake_table_sees_everything_until_marked_then_only_its_marks_and_hold_clears_them() -> void:
+	# Arrange
+	var table: FakePieceTable = FakePieceTable.new()
+	table.hold(3, 2)
+	assert_true(table.sees(0, 2), "no marks: no table, so seen (lead ruling 8)")
+	assert_true(table.sees_far(0, 1), "no marks: no table, so seen (lead ruling 8)")
+	# Act
+	table.mark_seen(0, 1)
+	table.mark_seen_far(0, 1)
+	# Assert
+	assert_true(table.sees(0, 1), "marked")
+	assert_false(table.sees(1, 0), "not marked")
+	assert_false(table.sees(0, 2), "not marked")
+	assert_true(table.sees_far(0, 1), "marked")
+	assert_false(table.sees_far(0, 0), "not marked")
+	assert_false(table.sees_far(0, 2), "no far form 2")
+	table.hold(3, 2)
+	assert_true(table.sees(1, 0), "held again: no table")
 
 
 # --- fixtures -----------------------------------------------------------------------------------

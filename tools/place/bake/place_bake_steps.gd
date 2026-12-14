@@ -915,6 +915,69 @@ class StepPieces:
 		context.write(&"piece_lookup", numbered.piece_lookup)
 
 
+## The visibility table (ADR-0020 Decision 2; place pipeline story 021): for every piece, the pieces
+## and far forms seen from anywhere in it, by rays from the walkable eye samples (`PlaceVisibilityBake`).
+## Reused from the light cache while its inputs hash is unchanged (lead ruling 5). The rays are cast in
+## a scratch physics space of this step's own, activated for the cast and freed with every RID after.
+## No far forms until story 070, so `far_reach` is 0 (lead ruling 7).
+class StepVisibility:
+	extends BakeStep
+
+	## The far reach in metres until story 070 brings far forms (lead ruling 7).
+	const FAR_REACH: float = 0.0
+
+	## Returns `visibility`.
+	func step_name() -> StringName:
+		return &"visibility"
+
+	## Reads the layout (the place's seed), the builder, the mesh, the cell records, the rule-25
+	## report (its meshes) and the pieces.
+	func inputs() -> Array[StringName]:
+		return [&"layout", &"builder", &"mesh", &"place_cells", &"rule25", &"pieces", &"piece_lookup"] as Array[StringName]
+
+	## Writes the manifest's `seen_bits` and `visibility_hash`.
+	func outputs() -> Array[StringName]:
+		return [&"seen_bits", &"visibility_hash"] as Array[StringName]
+
+	## Bakes or reuses the table and reports it.
+	func run(context: BakeContext) -> void:
+		var layout: PlaceLayout = context.read(&"layout")
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		var records: Variant = context.read(&"place_cells")
+		var rule25: PlaceRule25Report = context.read(&"rule25")
+		var pieces: Variant = context.read(&"pieces")
+		var lookup: Variant = context.read(&"piece_lookup")
+		if layout == null or builder == null or mesh == null or records == null or rule25 == null \
+				or pieces == null or lookup == null or context.light_knobs == null:
+			return
+		var problems: PackedStringArray = PackedStringArray()
+		var knobs: PlaceVisibilityKnobs = PlaceVisibilityKnobs.read_file(PlaceVisibilityKnobs.FILE, problems)
+		for line: String in problems:
+			context.report.fail("visibility: %s" % line)
+		if knobs == null or not problems.is_empty():
+			return
+		var vis: PlaceVisibilityBake = PlaceVisibilityBake.new(knobs, layout.place_seed(), FAR_REACH)
+		vis.set_place(records as Array[PlaceCell], builder.rooms(), pieces as PackedInt32Array,
+				lookup as PackedInt32Array, context.light_knobs.room_box_slack)
+		vis.take_mesh(mesh, builder.triangles(), PlaceCellCut.cells(mesh, context.bake_knobs.cell_size))
+		vis.set_openings(builder.openings())
+		vis.set_nav(rule25.meshes)
+		var space: RID = PhysicsServer3D.space_create()
+		PhysicsServer3D.space_set_active(space, true)
+		var lines: PackedStringArray = PackedStringArray()
+		var table: PackedByteArray = vis.table_with(context.light_cache, space, lines)
+		vis.free_bodies()
+		PhysicsServer3D.space_set_active(space, false)
+		PhysicsServer3D.free_rid(space)
+		for line: String in lines:
+			context.report.note(line)
+		for line: String in vis.errors:
+			context.report.fail(line)
+		context.write(&"seen_bits", table)
+		context.write(&"visibility_hash", vis.inputs_hash().hex_encode())
+
+
 ## The two tones (Decision 6, "Two tones from the bake"; stories 008 and 079): every corner's
 ## `sun_keep` (into the mesh's `corner_keep`, for the cell and part writers' `CUSTOM1`), and the
 ## place's `shadow_keep` and `shade_light`; then the report's floor under cover (story 081), which

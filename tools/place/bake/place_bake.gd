@@ -11,7 +11,7 @@
 ## (Decisions 3 and 7; story 015), the world's measure (Movement rule 25 and AC-27; party movement
 ## story 016, `PlaceWorldMeasureCheck`), the route graph of the layers and joins (`routes`, story
 ## 020), the report's route reach and job frames (story 081), the haze cuts (6), the other `s` splits (7) with the check that no seen triangle keeps a buried corner's own light, the two
-## shadow tones, the haze colour (8), the cells (9), the pieces (ADR-0020 Decision 1; story 068) and each part's scene (story 014). `steps()`
+## shadow tones, the haze colour (8), the cells (9), the pieces (ADR-0020 Decision 1; story 068), the visibility table (Decision 2; story 021) and each part's scene (story 014). `steps()`
 ## lists the steps built so far.
 ##
 ## Example: `if PlaceBake.check_order(PlaceBake.steps()).is_empty(): PlaceBake.run(context, steps)`.
@@ -24,7 +24,7 @@ const TOOL_VERSION: String = PlaceManifestWriter.TOOL_VERSION
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"proxy_fit", &"ids", &"weld", &"open_edges", &"cut", &"rooms", &"light",
 		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"snap", &"placement_checks", &"world_measure", &"routes", &"route_reach", &"haze_cuts", &"sun_split_other", &"shadow_tones",
-		&"haze_colour", &"cells", &"pieces", &"parts"]
+		&"haze_colour", &"cells", &"pieces", &"visibility", &"parts"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
 const IDS_PATH: String = "res://assets/places/%s/ids.txt"
@@ -46,7 +46,7 @@ static func steps() -> Array[BakeStep]:
 			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(),
 			PlaceWorldMeasureStep.new(), PlaceBakeSteps.StepRoutes.new(), PlaceBakeSteps.StepRouteReach.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
-			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new(), PlaceBakeSteps.StepPieces.new(), PlaceBakeSteps.StepParts.new()] as Array[BakeStep]
+			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new(), PlaceBakeSteps.StepPieces.new(), PlaceBakeSteps.StepVisibility.new(), PlaceBakeSteps.StepParts.new()] as Array[BakeStep]
 
 
 ## Returns one line for each fault of the list `steps`: a name not in `ORDER`, a step out of

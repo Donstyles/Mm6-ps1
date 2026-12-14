@@ -19,6 +19,9 @@
 ## stopped while writing leaves the old file or none. A missing file, an older format or a damaged
 ## one is a reason in the report and the step runs; the bake never fails on it.
 ##
+## **The visibility table** (story 021 lead ruling 5) is kept here too, under step `visibility`, keyed
+## by the hex of `PlaceVisibilityBake.inputs_hash()`: `{"seen_bits": table, "figures": report figures}`.
+##
 ## Example: `var cache := PlaceLightCache.open(out_dir.path_join(PlaceLightCache.FILE_NAME))`.
 class_name PlaceLightCache
 extends RefCounted
@@ -32,7 +35,7 @@ const MAGIC: PackedByteArray = [0x50, 0x4C, 0x43, 0x48]
 ## The header's length: `MAGIC`, the format, the body's length and its SHA-256.
 const HEADER_BYTES: int = 48
 ## The steps whose output it keeps.
-const STEPS: Array[StringName] = [&"light", &"sun_split_walkable", &"sun_split_other"]
+const STEPS: Array[StringName] = [&"light", &"sun_split_walkable", &"sun_split_other", &"visibility"]
 
 ## Where the cache is read from and written to; empty for a cache kept in memory only.
 var path: String = ""
