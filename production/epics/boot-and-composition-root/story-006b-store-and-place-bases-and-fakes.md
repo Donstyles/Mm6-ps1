@@ -1,12 +1,12 @@
 # Story 006b: The save and place bases `CollectStep`, `SaveWriter` and `PlaceTasks` are abstract and stateless, with their fakes `RecordingCollectStep`, `RecordingSaveWriter` and `RecordingPlaceTasks`
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14 (built)
 
 ## Context
 
@@ -38,9 +38,9 @@ World-structure story 014 needs `CollectStep`, `PlaceTasks` and `RecordingCollec
 
 *From ADR-0005 Validation Criteria item 7:*
 
-- [ ] **GIVEN** the narrow-bases list in `tests/unit/app/app_narrow_bases_test.gd` with witnesses `RecordingCollectStep.new()` (`CollectStep`), `RecordingSaveWriter.new(&"w", journal)` (`SaveWriter`) and `RecordingPlaceTasks.new()` (`PlaceTasks`) appended, **WHEN** each base's script is inspected, **THEN** its `is_abstract()` is true, it declares no `_init` with parameters, and it declares no `var`; every earlier base still passes.
-- [ ] **GIVEN** `RecordingCollectStep.new(journal)` with a shared `Array[StringName]`, **WHEN** `collect()` is called twice, **THEN** `collect_calls()` is 2 and the journal holds `&"collect"` twice, in call order; **GIVEN** two `RecordingSaveWriter`s labelled `a` and `b` sharing a journal, **WHEN** `write_to(store)` is called on `b` then `a`, **THEN** the journal is `[&"b", &"a"]` and the store is unchanged.
-- [ ] **GIVEN** `RecordingPlaceTasks.new()`, **WHEN** `leave_place_task(&"vale")` and `load_place_task(&"")` are called, **THEN** each returns a `LoadingTask` (a `RecordingLoadingTask` that runs to `DONE`), and the fake records `leave_calls == [&"vale"]` and `load_calls == [&""]`.
+- [x] **GIVEN** the narrow-bases list in `tests/unit/app/app_narrow_bases_test.gd` with witnesses `RecordingCollectStep.new()` (`CollectStep`), `RecordingSaveWriter.new(&"w", journal)` (`SaveWriter`) and `RecordingPlaceTasks.new()` (`PlaceTasks`) appended, **WHEN** each base's script is inspected, **THEN** its `is_abstract()` is true, it declares no `_init` with parameters, and it declares no `var`; every earlier base still passes.
+- [x] **GIVEN** `RecordingCollectStep.new(journal)` with a shared `Array[StringName]`, **WHEN** `collect()` is called twice, **THEN** `collect_calls()` is 2 and the journal holds `&"collect"` twice, in call order; **GIVEN** two `RecordingSaveWriter`s labelled `a` and `b` sharing a journal, **WHEN** `write_to(store)` is called on `b` then `a`, **THEN** the journal is `[&"b", &"a"]` and the store is unchanged.
+- [x] **GIVEN** `RecordingPlaceTasks.new()`, **WHEN** `leave_place_task(&"vale")` and `load_place_task(&"")` are called, **THEN** each returns a `LoadingTask` (a `RecordingLoadingTask` that runs to `DONE`), and the fake records `leave_calls == [&"vale"]` and `load_calls == [&""]`.
 
 ---
 
@@ -81,9 +81,15 @@ World-structure story 014 needs `CollectStep`, `PlaceTasks` and `RecordingCollec
 **Story Type**: Logic
 **Required evidence**: `tests/unit/app/app_narrow_bases_test.gd` and `tests/unit/app/app_save_and_place_fakes_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Both created and passing: `app_narrow_bases_test.gd` 6 of 6 (three witnesses appended, plus `test_the_save_and_place_witnesses_reach_their_bases_at_the_named_paths`), `app_save_and_place_fakes_test.gd` 8 of 8. `bash tests/run.sh app` 147 of 147, `bash tests/run.sh persistence` 114 of 114, all exit 0; `persistence_call_check.sh`, `spine_check.sh` and `render_check.sh` pass.
 
 ---
+
+## Build notes (2026-12-14)
+
+- Built as the ruled defaults: `RecordingCollectStep._init(journal: Array[StringName] = [])` with `collect_calls()` and `&"collect"` (its const `ENTRY`) in the journal; `RecordingPlaceTasks._init()` with public `leave_calls`, `load_calls` and `task_log`, each call returning a new `RecordingLoadingTask` (ids `leave_place`, `load_place`) on `task_log`. `RecordingSaveWriter` also keeps `stores_handed: Array[WorldState]`, so save-and-load 001 can check each writer was handed the same store.
+- Seen failing first: both suites did not load (exit 3), the six classes missing.
+- Breaks, each restored: a `var` in `CollectStep` failed `test_every_base_declares_no_var`; `_init(_x: int = 0)` in `PlaceTasks` failed `test_every_base_declares_no_init_with_parameters`; `RecordingCollectStep.collect` not journalling failed `test_a_collect_step_counts_two_collects_and_journals_each_in_order` and `test_a_collect_step_shares_its_journal_with_others_in_call_order`; `leave_place_task` recording into `load_calls` failed `test_place_tasks_records_one_leave_and_one_load_call`.
 
 ## Dependencies
 

@@ -178,3 +178,7 @@ Avoid both in new suites.
 ### Never print an object that may hold a cycle (found 2026-12-14, world-state story 005)
 
 `assert_null(x)` and other asserts print their value when they fail. When `x` is an object in a reference cycle (a deliberate break that made a writer hold its store strongly), the failure message printed the cycle without end and wrote a 5 GB log before the 300 s limit stopped the run. Compare such values to `null` with `assert_true(x == null, "...")` so a failure prints only the message.
+
+### Read a WeakRef through a helper, not in the test's own frame (found 2026-12-14, save-and-load story 001)
+
+`var x = ref.get_ref()` in a test function keeps `x` alive until the function returns, so a later check that the object was freed fails even when the code under test dropped it. Read each WeakRef through a small helper that returns `ref.get_ref() == null`, so no strong reference stays in the test's frame.

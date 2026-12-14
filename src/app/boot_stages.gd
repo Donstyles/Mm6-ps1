@@ -238,13 +238,15 @@ func _build_instance_slots(services: Services) -> void:
 			knobs.instance_slot_shares, services.logger)
 
 
-## Stage 10, the parts built at this milestone, in ruling 21's order: (c) the voice pool, the engine
-## output, Sound (set up, then added under `parent`), then (f) the kit under its `InterfaceLayer`,
-## then last the `OptionsHandout` and `hand_all()`. Connects nothing (stage 11 does). Needs stages
-## 2 to 6; with Settings, Input or Game flow missing nothing is built. `window` is App's
+## Stage 10, the parts built at this milestone, in ruling 21's order: (a) Save and load over stage
+## 7's store, then (c) the voice pool, the engine output, Sound (set up, then added under `parent`),
+## then (f) the kit under its `InterfaceLayer`, then last the `OptionsHandout` and `hand_all()`.
+## Connects nothing (stage 11 does). (a) needs only stage 7's store; the rest needs stages 2 to 6,
+## and with Settings, Input or Game flow missing none of it is built. `window` is App's
 ## `WindowSize` adapter; `bus_prefix` is the game's `SOUND_BUS_PREFIX`, a test's own otherwise.
 func stage_10(services: Services, parent: Node, window: WindowSize,
 		bus_prefix: StringName = SOUND_BUS_PREFIX) -> void:
+	_build_save_and_load(services)
 	if services.settings == null or services.input == null or services.game_flow == null:
 		return
 	if services.sound != null:
@@ -270,6 +272,33 @@ func stage_10_check_keys(services: Services, report: ValidationReport) -> void:
 		return
 	if services.title_owner != null:
 		services.text.check_keys(services.title_owner.text_keys(), report)
+
+
+# Stage 10 (a): Save and load over the store and the writers in the fixed order (ADR-0005
+# Decision 6; save-and-load story 001), appended to `built`. Built only if the field is null; with
+# no store (stage 7 not run) one fault and nothing is built.
+func _build_save_and_load(services: Services) -> void:
+	if services.save_and_load != null:
+		return
+	if services.world_state == null:
+		services.logger.fault(&"app", "stage 10: the store was not built, so Save and load is not")
+		return
+	services.save_and_load = SaveAndLoad.new(services.world_state, _save_writers(services),
+			services.logger)
+	_append_built(services, [services.save_and_load])
+
+
+# Stage 10 (a): each saving module's `save_writer()` in the fixed order (Game flow, Movement, Hero
+# actions, Conditions, Creature behaviour, Roster, Heroes and party), skipping a null field and a
+# module with no `save_writer()`. Only Game flow has a field at this milestone and no writer yet;
+# each saving module's story adds its field here in its place.
+func _save_writers(services: Services) -> Array[SaveWriter]:
+	var owners: Array[Object] = [services.game_flow]
+	var writers: Array[SaveWriter] = []
+	for owner: Object in owners:
+		if owner != null and owner.has_method(&"save_writer"):
+			writers.append(owner.call(&"save_writer") as SaveWriter)
+	return writers
 
 
 # Stage 10 (c): the pool, the output, the take loader, a still listener, then `sound`.

@@ -45,6 +45,10 @@ var input: InputSystem
 ## field and never replaced: a new game `clear()`s it in place. Pre-fillable. Its `chance` writer is
 ## App's alone and has no field here (ADR-0005 Decision 4).
 var world_state: WorldState
+## Save and load, the collect-and-bind slice (stage 10 (a); save-and-load story 001): the
+## `CollectStep` World structure is set up with, over `world_state` and the saving modules' writers
+## in the fixed order. Bound to World structure's `PlaceTasks` at stage 10 (e). Not pre-fillable.
+var save_and_load: SaveAndLoad
 ## Where rays are asked. Pre-fillable; null in play until the world-queries epic builds it, and the
 ## stand-in Sound is handed in its place is never stored here (boot story 014).
 var world_query: WorldQuery

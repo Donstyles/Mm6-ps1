@@ -62,7 +62,7 @@ TR-movement-016, TR-party-001, TR-party-015, TR-conditions-015
 
 | # | Story | Type | Estimate | Status | ADR |
 |---|-------|------|----------|--------|-----|
-| 001 | [`SaveAndLoad` slice: `collect()` runs each `SaveWriter` once in order, `bind_places` once, App builds it at stage 10 (a)](story-001-collect-step-and-bind-places.md) | Integration | M | Ready | ADR-0005, ADR-0003, ADR-0008 |
+| 001 | [`SaveAndLoad` slice: `collect()` runs each `SaveWriter` once in order, `bind_places` once, App builds it at stage 10 (a)](story-001-collect-step-and-bind-places.md) | Integration | M | Complete | ADR-0005, ADR-0003, ADR-0008 |
 
 ## Producer decisions (2026-12-14)
 

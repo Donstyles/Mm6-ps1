@@ -8,6 +8,7 @@ extends "res://tests/support/test_case.gd"
 
 
 var _witness_log: Array[String] = []
+var _witness_journal: Array[StringName] = []
 
 
 ## One instance per narrow base, each of a fake or real class that extends it directly.
@@ -21,6 +22,9 @@ func _base_witnesses() -> Array[Object]:
 		RecordingLoadingTask.new(&"witness", _witness_log),  # LoadingTask
 		RecordingModeRequests.new(),  # ModeRequests
 		RecordingModeChoices.new(),  # ModeChoices
+		RecordingCollectStep.new(),  # CollectStep
+		RecordingSaveWriter.new(&"w", _witness_journal),  # SaveWriter
+		RecordingPlaceTasks.new(),  # PlaceTasks
 	]
 
 
@@ -77,3 +81,18 @@ func test_the_init_check_sees_a_parameter() -> void:
 	var with_parameter: Script = SeededChance.new(NullLog.new()).get_script() as Script
 
 	assert_eq(_init_parameter_count(with_parameter), 1)
+
+
+func test_the_save_and_place_witnesses_reach_their_bases_at_the_named_paths() -> void:
+	# Story 006b: each witness extends its base directly, and the base lives where ADR-0005's Key
+	# Interfaces put it.
+	var collect_step: Object = RecordingCollectStep.new()
+	var save_writer: Object = RecordingSaveWriter.new(&"w", _witness_journal)
+	var place_tasks: Object = RecordingPlaceTasks.new()
+
+	assert_true(collect_step is CollectStep)
+	assert_true(save_writer is SaveWriter)
+	assert_true(place_tasks is PlaceTasks)
+	assert_eq(_base_of(collect_step).resource_path, "res://src/persistence/save/collect_step.gd")
+	assert_eq(_base_of(save_writer).resource_path, "res://src/persistence/save/save_writer.gd")
+	assert_eq(_base_of(place_tasks).resource_path, "res://src/world/place_tasks.gd")
