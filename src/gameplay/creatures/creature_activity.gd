@@ -14,10 +14,13 @@
 ## 1. for each size class with a living creature, in class order, a Dijkstra from the party's piece
 ##    over the class's route graph reversed (creature to party), open edges only, stopping at
 ##    `route_reach_max` (`ActivitySearch`, gates read as they stand in the frame each piece settles);
-## and in its last frame (the first, when the searches fit one slice):
-## 2. the party's visibility row, read from `ActivityPlace` (the table, never `PieceCuller`), and
-##    the candidates, listed by the piece-to-creatures index in the pieces the searches settled and
-##    the pieces of the row, each tested by `ActivityRules.is_candidate`;
+## 2. in the same slice (story 110), the candidates: the creatures of the class listed by the
+##    piece-to-creatures index in each piece settled, and, when the class's search ends, its
+##    creatures not yet tested in the pieces of the party's visibility row (read from
+##    `ActivityPlace` when the job starts: the table, never `PieceCuller`), each tested by
+##    `ActivityRules.is_candidate` against the party's feet when the job started. The figures are
+##    the job's own until its cut: the last cut's stay readable (`route_cost_of`, a wake's serve);
+## and in its last frame (the first, when the searches fit one slice), past its own slice's listing:
 ## 3. `ActivityRules.rank`, the wakes and `ActivityRules.cut_tiers` over the working set: every
 ##    Active and Still creature, every candidate and every creature waiting for its wake. The
 ##    demote clock counts the world time since the last cut;
@@ -25,8 +28,10 @@
 ##    place; into Active, the ring joined just behind the cursor; out of Active, the ring left and
 ##    the path queue told to forget; into Dormant, the body taken out of the registry.
 ## Until the cut every creature keeps the tier of the last one. Only the working set is touched: no
-## pass over every placed creature. Rows are stamped with the listing that wrote them, as the
-## searches' costs are with their round; feet are read only for Active and Still creatures (each
+## pass over every placed creature. Each creature's candidate figures are kept on two sides, the
+## last cut's and the running job's, each stamped with the job that wrote it, as the searches' costs
+## are with their round: a restart takes a new stamp and so drops what it had listed, and the cut
+## makes the job's side the last cut's. Feet are read only for Active and Still creatures (each
 ## step, kept for the listing) and a Dormant creature's kept place is the feet it had when it went
 ## Dormant; the quiet test is read only for Active and Still creatures, and the act's reach only for
 ## candidates by sight.
@@ -72,8 +77,12 @@ const _ACTIVE: int = ActivityRules.Tier.ACTIVE
 const _DORMANT: int = ActivityRules.Tier.DORMANT
 # A search settled to its end in one call (the cry's): more pieces than any place holds.
 const _ALL_PIECES: int = 1 << 30
-# `_listed` of a creature no listing has tested.
+# `_fig_job` of a side no job has written.
 const _NEVER_LISTED: int = -1
+# `_fig_flags`' bits: a candidate, in the first band, a candidate by sight alone.
+const _FIG_CANDIDATE: int = 1
+const _FIG_FIRST_BAND: int = 2
+const _FIG_STILL_ONLY: int = 4
 
 var _knobs: ActivityKnobs
 var _active_max: int
@@ -100,10 +109,17 @@ var _prev_in_piece: PackedInt32Array = PackedInt32Array()
 # Each creature's feet as last read: every step for an Active or Still one (`track_pieces`); for a
 # Dormant one, its kept place, read when it was added or last had a body.
 var _feet: PackedVector3Array = PackedVector3Array()
-# The listing that last tested each creature (`_listings`), `_NEVER_LISTED` before any: its row's
-# candidate figures are that listing's, and valid while it is the last.
-var _listed: PackedInt32Array = PackedInt32Array()
-# Every creature's row, by entry: its tier, delay clock and last listing's figures.
+# Each creature's candidate figures on two sides, at `entry * 2 + side` (story 110): the side of the
+# last cut (`_front`, written by the job `_front_job`) and the running job's (the other, under
+# `_job_stamp`). A side's figures hold only while its stamp is that side's job; `_NEVER_LISTED`
+# before any. Flags: `_FIG_CANDIDATE`, `_FIG_FIRST_BAND`, `_FIG_STILL_ONLY`.
+var _fig_job: PackedInt32Array = PackedInt32Array()
+var _fig_route: PackedFloat32Array = PackedFloat32Array()
+var _fig_distance: PackedFloat32Array = PackedFloat32Array()
+var _fig_flags: PackedByteArray = PackedByteArray()
+var _front: int = 0
+var _front_job: int = 0
+# Every creature's row, by entry: its tier and delay clock (the figures are `_fig_*`'s).
 var _rows: ActivityRows = ActivityRows.new()
 # The working set of a cut or a wake (the Active and Still creatures, the last listing's candidates
 # and the creatures waiting for a wake), copied from `_rows` so the rank sorts tens of rows, not
@@ -114,13 +130,18 @@ var _work_entry: PackedInt32Array = PackedInt32Array()
 var _work_mark: PackedInt32Array = PackedInt32Array()
 var _work_serial: int = 0
 var _order: PackedInt32Array = PackedInt32Array()
+var _keys: PackedInt64Array = PackedInt64Array()
+var _work_count: int = 0
 # The Active and Still creatures (`_bodied_count` at the front), and each entry's place in it.
 var _bodied: PackedInt32Array = PackedInt32Array()
 var _bodied_at: PackedInt32Array = PackedInt32Array()
 var _bodied_count: int = 0
-# The last listing's candidates (`_candidate_count` at the front), in the order listed.
+# The last cut's candidates (`_candidate_count` at the front), in the order listed; the running
+# job's in `_job_cand`, swapped in at its cut.
 var _candidates: PackedInt32Array = PackedInt32Array()
 var _candidate_count: int = 0
+var _job_cand: PackedInt32Array = PackedInt32Array()
+var _job_cand_count: int = 0
 
 # The piece index: the first entry in each piece, -1 for none; sized to the place's pieces.
 var _piece_total: int = -1
@@ -134,7 +155,9 @@ var _job_search: ActivitySearch
 var _cry_search: ActivitySearch
 # The job (story 107): whether one runs, the piece it started from, the class being searched and
 # whether its search has begun, the frames it has run, the world time since it first started
-# (restarts keep it), and whether a job is owed for the step after the cut.
+# (restarts keep it), and whether a job is owed for the step after the cut. Story 110: its stamp
+# (one a start or restart), the party's feet when it started, and how many of its settled pieces
+# it has listed.
 var _job_running: bool = false
 var _job_start: int = NO_PIECE
 var _job_class: int = 0
@@ -144,8 +167,11 @@ var _job_age: float = 0.0
 var _job_owed: bool = false
 var _jobs: int = 0
 var _last_job_frames: int = 0
-var _listings: int = 0
+var _job_stamp: int = 0
+var _job_feet: Vector3 = Vector3.ZERO
+var _job_list_at: int = 0
 var _cuts: int = 0
+var _tested: int = 0
 
 var _visited: int = 0
 # The cry across a floor (story 105): each crier's world time of its last cry, `_NEVER` before
@@ -215,7 +241,12 @@ func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: flo
 	_next_in_piece.append(_NO_ENTRY)
 	_prev_in_piece.append(_NO_ENTRY)
 	_feet.append(_creatures.feet_of(id))
-	_listed.append(_NEVER_LISTED)
+	for side: int in 2:
+		_fig_job.append(_NEVER_LISTED)
+		_fig_route.append(ActivityRules.NO_ROUTE)
+		_fig_distance.append(INF)
+		_fig_flags.append(0)
+	_job_cand.append(_NO_ENTRY)
 	_cry_at.append(_NEVER)
 	_wake_queue.append(_NO_ENTRY)
 	_waking.append(0)
@@ -299,10 +330,10 @@ func step_activity(clocks: ClockView) -> void:
 	_gate_serial = serial
 	if _jobs == 0 or moved or gates_changed or (_job_owed and not _job_running) \
 			or _since_start + ActivityRules.TIME_EPSILON >= _knobs.activity_interval:
-		_ask_job()
+		_ask_job(feet)
 	var cut: bool = false
 	if _job_running:
-		cut = _run_slice(feet)
+		cut = _run_slice()
 	if _wake_due and not cut and _wake_count > 0:
 		_serve_alone()
 	_wake_due = false
@@ -425,15 +456,17 @@ func creatures_in_piece(piece: int, out: Array[BearerId]) -> void:
 
 
 ## Creature `id`'s metres of path to the party's piece at the last cut, or
-## `ActivityRules.NO_ROUTE` (no route within `route_reach_max`, or not listed by the last cut).
+## `ActivityRules.NO_ROUTE` (no route within `route_reach_max`, not listed by the last cut's job,
+## or taken out).
 ## Formula 1's `route_cost` for hearing across a floor (`ActivityRules.heard_across_floor`):
 ## `hear_range` is under `route_reach_max`, so the job's search already holds it (ADR-0020
 ## Decision 6), refreshed when the job begun after the gates or the party's piece changed ends.
 func route_cost_of(id: BearerId) -> float:
 	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
-	if entry == _NO_ENTRY or _listed[entry] != _listings:
+	if entry == _NO_ENTRY or _living[entry] == 0:
 		return ActivityRules.NO_ROUTE
-	return _rows.route_cost[entry]
+	var slot: int = entry * 2 + _front
+	return _fig_route[slot] if _fig_job[slot] == _front_job else ActivityRules.NO_ROUTE
 
 
 ## GDD rule 11 across a floor (ADR-0020 Decision 7): writes into `out_reached` (cleared first)
@@ -523,6 +556,28 @@ func is_job_running() -> bool:
 	return _job_running
 
 
+## Creatures the jobs' listings have tested since this step was made (story 110): a test reads it
+## frame by frame to see each piece's creatures listed in the slice that settles the piece.
+func listing_count() -> int:
+	return _tested
+
+
+## The rows of the last cut's or wake's working set (story 110), read-only: the first
+## `last_work_count()` are that working set's, as ranked. Tests compare the rank with a reference.
+func last_work_rows() -> ActivityRows:
+	return _work
+
+
+## The rank order of the last working set: its first `last_work_count()` entries, read-only.
+func last_work_order() -> PackedInt32Array:
+	return _order
+
+
+## The rows in the last cut's or wake's working set.
+func last_work_count() -> int:
+	return _work_count
+
+
 ## The frames the last finished job ran, its first and its last included (story 107; place
 ## pipeline story 081 reports the same figure from the bake).
 func last_job_frames() -> int:
@@ -562,9 +617,10 @@ func _ensure_index() -> void:
 			_link(entry, _place.piece_at(_feet[entry]))
 
 
-# Starts a job from the party's piece now, or restarts the running one; a job that has run for
-# `activity_interval` since it first started is not restarted: the next is owed for after its cut.
-func _ask_job() -> void:
+# Starts a job from the party's piece now and `feet`, or restarts the running one (a new stamp: what
+# it had listed is dropped); a job that has run for `activity_interval` since it first started is
+# not restarted: the next is owed for after its cut.
+func _ask_job(feet: Vector3) -> void:
 	if _job_running and _job_age + ActivityRules.TIME_EPSILON >= _knobs.activity_interval:
 		_job_owed = true
 		return
@@ -579,12 +635,19 @@ func _ask_job() -> void:
 	_job_begun = false
 	_job_frames = 0
 	_job_search.new_round()
+	_job_stamp += 1
+	_job_feet = feet
+	_job_list_at = 0
+	_job_cand_count = 0
+	if _job_start != NO_PIECE:
+		_place.row_of(_job_start, _row)
 
 
 # One frame of the job: settles at most `activity_settle_max` pieces across the classes' searches,
-# in class order, a class with no living creature skipped; when every search has ended, lists,
-# ranks, serves the wakes and cuts (`_finish_job`) and returns true.
-func _run_slice(party_feet: Vector3) -> bool:
+# in class order, a class with no living creature skipped, and lists the creatures of each piece
+# settled; when a class's search ends, lists its creatures left in the row's pieces; when every
+# search has ended, ranks, serves the wakes and cuts (`_finish_job`) and returns true.
+func _run_slice() -> bool:
 	_job_frames += 1
 	if _job_start != NO_PIECE:
 		var budget: int = maxi(_knobs.activity_settle_max, 1)
@@ -598,29 +661,30 @@ func _run_slice(party_feet: Vector3) -> bool:
 				_job_begun = true
 			if budget > 0:
 				budget -= _job_search.settle(budget)
+			_list_settled()
 			if not _job_search.is_done():
 				return false
+			_list_row(_job_class)
 			_job_class += 1
 			_job_begun = false
-	_party_feet = party_feet
 	_finish_job()
 	return true
 
 
-# The job's last frame: the listing (Decision 6 step 2), then the cut over the working set.
+# The job's last frame, past its slice: the job's figures, candidates and party feet become the last
+# cut's (no listing here), then the cut over the working set.
 func _finish_job() -> void:
 	_job_running = false
 	_last_job_frames = _job_frames
 	_visited = _job_search.settled_count()
-	_listings += 1
-	_candidate_count = 0
-	if _job_start != NO_PIECE:
-		_place.row_of(_job_start, _row)
-		for index: int in _visited:
-			var nav_class: int = _job_search.settled_class_at(index)
-			var piece: int = _job_search.settled_piece_at(index)
-			_list_piece(piece, nav_class, _job_search.cost_of(nav_class, piece))
-		_list_row()
+	_front = 1 - _front
+	_front_job = _job_stamp
+	var held: PackedInt32Array = _candidates
+	_candidates = _job_cand
+	_job_cand = held
+	_candidate_count = _job_cand_count
+	_job_cand_count = 0
+	_party_feet = _job_feet
 	_cuts += 1
 	_work_out_tiers(true)
 	_since_cut = 0.0
@@ -645,7 +709,8 @@ func _work_out_tiers(cut: bool) -> void:
 		work = _add_work(_bodied[at], work)
 	for at: int in _wake_count:
 		work = _add_work(_wake_queue[at], work)
-	ActivityRules.rank(_work, _order, work)
+	_work_count = work
+	ActivityRules.rank(_work, _order, work, _keys)
 	_serve_wakes(work)
 	if cut:
 		ActivityRules.cut_tiers(_work, _order, _since_cut, _active_max, _still_max, _knobs, work)
@@ -673,30 +738,42 @@ func _work_out_tiers(cut: bool) -> void:
 			_unbody(entry)
 
 
-# Copies `entry`'s row into the working set at `work` and returns the next free row; nothing for an
-# entry already copied or taken out. A creature the last listing did not test takes no candidate
-# figures (no route, its straight distance from its kept feet). The quiet test is read for a
-# creature with a body; a Dormant one is quiet; one waiting for its wake ranks as not quiet.
+# Writes `entry`'s row into the working set at `work` and returns the next free row; nothing for an
+# entry already copied or taken out. Its figures are the last cut's side; a creature the last cut's
+# job did not test takes none (no route, its straight distance from its kept feet). The quiet test
+# is read here, at the cut or the wake, for a creature with a body (lead ruling 2); a Dormant one is
+# quiet; one waiting for its wake ranks as not quiet.
 func _add_work(entry: int, work: int) -> int:
 	if _work_mark[entry] == _work_serial or _living[entry] == 0:
 		return work
 	_work_mark[entry] = _work_serial
-	if _listed[entry] != _listings:
-		_rows.candidate[entry] = 0
-		_rows.first_band[entry] = 0
-		_rows.still_only[entry] = 0
-		_rows.route_cost[entry] = ActivityRules.NO_ROUTE
-		_rows.distance[entry] = _feet[entry].distance_to(_party_feet)
-	_rows.quiet[entry] = 1
-	if _rows.tier[entry] != _DORMANT:
-		var id: BearerId = _ids[entry]
-		var quiet: bool = ActivityRules.is_quiet(_creatures.is_unaware(id),
-				_creatures.is_hand_free(id), _creatures.is_on_ground(id), _paths.is_waiting(id),
-				_creatures.has_running_mark(id))
-		_rows.quiet[entry] = 1 if quiet else 0
-	_copy_row(_rows, entry, _work, work)
+	var slot: int = entry * 2 + _front
+	if _fig_job[slot] == _front_job:
+		var flags: int = _fig_flags[slot]
+		_work.candidate[work] = flags & _FIG_CANDIDATE
+		_work.first_band[work] = 1 if flags & _FIG_FIRST_BAND != 0 else 0
+		_work.still_only[work] = 1 if flags & _FIG_STILL_ONLY != 0 else 0
+		_work.route_cost[work] = _fig_route[slot]
+		_work.distance[work] = _fig_distance[slot]
+	else:
+		_work.candidate[work] = 0
+		_work.first_band[work] = 0
+		_work.still_only[work] = 0
+		_work.route_cost[work] = ActivityRules.NO_ROUTE
+		_work.distance[work] = _feet[entry].distance_to(_party_feet)
+	var quiet: int = 1
 	if _waking[entry] == 1:
-		_work.quiet[work] = 0
+		quiet = 0
+	elif _rows.tier[entry] != _DORMANT:
+		var id: BearerId = _ids[entry]
+		quiet = 1 if ActivityRules.is_quiet(_creatures.is_unaware(id),
+				_creatures.is_hand_free(id), _creatures.is_on_ground(id), _paths.is_waiting(id),
+				_creatures.has_running_mark(id)) else 0
+	_work.quiet[work] = quiet
+	_work.placement[work] = _rows.placement[entry]
+	_work.target[work] = _rows.target[entry]
+	_work.tier[work] = _rows.tier[entry]
+	_work.below_time[work] = _rows.below_time[entry]
 	_work_entry[work] = entry
 	_work_row[entry] = work
 	return work + 1
@@ -762,20 +839,6 @@ func _drop_wake(entry: int) -> void:
 	_wake_count -= 1
 
 
-# Copies row `from` of `source` into row `to` of `target`.
-static func _copy_row(source: ActivityRows, from: int, target: ActivityRows, to: int) -> void:
-	target.placement[to] = source.placement[from]
-	target.quiet[to] = source.quiet[from]
-	target.candidate[to] = source.candidate[from]
-	target.first_band[to] = source.first_band[from]
-	target.still_only[to] = source.still_only[from]
-	target.route_cost[to] = source.route_cost[from]
-	target.distance[to] = source.distance[from]
-	target.target[to] = source.target[from]
-	target.tier[to] = source.tier[from]
-	target.below_time[to] = source.below_time[from]
-
-
 # Tests each living creature of `nav_class` listed in `piece`, with `route_cost` metres of path.
 func _list_piece(piece: int, nav_class: int, route_cost: float) -> void:
 	var entry: int = _head[piece]
@@ -785,8 +848,20 @@ func _list_piece(piece: int, nav_class: int, route_cost: float) -> void:
 		entry = _next_in_piece[entry]
 
 
-# Decision 6 step 2, the row: tests every creature in a piece of the party's row not yet tested.
-func _list_row() -> void:
+# Lists the creatures of the pieces the job has settled since it last listed, each at its piece's
+# cost in its class's search (final once settled).
+func _list_settled() -> void:
+	var settled: int = _job_search.settled_count()
+	for index: int in range(_job_list_at, settled):
+		var nav_class: int = _job_search.settled_class_at(index)
+		var piece: int = _job_search.settled_piece_at(index)
+		_list_piece(piece, nav_class, _job_search.cost_of(nav_class, piece))
+	_job_list_at = settled
+
+
+# Decision 6 step 2, the row, when `nav_class`'s search has ended: tests every creature of the class
+# in a piece of the party's row not yet tested, with no route.
+func _list_row(nav_class: int) -> void:
 	for byte_index: int in _row.size():
 		var bits: int = _row[byte_index]
 		if bits == 0:
@@ -799,37 +874,40 @@ func _list_row() -> void:
 				return
 			var entry: int = _head[piece]
 			while entry != _NO_ENTRY:
-				_test(entry, ActivityRules.NO_ROUTE)
+				if _nav_class[entry] == nav_class:
+					_test(entry, ActivityRules.NO_ROUTE)
 				entry = _next_in_piece[entry]
 
 
-# Decision 6's three conditions for one creature, once a listing, from its kept feet: writes its
-# row's candidate figures under the listing's stamp, and lists it when it is a candidate. The act's
-# reach is read only for a candidate by sight alone.
+# Decision 6's three conditions for one creature, once a job, from its kept feet and the party's
+# feet when the job started: writes its figures on the job's side under the job's stamp, and lists
+# it among the job's candidates when it is one. The act's reach is read only for a candidate by
+# sight alone.
 func _test(entry: int, route_cost: float) -> void:
-	if _listed[entry] == _listings:
+	var slot: int = entry * 2 + 1 - _front
+	if _fig_job[slot] == _job_stamp:
 		return
-	_listed[entry] = _listings
+	_fig_job[slot] = _job_stamp
+	_tested += 1
 	var reach: float = _reach[entry]
-	var distance: float = _feet[entry].distance_to(_party_feet)
+	var distance: float = _feet[entry].distance_to(_job_feet)
 	var in_row: bool = _seen(_piece[entry])
-	var candidate: bool = ActivityRules.is_candidate(distance, reach, route_cost, in_row,
-			_shot_range, _knobs)
-	_rows.distance[entry] = distance
-	_rows.route_cost[entry] = route_cost
-	_rows.candidate[entry] = 0
-	_rows.first_band[entry] = 0
-	_rows.still_only[entry] = 0
-	if not candidate:
+	_fig_distance[slot] = distance
+	_fig_route[slot] = route_cost
+	_fig_flags[slot] = 0
+	if not ActivityRules.is_candidate(distance, reach, route_cost, in_row, _shot_range, _knobs):
 		return
 	var route: bool = ActivityRules.has_route(route_cost, _knobs)
 	var sight: bool = ActivityRules.has_sight(distance, reach, in_row, _shot_range)
 	var reaches: bool = sight and not route and _creatures.act_reaches_party(_ids[entry])
-	_rows.candidate[entry] = 1
-	_rows.first_band[entry] = 1 if ActivityRules.in_first_band(route, sight, reaches) else 0
-	_rows.still_only[entry] = 1 if not route and not reaches else 0
-	_candidates[_candidate_count] = entry
-	_candidate_count += 1
+	var flags: int = _FIG_CANDIDATE
+	if ActivityRules.in_first_band(route, sight, reaches):
+		flags |= _FIG_FIRST_BAND
+	if not route and not reaches:
+		flags |= _FIG_STILL_ONLY
+	_fig_flags[slot] = flags
+	_job_cand[_job_cand_count] = entry
+	_job_cand_count += 1
 
 
 # True when `piece` is in the party's row.

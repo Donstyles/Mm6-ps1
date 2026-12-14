@@ -45,8 +45,8 @@ func _init() -> void:
 			.means("Height between two pairs of feet past which, with the line cut, they are across a floor (rule 6).").owned_by(_OWNER)
 	# ADR-0020 amendment 2026-12-14 (b) (story 107): a whole number of pieces above 0, no hold: a
 	# 0, a fraction or a missing value refuses the file and stops Boot naming the field. 4,096 is
-	# `place_pieces_max` (ADR-0020 Decision 8): no job settles more than the place holds. 48 shipped,
-	# from story 107's sweep (its Builder notes, the PERF lines).
+	# `place_pieces_max` (ADR-0020 Decision 8): no job settles more than the place holds. 32 shipped,
+	# from story 110's sweep (its Builder notes, the PERF lines); story 107 shipped 48.
 	k.whole(&"activity_settle_max", 1, PLACE_PIECES_MAX, &"pieces") \
-			.means("Most pieces the activity recompute job settles in one frame, across its classes' searches (ADR-0020 amendment 2026-12-14 (b)). 48 is story 107's measurement: on the two-floor place, 256 placements, the container, the largest value whose job frames that do not cut stayed inside 0.4 ms at x 1.5 over four sweeps (99th percentile 0.219 to 0.255 ms; worst 0.240 to 0.260 ms in three, one 2.8 ms scheduler spike in the fourth; 6 frames a job); the cut frame itself measured 1.4 to 1.5 ms mean at every value, over 0.4 ms, and awaits a lead ruling. Measured again on the real creature store.").owned_by(_OWNER)
+			.means("Most pieces the activity recompute job settles in one frame, across its classes' searches (ADR-0020 amendment 2026-12-14 (b)). 32 is story 110's measurement (story 107 lead ruling 6: the largest value whose 99th-percentile job frame that does not cut stays inside 0.4 ms at x 1.5): on the two-floor place, 256 placements, the container, over two sweeps after the listing moved into the slices, 99th percentile 0.242 to 0.253 ms at 32 and 0.317 to 0.332 ms at 48; 8 frames a job. Story 107 had 48 (99th percentile 0.219 to 0.255 ms before the listing moved). The cut frame measured 0.50 to 0.64 ms mean at every sliced value, over 0.4 ms at x 1.5, and awaits a lead ruling (story 110). Measured again on the real creature store.").owned_by(_OWNER)
 	knobs_file(ACTIVITY_FILE_ID, 1, true, k, ActivityKnobs.from_row)

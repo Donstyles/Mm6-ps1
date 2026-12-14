@@ -29,6 +29,19 @@ const NOT_BELOW: float = -1.0
 ## A numerical guard on summed world time, as ADR-0004's `TIME_EPSILON`: `demote_delay` is met
 ## when the time below it is within this of it. Not a design value.
 const TIME_EPSILON: float = 1e-6
+## The packed rank's quantum (story 110): metres a code of route cost and of straight distance.
+## Not a design value: two figures closer than this share a code and the full comparison orders
+## them, so the rank's order is the same for any quantum.
+const RANK_QUANTUM: float = 1.0 / 1024.0
+
+const _CODES_PER_METRE: float = 1.0 / RANK_QUANTUM
+# The packed key: three flag bits over the two codes and the index, which share `_FIGURE_BITS`.
+const _QUIET_BIT: int = 1 << 62
+const _NOT_CANDIDATE_BIT: int = 1 << 61
+const _NOT_FIRST_BAND_BIT: int = 1 << 60
+const _FIGURE_BITS: int = 60
+# A key past every row's: the tail of a keys array longer than the rows ranked.
+const _KEY_PAD: int = 0x7FFFFFFFFFFFFFFF
 
 
 ## ADR-0020 Decision 5, GDD rule 3: a creature is quiet only when its mind is Unaware, its hand is
@@ -117,30 +130,77 @@ static func cry_reaches_across_floor(route_cost: float, cry_range: float) -> boo
 ## ADR-0020 Decision 6 step 3: fills `out_order` with the indices of `rows`, best first. Keys, in
 ## this fixed order: not quiet first; then candidates; then the first band; then route cost, least
 ## first; then straight distance, nearest first; then placement number, lowest first; then index
-## (rule 4). A total order, so the result does not depend on the input order. An in-place heap
-## sort: no allocation once `out_order` has the rows' size. `count`, when given (not -1), ranks
-## only the first `count` rows into the first `count` entries of `out_order`, grown only when too
-## short (the activity step ranks its working set so; story 102).
-static func rank(rows: ActivityRows, out_order: PackedInt32Array, count: int = -1) -> void:
+## (rule 4). A total order, so the result does not depend on the input order. `count`, when given
+## (not -1), ranks only the first `count` rows into the first `count` entries of `out_order`, grown
+## only when too short (the activity step ranks its working set so; story 102).
+## One packed int a row and a plain sort (story 110): the three flags in bits 62 to 60, then route
+## cost and distance as codes of `RANK_QUANTUM` metres (a figure at or past the largest code, INF
+## and NaN included, takes the largest; a negative one takes 0), then the index in the low bits.
+## A code never orders two rows against their figures; rows whose flags and route codes tie are put
+## in order by one insertion pass with the full comparison, so the order is exactly the seven keys.
+## `keys` is the caller's work array, grown only when shorter than `count` and never shrunk (its
+## tail past `count` is padded each call): no allocation once it and `out_order` have the size.
+static func rank(rows: ActivityRows, out_order: PackedInt32Array, count: int = -1,
+		keys: PackedInt64Array = PackedInt64Array()) -> void:
 	if count < 0:
 		count = rows.size()
 		if out_order.size() != count:
 			out_order.resize(count)
 	elif out_order.size() < count:
 		out_order.resize(count)
+	if keys.size() < count:
+		keys.resize(count)
+	var index_bits: int = 1
+	while (1 << index_bits) < count:
+		index_bits += 1
+	var code_bits: int = (_FIGURE_BITS - index_bits) >> 1
+	var code_max: int = (1 << code_bits) - 1
+	var limit: float = float(code_max)
+	var route_shift: int = index_bits + code_bits
 	for i: int in count:
-		out_order[i] = i
-	var start: int = count / 2 - 1
-	while start >= 0:
-		_sift(rows, out_order, start, count)
-		start -= 1
-	var last: int = count - 1
-	while last > 0:
-		var top: int = out_order[0]
-		out_order[0] = out_order[last]
-		out_order[last] = top
-		_sift(rows, out_order, 0, last)
-		last -= 1
+		var key: int = i
+		if rows.quiet[i] != 0:
+			key |= _QUIET_BIT
+		if rows.candidate[i] == 0:
+			key |= _NOT_CANDIDATE_BIT
+		if rows.first_band[i] == 0:
+			key |= _NOT_FIRST_BAND_BIT
+		var scaled: float = rows.route_cost[i] * _CODES_PER_METRE
+		var code: int = code_max
+		if scaled < limit:
+			code = int(scaled) if scaled > 0.0 else 0
+		key |= code << route_shift
+		scaled = rows.distance[i] * _CODES_PER_METRE
+		code = code_max
+		if scaled < limit:
+			code = int(scaled) if scaled > 0.0 else 0
+		keys[i] = key | (code << index_bits)
+	for i: int in range(count, keys.size()):
+		keys[i] = _KEY_PAD
+	keys.sort()
+	# The pass: rows whose flags and route codes tie are in order of distance code, not yet of the
+	# exact route cost (two costs in one code, or both past the largest) nor of the exact distance.
+	# A row after one of the same exact cost and a smaller distance code is in place; any other in
+	# its group goes back past every row `_before` puts after it.
+	var index_mask: int = (1 << index_bits) - 1
+	for i: int in range(1, count):
+		var held: int = keys[i]
+		var group: int = held >> route_shift
+		var last: int = keys[i - 1]
+		if last >> route_shift != group:
+			continue
+		var row: int = held & index_mask
+		if last >> index_bits < held >> index_bits \
+				and rows.route_cost[last & index_mask] == rows.route_cost[row]:
+			continue
+		var at: int = i
+		while at > 0 and keys[at - 1] >> route_shift == group \
+				and _before(rows, row, keys[at - 1] & index_mask):
+			keys[at] = keys[at - 1]
+			at -= 1
+		keys[at] = held
+	for i: int in count:
+		out_order[i] = keys[i] & index_mask
 
 
 ## ADR-0020 Decision 6 step 4: the tier cut over `order` (from `rank`), writing `rows.tier`,
@@ -347,7 +407,8 @@ static func _came_down(rows: ActivityRows, index: int) -> bool:
 			and rows.below_time[index] != NOT_BELOW
 
 
-# True when entry `a` ranks before entry `b` (the keys of `rank`).
+# True when entry `a` ranks before entry `b` (the seven keys of `rank`, exactly; `rank`'s pass over
+# rows whose flags and codes tie).
 static func _before(rows: ActivityRows, a: int, b: int) -> bool:
 	if rows.quiet[a] != rows.quiet[b]:
 		return rows.quiet[a] < rows.quiet[b]
@@ -362,20 +423,3 @@ static func _before(rows: ActivityRows, a: int, b: int) -> bool:
 	if rows.placement[a] != rows.placement[b]:
 		return rows.placement[a] < rows.placement[b]
 	return a < b
-
-
-# Sifts `order[root]` down a heap of `count` entries whose top ranks last.
-static func _sift(rows: ActivityRows, order: PackedInt32Array, root: int, count: int) -> void:
-	var at: int = root
-	while true:
-		var child: int = 2 * at + 1
-		if child >= count:
-			return
-		if child + 1 < count and _before(rows, order[child], order[child + 1]):
-			child += 1
-		if not _before(rows, order[at], order[child]):
-			return
-		var held: int = order[at]
-		order[at] = order[child]
-		order[child] = held
-		at = child

@@ -6,6 +6,6 @@
 		"route_reach_max": 150.0,
 		"demote_delay": 2.0,
 		"floor_gap": 2.5,
-		"activity_settle_max": 48
+		"activity_settle_max": 32
 	}
 }

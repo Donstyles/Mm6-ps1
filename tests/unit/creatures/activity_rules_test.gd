@@ -26,6 +26,10 @@ const A: int = ActivityRules.Tier.ACTIVE
 const S: int = ActivityRules.Tier.STILL
 const D: int = ActivityRules.Tier.DORMANT
 
+## Story 110: today's heap sort and seven-key comparison, kept as the reference the packed rank is
+## compared with.
+const RankReference: GDScript = preload("res://tests/support/activity_rank_reference.gd")
+
 
 func _knobs() -> ActivityKnobs:
 	return ActivityKnobs.from_row({
@@ -54,10 +58,14 @@ func _rows(spec: Array) -> ActivityRows:
 	return rows
 
 
+# Ranks `rows` by `ActivityRules.rank` with a keys array of its own, and checks the order against
+# the story 109 rank kept as the reference (story 110): every fixture that ranks compares.
 func _order(rows: ActivityRows) -> PackedInt32Array:
 	var order: PackedInt32Array = PackedInt32Array()
 	order.resize(rows.size())
-	ActivityRules.rank(rows, order)
+	var keys: PackedInt64Array = PackedInt64Array()
+	ActivityRules.rank(rows, order, -1, keys)
+	assert_eq(order, RankReference.order_of(rows), "the packed rank gives the reference order")
 	return order
 
 
@@ -167,6 +175,138 @@ func test_forty_candidates_rank_and_cut_the_same_in_any_order() -> void:
 	for placement: int in reference:
 		counts[reference[placement]] += 1
 	assert_eq(counts, [ACTIVE_MAX, FIXTURE_SIZE - ACTIVE_MAX, 0], "from Dormant: 24 Active, the other 16 Still")
+
+
+# --- Story 110: the packed rank against the reference -----------------------------------------
+
+## Rows of the arithmetic fixture: many ties on every key, no chance.
+const MIXED_SIZE: int = 97
+## A float32 step far under the rank's quantum (1/1024 m): two figures this close share a code.
+const UNDER_QUANTUM: float = 1.0 / 65536.0
+
+
+# `rows` ranked by the packed rank, in `feeds` orders of the same rows (as given, reversed, by a
+# stride), each against the reference; returns the placements of the first, best first.
+func _ranks_as_reference(spec: Array) -> Array[int]:
+	var first: Array[int] = []
+	for feed: int in 3:
+		var fed: Array = []
+		for k: int in spec.size():
+			match feed:
+				0: fed.append(spec[k])
+				1: fed.append(spec[spec.size() - 1 - k])
+				_: fed.append(spec[(k * STRIDE) % spec.size()])
+		var rows: ActivityRows = _rows(fed)
+		var order: Array[int] = _placements_in(rows, _order(rows))
+		if feed == 0:
+			first = order
+	return first
+
+
+func test_ties_on_every_key_down_to_the_index_rank_as_the_reference() -> void:
+	# placement, quiet, candidate, first band, route cost, distance, tier. Each pair ties on every
+	# key above the one that parts it; the last two tie on all seven but the index.
+	var spec: Array = [
+		[7, true, true, true, 5.0, 2.0, D],
+		[7, true, true, true, 5.0, 2.0, D],   # the same as the 1st: the index decides
+		[6, true, true, true, 5.0, 2.0, D],   # parted from the 1st by placement
+		[7, true, true, true, 5.0, 1.5, D],   # by distance
+		[7, true, true, true, 4.5, 2.0, D],   # by route cost
+		[7, true, true, false, 5.0, 2.0, D],  # by the first band
+		[7, true, false, false, 5.0, 2.0, D], # by candidate
+		[7, false, true, true, 5.0, 2.0, A],  # by quiet
+		[7, false, true, true, 5.0, 2.0, A],  # the same as the 8th
+		[7, true, false, false, ActivityRules.NO_ROUTE, INF, D],
+		[7, true, false, false, ActivityRules.NO_ROUTE, INF, D],
+	]
+
+	var rows: ActivityRows = _rows(spec)
+	var order: PackedInt32Array = _order(rows)
+
+	assert_eq(Array(order), [7, 8, 4, 3, 2, 0, 1, 5, 6, 9, 10],
+			"quiet, candidate, band, route, distance, placement, then the index")
+	_ranks_as_reference(spec)
+
+
+func test_no_route_ranks_after_every_large_finite_route_cost_as_the_reference() -> void:
+	# Costs past any code the key can hold tie in their code; the exact pass parts them.
+	var spec: Array = [
+		[1, true, true, false, ActivityRules.NO_ROUTE, 3.0, D],
+		[2, true, true, false, 3.4e38, 3.0, D],
+		[3, true, true, false, 1.0e30, 3.0, D],
+		[4, true, true, false, 1.0e9, 3.0, D],
+		[5, true, true, false, 1.0e6, 3.0, D],
+		[6, true, true, false, 65536.0, 3.0, D],
+		[7, true, true, false, 150.0, 3.0, D],
+		[8, true, true, false, ActivityRules.NO_ROUTE, 2.0, D],
+		[9, true, true, false, ActivityRules.NO_ROUTE, 1.0e9, D],
+		[10, true, true, false, ActivityRules.NO_ROUTE, INF, D],
+		[11, true, true, false, 1.0e9, INF, D],
+	]
+
+	var placements: Array[int] = _ranks_as_reference(spec)
+
+	assert_eq(placements, [7, 6, 5, 4, 11, 3, 2, 8, 1, 9, 10],
+			"finite costs least first, NO_ROUTE last, distance parting the NO_ROUTE ones")
+
+
+func test_figures_closer_than_the_quantum_rank_as_the_reference() -> void:
+	# Pairs one float32 step apart or a fraction of the quantum apart share a code.
+	var near: float = 10.0
+	var spec: Array = [
+		[1, true, true, false, near + UNDER_QUANTUM, 4.0, D],
+		[2, true, true, false, near, 4.0 + UNDER_QUANTUM, D],
+		[3, true, true, false, near, 4.0, D],
+		[4, true, true, false, near + 2.0 * UNDER_QUANTUM, 4.0 - UNDER_QUANTUM, D],
+		[5, true, true, false, 0.0, 0.0, D],
+		[6, true, true, false, -0.0, UNDER_QUANTUM, D],
+		[7, true, true, false, UNDER_QUANTUM, 0.0, D],
+		[8, true, true, false, near, 4.0, D],
+		[9, true, true, false, near - UNDER_QUANTUM, 4.0 + 1.0 / 1024.0, D],
+	]
+
+	var placements: Array[int] = _ranks_as_reference(spec)
+
+	assert_eq(placements, [5, 6, 7, 9, 3, 8, 2, 1, 4],
+			"the exact figures decide inside a code, then placement")
+
+
+func test_a_mixed_crowd_with_ties_on_every_key_ranks_as_the_reference_in_any_order() -> void:
+	var spec: Array = []
+	for i: int in MIXED_SIZE:
+		var route: float = ActivityRules.NO_ROUTE if i % 11 == 0 else float(i % 6) * 0.25 \
+				+ float(i % 4) * UNDER_QUANTUM
+		var distance: float = float(i % 5) + float(i % 3) * UNDER_QUANTUM
+		spec.append([i % 13, i % 9 != 0, i % 7 != 0, i % 3 == 0, route, distance, D])
+
+	var placements: Array[int] = _ranks_as_reference(spec)
+
+	assert_eq(placements.size(), MIXED_SIZE, "every row ranked")
+
+
+func test_a_keys_array_longer_than_the_count_ranks_only_the_count() -> void:
+	var rows: ActivityRows = _rows([
+		[3, true, true, false, 9.0, 1.0, D],
+		[2, true, true, true, 9.0, 1.0, D],
+		[1, false, false, false, ActivityRules.NO_ROUTE, 50.0, A],
+		[9, true, true, true, 1.0, 1.0, D],   # past the count: not ranked
+	])
+	var keys: PackedInt64Array = PackedInt64Array()
+	keys.resize(MIXED_SIZE)
+	var order: PackedInt32Array = PackedInt32Array()
+	order.resize(MIXED_SIZE)
+	order.fill(-1)
+
+	ActivityRules.rank(rows, order, 3, keys)
+	var three: Array = Array(order.slice(0, 3))
+	ActivityRules.rank(rows, order, 1, keys)
+	var one: int = order[0]
+	ActivityRules.rank(rows, order, 0, keys)
+
+	assert_eq(three, [2, 1, 0], "three rows ranked, whatever the keys array held past them")
+	assert_eq(order[3], -1, "nothing written past the count")
+	assert_eq(keys.size(), MIXED_SIZE, "the keys array is not shrunk")
+	assert_eq(one, 0, "one row: itself")
 
 
 # --- The tier cut (ADR-0020 Decision 6 step 4; Validation 6) ---
@@ -546,6 +686,9 @@ func test_every_cut_from_every_small_state_holds_still_and_takes_nobody_ranked_i
 	var rows: ActivityRows = ActivityRows.new()
 	rows.resize(EXHAUST_SIZE)
 	var order: PackedInt32Array = PackedInt32Array()
+	var reference: PackedInt32Array = PackedInt32Array()
+	var keys: PackedInt64Array = PackedInt64Array()
+	var unlike_reference: int = 0
 	var start: PackedByteArray = PackedByteArray()
 	start.resize(EXHAUST_SIZE)
 	var flags: int = 1 << EXHAUST_SIZE
@@ -577,7 +720,10 @@ func test_every_cut_from_every_small_state_holds_still_and_takes_nobody_ranked_i
 						rows.distance[i] = 1.0
 						rows.tier[i] = start[i]
 						rows.below_time[i] = NEARLY if (due >> i) & 1 == 1 else ActivityRules.NOT_BELOW
-					ActivityRules.rank(rows, order)
+					ActivityRules.rank(rows, order, -1, keys)
+					RankReference.rank(rows, reference)
+					if order != reference:
+						unlike_reference += 1
 					ActivityRules.cut_tiers(rows, order, REST, EXHAUST_ACTIVE_MAX, EXHAUST_STILL_MAX,
 							_knobs())
 					states += 1
@@ -592,6 +738,7 @@ func test_every_cut_from_every_small_state_holds_still_and_takes_nobody_ranked_i
 								and rows.below_time[i] != ActivityRules.NOT_BELOW:
 							marks_left += 1
 	assert_eq(states, EXHAUST_STATES, "every start state cut once")
+	assert_eq(unlike_reference, 0, "states whose packed rank differs from the reference (story 110)")
 	assert_eq(over_still, 0, "cuts ending with Still over its cap")
 	assert_eq(active_grew, 0, "cuts ending with Active past both its cap and what it began with")
 	assert_eq(taken_in, 0, "creatures not ranked out taken to Dormant")

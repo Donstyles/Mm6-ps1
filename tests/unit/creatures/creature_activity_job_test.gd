@@ -78,6 +78,9 @@ const ROOM_FRAMES: int = 40
 const GATE_AT_FRAME: int = 100
 const WALK_TAIL_FRAMES: int = 400
 
+## Story 110: the story 109 rank (heap sort, seven-key comparison), the reference.
+const RankReference: GDScript = preload("res://tests/support/activity_rank_reference.gd")
+
 const A: int = ActivityRules.Tier.ACTIVE
 const S: int = ActivityRules.Tier.STILL
 const D: int = ActivityRules.Tier.DORMANT
@@ -372,6 +375,132 @@ func test_with_settle_1_no_tier_changes_before_the_cut_on_any_frame_of_a_job() -
 		assert_true(cuts >= 2, "settle %d: the walk cut %d times" % [settle, cuts])
 		assert_true(longest_job > 1, "settle %d: a job ran %d frames, so the test sliced" % [settle,
 				longest_job])
+
+
+# --- Story 110 AC1: each piece's creatures listed in the slice that settles it ----------------------
+
+func test_each_pieces_creatures_are_listed_in_the_slice_that_settles_it_and_the_cut_lists_no_more() -> void:
+	# One creature in each chain piece past the party's; settled one a frame, piece k in frame k + 1.
+	var rig: Rig = Rig.new(_chain(), 1, CHAIN_PARTY)
+	for piece: int in range(1, CHAIN_LENGTH - 1):
+		rig.add(piece, _chain_feet(piece), KIND_CLASS, WIDE_REACH)
+	var per_frame: Array[int] = []
+	var cut_frame_listed: int = -1
+
+	for frame: int in CUT_LIMIT:
+		var before: int = rig.activity.listing_count()
+		rig.step()
+		per_frame.append(rig.activity.listing_count() - before)
+		if rig.activity.cut_count() > 0:
+			cut_frame_listed = per_frame.back()
+			break
+
+	assert_eq(per_frame.size(), CHAIN_LENGTH - 1, "nine frames, one piece each")
+	assert_eq(per_frame, [0, 1, 1, 1, 1, 1, 1, 1, 1],
+			"each frame lists the one creature of the piece it settled (piece 0 has none)")
+	assert_eq(cut_frame_listed, 1, "the cut frame lists only the piece it settled itself")
+
+
+func _chain_of_eight(settle: int) -> Rig:
+	var rig: Rig = Rig.new(_chain(), settle, CHAIN_PARTY)
+	for piece: int in range(1, CHAIN_LENGTH - 1):
+		rig.add(piece, _chain_feet(piece), KIND_CLASS, WIDE_REACH)
+	return rig
+
+
+func _route_costs(rig: Rig) -> Array[float]:
+	var out: Array[float] = []
+	for id: BearerId in rig.ids:
+		out.append(rig.activity.route_cost_of(id))
+	return out
+
+
+func test_a_job_restarted_mid_listing_drops_what_it_listed_and_cuts_as_a_whole_recompute() -> void:
+	var rig: Rig = _chain_of_eight(1)
+	var whole: Rig = _chain_of_eight(SETTLE_WHOLE)
+	rig.step_to_cut()
+	whole.step_to_cut()
+	rig.party.feet_value = _chain_feet(1)
+	rig.step(4)
+	var listed_before_restart: int = rig.activity.listing_count()
+	var running: bool = rig.activity.is_job_running()
+
+	rig.party.feet_value = _chain_feet(2)
+	var jobs: int = rig.activity.job_count()
+	rig.step_to_cut()
+	whole.party.feet_value = _chain_feet(2)
+	whole.step_to_cut()
+
+	assert_true(running, "the job from piece 1 was mid-listing")
+	assert_true(listed_before_restart > CHAIN_LENGTH - 2, "and had listed creatures")
+	assert_eq(rig.activity.job_count(), jobs + 1, "the move restarted it")
+	assert_eq(_route_costs(rig), _route_costs(whole), "route costs from piece 2, as the whole recompute's")
+	assert_eq(rig.tiers(), whole.tiers(), "the whole recompute's tiers")
+
+
+func test_a_creature_removed_after_its_piece_was_listed_ends_dormant_with_no_route() -> void:
+	var rig: Rig = _chain_of_eight(1)
+	rig.step_to_cut()
+	var removed: BearerId = rig.ids[1]   # in piece 2
+	var cost_before: float = rig.activity.route_cost_of(removed)
+	rig.party.feet_value = _chain_feet(1)
+	rig.step(3)   # pieces 1, 0 and 2 settled and listed
+	var settled: int = rig.activity.job_pieces_settled()
+
+	rig.activity.remove_creature(removed)
+	var frames: int = rig.step_to_cut()
+
+	assert_eq(cost_before, 2.0 * CHAIN_SPACING, "the first cut: 20 m of path")
+	assert_eq(settled, 3, "its piece settled and listed before it was taken out")
+	assert_true(frames > 0, "the job ended")
+	assert_eq(rig.activity.tier_of(removed), D, "taken out: Dormant")
+	assert_eq(rig.activity.route_cost_of(removed), ActivityRules.NO_ROUTE, "taken out: no route")
+	assert_false(rig.registry.has_body(removed), "out of the registry")
+
+
+# The rows the last cut ranked, against the story 109 rank kept as the reference; 1 when they
+# differ.
+func _unlike_reference(rig: Rig) -> int:
+	var count: int = rig.activity.last_work_count()
+	var rows: ActivityRows = rig.activity.last_work_rows()
+	var order: PackedInt32Array = rig.activity.last_work_order().slice(0, count)
+	return 0 if order == RankReference.order_of(rows, count) else 1
+
+
+func test_after_every_cut_the_rank_is_the_reference_order_on_two_floors_and_the_crowd() -> void:
+	for settle: int in [1, 3, SETTLE_WHOLE]:
+		var rig: Rig = _two_floor(settle, Vector3i(1, WALK[0].x, WALK[0].y), false)
+		var place: TwoFloorPlace = rig.place as TwoFloorPlace
+		var cuts: int = 0
+		var unlike: int = 0
+		var largest: int = 0
+		for frame: int in WALK.size() * ROOM_FRAMES + WALK_TAIL_FRAMES:
+			var room: Vector2i = WALK[mini(frame / ROOM_FRAMES, WALK.size() - 1)]
+			rig.party.feet_value = TwoFloorPlace.room_middle(TwoFloorPlace.UPPER, room.x, room.y)
+			if frame == GATE_AT_FRAME:
+				place.set_gate(TwoFloorPlace.STAIR_GATE, true)
+			var before: int = rig.activity.cut_count()
+			rig.step()
+			if rig.activity.cut_count() > before:
+				cuts += 1
+				unlike += _unlike_reference(rig)
+				largest = maxi(largest, rig.activity.last_work_count())
+		assert_true(cuts >= 2 and largest > 1, "two floors, settle %d: %d cuts of up to %d rows" % [
+				settle, cuts, largest])
+		assert_eq(unlike, 0, "two floors, settle %d: cuts ranked unlike the reference" % settle)
+	for settle: int in SLICES:
+		var crowd: Rig = _crowd(settle)
+		var crowd_cuts: int = 0
+		var crowd_unlike: int = 0
+		for frame: int in INTERVAL_FRAMES * 8:
+			var before: int = crowd.activity.cut_count()
+			crowd.step()
+			if crowd.activity.cut_count() > before:
+				crowd_cuts += 1
+				crowd_unlike += _unlike_reference(crowd)
+		assert_true(crowd_cuts >= 2, "the crowd, settle %d: %d cuts" % [settle, crowd_cuts])
+		assert_eq(crowd.activity.last_work_count(), CROWD, "the crowd: all 40 ranked")
+		assert_eq(crowd_unlike, 0, "the crowd, settle %d: cuts ranked unlike the reference" % settle)
 
 
 # --- AC3: sliced against whole --------------------------------------------------------------------

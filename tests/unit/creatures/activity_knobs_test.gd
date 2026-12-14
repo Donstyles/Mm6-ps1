@@ -10,8 +10,9 @@ const PATH: String = DataFixtures.ROOT + "/creatures/creatures_activity_knobs.js
 const FLOW_PATH: String = DataFixtures.ROOT + "/flow/flow_tuning.json"
 ## A `max_world_step` inside Game flow's range (0.05 to 0.2 s) and above the floor of 0.1.
 const WORLD_STEP: float = 0.15
-## `activity_settle_max` as shipped: story 107's measurement (its Builder notes, the PERF line).
-const SHIPPED_SETTLE: int = 48
+## `activity_settle_max` as shipped: story 110's measurement (its Builder notes, the PERF line;
+## story 107 shipped 48).
+const SHIPPED_SETTLE: int = 32
 
 
 func _values(overrides: Dictionary = {}) -> Dictionary:

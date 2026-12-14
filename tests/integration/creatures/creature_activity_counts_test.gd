@@ -26,9 +26,9 @@ extends "res://tests/support/test_case.gd"
 ## `activity_settle_max` (story 107) at `place_pieces_max`: more pieces than any fixture here
 ## reaches, so a recompute job settles whole and cuts in the frame it starts.
 const SETTLE_WHOLE: int = CreaturesSchema.PLACE_PIECES_MAX
-## `activity_settle_max` as shipped in `creatures_activity_knobs.json` (story 107's measurement,
-## its Builder notes); `activity_knobs_test` holds the file to it.
-const SETTLE_SHIPPED: int = 48
+## `activity_settle_max` as shipped in `creatures_activity_knobs.json` (story 110's measurement,
+## its Builder notes; story 107 shipped 48); `activity_knobs_test` holds the file to it.
+const SETTLE_SHIPPED: int = 32
 ## ADR-0013 Decision 2's margin from the container to the reference machine.
 const MARGIN: float = 1.5
 ## The slice frames' percentile written beside their worst: one frame in a hundred on the shared
