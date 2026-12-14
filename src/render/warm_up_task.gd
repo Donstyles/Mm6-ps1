@@ -4,7 +4,8 @@
 ## sun (its shadow is on; each body casts it) and with 0 and then 1 to 8 dynamic lights reaching them,
 ## and returns. The engine compiles while drawing that frame. A batch is `warm_up_batch` materials
 ## (a bounded count, ADR-0013: counts block, times advise) and stays up for 9 slices, one a light
-## count; the slice after the last of the last batch frees everything and answers `DONE`.
+## count; the slice after the last of the last batch frees everything, lets go of the list and answers
+## `DONE`.
 ## The lights are `LightPool`'s, lent (`lend`) and given back (`end_lend`) at `DONE` or `abandon`.
 ## Nothing here waits. Not thread-safe: main thread only. Made by `RenderBridge.warm_up_task()`.
 ##
@@ -88,6 +89,9 @@ func run_slice(_clocks: ClockView) -> LoadingTask.Status:
 	var batch_at: int = _slice / _LIGHT_STEPS
 	if batch_at >= batches:
 		_free_made()
+		# Lets go of the materials too (world-structure story 013b): Game flow keeps this task for
+		# "Try again", and a kept stand-in still reads the globals the bridge removes at quit.
+		_list.clear()
 		_finished = true
 		return LoadingTask.Status.DONE
 	var count: int = _slice % _LIGHT_STEPS
@@ -104,6 +108,22 @@ func abandon() -> void:
 	_free_made()
 	_list.clear()
 	_finished = true
+
+
+## How many materials the task holds: the list taken at `begin()` (the source's and the stand-ins),
+## until `DONE` or `abandon()`, which let go of every one (world-structure story 013b: Game flow keeps
+## the launch tasks for "Try again", so a list kept past `DONE` lives to quit, and the bridge's
+## teardown then removes the globals those materials read). 0 before `begin()`.
+##
+## Example:
+## [codeblock]
+## task.begin()
+## while task.run_slice(clocks) != LoadingTask.Status.DONE:
+##     pass
+## (task as WarmUpTask).materials_held()   # 0
+## [/codeblock]
+func materials_held() -> int:
+	return _list.size()
 
 
 ## The task has no failure line: it cannot fail.

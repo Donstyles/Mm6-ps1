@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+LOG INFO world: place catalog: 1 held, 0 refused
+LOG FAULT kit: screen 'title' refused: mode unknown to Game flow ('title')
+SHOT renderer=gl_compatibility children=InputReader, WorldDisplay, Sound, RenderBridge, InterfaceLayer, FrameLoop party_view_parent=PlaceRoot viewport_camera_is_party_view=true
+SHOT /home/user/Mm6-ps1/production/qa/evidence/world-structure-story-013b-clean-exit/01-loading-first-frame-1280x720.png OK frame=2 top=loading image=1280x720 TL=4d4d4d TR=4d4d4d BL=4d4d4d BR=4d4d4d centre=4d4d4d
+SHOT /home/user/Mm6-ps1/production/qa/evidence/world-structure-story-013b-clean-exit/02-exploring-first-frame-gate-court-1280x720.png OK frame=61 top=exploring image=1280x720 TL=d4d7c9 TR=d4d7c9 BL=a1a3a6 BR=9c9fa2 centre=464a50
+SHOT exploring camera=[X: (0.582908, 0.0, 0.812538), Y: (0.0, 1.0, 0.0), Z: (-0.812538, 0.0, 0.582908), O: (15.0, 0.334671, 47.5)] fov=60.0 near=0.10 far=1000.0 cull_mask=524287 current=true
+SHOT faults=1 (1 expected: the Title screen refused)
+SHOT frames=61 black_frames=[] recorded_place=gate_court held=gate_court rids=33
+SHOT teardown_ran_from_close_if_asked live_rid_count=0

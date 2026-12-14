@@ -30,35 +30,56 @@ const _LOADING_SHOT: String = "01-loading-first-frame-1280x720.png"
 const _EXPLORING_SHOT: String = "02-exploring-first-frame-gate-court-1280x720.png"
 
 var _app: App = null
+var _sink: PrintingSink = null
+
+
+## Prints every log entry to stdout as `LOG <level> <tag>: <text>` and counts faults, so the one
+## expected fault (the kit's Title screen refused, as the Title row is taken out) is printed and
+## counted, not raised as an engine `ERROR:` line; an `ERROR:` line in the run is then the engine's
+## own (world-structure story 013b, criterion 1).
+class PrintingSink:
+	extends LogSink
+	var faults: int = 0
+	func write(level: int, tag: StringName, text: String) -> void:
+		if level == Log.Level.FAULT:
+			faults += 1
+		print("LOG %s %s: %s" % [Log.Level.keys()[level], tag, text])
 
 
 ## Torn down last (it is put first in `built`): prints what World structure holds after its own
-## teardown ran, in `close_if_asked`.
+## teardown ran, in `close_if_asked`. Holds it as `Object` (story 013b, see `_ready`).
 class RidWatch:
 	extends RefCounted
 
-	var _world: WorldStructure
+	var _world: Object
 
-	func _init(world: WorldStructure) -> void:
+	func _init(world: Object) -> void:
 		_world = world
 
 	func teardown() -> void:
-		print("SHOT teardown_ran_from_close_if_asked live_rid_count=%d" % _world.live_rid_count())
+		print("SHOT teardown_ran_from_close_if_asked live_rid_count=%d" % int(_world.call(&"live_rid_count")))
 		_world = null
 
 
 func _ready() -> void:
 	var prefilled: Services = Services.new()
+	_sink = PrintingSink.new()
+	prefilled.log_sink = _sink
 	prefilled.data_source = _source_without_title()
 	_app = App.new()
 	_app.setup(prefilled)
 	add_child(_app)
 	var services: Services = _app.services()
-	if services.world == null or services.render_bridge == null:
+	# World structure is read through `get` and held as `Object`, never through the typed
+	# `services.world` field: calling its methods through that field left world_tuning.gd,
+	# world_state.gd, field_writer.gd, load_result.gd, log.gd and log_sink.gd in use at exit, with 8
+	# leaked script objects (world-structure story 013b; tests/README.md "Known leak traps").
+	var world: Object = services.get(&"world")
+	if world == null or services.render_bridge == null:
 		print("SHOT no world or bridge; boot failed")
 		_app.notification(NOTIFICATION_WM_CLOSE_REQUEST)
 		return
-	services.built.insert(0, RidWatch.new(services.world))
+	services.built.insert(0, RidWatch.new(world))
 	var camera: Camera3D = services.render_bridge.party_view_node().get_child(0) as Camera3D
 	print("SHOT renderer=%s children=%s party_view_parent=%s viewport_camera_is_party_view=%s" % [
 			RenderingServer.get_current_rendering_method(), ", ".join(_child_order()),
@@ -87,9 +108,10 @@ func _ready() -> void:
 					camera.global_transform, camera.fov, camera.near, camera.far, camera.cull_mask,
 					camera.current])
 			break
+	print("SHOT faults=%d (1 expected: the Title screen refused)" % _sink.faults)
 	print("SHOT frames=%d black_frames=%s recorded_place=%s held=%s rids=%d" % [frame, black_frames,
-			services.render_bridge.recorded_place(), services.world.held_place_name(),
-			services.world.live_rid_count()])
+			services.render_bridge.recorded_place(), world.call(&"held_place_name"),
+			int(world.call(&"live_rid_count"))])
 	_app.notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 

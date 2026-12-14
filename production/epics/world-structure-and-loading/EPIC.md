@@ -85,7 +85,7 @@ In dependency order. Manifest Version 2026-12-14.1 on every story.
 | 011 | [`arrival(arrival_id, out)` for Movement's `place_at`](story-011-arrival-placements.md) | Logic | S | Complete | ADR-0008, ADR-0001 |
 | 012 | [A place written by the real bake loads from disk through `ThreadedPlaceFiles`, equal to `MemoryPlaceFiles`](story-012-real-baked-place-through-threaded-files.md) | Integration | M | Complete (2026-12-13) | ADR-0008, ADR-0001 |
 | 013 | [App builds World structure at Boot, `gate_court` loads behind Loading, the lead wires `place_loaded` to the render bridge (wiring 19)](story-013-app-builds-world-structure-and-loads-gate-court.md) | Integration | L | Complete | ADR-0008, ADR-0005, ADR-0006, ADR-0002, ADR-0004 |
-| 013b | [The game closes clean after a place has loaded](story-013b-clean-exit-after-a-place-load.md) | Integration | M | Ready | ADR-0005, ADR-0002 |
+| 013b | [The game closes clean after a place has loaded](story-013b-clean-exit-after-a-place-load.md) | Integration | M | Done | ADR-0005, ADR-0002 |
 | 013c | [The launch Loading places the party at the arrival point](story-013c-launch-places-the-party-at-arrival.md) | Integration | S | Complete | ADR-0005, ADR-0010 |
 | 014 | [The store: collect, `cell_loaded` and `cell_unloaded`, `game/world.place`, `load_place_task(&"")`, `PlaceTasks`](story-014-store-collect-and-place-tasks.md) | Integration | L | Complete (App lines carried by 013) | ADR-0003, ADR-0008, ADR-0005 |
 

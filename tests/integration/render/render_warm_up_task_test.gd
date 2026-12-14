@@ -221,3 +221,22 @@ func test_an_empty_list_still_draws_every_listed_shader_and_ends_done() -> void:
 	var batches: int = ceili(float(WarmUpSource.SHADERS.size()) / BATCH)
 	assert_eq(slices.size(), batches * LIGHT_STEPS + 1, "a slice a light step of each batch of stand-ins, and one more")
 	assert_eq(slices[slices.size() - 1]["status"], LoadingTask.Status.DONE, "and ends DONE")
+
+
+func test_done_lets_go_of_every_material_and_a_second_begin_takes_the_list_again() -> void:
+	# Arrange (world-structure story 013b: Game flow keeps the launch tasks for "Try again", so a list
+	# kept past DONE lived to quit and read the globals the bridge removes there)
+	var task: WarmUpTask = _bridge.warm_up_task() as WarmUpTask
+	task.begin()
+	var taken: int = task.materials_held()
+	# Act
+	var slices: Array[Dictionary] = _run_all(task)
+	slices.clear()
+	# Assert
+	assert_eq(taken, _drawn_total(), "begin took the handed list and a stand-in for each left-out shader")
+	assert_eq(task.materials_held(), 0, "DONE let go of every material")
+	assert_eq(task.run_slice(ClockView.new()), LoadingTask.Status.DONE, "a slice after DONE is DONE")
+	task.begin()
+	assert_eq(task.materials_held(), _drawn_total(), "a second begin takes the list again")
+	task.abandon()
+	assert_eq(task.materials_held(), 0, "abandon lets go of it too")
