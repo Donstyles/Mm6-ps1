@@ -41,3 +41,24 @@ func suns() -> Array[DirectionalLight3D]:
 ## True when `door` is a shut door.
 func door_shut(door: String) -> bool:
 	return shut_doors.get(door, false)
+
+
+## Per piece, the RIDs `piece_mesh_rids` answers; a test fills it.
+var piece_rids: Array[Array] = []
+## Per part, the RIDs `part_picture_rids` answers.
+var part_rids: Array[Array] = []
+var _none: Array[RID] = []
+
+
+## The piece's RIDs as set, or none.
+func piece_mesh_rids(piece: int) -> Array[RID]:
+	if piece < 0 or piece >= piece_rids.size():
+		return _none
+	return piece_rids[piece]
+
+
+## The part's RIDs as set, or none.
+func part_picture_rids(part: int) -> Array[RID]:
+	if part < 0 or part >= part_rids.size():
+		return _none
+	return part_rids[part]

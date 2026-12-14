@@ -93,3 +93,9 @@ Pillar 1's regions are separate places, so what is seen across a fold of another
 - Depends on: `production/epics/place-pipeline/story-021-room-visibility-table.md`
 - Depends on: `production/epics/place-pipeline/story-038-far-forms-layers-and-landmarks.md`
 - Unlocks: `story-071-far-forms-keep-profile-treeline-colour.md`, `story-072-view-far-baked-per-place.md`, `story-073-bake-checks-adr-0020-counts.md`, `story-076-loader-records-piece-rids.md`; period rendering story 033
+
+---
+
+## Lead ruling (2026-12-14, night): criterion taken from story 076
+
+- [ ] **GIVEN** a place with one WORLD-layer and two FAR-layer far forms, **THEN** `LoadPlaceTask` puts the first under `Place` and the others in the far world, none with collision or navigation, each in its own loading step. **AND** after leaving the place, the ledger's count is back to its count before the load. (Moved from story 076 ruling 2.)

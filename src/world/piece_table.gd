@@ -6,7 +6,7 @@
 ## `piece_at(point)` is the cell whose square holds `point` in plan (`Rect2.has_point`: left and top
 ## edges in) and `RoomAt.in_cell` there (ADR-0002 Decision 12), mapped to the piece by the cell's run
 ## of pieces. It allocates nothing. Refilling allocates: call `refill` inside a place task only.
-## Main thread only.
+## Main thread only. Readers hold it as its read-only base, `PieceView` (story 076).
 ##
 ## The visibility table (story 021) is the manifest's `seen_bits`: one row a piece of
 ## `row_byte_count()` bytes, piece `p` bit `p & 7` of byte `p >> 3`, far form `i` bit `pieces + i`.
@@ -24,7 +24,7 @@
 ## table.refill(null)                         # the place is freed
 ## [/codeblock]
 class_name PieceTable
-extends RefCounted
+extends PieceView
 
 # Two ints a piece (cell index, room index) and each cell's first piece, the manifest's own arrays.
 var _pieces: PackedInt32Array = PackedInt32Array()

@@ -7,7 +7,7 @@
 ## the start of its load. `suns()` finds the held `Place` node's `DirectionalLight3D` nodes, in the
 ## tree or not. `door_shut` stays the base's false until a door's state has an owner
 ## (period-rendering story 030's open ruling). Piece and part-picture instance RIDs (ADR-0020) are
-## place-pipeline story 076's. Main thread only.
+## recorded by the ledger at each scene step (place-pipeline story 076). Main thread only.
 ##
 ## Usage:
 ## [codeblock]
@@ -50,3 +50,19 @@ func suns() -> Array[DirectionalLight3D]:
 	for node: Node in _held.place_node.find_children("*", "DirectionalLight3D", true, false):
 		found.append(node as DirectionalLight3D)
 	return found
+
+
+## The instance RIDs of `piece`'s meshes from the ledger's record (read-only); the shared empty
+## array before its cell's scene step or for no such piece. Allocates nothing.
+func piece_mesh_rids(piece: int) -> Array[RID]:
+	if piece < 0 or piece >= _held.piece_rids.size():
+		return _held.no_rids
+	return _held.piece_rids[piece]
+
+
+## The instance RIDs of part `part`'s picture (read-only); the shared empty array before its scene
+## step or for no such part. Allocates nothing.
+func part_picture_rids(part: int) -> Array[RID]:
+	if part < 0 or part >= _held.part_rids.size():
+		return _held.no_rids
+	return _held.part_rids[part]

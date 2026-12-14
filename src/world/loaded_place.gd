@@ -1,6 +1,7 @@
 ## The ledger of the held place (ADR-0008 Decision 6, Guidelines 2 and 12, Key Interfaces
 ## `LoadedPlace`): per cell its chunk bodies and the shapes they use, its regions and its scene
-## node; per part its body, shape and picture. Every RID is entered in the call that makes it and
+## node and its pieces' mesh instance RIDs (place-pipeline story 076); per part its body, shape
+## and picture. Every RID is entered in the call that makes it and
 ## leaves in the call that frees it. Made once at Boot stage 7, refilled for every place and never
 ## replaced; written by World structure and its jobs only, read through its four views, which are
 ## made once with it and follow whichever place is held.
@@ -58,6 +59,8 @@ var _ground: GroundKinds
 var _lights: ChunkLightView
 var _render: LedgerRenderView
 var _sounds: RoomSounds
+# The held place's pieces (ADR-0020 Key Interfaces), refilled by `hold` and `free_all`.
+var _pieces: PieceTable = PieceTable.new()
 # Cell id to its entry, and the ids in entry order.
 var _cells: Dictionary[String, _Cell] = {}
 var _cell_order: PackedStringArray = PackedStringArray()
@@ -81,6 +84,7 @@ func _init() -> void:
 ## place held (after `free_all`).
 func hold(name_value: StringName, manifest: PlaceManifest, node: Node3D) -> void:
 	_held.hold(name_value, manifest, node)
+	_pieces.refill(manifest)
 
 
 ## Enters chunk body `body` of cell `cell_id`, made with `shape` (held until the body is freed) for
@@ -118,6 +122,7 @@ func add_region(cell_id: String, size_class: int, region: RID, iteration_id: int
 ## it).
 func add_scene(cell_id: String, scene: Node3D) -> void:
 	_cell(cell_id).scene = scene
+	_held.record_cell_meshes(cell_id, scene)
 
 
 ## Enters `part`'s body (made with `shape`, held until the body is freed) and its picture (null
@@ -132,6 +137,8 @@ func add_part(part: PlacePart, body: RID, shape: Shape3D, picture: Node3D) -> vo
 	_parts.append(entry)
 	_rid_count += 1
 	_held.part_of_body[body] = part
+	if picture != null:
+		_held.record_part_picture(part.id, picture)
 
 
 ## Enters the picture of the part entered as `part_id`; does nothing for a part not entered.
@@ -139,6 +146,7 @@ func set_part_picture(part_id: StringName, picture: Node3D) -> void:
 	var entry: _Part = _part(part_id)
 	if entry != null:
 		entry.picture = picture
+		_held.record_part_picture(part_id, picture)
 
 
 ## Enters `space`, a scratch physics space made with `space_create()` for this load's builds
@@ -310,6 +318,14 @@ func render_view() -> PlaceRenderView:
 	return _render
 
 
+## The held place's pieces, read-only (ADR-0008 amendment 2026-12-14; place pipeline story 076):
+## the one `PieceTable`, made with the ledger, refilled by `hold` and emptied by `free_all`, handed
+## to the render bridge and Creature behaviour as its base. Example:
+## `var piece: int = ledger.piece_view().piece_at(feet)`.
+func piece_view() -> PieceView:
+	return _pieces
+
+
 ## Tests only: from now on `free_all` appends one line per step to `log` (`free_body <cell> <n>`,
 ## `drop_shape <cell> <n>`, `free_region <cell> <class>`, `free_body <part>`, `drop_shape <part>`,
 ## `free_space`, `free_place`), so a test can see each body freed before its shape is dropped.
@@ -364,6 +380,7 @@ func free_all(cells: CellStates, parts: PartRegistrar) -> void:
 	_cells.clear()
 	_cell_order.clear()
 	_parts.clear()
+	_pieces.refill(null)
 	_held.clear()
 
 

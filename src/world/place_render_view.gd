@@ -23,6 +23,22 @@ extends RefCounted
 @abstract func manifest() -> PlaceManifest
 
 
+## The instance RIDs of piece `piece`'s meshes (ADR-0020 Decision 3; place pipeline story 076), for
+## `PieceCuller`'s `RenderingServer.instance_set_visible`: recorded at its cell's scene step, made
+## once at its size and read-only. Empty (and read-only) before that step, for a piece with no mesh,
+## for no such piece, or with no place held. Allocates nothing.
+## [codeblock]
+## for rid: RID in view.piece_mesh_rids(piece):
+##     RenderingServer.instance_set_visible(rid, false)   # PieceCuller only
+## [/codeblock]
+@abstract func piece_mesh_rids(piece: int) -> Array[RID]
+
+
+## The instance RIDs of part `part`'s picture (its index in the manifest's `parts`), every mesh of
+## the picture in tree order, recorded at the part's scene step; as `piece_mesh_rids` otherwise.
+@abstract func part_picture_rids(part: int) -> Array[RID]
+
+
 ## Every `DirectionalLight3D` the held place holds, in the tree or not: a place must hold exactly
 ## one (ADR-0002 Decision 4). Empty when no place is held. The base answers none; the view that
 ## holds a place overrides it. Allocates: ask it in the frame a place is loaded, never each frame.

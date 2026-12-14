@@ -1,7 +1,7 @@
 # Story 076: The loader records each piece's mesh instance RIDs and each part picture's in `PlaceRenderView`, puts the world-layer far forms under `Place`, and builds the far world at load
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Core (World structure's `LoadPlaceTask` and `PlaceRenderView`, ADR-0008)
 > **Type**: Integration
 > **Estimate**: M
@@ -33,10 +33,10 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the stacked fixture loaded through `LoadPlaceTask`, **THEN** `PlaceRenderView` gives, for each piece, exactly the instance RIDs of that piece's meshes (their count equals the cell scenes' meshes of that room), and for each part the RIDs of its picture.
-- [ ] **GIVEN** the cell steps of one load, **THEN** the RID arrays are sized once per place and never grow.
-- [ ] **GIVEN** a place with one WORLD-layer and two FAR-layer far forms, **THEN** the first stands under `Place` and the others in the far world, none with collision or navigation, each in its own loading step; **AND** after leaving the place, the ledger's count is back to its count before the load.
-- [ ] **GIVEN** the render bridge and creature behaviour, **THEN** both read `PlaceRenderView` and `PieceTable` through read-only bases (no setter reachable).
+- [x] **GIVEN** the stacked fixture loaded through `LoadPlaceTask`, **THEN** `PlaceRenderView` gives, for each piece, exactly the instance RIDs of that piece's meshes (their count equals the cell scenes' meshes of that room), and for each part the RIDs of its picture.
+- [x] **GIVEN** the cell steps of one load, **THEN** the RID arrays are sized once per place and never grow.
+- [~] (moved to story 070, ruling 2) **GIVEN** a place with one WORLD-layer and two FAR-layer far forms, **THEN** the first stands under `Place` and the others in the far world, none with collision or navigation, each in its own loading step; **AND** after leaving the place, the ledger's count is back to its count before the load.
+- [x] **GIVEN** the render bridge and creature behaviour, **THEN** both read `PlaceRenderView` and `PieceTable` through read-only bases (no setter reachable).
 
 ---
 
@@ -71,7 +71,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/place_loader_piece_rids_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-14, 4033 passed)
 
 ---
 
@@ -88,3 +88,22 @@
 ## Lead rulings (2026-12-14)
 
 1. `PieceCuller` extends `DrawnPieces` (`src/render/drawn_pieces.gd`, period-rendering story 032), which extends `FarRowSource` (story 033). The bridge runs its `cull_step` before the light pool presents. `far_picture_wanted()` is true when the eye's row holds a far-form bit or an open-air piece. The App hands it to the bridge with `hand_far_row_source`.
+
+---
+
+## Lead rulings (2026-12-14, night)
+
+1. The loader work is tracked here, and its code goes in World structure's files (`src/world/`), as the Implementation Notes' default says.
+2. The third criterion (far forms under `Place` and in the far world) moves to story 070. Far forms do not exist until 070 bakes them. This story drops 070 as a dependency and builds the piece and part RIDs now. Story 070 gains that criterion as written here, with the ledger count check.
+
+## Completion Notes (builder, 2026-12-14)
+
+- Mesh to piece: `PlaceCellWriter` already writes one `MeshInstance3D` a room, shader and tile, each tagged with `room` metadata, so a cell scene's meshes separate by room with no bake change. At the cell's scene step `LoadedPlace.add_scene` calls `HeldPlace.record_cell_meshes`: the cell's run of pieces (`piece_lookup`), each piece taking the instance RIDs of the meshes whose `room` is its room, in tree order. A mesh with room -1 joins no piece. Part pictures: `record_part_picture`, every `MeshInstance3D` of the picture, by the part's index in `parts`.
+- Sizing: the outer tables (one slot a piece, one a part) are sized once in `hold`; each piece's `Array[RID]` is made once at its exact size at its cell's scene step and made read-only, so it cannot grow. Godot has no packed RID array, so these are typed read-only `Array[RID]`, not packed arrays; accepted by the lead's ruling 3. One flat array sized once per place would need the bake to write each piece's mesh count in the manifest.
+- Read-only bases: new `PieceView` (`src/world/piece_view.gd`), which `PieceTable` now extends; `LoadedPlace.piece_view()` hands the ledger's one `PieceTable` (refilled in `hold`, emptied in `free_all`). `PlaceRenderView` gains `piece_mesh_rids` and `part_picture_rids`.
+- A holder can still cast `PieceView` back to `PieceTable`; accepted by ruling 4. Handing `piece_view()` to the render bridge and Creature behaviour (src/app wiring) is story 022's (ruling 5).
+- Test: `tests/integration/places/place_loader_piece_rids_test.gd` with `tests/support/factories/stacked_test_place.gd` (a loft stacked over the hall: 4 pieces, a 3-mesh part picture). All 3 tests were seen failing on their assertions with the recording and refill calls taken out (empty RID arrays, 0 fills, 0 pieces), then passing with them in.
+- Runs on 4.7.2: the story's suite 3/3; `world` 662/662; `place_` 509/509; full `bash tests/run.sh` 4033/4033, exit 0, no leak lines; `render_check.sh` and `spine_check.sh` exit 0.
+3. (After the build.) Godot has no packed RID array. The per-piece and per-part tables are sized once in `hold`. Each piece's `Array[RID]` is made once at its exact size at its cell's scene step, then made read-only. That meets "sized once, never grows". A flat array would need the bake to write mesh counts; that is not wanted now.
+4. The read-only bases follow the project's narrow-base pattern. A cast back to the concrete class is not policed in GDScript, the same as every other narrow base.
+5. Handing `piece_view()` to the render bridge and to creature behaviour is wiring in `src/app`. Story 022 does it, together with `PieceCuller`. Creature behaviour story 102 takes its own wire.
