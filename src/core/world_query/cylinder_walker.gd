@@ -764,8 +764,7 @@ func _air_step(state: WalkerState, velocity: Vector3, time: float, mask: int,
 		time_left *= 1.0 - fraction
 		var remaining: Vector3 = rest * (1.0 - fraction)
 		if normal.y > FLOOR_NORMAL_Y:
-			if _ground_at(at, at.y + LANDING_ABOVE, at.y - _landing_depth(normal),
-					_body.radius, flat):
+			if _landing_ground(at, normal, flat):
 				_land(state, at, start.y - at.y, v0, out_events)
 				return 0.0 if _ended else time_left
 			return _on_lip(state, at, _hit.point, flat, time_left, mask)
@@ -955,6 +954,18 @@ func _step_up(state: WalkerState, at: Vector3, remaining: Vector3, dropped: floa
 	state.fall_speed = 0.0
 	state.highest_feet = maxf(state.highest_feet, state.feet.y)
 	return true
+
+
+# Decision 4's floor contact at `at` (the cast's bottom) with `normal`: true when the middle line
+# has this contact's ground (`ground_at` into `_ground`, down by `_landing_depth`). The steep face's
+# extra depth (`radius x tan(slope)`) is there to find that steep face under the middle, so walkable
+# ground found below the walkable depth is not it (world queries story 026: a slab's top edge met in
+# the air answers a steep normal, and the floor 3 m under a gap was taken as its landing); that is
+# a lip. `skin` is the bound's slack for the ray's rounding.
+func _landing_ground(at: Vector3, normal: Vector3, flat: Vector3) -> bool:
+	if not _ground_at(at, at.y + LANDING_ABOVE, at.y - _landing_depth(normal), _body.radius, flat):
+		return false
+	return _ground.normal.y < _walkable_y or _ground.height >= at.y - LANDING_BELOW - _knobs.skin
 
 
 # How far below a floor contact in the air the middle line is asked for ground (Decision 4's 0.05

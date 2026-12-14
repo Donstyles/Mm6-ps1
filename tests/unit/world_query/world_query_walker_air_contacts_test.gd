@@ -259,6 +259,29 @@ func test_a_fall_onto_a_45_degree_face_lands_once_at_first_touch_sliding() -> vo
 	assert_almost_eq(state.feet.y, -3.0, TOLERANCE)
 
 
+func test_a_steep_edge_contact_over_a_drop_is_a_lip_not_a_landing_on_the_ground_below() -> void:
+	# World queries story 026 (P4, the 1.0 m gap at 1/120 s): a slab's top edge met in the air
+	# answers a steep normal (y 0.1086 measured on Jolt), so its landing depth reaches 3.7 m; the
+	# floor 3 m below the middle is walkable, not that face's ground. A lip: no landing, the body
+	# rests on the edge In the air and is carried outward (Decision 4).
+	var normal: Vector3 = Vector3(-0.994082, 0.108628, 0.0).normalized()
+	var edge: Vector3 = Vector3(1.0, 0.0, 0.0)
+	_world.add_plane(Plane(normal, normal.dot(edge)), &"stone", 1,
+			AABB(Vector3(0.95, -0.1, -3.0), Vector3(0.1, 0.1, 6.0)))
+	_world.add_plane(Plane(Vector3.UP, -3.0), &"stone")
+	var state: WalkerState = _in_air(Vector3(0.55, -0.02, 0.0))
+	state.fall_speed = 1.1
+	state.highest_feet = 0.0
+	state.last_ground = Vector3.ZERO
+
+	_walker.step(state, Vector3(5, 0, 0), DT, WorldQuery.MASK_BODY, _events)
+
+	assert_eq(_count(WalkEvent.Kind.LANDED), 0, "no landing on the floor 3 m below")
+	assert_eq(state.where, CylinderWalker.Where.IN_AIR, "still In the air, on the lip")
+	assert_true(state.feet.y > -0.1, "rests at the edge, got %s" % state.feet)
+	assert_true(state.feet.x > 0.55, "carried outward, got %s" % state.feet)
+
+
 func _in_air(feet: Vector3) -> WalkerState:
 	var state: WalkerState = WalkerBodies.on_ground(feet)
 	state.where = CylinderWalker.Where.IN_AIR
