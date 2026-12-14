@@ -21,7 +21,6 @@ const INTERFACE_LAYER: int = 10
 ## unbuilt, and the kit takes no such port until its story adds one.
 const NOT_YET_BUILT: Dictionary[StringName, String] = {
 	&"hero_actions": "hero-actions",
-	&"world_query": "world-queries-and-navigation",
 	&"hud": "hud",
 	&"combat_presentation": "combat-presentation",
 }
@@ -35,8 +34,6 @@ var stand_ins_handed: Array[StringName] = []
 ## The physics behaviour check's line when it saw a difference, set by `stage_1`; "" when the engine
 ## behaved as measured (architecture § 6.6). App stops Boot on the failure screen when it is set.
 var physics_difference: String = ""
-# The one `NoWorldQuery` handed while `world_query` is null, shared by Movement and Sound.
-var _world_stand_in: NoWorldQuery = null
 
 
 ## Stage 1: log sink (a `ConsoleLogSink` if null), logger, `app_exit` (from `make_app_exit`),
@@ -215,8 +212,9 @@ func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
 ## `LoadedPlace` ledger, made once whatever else is missing; then, with a data catalogue, the
 ## `PlaceCatalog` over the nav classes data list, `load_all(BAKED_ROOT, report)` (a refused place is a
 ## `REFUSED` entry); the world knobs' `launch_place` checked against it, refused or unknown being one
-## `STOP` entry in `report` (App then stops Boot on the failure screen) and nothing more built; then
-## `CellStates` and `NavMaps` from the world knobs' cell figures, `NavMaps` appended to `built`. With
+## `STOP` entry in `report` (App then stops Boot on the failure screen) and nothing more built; the
+## world knobs' `launch_arrival` checked against that place's manifest the same way (world story
+## 013c: not an arrival there is one `STOP`); then `CellStates` and `NavMaps` from the world knobs' cell figures, `NavMaps` appended to `built`. With
 ## no `report` (tests that call the stages one by one) the catalog's entries go nowhere and a launch
 ## place the catalog does not hold is one fault instead. With no data catalogue (tests) only the
 ## ledger is made, and nothing is logged.
@@ -262,6 +260,8 @@ func _build_world_pieces(services: Services, report: ValidationReport) -> void:
 				report if report != null else ValidationReport.new())
 	if not _launch_place_held(services, tuning.launch_place, report):
 		return
+	if not _launch_arrival_held(services, tuning, report):
+		return
 	if services.cells == null:
 		services.cells = CellStates.new(tuning.cell_size, classes.size())
 	if services.nav_maps == null:
@@ -287,17 +287,37 @@ func _launch_place_held(services: Services, launch_place: StringName, report: Va
 	return false
 
 
+# World story 013c: the launch arrival is an arrival placement of the launch place's manifest, or
+# Boot stops as for an unknown launch place (ADR-0008 Decision 4: never the origin). True when held;
+# else one `STOP` entry naming it in `report`, or one fault with no report, and false.
+func _launch_arrival_held(services: Services, tuning: WorldTuning, report: ValidationReport) -> bool:
+	var manifest: PlaceManifest = services.place_catalog.manifest_of(tuning.launch_place)
+	if manifest != null:
+		for placement: PlacementInfo in manifest.placements:
+			if placement != null and placement.arrival and placement.id == tuning.launch_arrival:
+				return true
+	var found: String = "'%s', not an arrival of '%s'" % [tuning.launch_arrival, tuning.launch_place]
+	if report == null:
+		services.logger.fault(&"app", "stage 7: the launch arrival %s" % found)
+		return false
+	var file: String = "%s/world/%s.json" % [DATA_ROOT, WorldSchema.KNOBS_FILE_ID]
+	report.add_entry(ValidationReport.Outcome.STOP, file, "launch_arrival",
+			"an arrival placement of the launch place's manifest", found,
+			"Boot stops: the party cannot be placed at the launch")
+	return false
+
+
 ## Stage 9, the parts built at this milestone, in ADR-0005 Decision 9's order: first, when `parent`
 ## is given (App's case), the `WorldDisplay` set up from the render knobs and added under `parent`
 ## after `InputReader` (stage 6) and before Sound and the `InterfaceLayer` (stage 10; boot story 020);
 ## then the `MoverRegistry` on the collision knobs' grid, with App's logger (ADR-0010 Decision 8 and
-## its 2026-12-13 second amendment); then `InstanceSlots` from the render knobs (ADR-0002;
-## period-rendering story 011); then Movement. The render knobs are read once for the display and the
-## slots, so a missing record is one fault. Each field is built only if it is null, independently of
-## the others. With no `parent` (tests that call `stage_9(services)`) no display is built and no fault
-## is logged for it. Returns the registry's `PartMover`, which App alone holds; a prefilled registry
-## is kept and its mover left to the test (null). Stage 8 is not built yet. `PhysicsWorldQuery` over
-## the display's `find_world_3d()` is world queries story 014's.
+## its 2026-12-13 second amendment); then the `PhysicsWorldQuery` (world queries story 014); then
+## `InstanceSlots` from the render knobs (ADR-0002; period-rendering story 011); then Movement. The
+## render knobs are read once for the display and the slots, so a missing record is one fault. Each
+## field is built only if it is null, independently of the others. With no `parent` (tests that call
+## `stage_9(services)`) no display is built, so there is no `World3D` and no world query either, and
+## no fault is logged for them. Returns the registry's `PartMover`, which App alone holds; a
+## prefilled registry is kept and its mover left to the test (null). Stage 8 is not built yet.
 ##
 ## Example (App's `_boot`):
 ## [codeblock]
@@ -310,6 +330,7 @@ func stage_9(services: Services, parent: Node = null) -> PartMover:
 	if parent != null and render_knobs != null:
 		_build_world_display(services, parent, render_knobs)
 	var mover: PartMover = _build_mover_registry(services)
+	_build_world_query(services)
 	_build_instance_slots(services, render_knobs)
 	_build_movement(services)
 	return mover
@@ -338,15 +359,39 @@ func _build_mover_registry(services: Services) -> PartMover:
 	return services.mover_registry.take_part_mover()
 
 
+# Stage 9, after the registry (ADR-0005 Decision 9; ADR-0010 Key Interfaces and its amendment of
+# 2026-12-13; world queries story 014): the `PhysicsWorldQuery` over the `World3D` of `WorldViewport`,
+# read once here (its `space` is the one World structure is handed at stage 10 (e)), the registry,
+# stage 7's cell states, the ledger's `ground_view()`, the collision knobs and App's logger. Built
+# only if the field is null (a test's fake is kept). With no world display there is no world to ask:
+# nothing is built and nothing is logged (as the display). With no registry (its knobs missing, which
+# `_build_mover_registry` has faulted already) nothing is built either. Cells or a ledger missing (a
+# test that skipped stage 7) are handed as null: every cell queryable, no ground kinds. It has no
+# `teardown()`, so it is in no `built` entry.
+func _build_world_query(services: Services) -> void:
+	if services.world_query != null or services.world_display == null \
+			or services.mover_registry == null:
+		return
+	var knobs: CollisionKnobs = services.data.knobs(&"world_collision_knobs") as CollisionKnobs
+	var kinds: GroundKinds = null if services.loaded_place == null \
+			else services.loaded_place.ground_view()
+	var query: PhysicsWorldQuery = PhysicsWorldQuery.new()
+	query.setup(services.world_display.world_viewport().find_world_3d(), services.mover_registry,
+			services.cells, kinds, knobs, services.logger)
+	services.world_query = query
+
+
 # Stage 9, last of the play modules (ADR-0005 Decision 9; party movement story 015): Movement over
-# the `WorldQuery` (the stand-in while none is built), the registry and its `BlockReporter`, Input,
+# the `WorldQuery` (stage 9's, or a test's fake), the registry and its `BlockReporter`, Input,
 # its stat rows' values (`MovementStatValues`, the stand-in for `PartyStats`, and
 # `party_walk_speed`'s base), its knobs, the view knobs, the collision knobs, the ground kinds,
 # Game flow's `max_world_step`, the Deferrer and App's logger. No roster yet, so no `BarringView`;
 # Hits, Hero actions and Creature behaviour are not built, so `hits.bind_actors` and their
-# `bind_view` lines wait for them. Needs the registry (stage 9) and Input (stage 6).
+# `bind_view` lines wait for them. Needs the registry and the world query (stage 9) and Input (stage
+# 6); with no world query (no world display, as above) Movement is not built and nothing is logged.
 func _build_movement(services: Services) -> void:
-	if services.movement != null or services.mover_registry == null or services.input == null:
+	if services.movement != null or services.mover_registry == null or services.input == null \
+			or services.world_query == null:
 		return
 	var knobs: MovementKnobs = services.data.knobs(MovementSchema.TUNING_FILE_ID) as MovementKnobs
 	var view_knobs: ViewKnobs = services.data.knobs(MovementSchema.VIEW_FILE_ID) as ViewKnobs
@@ -358,22 +403,11 @@ func _build_movement(services: Services) -> void:
 	var stats: MovementStatValues = MovementStatValues.new(
 			services.data.records(MovementSchema.STATS_FILE_ID), services.logger)
 	services.movement = Movement.new(services.clock_view, services.input, stats,
-			_world_query(services), services.mover_registry,
+			services.world_query, services.mover_registry,
 			services.mover_registry.block_reporter(), knobs, view_knobs, collision,
 			services.data.records(&"world_ground_kinds"), flow.max_world_step,
 			stats.base_of(MovementSchema.WALK_SPEED), services.deferrer, services.logger)
 	_append_built(services, [services.movement])
-
-
-# The `WorldQuery` to hand: the field, or one `NoWorldQuery` made once and named in
-# `stand_ins_handed` once (never stored in `Services`).
-func _world_query(services: Services) -> WorldQuery:
-	if services.world_query != null:
-		return services.world_query
-	if _world_stand_in == null:
-		_world_stand_in = NoWorldQuery.new()
-		stand_ins_handed.append(&"world_query")
-	return _world_stand_in
 
 
 # Stage 9: `InstanceSlots` on the render knobs' total and shares, with App's logger. `knobs` is
@@ -568,7 +602,9 @@ func _build_sound(services: Services, parent: Node, bus_prefix: StringName) -> v
 	var pool: VoiceBusPool = VoiceBusPool.new(bus_prefix, voices, knobs.output_ceiling,
 			knobs.limiter_release, services.logger)
 	var output: EngineVoiceOutput = EngineVoiceOutput.new(pool, services.logger)
-	var query: WorldQuery = _world_query(services)
+	# Stage 9's `PhysicsWorldQuery` (world queries story 014), or a test's fake; null (no world
+	# display) is no walls to Sound.
+	var query: WorldQuery = services.world_query
 	# ADR-0012 Decision 14: the listener reads the keeper's shown pose; the still stand-in only
 	# while Movement is not built.
 	var listener: ListenerView = StillListener.new() if services.movement == null \
@@ -699,10 +735,11 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 
 ## Stage 13: Game flow starts at Boot, the last statement of `App._ready` (ADR-0004 Decision 4,
 ## Launch; ADR-0008 Decision 4's combat-room launch row as far as this milestone can run it; world
-## story 013): the launch tasks are `world.load_place_task(launch_place)` then the bridge's
-## `warm_up_task()`, last. A missing World structure or bridge leaves its task out. The new-game
-## task, the party build, the creature task, `place_at` and `figures_task` join the list with their
-## owners' stories. With a Title row Game flow leaves Boot for Title and keeps the list for its
+## story 013): the launch tasks are `world.load_place_task(launch_place)`, then the
+## `ArrivalPlacingTask` that stands the party at the world knobs' `launch_arrival` through Movement's
+## `place_at` (world story 013c), then the bridge's `warm_up_task()`, last. A missing World structure,
+## Movement or bridge leaves its task out. The new-game task, the party build, the creature task and
+## `figures_task` join the list with their owners' stories. With a Title row Game flow leaves Boot for Title and keeps the list for its
 ## Loadings; without one it leaves Boot for Loading with it.
 func stage_13(services: Services) -> void:
 	services.game_flow.start(&"boot", launch_tasks(services), &"exploring")
@@ -716,6 +753,9 @@ func launch_tasks(services: Services) -> Array[LoadingTask]:
 		tuning = services.data.knobs(WorldSchema.KNOBS_FILE_ID) as WorldTuning
 	if services.world != null and tuning != null:
 		tasks.append(services.world.load_place_task(tuning.launch_place))
+		if services.movement != null:
+			tasks.append(ArrivalPlacingTask.new(tuning.launch_arrival, services.world.arrival,
+					services.movement.place_at))
 	if services.render_bridge != null:
 		var warm_up: LoadingTask = services.render_bridge.warm_up_task()
 		if warm_up != null:

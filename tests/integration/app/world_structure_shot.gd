@@ -8,12 +8,9 @@
 ## party view keeper's shown pose and `view_fov` (period-rendering story 007; until then this script
 ## handed a stand-in through a `hand_camera` seam, now gone). The bridge makes it current and clears
 ## it to the place's far haze in the `present` after `place_loaded`. The camera's pose and `fov` are
-## printed with each shot. App does not place the party yet (Movement's `place_at` joins the launch
-## list with its owner's story, and Movement walks over the `NoWorldQuery` stand-in), so the keeper's
-## eye starts at the world origin. With `--stand-at-arrival` the script stands the party at
-## `gate_court`'s arrival with Movement's unchecked `start_at` (its set-up door for rigs) once the
-## load is `DONE`, still in Loading, and saves the Exploring shot under `_EXPLORING_STOOD_SHOT`;
-## the camera is still the bridge's, written from the keeper.
+## printed with each shot. The launch Loading places the party at the world knobs' `launch_arrival`
+## through Movement's `place_at` over the real `PhysicsWorldQuery` (world stories 013c and world
+## queries 014), so the first Exploring frame is drawn from the arrival point with no option.
 ## Then the window's close request is sent: `close_if_asked` tears every module down in reverse
 ## build order and quits, and a watcher torn down last prints World structure's `live_rid_count()`.
 ##
@@ -31,9 +28,6 @@ const _GRID: int = 9
 const _GUARD_FRAMES: int = 1200
 const _LOADING_SHOT: String = "01-loading-first-frame-1280x720.png"
 const _EXPLORING_SHOT: String = "02-exploring-first-frame-gate-court-1280x720.png"
-const _EXPLORING_STOOD_SHOT: String = "03-exploring-first-frame-gate-court-stood-at-arrival-1280x720.png"
-const _STAND_FLAG: String = "--stand-at-arrival"
-const _ARRIVAL: String = "gate_court/arrival/road"
 
 var _app: App = null
 
@@ -71,19 +65,12 @@ func _ready() -> void:
 			services.render_bridge.party_view_node().get_parent().name,
 			services.world_display.world_viewport().get_camera_3d() == camera])
 	var loading_saved: bool = false
-	var stand: bool = OS.get_cmdline_user_args().has(_STAND_FLAG)
-	var stood: bool = false
-	var at: Array[Transform3D] = []
 	var black_frames: Array[int] = []
 	var frame: int = 0
 	while frame < _GUARD_FRAMES:
 		await RenderingServer.frame_post_draw
 		frame += 1
 		var top: StringName = services.game_flow.top().mode_id
-		if stand and not stood and services.world.arrival(_ARRIVAL, at):
-			services.movement.start_at(at[0].origin, at[0].basis.get_euler().y)
-			stood = true
-			print("SHOT stood at arrival frame=%d feet=%s" % [frame, at[0].origin])
 		if top == &"loading":
 			var image: Image = get_viewport().get_texture().get_image()
 			if _is_black(image):
@@ -95,7 +82,7 @@ func _ready() -> void:
 			var shown: Image = get_viewport().get_texture().get_image()
 			if _is_black(shown):
 				black_frames.append(frame)
-			_save(_EXPLORING_STOOD_SHOT if stand else _EXPLORING_SHOT, shown, frame, top)
+			_save(_EXPLORING_SHOT, shown, frame, top)
 			print("SHOT exploring camera=%s fov=%.1f near=%.2f far=%.1f cull_mask=%d current=%s" % [
 					camera.global_transform, camera.fov, camera.near, camera.far, camera.cull_mask,
 					camera.current])

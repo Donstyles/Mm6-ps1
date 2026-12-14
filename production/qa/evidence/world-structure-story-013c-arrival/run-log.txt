@@ -1,0 +1,1243 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+[INFO] world: place catalog: 1 held, 0 refused
+ERROR: [FAULT] kit: screen 'title' refused: mode unknown to Game flow ('title')
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] write (res://src/core/log/console_log_sink.gd:11)
+       [1] fault (res://src/core/log/log.gd:31)
+       [2] define (res://src/ui/kit/screens.gd:56)
+       [3] build (res://src/ui/screens/title/title_owner.gd:48)
+       [4] _build_title (res://src/app/boot_stages.gd:664)
+       [5] stage_10 (res://src/app/boot_stages.gd:449)
+       [6] _boot (res://src/app/app.gd:119)
+       [7] _ready (res://src/app/app.gd:88)
+       [8] _ready (res://tests/integration/app/world_structure_shot.gd:55)
+SHOT renderer=gl_compatibility children=InputReader, WorldDisplay, Sound, RenderBridge, InterfaceLayer, FrameLoop party_view_parent=PlaceRoot viewport_camera_is_party_view=true
+SHOT /home/user/Mm6-ps1/production/qa/evidence/world-structure-story-013c-arrival/01-loading-first-frame-1280x720.png OK frame=2 top=loading image=1280x720 TL=4d4d4d TR=4d4d4d BL=4d4d4d BR=4d4d4d centre=4d4d4d
+SHOT /home/user/Mm6-ps1/production/qa/evidence/world-structure-story-013c-arrival/02-exploring-first-frame-gate-court-1280x720.png OK frame=61 top=exploring image=1280x720 TL=d4d7c9 TR=d4d7c9 BL=a1a3a6 BR=9c9fa2 centre=464a50
+SHOT exploring camera=[X: (0.582908, 0.0, 0.812538), Y: (0.0, 1.0, 0.0), Z: (-0.812538, 0.0, 0.582908), O: (15.0, 0.334671, 47.5)] fov=60.0 near=0.10 far=1000.0 cull_mask=524287 current=true
+SHOT frames=61 black_frames=[] recorded_place=gate_court held=gate_court rids=33
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'mover_count', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_reach_h', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'shadow_keep', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'skirt_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'mover_feet', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'mover_count', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_reach_h', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'shadow_keep', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'skirt_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'mover_feet', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'mover_count', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_reach_h', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'shadow_keep', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'skirt_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'sun_toward', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'dapple_pattern', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'mover_feet', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'mover_count', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_reach_h', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'shadow_keep', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'skirt_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'sun_toward', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'dapple_pattern', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'mover_feet', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'mover_count', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_reach_h', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'shadow_keep', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'skirt_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'sun_toward', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'dapple_pattern', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'mover_feet', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_curve', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_end', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_far_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_most', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_near_rgb', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_reach', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'haze_tone_span', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'mover_count', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'patch_reach_h', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'shadow_keep', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'skirt_on', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter 'sun_toward', but it was removed at some point. Material will not display correctly.
+     at: update_uniform_buffer (drivers/gles3/storage/material_storage.cpp:735)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'dapple_pattern', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+WARNING: Shader uses global parameter texture 'mover_feet', but it was removed at some point. Material will not display correctly.
+     at: update_textures (drivers/gles3/storage/material_storage.cpp:884)
+     GDScript backtrace (most recent call first):
+         [0] teardown (res://src/render/light_pool.gd:424)
+         [1] teardown (res://src/render/render_bridge.gd:422)
+         [2] teardown_modules (res://src/app/app.gd:176)
+         [3] close_if_asked (res://src/app/app.gd:164)
+         [4] _run_frame (res://src/core/frame/frame_loop.gd:118)
+         [5] _process (res://src/core/frame/frame_loop.gd:72)
+SHOT teardown_ran_from_close_if_asked live_rid_count=0
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -143,7 +143,8 @@ func test_boot_sets_the_world_fields_and_puts_world_structure_under_world_viewpo
 	var ids: Array[StringName] = []
 	for task: LoadingTask in BootStages.new().launch_tasks(services):
 		ids.append(task.task_id())
-	assert_eq(ids, [&"load_place", &"render_warm_up"] as Array[StringName], "stage 13's launch list")
+	assert_eq(ids, [&"load_place", ArrivalPlacingTask.TASK_ID, &"render_warm_up"] as Array[StringName],
+			"stage 13's launch list (the placing step: world story 013c)")
 	assert_eq(_fault_lines(services), [] as Array[String])
 
 
@@ -234,7 +235,7 @@ func test_the_launch_loading_builds_gate_court_once_and_exploring_follows() -> v
 	assert_eq(world.held_place_name(), _LAUNCH)
 	assert_true(services.world_state.get_field(WorldStructure.WORLD_RECORD, WorldStructure.PLACE_FIELD, &"") == _LAUNCH,
 			"game/world.place written at DONE")
-	var warm_up: LoadingTask = launch[1] as LoadingTask
+	var warm_up: LoadingTask = launch[launch.size() - 1] as LoadingTask
 	assert_eq(warm_up.task_id(), &"render_warm_up", "the warm-up is last")
 	assert_eq(_fault_lines(services), [] as Array[String])
 

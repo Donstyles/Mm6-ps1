@@ -100,11 +100,11 @@ func test_the_null_slots_and_stand_ins_handed_are_exactly_the_not_yet_built_owne
 	listed.sort()
 	assert_eq(named, listed)
 	assert_true(BootStages.NOT_YET_BUILT.has(&"hero_actions"))
-	assert_eq(BootStages.NOT_YET_BUILT.size(), 4)
+	assert_eq(BootStages.NOT_YET_BUILT.size(), 3)
 
 
 func test_a_prefilled_world_query_is_kept_and_no_stand_in_is_handed_for_it() -> void:
-	var mine: NoWorldQuery = NoWorldQuery.new()
+	var mine: FakeWorldQuery = FakeWorldQuery.new()
 	var app: App = _boot(mine)
 
 	assert_false(app.stand_ins_handed().has(&"world_query"))
@@ -119,7 +119,7 @@ func test_no_services_field_holds_a_stand_in() -> void:
 		if value is Object and (value as Object).get_script() != null:
 			var script_name: String = String((value as Object).get_script().get_global_name())
 			assert_false(script_name in ["StillListener", "NoHeroPicks"], entry["name"])
-	assert_null(services.world_query, "world_query stays null unless pre-filled")
+	assert_true(services.world_query is PhysicsWorldQuery, "stage 9's real query (world queries story 014)")
 
 
 func test_stage_eleven_wires_sound_and_the_handout() -> void:

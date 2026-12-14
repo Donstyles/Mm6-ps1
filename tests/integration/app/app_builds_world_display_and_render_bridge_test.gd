@@ -254,9 +254,9 @@ func test_the_lights_sit_under_the_viewport_sized_by_the_formula_with_nothing_st
 
 	assert_true(bridge.light_pool().lights_node().get_parent() == viewport)
 	assert_eq(viewport.size, RenderBridge.world_picture_size(app.get_window().size, knobs.world_lines))
-	assert_eq(BootStages.NOT_YET_BUILT.size(), 4)
-	assert_eq(app.stand_ins_handed(), [&"world_query"] as Array[StringName],
-			"only the world query is stood in; nothing for the bridge")
+	assert_eq(BootStages.NOT_YET_BUILT.size(), 3)
+	assert_eq(app.stand_ins_handed(), [] as Array[StringName],
+			"nothing is stood in for the bridge (nor, since world queries story 014, the world query)")
 	assert_eq(_fault_lines(_sink(services)), [] as Array[String])
 
 

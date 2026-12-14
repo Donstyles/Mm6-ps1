@@ -9,7 +9,8 @@ const HIGHEST: int = 64
 
 ## Every knob but the one a case varies, at a value inside its range (world story 013 added the
 ## launch place and the bake's cell figures).
-const OTHER_KNOBS: Dictionary = {"launch_place": "gate_court", "cell_size": 64.0,
+const OTHER_KNOBS: Dictionary = {"launch_place": "gate_court",
+		"launch_arrival": "gate_court/arrival/road", "cell_size": 64.0,
 		"nav_cell_size": 0.125, "nav_cell_height": 0.125}
 
 
@@ -34,6 +35,8 @@ func test_the_shipped_file_loads_clean_with_one_step_a_slice() -> void:
 		assert_eq(tuning.load_steps_per_slice, 1, "starts at 1")
 		assert_eq(tuning.launch_place, &"gate_court", "the launch place is the gate court")
 		assert_true(tuning.launch_place is StringName, "a StringName, as load_place_task takes")
+		assert_eq(tuning.launch_arrival, "gate_court/arrival/road",
+				"the launch arrival is the court's road arrival (world story 013c)")
 
 
 func test_the_ends_of_the_range_are_held() -> void:

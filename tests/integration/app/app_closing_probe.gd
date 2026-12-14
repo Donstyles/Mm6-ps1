@@ -78,7 +78,12 @@ func _ready() -> void:
 	_services.data_source = memory
 	_services.clock_view = ClockView.new()
 	_services.clock_writer = ClockWriter.new(_services.clock_view)
-	_services.clock_source = ManualClockSource.new(_services.clock_writer)
+	var clocks: ManualClockSource = ManualClockSource.new(_services.clock_writer)
+	# The clocks of the Title row the probe closes on (level stopped, the world not running), so
+	# Movement holds as it does on Title in the game. Since world queries story 014 Movement walks the
+	# real `PhysicsWorldQuery`, and walking with no place held touches closed cells (one fault each).
+	clocks.set_next(0.0, 0.0, 1.0, ClockView.Level.STOPPED, false)
+	_services.clock_source = clocks
 	_app = App.new()
 	_app.setup(_services)
 	add_child(_app)

@@ -64,8 +64,9 @@ var nav_maps: NavMaps
 ## `CollectStep` World structure is set up with, over `world_state` and the saving modules' writers
 ## in the fixed order. Bound to World structure's `PlaceTasks` at stage 10 (e). Not pre-fillable.
 var save_and_load: SaveAndLoad
-## Where rays are asked. Pre-fillable; null in play until the world-queries epic builds it, and the
-## stand-in Sound is handed in its place is never stored here (boot story 014).
+## Where rays, sweeps and ground are asked: the `PhysicsWorldQuery` stage 9 builds after the mover
+## registry over `WorldViewport`'s `World3D` (world queries story 014), handed to Movement and Sound.
+## Pre-fillable (a test's fake is kept). No `teardown()`, so not in `built`.
 var world_query: WorldQuery
 ## Every body as an upright cylinder (stage 9; ADR-0010 Decision 8). Held on its concrete class;
 ## its `PartMover` is App's alone and has no field here (ADR-0005).
