@@ -504,8 +504,9 @@ func _add_note(kind: _Note, cause: StringName, creature: BearerId) -> void:
 
 
 # Formula 7 over this move: the ground walked is the feet's motion while On ground (a slope's along
-# its face), or On a mover the feet's motion less the part's carry (rule 16: walking on a mover is
-# walking; being carried is not); in the air there is none. A step that began On a mover and left
+# its face; a step's rise or drop is not walked ground, so a stair counts in plan: story 018), or
+# On a mover the feet's motion less the part's carry (rule 16: walking on a mover is walking; being
+# carried is not); in the air there is none. A step that began On a mover and left
 # it walked the lesser of its motion less the carry and its flat walk over `dt` (the part does not
 # hold `last_ground`); its footfalls are on the part's ground. A step with a part blocked made no
 # walk (world queries story 022 lead ruling 1). A step that began On ground and left it walked from `from`
@@ -541,10 +542,11 @@ func _count_footfalls(from: Vector3, was: CylinderWalker.Where, dt: float,
 				ground = minf((body.feet - start).length(),
 						Vector2(handed.x, handed.z).length() * dt)
 			elif not landed_here:
-				ground = minf((body.last_ground - from).length(), (body.feet - from).length())
+				ground = minf((body.last_ground - from - _stepped()).length(),
+						(body.feet - from).length())
 			_footfall_kind = _walk_events[left_at].ground_kind
 		else:
-			ground = (body.feet - start).length()
+			ground = (body.feet - start - _stepped()).length()
 			_footfall_kind = body.ground.ground_kind
 			if dt > 0.0 and ground < STANDING_SPEED_MAX * dt:
 				_state.step_phase = 0.5
@@ -556,6 +558,19 @@ func _count_footfalls(from: Vector3, was: CylinderWalker.Where, dt: float,
 		_state.step_phase = MovementFormulas.step_phase_next(_state.step_phase, ground, step_length)
 	if landed_here:
 		_state.step_phase = 0.5
+
+
+# Story 018 (formula 7, ground walked in plan on a stair): the height this move's steps account
+# for, each STEPPED_UP's rise up and each STEPPED_DOWN's drop down. A slope's own climb is not in
+# it (the walker reports only the rise beyond the slope), so a slope is still walked along its face.
+func _stepped() -> Vector3:
+	var height: float = 0.0
+	for event: WalkEvent in _walk_events:
+		if event.kind == WalkEvent.Kind.STEPPED_UP:
+			height += event.rise
+		elif event.kind == WalkEvent.Kind.STEPPED_DOWN:
+			height -= event.rise
+	return Vector3(0.0, height, 0.0)
 
 
 # The walker's events this move that the eye feels (story 012b): each STEPPED_UP's rise, each

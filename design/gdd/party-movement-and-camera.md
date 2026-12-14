@@ -743,7 +743,7 @@ the first footfall comes after half a `step_length`.
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| ground_speed | float | 0–9.0 m/s | calculated | How fast the body is walking over the ground it stands on. 0 in the air. |
+| ground_speed | float | 0–9.0 m/s | calculated | How fast the body is walking over the ground it stands on, counted in plan over a stair: a riser is not ground walked, so a flight's footfalls per metre are flat ground's (a slope is walked along its face). 0 in the air. |
 | step_length | float | 0.8–2.5 m | data file | Ground covered between two footfalls. Starting value 1.5. |
 | bob_height | float | 0–0.08 m | data file | How far the view moves up and down from its middle. Starting value 0.03. |
 | walk_speed_base | float | 5.0 m/s | data file | The stat's base (rule 5). |
