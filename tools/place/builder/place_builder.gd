@@ -67,6 +67,7 @@ var _worn: WornStone = null
 # mark: a Callable(StringName) -> Transform3D, `PlaceLayout.anchor` in a bake (`set_mark_reader`).
 var _layers: PlaceLayers = PlaceLayers.new()
 var _climbs: Array[PlacementInfo] = []
+var _test_only: bool = false
 var _mark_reader: Callable = Callable()
 
 
@@ -503,6 +504,55 @@ func wall(shader: StringName, wall_name: StringName, a: Vector3, b: Vector3, hei
 	return made
 
 
+## Builds a slab between two rooms (story 090 lead ruling 6): the axis-aligned box from `lo` to `hi`,
+## thin along `axis` (`Vector3.RIGHT`, `UP` or `BACK`), drawn as its two broad faces only. The face
+## at `lo` along `axis` looks along `-axis` and is laid in room `room_lo`; the face at `hi` looks
+## along `axis` and is laid in room `room_hi`. So a wall or floor between two rooms puts each face in
+## the room it faces, which `box` (all six faces in the current room) cannot. Both faces are cut in
+## `row_step` squares on the builder's grid and not warped; the rims are not drawn (the caller
+## closes them where they show); the current room is kept. Refused: an undeclared room, another
+## axis, or a slab with no extent. Returns how many triangles it made.
+func slab(shader: StringName, lo: Vector3, hi: Vector3, axis: Vector3, room_lo: StringName,
+		room_hi: StringName, solid: bool = true) -> int:
+	_begin(&"slab")
+	if not _shader_ok(shader):
+		return 0
+	var index_lo: int = _room_index(room_lo)
+	var index_hi: int = _room_index(room_hi)
+	if index_lo < 0 or index_hi < 0:
+		_refuse("room '%s' is not declared" % (room_lo if index_lo < 0 else room_hi))
+		return 0
+	var k: int = [Vector3.RIGHT, Vector3.UP, Vector3.BACK].find(axis)
+	if k < 0:
+		_refuse("axis %s is not RIGHT, UP or BACK" % axis)
+		return 0
+	if lo.x >= hi.x or lo.y >= hi.y or lo.z >= hi.z:
+		_refuse("an empty slab from %s to %s" % [point_text(lo), point_text(hi)])
+		return 0
+	var u: int = (k + 1) % 3
+	var v: int = (k + 2) % 3
+	var us: PackedFloat64Array = _splits(lo[u], hi[u])
+	var vs: PackedFloat64Array = _splits(lo[v], hi[v])
+	var kept: int = _room
+	var made: int = 0
+	for side: int in 2:
+		_room = index_lo if side == 0 else index_hi
+		var at: float = lo[k] if side == 0 else hi[k]
+		var toward: Vector3 = -axis if side == 0 else axis
+		for i: int in us.size() - 1:
+			for j: int in vs.size() - 1:
+				var corners: Array[Vector3] = []
+				for c: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+					var p: Vector3 = Vector3.ZERO
+					p[k] = at
+					p[u] = us[c.x]
+					p[v] = vs[c.y]
+					corners.append(p)
+				made += _quad(shader, corners[0], corners[1], corners[2], corners[3], toward, solid)
+	_room = kept
+	return made
+
+
 ## Builds a cut-out card standing on `base_centre`: `right` is half its width and `up` its full
 ## height; it faces `right.cross(up)`, its texture runs 0 to 1, and it collides with nothing.
 func card(shader: StringName, base_centre: Vector3, right: Vector3, up: Vector3) -> int:
@@ -599,6 +649,18 @@ func join(kind: StringName, mark_a: StringName, mark_b: StringName, part_id: Str
 	climb.transform = a
 	climb.data = {"to": String(mark_b), "height": b.origin.y - a.origin.y}
 	_climbs.append(climb)
+
+
+## Declares the place a test place (story 090 lead ruling 3): the bake writes `test_only` into its
+## manifest, and the catalogue's player-facing list skips it.
+func test_only() -> void:
+	_begin(&"test_only")
+	_test_only = true
+
+
+## Returns true when the place script declared `test_only()`.
+func is_test_only() -> bool:
+	return _test_only
 
 
 ## Returns the declared layers and joins.

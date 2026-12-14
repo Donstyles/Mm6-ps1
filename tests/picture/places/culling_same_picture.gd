@@ -81,6 +81,9 @@ const BLANK_SPREAD_MIN: float = 0.08
 var _failures: Array[String] = []
 var _checks: int = 0
 var _eye_count: int = EYE_COUNT
+## The place whose table takes the whole-check planted miss (`--plant-miss=<place>`, story 090); none
+## when empty.
+var _plant_place: StringName = &""
 var _rig: RenderRig = null
 var _held: Array[Resource] = []
 var _harness: PlaceHarness = null
@@ -112,6 +115,8 @@ func _run() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--eyes="):
 			_eye_count = maxi(0, arg.trim_prefix("--eyes=").to_int())
+		elif arg.begins_with("--plant-miss="):
+			_plant_place = StringName(arg.trim_prefix("--plant-miss="))
 	_expect(RenderingServer.get_current_rendering_method() == "gl_compatibility",
 			"the check draws under Compatibility (it draws under %s)" % RenderingServer.get_current_rendering_method())
 	var names: PackedStringArray = _bake_all()
@@ -283,6 +288,14 @@ func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
 	var second: Image = await _picture()
 	_expect(_differing(first, second) == 0, "%s: the arrival drawn twice with culling off is the same picture" % place_name)
 	_expect(not _blank(first), "%s: the arrival's picture is not blank" % place_name)
+
+	# Story 090: the whole check's planted miss. The arrival eye's piece's own bit is cleared in its
+	# own row for the whole run, so check 2 must fail at the arrival eye naming that piece.
+	if place_name == _plant_place:
+		var planted_piece: int = pieces.piece_at(arrival["from"])
+		_view.plant_miss(planted_piece, planted_piece)
+		_note("%s: whole-check planted miss: piece %s's bit cleared in its own row" % [place_name,
+				_piece_name(planted_piece)])
 
 	# Criteria 1 and 4: every eye, on and off; the worst view's counts with culling on.
 	var all: Array[Dictionary] = [arrival]

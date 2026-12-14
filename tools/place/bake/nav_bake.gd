@@ -47,6 +47,9 @@ const STEP_TOLERANCE: float = 1e-6
 const FLOOR_ABOVE: float = 0.25
 const FLOOR_BELOW: float = 0.5
 const FLOOR_PULL: float = 0.05
+## How far the floor check casts again, in plus and minus x and z, when its ray misses: a ray cast
+## exactly on an edge two chunk bodies share can miss both (story 090, lead ruling 15).
+const FLOOR_SEAM_STEP: float = 0.02
 ## The side of the squares faces are bucketed in for the sealed-floor test, in metres.
 const SEAL_BUCKET: float = 2.0
 ## The name every saved mesh carries inside its file, so two bakes write the same bytes.
@@ -391,9 +394,22 @@ static func floor_misses(space: RID, mesh: NavigationMesh, allowed: Dictionary[R
 	return out
 
 
+## True when a body in `allowed` lies within `below` under `point`. A ray cast exactly on an edge
+## two chunk bodies share can miss both (story 090, lead ruling 15), so on a miss it casts again
+## `FLOOR_SEAM_STEP` away in plus and minus x and z, and any hit counts.
 static func _floor_hit(state: PhysicsDirectSpaceState3D, point: Vector3, below: float, allowed: Dictionary[RID, bool]) -> bool:
 	if state == null:
 		return false
+	if _floor_ray(state, point, below, allowed):
+		return true
+	for step: Vector3 in [Vector3(FLOOR_SEAM_STEP, 0.0, 0.0), Vector3(-FLOOR_SEAM_STEP, 0.0, 0.0),
+			Vector3(0.0, 0.0, FLOOR_SEAM_STEP), Vector3(0.0, 0.0, -FLOOR_SEAM_STEP)]:
+		if _floor_ray(state, point + step, below, allowed):
+			return true
+	return false
+
+
+static func _floor_ray(state: PhysicsDirectSpaceState3D, point: Vector3, below: float, allowed: Dictionary[RID, bool]) -> bool:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(point + Vector3.UP * FLOOR_ABOVE,
 			point + Vector3.DOWN * below, PlaceCollisionBake.LAYER_CHUNK)
 	query.hit_back_faces = true

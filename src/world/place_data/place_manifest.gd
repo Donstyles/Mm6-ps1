@@ -64,3 +64,7 @@ extends Resource
 ## first read; the place pipeline's bake writes them.
 @export var far_near: float = 0.0
 @export var far_far: float = 0.0
+## True for a test place (place pipeline story 090 lead ruling 3): baked and checked like any
+## other, never offered to the player (the catalogue's arrival choices, travel and kingdom layout
+## skip it). The place script declares it with the builder's `test_only()`; the bake writes it.
+@export var test_only: bool = false

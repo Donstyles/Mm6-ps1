@@ -53,6 +53,7 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 		manifest.rooms = builder.rooms()
 		manifest.openings = builder.openings()
 		manifest.parts = builder.parts()
+		manifest.test_only = builder.is_test_only()
 	if context.has_value(&"sun_direction"):
 		manifest.sun_direction = context.value(&"sun_direction")
 	if context.has_value(&"shadow_keep"):

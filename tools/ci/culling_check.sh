@@ -18,6 +18,7 @@ script="tests/picture/places/culling_same_picture.gd"
 command -v xvfb-run >/dev/null || { echo "CULLING CHECK FAILED: xvfb-run not on the PATH"; exit 4; }
 args=()
 [ -n "${CULLING_EYES:-}" ] && args+=("--eyes=${CULLING_EYES}")
+[ -n "${CULLING_PLANT_MISS:-}" ] && args+=("--plant-miss=${CULLING_PLANT_MISS}")
 log="$(mktemp)"
 user_root="$(mktemp -d)"
 trap 'rm -f "$log"; rm -r "$user_root"' EXIT
@@ -25,6 +26,15 @@ XDG_DATA_HOME="$user_root" timeout "$limit" xvfb-run -a "$godot_bin" --audio-dri
   --path . -s "$script" -- "${args[@]}" >"$log" 2>&1
 code=$?
 cat "$log"
+# Story 090: with CULLING_PLANT_MISS=<place> the run clears one bit of that place's table for the
+# whole check (`--plant-miss`), so the script must exit 1 with a failure naming the place, an eye
+# and the missing piece. Any other outcome fails.
+if [ -n "${CULLING_PLANT_MISS:-}" ]; then
+  if [ "$code" -eq 1 ] && grep -E -q "^PICTURE FAIL ${CULLING_PLANT_MISS}: eye .* missing: .+" "$log"; then
+    echo "CULLING CHECK PLANTED MISS CAUGHT: ${CULLING_PLANT_MISS}"; exit 0
+  fi
+  echo "CULLING CHECK FAILED: the planted miss in ${CULLING_PLANT_MISS} was not caught (exit $code)"; exit 1
+fi
 rc=0
 if [ "$code" -eq 124 ]; then
   echo "CULLING CHECK FAILED: $script did not end within ${limit} s"; rc=124
