@@ -80,6 +80,7 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 | 017 | [The physics behaviour check passes on the pinned engine, frees every RID, and stops Boot on a difference](story-017-physics-behaviour-check.md) | Integration | Complete | ADR-0010, ADR-0005, ADR-0007 |
 | 018 | [The whole-game Boot test reaches Title headless with every Milestone 1 service built](story-018-whole-game-boot-test.md) | Integration | Ready | ADR-0005, ADR-0004 |
 | 019 | [An exported Linux build starts to the title](story-019-export-build-starts-to-title.md) | Integration | Ready | ADR-0007, ADR-0013 |
+| 020 | [App builds the world display at stage 9 and the render bridge at stage 10 (b), hands the bridge the party view keeper as `PartyViewSource`, and runs its `present` last in `f6_present`](story-020-app-builds-world-display-and-render-bridge.md) | Integration | Ready | ADR-0005, ADR-0004, ADR-0002, ADR-0017, ADR-0011 |
 
 Build order is the numbering. Choices made under the owner's standing leave ("You decide. Strong foundation.") by `/create-stories` on 2026-12-13:
 
