@@ -81,7 +81,7 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 | 018 | [The whole-game Boot test reaches Title headless with every Milestone 1 service built](story-018-whole-game-boot-test.md) | Integration | Done | ADR-0005, ADR-0004 |
 | 019 | [An exported Linux build starts to the title](story-019-export-build-starts-to-title.md) | Integration | Ready | ADR-0007, ADR-0013 |
 | 020 | [App builds the world display at stage 9 and the render bridge at stage 10 (b), hands the bridge the party view keeper as `PartyViewSource`, and runs its `present` last in `f6_present`](story-020-app-builds-world-display-and-render-bridge.md) | Integration | Complete | ADR-0005, ADR-0004, ADR-0002, ADR-0017, ADR-0011 |
-| 021 | [The whole-game Boot test checks Save and load's writers: every module that registered a collected kind has its writer in Save and load's array, in the fixed order, and nothing else is there](story-021-whole-game-boot-checks-the-save-writers-in-order.md) | Integration | Ready | ADR-0005, ADR-0003 |
+| 021 | [The whole-game Boot test checks Save and load's writers: every module that registered a collected kind has its writer in Save and load's array, in the fixed order, and nothing else is there](story-021-whole-game-boot-checks-the-save-writers-in-order.md) | Integration | Done | ADR-0005, ADR-0003 |
 
 Build order is the numbering. Choices made under the owner's standing leave ("You decide. Strong foundation.") by `/create-stories` on 2026-12-13:
 

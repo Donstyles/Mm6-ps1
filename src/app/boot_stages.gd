@@ -24,6 +24,12 @@ const NOT_YET_BUILT: Dictionary[StringName, String] = {
 	&"hud": "hud",
 	&"combat_presentation": "combat-presentation",
 }
+## The collect order of ADR-0005 Decision 6 (Game flow, Movement, Hero actions, Conditions, Creature
+## behaviour, Roster, Heroes and party), as `Services` field names. `_save_writers` walks it,
+## skipping a field that is null, not declared yet, or has no `save_writer()`. A saving module's
+## story adds its `Services` field; it does not edit this list (boot story 021).
+const COLLECT_ORDER: Array[StringName] = [&"game_flow", &"movement", &"hero_actions",
+		&"conditions", &"creatures", &"roster", &"heroes"]
 ## Combat presentation's `fx_lights_max`, handed to the render bridge as a value while
 ## `combat_presentation` is on `NOT_YET_BUILT` and its knobs record does not exist (period-rendering
 ## story 012, ruling 9). Deleted by the story that builds Combat presentation, which hands its knob.
@@ -565,15 +571,13 @@ func _build_save_and_load(services: Services) -> void:
 	_append_built(services, [services.save_and_load])
 
 
-# Stage 10 (a): each saving module's `save_writer()` in the fixed order (Game flow, Movement, Hero
-# actions, Conditions, Creature behaviour, Roster, Heroes and party), skipping a null field and a
-# module with no `save_writer()`. Game flow and Movement have no writer yet, Hero actions,
-# Conditions, Creature behaviour and the roster no field; Heroes and party's writer is last
-# (heroes-and-party story 022). Each saving module's story adds its field here in its place.
+# Stage 10 (a): each saving module's `save_writer()` in `COLLECT_ORDER`, each owner read with
+# `services.get(name)` (a name `Services` does not declare yet reads null with no error), skipping
+# a null field and a module with no `save_writer()`.
 func _save_writers(services: Services) -> Array[SaveWriter]:
-	var owners: Array[Object] = [services.game_flow, services.movement, services.heroes]
 	var writers: Array[SaveWriter] = []
-	for owner: Object in owners:
+	for field: StringName in COLLECT_ORDER:
+		var owner: Object = services.get(field)
 		if owner != null and owner.has_method(&"save_writer"):
 			writers.append(owner.call(&"save_writer") as SaveWriter)
 	return writers

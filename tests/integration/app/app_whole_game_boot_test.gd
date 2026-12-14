@@ -8,6 +8,10 @@
 ## closing-frame clauses are stories 012 and 013's (`app_closing_test.gd`, `app_clean_end_test.gd`);
 ## the static wire check is ADR-0006's (`app_wiring_test.gd`). Kept apart from both by its name.
 ## Every service is read untyped through `get` (tests/README.md, the typed `services.world` trap).
+## Boot story 021 adds Validation 13's writer clause: Save and load's writers are the `save_writer()`
+## of each owner on `BootStages.COLLECT_ORDER`, in that order and nothing else, and every kind the
+## store holds is on `_KINDS` with its owner and its way into the store. Save and load's array is
+## read through `get("_writers")`, as save-and-load story 001's suite reads it.
 extends "res://tests/support/test_case.gd"
 
 const _DATA_ROOT: String = "res://assets/data"
@@ -59,6 +63,41 @@ const _FAILURE_PATH_ONLY: Array[StringName] = [&"start_up_failure"]
 const _ASKERS: Array[StringName] = [&"world", &"title", &"loading"]
 ## The kit screens defined with an asker, as screen id to its asker's label.
 const _SCREEN_ASKERS: Dictionary[StringName, StringName] = {&"title": &"title", &"loading": &"loading"}
+
+## ADR-0005 Decision 6's collect order as `Services` field names (Game flow, Movement, Hero actions,
+## Conditions, Creature behaviour, Roster, Heroes and party): the test's own copy, held equal to
+## `BootStages.COLLECT_ORDER`. Field names are ADR-0005 Key Interfaces'.
+const _COLLECT_ORDER: Array[StringName] = [&"game_flow", &"movement", &"hero_actions",
+		&"conditions", &"creatures", &"roster", &"heroes"]
+
+## The ways a kind reaches the store (ADR-0005 Decision 6).
+const _COLLECTED: String = "collected"
+const _WRITTEN_THROUGH: String = "written through"
+const _NEW_GAME_ONLY: String = "new game only"
+## The owner of a kind that is no `Services` field: App itself.
+const _APP: StringName = &"app"
+
+## Every kind a Milestone 1 Boot registers, as kind to `[owner, way]`. It only grows by decision:
+## a new registration fails until it is added here with its owner and how it reaches the store.
+const _KINDS: Dictionary[StringName, Array] = {
+	# App registers it at stage 7 and keeps its writer for the new-game task alone (Decision 7).
+	&"chance": [_APP, _NEW_GAME_ONLY],
+	# World structure writes the place on each crossing, at the moment (ADR-0008 Decision 9).
+	&"world": [&"world", _WRITTEN_THROUGH],
+	# Heroes and party's records, written at the collect step (heroes-and-party story 019).
+	&"hero": [&"heroes", _COLLECTED],
+}
+
+## The `_COLLECT_ORDER` names with no writer at this milestone, and why. The list only shrinks: an
+## entry that gains a writer fails until it is taken off.
+const _EMPTY_SLOTS: Dictionary[StringName, String] = {
+	&"game_flow": "built, no save_writer() until its play time saves (Decision 6, rule 21)",
+	&"movement": "built, no save_writer() until its story adds one",
+	&"hero_actions": "no Services field: on NOT_YET_BUILT, and saves nothing in this pass (rule 30)",
+	&"conditions": "no Services field: the Conditions epic is not built",
+	&"creatures": "no Services field: saves nothing in this pass (rule 40)",
+	&"roster": "no Services field: saves nothing in this pass (rule 24)",
+}
 
 var _app: App = null
 
@@ -229,3 +268,125 @@ func test_every_mode_asker_handed_out_is_distinct() -> void:
 		if handle != null and at >= 0:
 			assert_true(is_same(handle.call(&"asker"), handed[at]),
 					"screen %s holds an asker Boot did not record" % screen_id)
+
+
+# Save and load's writers as App handed them, read through `get` (save-and-load story 001 ruled no
+# read is added for a test alone).
+func _held_writers(services: Services) -> Array:
+	return (services.get(&"save_and_load") as Object).get(&"_writers") as Array
+
+
+# The writers App should hand: the `save_writer()` of each owner on `BootStages.COLLECT_ORDER`
+# whose field is set and has one, in that order. A name `Services` does not declare reads null.
+func _expected_writers(services: Services) -> Array:
+	var writers: Array = []
+	for field: StringName in BootStages.COLLECT_ORDER:
+		var owner: Object = services.get(field)
+		if owner != null and owner.has_method(&"save_writer"):
+			writers.append(owner.call(&"save_writer"))
+	return writers
+
+
+func _holds(objects: Array, wanted: Object) -> bool:
+	for held: Object in objects:
+		if is_same(held, wanted):
+			return true
+	return false
+
+
+func test_collect_order_equals_decision_six() -> void:
+	assert_eq(BootStages.COLLECT_ORDER, _COLLECT_ORDER)
+
+
+func test_save_and_load_holds_each_collect_order_writer_in_order_and_nothing_else() -> void:
+	var services: Services = _boot().services()
+	await frames(2)
+
+	var held: Array = _held_writers(services)
+	var expected: Array = _expected_writers(services)
+
+	assert_eq(held.size(), expected.size(), "Save and load holds %d writers, the collect order gives %d"
+			% [held.size(), expected.size()])
+	for at: int in mini(held.size(), expected.size()):
+		assert_true(is_same(held[at], expected[at]), "writer %d is not the collect order's writer %d"
+				% [at, at])
+	for at: int in held.size():
+		for other: int in range(at + 1, held.size()):
+			assert_false(is_same(held[at], held[other]), "writers %d and %d are one writer" % [at, other])
+	# At this milestone the array is Heroes and party's writer alone.
+	var heroes_writer: Object = (services.get(&"heroes") as Object).call(&"save_writer")
+	assert_eq(expected.size(), 1, "the collect order should give Heroes and party's writer alone")
+	if expected.size() == 1:
+		assert_true(is_same(expected[0], heroes_writer), "the one writer is not Heroes and party's")
+	assert_eq(_faults(services), [] as Array[String])
+
+
+func test_every_registered_kind_is_on_the_kind_map_with_its_way_into_the_store() -> void:
+	var services: Services = _boot().services()
+	await frames(2)
+
+	var table: Dictionary = (services.get(&"world_state") as Object).call(&"field_table")
+	var held_kinds: Array[StringName] = []
+	for kind: Variant in table.keys():
+		held_kinds.append(StringName(kind))
+	var held: Array = _held_writers(services)
+
+	for kind: StringName in held_kinds:
+		assert_true(_KINDS.has(kind), "kind %s is on no map: name its owner and how it reaches the store"
+				% kind)
+	for kind: StringName in _KINDS:
+		assert_true(held_kinds.has(kind), "kind %s is on the map but the store does not hold it" % kind)
+		assert_true([_COLLECTED, _WRITTEN_THROUGH, _NEW_GAME_ONLY].has(_KINDS[kind][1]),
+				"kind %s has no known way into the store" % kind)
+		if _KINDS[kind][1] != _COLLECTED:
+			continue
+		var owner_field: StringName = _KINDS[kind][0]
+		var owner: Object = services.get(owner_field)
+		assert_true(owner != null, "kind %s is collected but its owner %s is not set" % [kind, owner_field])
+		assert_true(BootStages.COLLECT_ORDER.has(owner_field),
+				"kind %s is collected but its owner %s is not on COLLECT_ORDER" % [kind, owner_field])
+		if owner == null or not owner.has_method(&"save_writer"):
+			fail("kind %s is collected but its owner %s has no save_writer()" % [kind, owner_field])
+			continue
+		assert_true(_holds(held, owner.call(&"save_writer")),
+				"kind %s is collected but the writer of %s is not in Save and load's array" % [kind, owner_field])
+	assert_eq(_faults(services), [] as Array[String])
+
+
+func test_every_field_that_saves_or_registers_is_named() -> void:
+	var services: Services = _boot().services()
+	await frames(2)
+
+	var owners: Array[StringName] = []
+	for kind: StringName in _KINDS:
+		owners.append(_KINDS[kind][0])
+	for field: StringName in _object_fields(services):
+		var value: Object = services.get(field)
+		if value == null:
+			continue
+		if value.has_method(&"save_writer"):
+			assert_true(BootStages.COLLECT_ORDER.has(field),
+					"%s has save_writer() but is not on COLLECT_ORDER" % field)
+		if value.has_method(&"register_fields"):
+			assert_true(owners.has(field), "%s has register_fields() but owns no kind on the kind map"
+					% field)
+
+
+func test_each_empty_slot_has_no_writer_and_the_rest_are_heroes_alone() -> void:
+	var services: Services = _boot().services()
+	await frames(2)
+
+	for field: StringName in _EMPTY_SLOTS:
+		assert_true(_COLLECT_ORDER.has(field), "empty slot %s is not on the collect order" % field)
+		var value: Object = services.get(field)
+		assert_true(value == null or not value.has_method(&"save_writer"),
+				"%s has a writer now: take it off the empty slots (%s)" % [field, _EMPTY_SLOTS[field]])
+	var filled: Array[StringName] = []
+	for field: StringName in _COLLECT_ORDER:
+		if not _EMPTY_SLOTS.has(field):
+			filled.append(field)
+	assert_eq(filled, [&"heroes"] as Array[StringName])
+	for field: StringName in filled:
+		var value: Object = services.get(field)
+		assert_true(value != null and value.has_method(&"save_writer"),
+				"%s is not an empty slot but has no writer" % field)

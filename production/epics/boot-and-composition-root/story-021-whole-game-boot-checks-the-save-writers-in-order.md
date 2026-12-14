@@ -1,7 +1,7 @@
 # Story 021: The whole-game Boot test checks Save and load's writers: every module that registered a collected kind has its writer in Save and load's array, in the fixed order, and nothing else is there
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: S (0.5 to 1 day)
@@ -42,8 +42,8 @@ What can go wrong is silent until a save: a saving module whose writer App never
 
 *From ADR-0005 Validation 13 (its writer clause), Decision 6 and Decision 9 stage 10 (a); boot story 018 lead ruling 3:*
 
-- [ ] **AC-1 The writers, in order, and nothing else.** **GIVEN** App booted headless as story 018's suite boots it (a pre-filled `ManualClockSource` with its `clock_view` and `clock_writer`, a `RecordingLogSink`, a `MemoryDataSource` holding the shipped data and text, a throwaway `user://`), **WHEN** Title is on top, **THEN** Save and load's writers equal, element by element by `is_same`, the `save_writer()` of each owner in `BootStages.COLLECT_ORDER` whose `Services` field is set and has `save_writer()`, in that order: no writer missing, none extra, none twice. At this milestone that is Heroes and party's writer alone, and the test says so by name; **AND** `BootStages.COLLECT_ORDER` equals the test's own copy of ADR-0005 Decision 6's order as field names, `[game_flow, movement, hero_actions, conditions, creatures, roster, heroes]`; **AND** no fault is logged.
-- [ ] **AC-2 Every registration is decided.** **GIVEN** that boot, **THEN** every kind in `services.world_state.field_table()` is on the test's named kind map, each kind with its owner and its way into the store: `chance` (App, new-game writer only), `world` (`world`, written through, ADR-0008 Decision 9), `hero` (`heroes`, collected). A kind on no map fails, naming it; a map entry the store does not hold fails too (the map only matches). For each collected kind, its owner's `Services` field is set, is on `BootStages.COLLECT_ORDER`, and its `save_writer()` is in Save and load's array; **AND** every object field of `Services` that has `save_writer()` is on `BootStages.COLLECT_ORDER`, and every object field that has `register_fields()` owns at least one kind on the map. A field that saves but is on no list fails, naming it.
+- [x] **AC-1 The writers, in order, and nothing else.** **GIVEN** App booted headless as story 018's suite boots it (a pre-filled `ManualClockSource` with its `clock_view` and `clock_writer`, a `RecordingLogSink`, a `MemoryDataSource` holding the shipped data and text, a throwaway `user://`), **WHEN** Title is on top, **THEN** Save and load's writers equal, element by element by `is_same`, the `save_writer()` of each owner in `BootStages.COLLECT_ORDER` whose `Services` field is set and has `save_writer()`, in that order: no writer missing, none extra, none twice. At this milestone that is Heroes and party's writer alone, and the test says so by name; **AND** `BootStages.COLLECT_ORDER` equals the test's own copy of ADR-0005 Decision 6's order as field names, `[game_flow, movement, hero_actions, conditions, creatures, roster, heroes]`; **AND** no fault is logged.
+- [x] **AC-2 Every registration is decided.** **GIVEN** that boot, **THEN** every kind in `services.world_state.field_table()` is on the test's named kind map, each kind with its owner and its way into the store: `chance` (App, new-game writer only), `world` (`world`, written through, ADR-0008 Decision 9), `hero` (`heroes`, collected). A kind on no map fails, naming it; a map entry the store does not hold fails too (the map only matches). For each collected kind, its owner's `Services` field is set, is on `BootStages.COLLECT_ORDER`, and its `save_writer()` is in Save and load's array; **AND** every object field of `Services` that has `save_writer()` is on `BootStages.COLLECT_ORDER`, and every object field that has `register_fields()` owns at least one kind on the map. A field that saves but is on no list fails, naming it.
 
 ---
 
@@ -110,7 +110,7 @@ QL-STORY-READY: the technical director applied the QA lens at writing (2026-12-1
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_whole_game_boot_test.gd`, extended, passing under `bash tests/run.sh app_whole_game_boot` alone (exit 0, no leak at exit) and under `bash tests/run.sh integration/app`; `bash tools/ci/spine_check.sh .` exit 0. Nothing player-observable changes, so no screenshot is owed.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/app/app_whole_game_boot_test.gd`, extended from 8 to 13 tests, passing alone (exit 0, no leak at exit) and under `bash tests/run.sh integration/app`; `bash tools/ci/spine_check.sh .` exit 0 (2026-12-14; see Builder notes)
 
 ---
 
@@ -128,3 +128,42 @@ QL-STORY-READY: the technical director applied the QA lens at writing (2026-12-1
 2. **The order becomes `BootStages.COLLECT_ORDER`.** With one writer, the booted array cannot show an order mistake. Naming the order once in App, and checking that constant against Decision 6, makes the order testable now and removes the per-story edit of `_save_writers` that save-and-load story 001's default ruling relied on. The array App hands is unchanged.
 3. **No read on `SaveAndLoad`.** Save-and-load story 001 settled reading `_writers` through `get` for tests; adding a read is ADR-0005's to list, not this story's.
 4. **The kind map is the "collected kind" test.** Validation 13 does not say how a test tells a collected kind from a written-through one, and the store does not record it (ADR-0003's state classes are KEPT, REST and UNLOAD, not collect or write-through). A named map, which only changes by decision, is the same device story 018 uses for its null lists.
+
+
+## Builder notes (2026-12-14, builder)
+
+**Built.** `src/app/boot_stages.gd`: new `BootStages.COLLECT_ORDER` (`Array[StringName]`, ADR-0005 Decision 6's order as `Services` field names, with the doc comment the story gives); `_save_writers` now walks it, reading each owner with `services.get(field)` and keeping the two skips (null or undeclared field, no `save_writer()`). Its comment drops the per-field list. No behaviour change: the booted array is Heroes and party's one writer, as before.
+
+`tests/integration/app/app_whole_game_boot_test.gd`: five new tests beside story 018's eight, and the named lists `_COLLECT_ORDER`, `_KINDS` (kind to `[owner, way]`, a one-line reason each as a comment) and `_EMPTY_SLOTS` (name to reason).
+- `test_collect_order_equals_decision_six`: `BootStages.COLLECT_ORDER == _COLLECT_ORDER` (AC-1).
+- `test_save_and_load_holds_each_collect_order_writer_in_order_and_nothing_else`: `get("_writers")` against the walk of `COLLECT_ORDER`, size and each pair by `is_same`, no writer twice, the expected array is Heroes and party's writer alone, no fault (AC-1, TC-1).
+- `test_every_registered_kind_is_on_the_kind_map_with_its_way_into_the_store`: every `field_table()` kind on `_KINDS` and the reverse; each way is one of the three; for each collected kind the owner is set, on `COLLECT_ORDER`, has `save_writer()`, and that writer is in the array; no fault (AC-2, TC-2).
+- `test_every_field_that_saves_or_registers_is_named`: the `Services` walk; an object with `save_writer()` must be on `COLLECT_ORDER`, one with `register_fields()` must own a kind on `_KINDS` (AC-2, TC-2).
+- `test_each_empty_slot_has_no_writer_and_the_rest_are_heroes_alone`: each `_EMPTY_SLOTS` name is on the collect order and is null, undeclared or has no `save_writer()`; the collect order less the empty slots is exactly `[heroes]`, and it has a writer (TC-3).
+
+**Seen to fail first.** Before the constant existed the suite would not load: `Parse Error: Cannot find member "COLLECT_ORDER" in base "BootStages"` (exit 3). After green, each break of TC-3's list was planted and restored. (c), (d), (e) in throwaway copies of the suite, deleted after; (a) and (b) in `src/app/boot_stages.gd`, with no verify run of the repo in progress, restored byte for byte (`cmp` against a kept copy):
+- (a) `roster` and `heroes` swapped in `COLLECT_ORDER`: the order equality failed, printing both lists.
+- (b) `heroes` skipped in `_save_writers`' walk: "Save and load holds 0 writers, the collect order gives 1" and "kind hero is collected but the writer of heroes is not in Save and load's array".
+- (c) `hero` taken off `_KINDS`: "kind hero is on no map" and "heroes has register_fields() but owns no kind on the kind map".
+- (d) `world` moved to collected: "kind world is collected but its owner world is not on COLLECT_ORDER" (and "has no save_writer()").
+- (e) `heroes` added to `_EMPTY_SLOTS`: "heroes has a writer now: take it off the empty slots", and the rest list came out empty.
+
+**Results.** `bash tests/run.sh app_whole_game_boot` 13 passed, exit 0 alone (no leak at exit). `bash tests/run.sh integration/app` 182 passed, 28 suites, exit 0. `bash tests/run.sh boot` 39 passed, 5 suites, exit 0. `bash tests/run.sh save` 102 passed, 9 suites, exit 0. `bash tools/ci/spine_check.sh .` exit 0. `bash tools/ci/render_check.sh .` exit 0. `bash tools/ci/persistence_call_check.sh .` exit 0. The whole suite was not run.
+
+**Decisions.**
+1. **Each new test boots through the suite's `_boot()`, not a `before_each`.** The Implementation Notes say "reuse the suite's boot in `before_each`", but story 018's suite has no `before_each`: each test that needs a booted App calls `_boot()`, and a `before_each` boot would boot twice in those tests and once needlessly in the two that boot nothing. The new tests call `_boot()` and `await frames(2)` as the field walk does. See question 1.
+2. **App's kind `chance` has the owner `&"app"` (`_APP`).** It is no `Services` field, so the collected-kind and register checks never look it up; App's `stage_7` registers it directly through the store.
+3. **The empty-slot test also holds the rest to `[heroes]`.** TC-3 asks only that each empty slot has no writer; checking that the collect order less the empty slots is exactly `[heroes]`, each with a writer, is what makes "Heroes and party's writer alone" read from the lists rather than inferred, as the Implementation Notes ask.
+4. **The test relies on `save_writer()` returning the same object each call.** Heroes and party makes its writer once at construction and returns it, so the `is_same` checks hold. ADR-0005 does not say a writer must be stable. See question 2.
+5. **The write guard warned** that a subagent edits an existing file (`app_whole_game_boot_test.gd`); the story and the brief name that file as the one to extend, so the edit went ahead.
+
+**Questions for the lead.**
+1. Is booting per test through `_boot()` acceptable in place of the Implementation Notes' `before_each` (decision 1)?
+2. Should ADR-0005 Decision 6 or its Key Interfaces say `save_writer()` returns the same `SaveWriter` on every call (made once, as Heroes and party does), so the whole-game Boot test's `is_same` check is a rule and not a property of the one writer that exists?
+3. TR-boot-015's registered text still names only the field walk, `built` and the askers; the story leaves its revision to the next `/architecture-review`. Nothing was changed in `docs/architecture/tr-registry.yaml`.
+
+## Lead rulings (2026-12-14, at close)
+
+1. **Each test boots itself,** as story 018's tests do. A shared `before_each` boot would boot twice in the existing tests; isolation is worth the time.
+2. **`save_writer()` returns the same object on every call: that is the rule.** The `is_same` checks rest on it, and a module that built a new writer per call would hand Save and load a writer nobody else holds. The technical director adds it to ADR-0005 at its next amendment. Until then this ruling is the record, and the new tests enforce it for every writer that registers.
+3. **TR-boot-015's text** waits for the next `/architecture-review`, as the story says.
