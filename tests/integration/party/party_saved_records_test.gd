@@ -3,7 +3,9 @@
 ## `register_fields`, `save_writer`). `register_fields(store)` declares kind `hero` with rule 2's
 ## fields; `save_writer().write_to(store)` writes each hero's record `game/party/hero/<slot>` (slots
 ## 1 to 4) at the collect step, and never a final value, a modifier, a band or a `BearerId`; it writes
-## nothing in No party or while Building; it runs last of `SaveAndLoad`'s writers.
+## nothing in No party or while Building; it runs last of `SaveAndLoad`'s writers. Criterion 4's
+## field-table snapshot check now lives in Save and load's suite
+## (`tests/integration/persistence/save_field_table_snapshot_test.gd`, save-and-load story 002).
 ##
 ## A real `WorldState` and `RecordingLogSink`. A part's callback and a writer's `on_write` are
 ## Callables to methods of this suite (held by object id), so module, part and suite hold no cycle.
@@ -15,12 +17,6 @@ const RECORD_FIELDS: Array[String] = ["slot", "name_text", "calling", "portrait_
 		"brawn", "aim", "quickness", "grit", "wits", "spirit", "fortune", "health", "mana"]
 const SYSTEM: StringName = &"test_gear"
 const LABEL: StringName = &"party.test.gear"
-# The committed field-table snapshot of the current save format (ADR-0003 Decision 10).
-const SNAPSHOT_PATH: String = "res://tests/fixtures/save/field_table_snapshot.json"
-# The snapshot's words for a class and a type.
-const CLASS_WORDS: Dictionary = {"kept": StateClass.KEPT, "rest": StateClass.REST, "unload": StateClass.UNLOAD}
-const TYPE_WORDS: Dictionary = {"bool": TYPE_BOOL, "int": TYPE_INT, "float": TYPE_FLOAT,
-		"String": TYPE_STRING, "StringName": TYPE_STRING_NAME, "Vector3": TYPE_VECTOR3}
 # A 14-character name (`hero_name_max`) with letters outside ASCII (QA edge case).
 const WIDE_NAME: String = "Ælfrida Þórsdó"
 
@@ -111,43 +107,6 @@ func _write_while_building(_part_store: WorldState, _from_save: bool) -> void:
 	_building_dump_before = _store.dump()
 	_rig.party.save_writer().write_to(_store)
 	_building_dump_after = _store.dump()
-
-
-# The field table of kind `hero` in the snapshot's words.
-func _in_words(table: Dictionary) -> Dictionary:
-	var words: Dictionary = {}
-	for field: String in table:
-		var entry: Dictionary = table[field]
-		words[field] = {"class": CLASS_WORDS.find_key(entry["state_class"]),
-				"type": TYPE_WORDS.find_key(entry["type"]), "range": entry["range"]}
-	return words
-
-
-# The snapshot's `hero` kind with its JSON numbers made whole (ranges are ints in the table).
-func _snapshot_heroes() -> Dictionary:
-	var text: String = FileAccess.get_file_as_string(SNAPSHOT_PATH)
-	var parsed: Variant = JSON.parse_string(text)
-	assert_true(parsed is Dictionary, "the snapshot is a JSON object")
-	if not parsed is Dictionary:
-		return {}
-	var heroes: Dictionary = (parsed as Dictionary).get("hero", {})
-	for field: String in heroes:
-		var whole: Array = []
-		for end: Variant in heroes[field]["range"]:
-			whole.append(int(end))
-		heroes[field]["range"] = whole
-	return heroes
-
-
-func _shipped_party(logger: Log) -> HeroesAndParty:
-	var catalog: DataCatalog = DataCatalog.new(ResDataSource.new(), Log.new(RecordingLogSink.new()), false)
-	catalog.load_all("res://assets/data", RealSchemas.all())
-	var callings: Array[CallingDef] = []
-	callings.assign(catalog.records(PartySchema.CALLINGS_FILE_ID))
-	var heroes: Array[FirstHeroDef] = []
-	heroes.assign(catalog.records(PartySchema.FIRST_PARTY_FILE_ID))
-	return HeroesAndParty.new(callings, heroes, catalog.knobs(PartySchema.KNOBS_FILE_ID) as PartyTuning,
-			Deferrer.new(PartyData.DEFERRED_CALLS_MAX, logger), logger)
 
 
 # ---- criterion 1: register_fields declares kind hero with rule 2's fields ----------------------
@@ -370,23 +329,6 @@ func test_while_building_the_writer_writes_nothing_and_logs_nothing() -> void:
 	assert_ne(_building_dump_before, "", "the part ran")
 	assert_eq(_building_dump_after, _building_dump_before, "the store is unchanged while Building")
 	assert_eq(_rig.sink.entries, [], "nothing logged")
-
-
-# ---- criterion 4: the field-table snapshot ------------------------------------------------------
-
-func test_the_hero_kind_over_the_shipped_data_matches_the_committed_snapshot() -> void:
-	# Arrange: H&P over the shipped knobs, as App builds it.
-	var sink: RecordingLogSink = RecordingLogSink.new()
-	var party: HeroesAndParty = _shipped_party(Log.new(sink))
-	# Act
-	party.register_fields(_store)
-	# Assert: any difference fails; an addition is written into the snapshot in the same change.
-	var live: Dictionary = _in_words(_store.field_table().get(KIND, {}))
-	var snapshot: Dictionary = _snapshot_heroes()
-	assert_eq(live.keys(), snapshot.keys(), "the same fields in the same order")
-	for field: String in live:
-		assert_eq(live[field], snapshot.get(field), "hero.%s" % field)
-	assert_eq(sink.fault_count(), 0)
 
 
 # ---- criterion 5: last of SaveAndLoad's writers -------------------------------------------------

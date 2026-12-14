@@ -1,7 +1,7 @@
 # Story 002: The whole game's field table is checked against the committed snapshot in Save and load's own suite, with kinds `chance`, `world` and `hero` and the required fields
 
 > **Epic**: Save and load
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Core (`tests/`; no game code)
 > **Type**: Logic
 > **Estimate**: S
@@ -96,3 +96,10 @@ The kinds registered today, each by its owner:
 - Depends on: `story-001-collect-step-and-bind-places.md` (Complete)
 - Depends on (other epics): `production/epics/heroes-and-party/story-019-saved-hero-records.md` (Complete: the fixture and the `hero` kind); `production/epics/world-state/story-011-app-builds-the-store-at-stage-7.md` (App's `chance` registration at stage 7); `production/epics/world-structure-and-loading/story-013-app-builds-world-structure-and-loads-gate-court.md` (Complete: `register_fields` for `world`)
 - Unlocks: heroes-and-party story 022's whole-game comparison against the same snapshot; every later registration story's "snapshot updated in the same commit"
+
+## Lead rulings (2026-12-14, after build)
+
+1. Accepted: stage 7 is reached through `BootStages.new().stage_7(services)` on a `Services` holding only `logger`; `world` registers through the real `WorldStructure.new().register_fields(store)`; `hero` through `register_fields` over `DataCatalog.load_all("res://assets/data")`.
+2. Accepted: the check compares what the table holds (kinds, fields, classes, types, ranges, required pairs), not registration order. ADR-0003 Decision 10 is about content, and Boot's order may move with heroes-and-party story 022.
+3. Recorded engine note: sorting an Array of StringName in 4.7.2 is not alphabetical; the suite sorts Strings.
+4. Story 002 is Done: 11 tests, each AC-3 case seen failing for its own reason.

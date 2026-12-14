@@ -1,6 +1,13 @@
 {
 	"format": 1,
-	"note": "The current save format's field table (ADR-0003 Decision 10), kind by kind, over the shipped data. An added field is written here in the same change; any other difference needs a new format and a step. Heroes and party story 019 wrote kind hero; system 27 folds in the other kinds with its snapshot check.",
+	"note": "The current save format's field table (ADR-0003 Decision 10): kind by kind over the shipped data, each field's class, type and int range, and the required fields. Save and load's suite checks it (tests/integration/persistence/save_field_table_snapshot_test.gd); CI fails on any difference. An added field is written here in the same change; any other difference needs a new format and a step. Heroes and party story 019 wrote kind hero; save and load story 002 added chance, world and required.",
+	"required": [["game/chance", "master_seed"]],
+	"chance": {
+		"master_seed": {"class": "kept", "type": "int", "range": [0, 9007199254740991]}
+	},
+	"world": {
+		"place": {"class": "kept", "type": "StringName", "range": []}
+	},
 	"hero": {
 		"slot": {"class": "kept", "type": "int", "range": [1, 4]},
 		"name_text": {"class": "kept", "type": "String", "range": []},
