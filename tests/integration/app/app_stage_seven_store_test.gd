@@ -125,9 +125,10 @@ func test_a_prefilled_store_is_kept_and_no_chance_writer_is_made_for_it() -> voi
 
 	assert_true(_store(app.services()) == kept, "the prefilled store is kept")
 	assert_true(_chance_writer(app) == null, "a prefilled store's registrations are the test's")
-	# Stage 7 registers nothing into a prefilled store; World structure's `register_fields` at stage
-	# 10 (e) (world story 013) registers its own kind `world` into whichever store Boot holds.
-	assert_eq(kept.field_table().keys(), [&"world"], "only stage 10 (e)'s kind world, no chance")
+	# Stage 7 registers nothing into a prefilled store; Heroes and party's `register_fields` at stage 9
+	# (heroes-and-party story 022) and World structure's at stage 10 (e) (world story 013) register
+	# their own kinds `hero` and `world` into whichever store Boot holds.
+	assert_eq(kept.field_table().keys(), [&"hero", &"world"], "stage 9's hero and stage 10 (e)'s world, no chance")
 
 
 # ---- AC 2: `chance` is the first registration, its seed field ranged and required -------------

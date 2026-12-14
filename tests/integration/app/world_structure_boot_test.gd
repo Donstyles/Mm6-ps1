@@ -143,8 +143,9 @@ func test_boot_sets_the_world_fields_and_puts_world_structure_under_world_viewpo
 	var ids: Array[StringName] = []
 	for task: LoadingTask in BootStages.new().launch_tasks(services):
 		ids.append(task.task_id())
-	assert_eq(ids, [&"load_place", ArrivalPlacingTask.TASK_ID, &"render_warm_up"] as Array[StringName],
-			"stage 13's launch list (the placing step: world story 013c)")
+	assert_eq(ids, [PartyDropTask.TASK_ID, PartyBuildTask.TASK_ID, &"load_place",
+			ArrivalPlacingTask.TASK_ID, &"render_warm_up"] as Array[StringName],
+			"stage 13's launch list (the placing step: world story 013c; the party: heroes-and-party story 022)")
 	assert_eq(_fault_lines(services), [] as Array[String])
 
 
@@ -201,7 +202,10 @@ func test_the_launch_loading_builds_gate_court_once_and_exploring_follows() -> v
 	world.cell_loaded.connect(_on_cell_loaded)
 	world.place_loaded.connect(_on_place_loaded)
 	var launch: Array = services.game_flow.get(&"_launch_tasks")
-	var load_task: LoadPlaceTask = launch[0] as LoadPlaceTask
+	var load_task: LoadPlaceTask = null
+	for task: LoadingTask in launch:
+		if task is LoadPlaceTask:
+			load_task = task as LoadPlaceTask
 	var seen_in_tree_early: Array[int] = []
 	var modes_seen: Array[StringName] = []
 	var frame_at: Array[int] = [0]

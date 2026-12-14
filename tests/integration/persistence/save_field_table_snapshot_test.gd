@@ -7,8 +7,10 @@
 ## only the logger set (no `data`, so stage 7 builds the store and an empty `LoadedPlace` and
 ## nothing else), then World structure's `register_fields` on an unset-up `WorldStructure` (it
 ## needs only the store; the node is never in the tree and is freed by the test), then Heroes and
-## party's `register_fields` over `DataCatalog.load_all("res://assets/data")`. App does not register
-## `hero` until heroes-and-party story 022, so no App is booted here.
+## party's `register_fields` over `DataCatalog.load_all("res://assets/data")`. App registers `hero`
+## through the same `register_fields` at stage 9 (heroes-and-party story 022); building the owners
+## alone keeps this check free of a booted App, and story 022's `app_party_build_paths_test` checks
+## that the booted store holds the same kind.
 ##
 ## The comparison (`_differences`) is the CI check: it returns one line per difference, naming the
 ## kind and field, and is empty when the live table and required list equal the snapshot. Order of

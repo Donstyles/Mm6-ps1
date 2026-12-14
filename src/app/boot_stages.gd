@@ -311,7 +311,8 @@ func _launch_arrival_held(services: Services, tuning: WorldTuning, report: Valid
 ## party over its sealed callings, first party and knobs, the Deferrer and App's logger; its stat
 ## catalogue opens here and stage 9 fills and closes it. Built only if the field is null. A missing
 ## knobs record is one fault and nothing is built (a refused first party or callings file stopped
-## Boot at stage 2, so this stage never runs then). No `teardown()` yet, so not in `built`.
+## Boot at stage 2, so this stage never runs then). Appended to `built` after the nav maps and
+## before Movement (story 022's lead ruling 1).
 func stage_8(services: Services) -> void:
 	if services.heroes != null or services.data == null:
 		return
@@ -325,6 +326,7 @@ func stage_8(services: Services) -> void:
 	first_party.assign(services.data.records(PartySchema.FIRST_PARTY_FILE_ID))
 	services.heroes = HeroesAndParty.new(callings, first_party, tuning, services.deferrer,
 			services.logger)
+	_append_built(services, [services.heroes])
 
 
 ## The id of every `<slug>_stats` table the shipped schemas declare, Heroes and party's own first
@@ -352,7 +354,9 @@ static func stats_file_ids() -> Array[StringName]:
 ## no fault is logged for them. Returns the registry's `PartMover`, which App alone holds; a
 ## prefilled registry is kept and its mover left to the test (null). After the slots and before
 ## the play modules, every module's stat rows go into Heroes and party's catalogue, which is then
-## closed (`_close_stat_catalogue`; heroes-and-party story 021).
+## closed (`_close_stat_catalogue`; heroes-and-party story 021). Last, after Movement, Heroes and
+## party's build parts are bound and its fields registered (`_bind_heroes`; story 022), in the
+## same call that closed the catalogue, so a second `stage_9` binds and registers nothing.
 ##
 ## Example (App's `_boot`):
 ## [codeblock]
@@ -367,8 +371,10 @@ func stage_9(services: Services, parent: Node = null) -> PartMover:
 	var mover: PartMover = _build_mover_registry(services)
 	_build_world_query(services)
 	_build_instance_slots(services, render_knobs)
-	_close_stat_catalogue(services)
+	var closed_now: bool = _close_stat_catalogue(services)
 	_build_movement(services)
+	if closed_now:
+		_bind_heroes(services)
 	return mover
 
 
@@ -376,15 +382,29 @@ func stage_9(services: Services, parent: Node = null) -> PartMover:
 # 12): `register_stats` once per `stats_file_ids()` file, H&P's own first, then `close_catalogue()`.
 # A file whose rows were all refused registers nothing and Boot goes on (a stat no row names answers
 # 0.0 with one fault when read). Once only: a closed catalogue is left alone. No Heroes and party
-# (stage 8 not run or faulted) is nothing to fill.
-func _close_stat_catalogue(services: Services) -> void:
+# (stage 8 not run or faulted) is nothing to fill. True when this call closed it.
+func _close_stat_catalogue(services: Services) -> bool:
 	if services.heroes == null or services.heroes.is_catalogue_closed():
-		return
+		return false
 	for file_id: StringName in stats_file_ids():
 		var rows: Array[StatDef] = []
 		rows.assign(services.data.records(file_id))
 		services.heroes.register_stats(rows)
 	services.heroes.close_catalogue()
+	return true
+
+
+# Stage 9, after Movement (ADR-0005 Decisions 6 and 9; ADR-0018 Decision 9 and Validation 12;
+# heroes-and-party story 022): `heroes.bind_build_parts(parts)` once, then
+# `heroes.register_fields(world_state)` once. The parts go in ADR-0018 Guideline 9's order, modifier
+# sources (Hits' starting kit) then Conditions then granting systems; Hits and Conditions are not
+# built into App yet, so the list is empty and each of their App stories adds its `build_part()`
+# here. With no store (a test that skipped stage 7) nothing is registered and nothing is logged.
+func _bind_heroes(services: Services) -> void:
+	var parts: Array[PartyBuildPart] = []
+	services.heroes.bind_build_parts(parts)
+	if services.world_state != null:
+		services.heroes.register_fields(services.world_state)
 
 
 # Stage 9, first (ADR-0005 Decision 9; ADR-0011 Decision 1): the world picture's layer, set up before
@@ -541,10 +561,11 @@ func _build_save_and_load(services: Services) -> void:
 
 # Stage 10 (a): each saving module's `save_writer()` in the fixed order (Game flow, Movement, Hero
 # actions, Conditions, Creature behaviour, Roster, Heroes and party), skipping a null field and a
-# module with no `save_writer()`. Only Game flow has a field at this milestone and no writer yet;
-# each saving module's story adds its field here in its place.
+# module with no `save_writer()`. Game flow and Movement have no writer yet, Hero actions,
+# Conditions, Creature behaviour and the roster no field; Heroes and party's writer is last
+# (heroes-and-party story 022). Each saving module's story adds its field here in its place.
 func _save_writers(services: Services) -> Array[SaveWriter]:
-	var owners: Array[Object] = [services.game_flow]
+	var owners: Array[Object] = [services.game_flow, services.movement, services.heroes]
 	var writers: Array[SaveWriter] = []
 	for owner: Object in owners:
 		if owner != null and owner.has_method(&"save_writer"):
@@ -796,12 +817,15 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 
 ## Stage 13: Game flow starts at Boot, the last statement of `App._ready` (ADR-0004 Decision 4,
 ## Launch; ADR-0008 Decision 4's combat-room launch row as far as this milestone can run it; world
-## story 013): the launch tasks are `world.load_place_task(launch_place)`, then the
-## `ArrivalPlacingTask` that stands the party at the world knobs' `launch_arrival` through Movement's
-## `place_at` (world story 013c), then the bridge's `warm_up_task()`, last. A missing World structure,
-## Movement or bridge leaves its task out. The new-game task, the party build, the creature task and
-## `figures_task` join the list with their owners' stories. With a Title row Game flow leaves Boot for Title and keeps the list for its
-## Loadings; without one it leaves Boot for Loading with it.
+## story 013): the launch tasks are first Heroes and party's `drop_task()` then `build_task(false)`
+## (rule 20, ruling R69; heroes-and-party story 022: the combat room's launch makes the first party,
+## and "Try again", which re-runs this list, drops it and builds it again), then
+## `world.load_place_task(launch_place)`, then the `ArrivalPlacingTask` that stands the party at the
+## world knobs' `launch_arrival` through Movement's `place_at` (world story 013c), then the bridge's
+## `warm_up_task()`, last. A missing Heroes and party, World structure, Movement or bridge leaves its
+## task out. The new-game task, Game flow's `leave_place_task` on "Try again", the creature task and
+## `figures_task` join the list with their owners' stories. With a Title row Game flow leaves Boot
+## for Title and keeps the list for its Loadings; without one it leaves Boot for Loading with it.
 func stage_13(services: Services) -> void:
 	services.game_flow.start(&"boot", launch_tasks(services), &"exploring")
 
@@ -809,6 +833,11 @@ func stage_13(services: Services) -> void:
 ## The launch Loading's tasks, in ADR-0008 Decision 4's order (see `stage_13`). A test seam.
 func launch_tasks(services: Services) -> Array[LoadingTask]:
 	var tasks: Array[LoadingTask] = []
+	if services.heroes != null:
+		tasks.append(services.heroes.drop_task())
+		var build: LoadingTask = services.heroes.build_task(false)
+		if build != null:
+			tasks.append(build)
 	var tuning: WorldTuning = null
 	if services.data != null:
 		tuning = services.data.knobs(WorldSchema.KNOBS_FILE_ID) as WorldTuning

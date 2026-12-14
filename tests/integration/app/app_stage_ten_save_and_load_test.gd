@@ -63,7 +63,7 @@ func _stage_inputs(sink: RecordingLogSink, with_store: bool) -> Services:
 
 # ---- Booted: built at stage 10 (a) over the one store, no writers yet, in `built` ------------
 
-func test_boot_builds_save_and_load_over_the_one_store_with_no_writers_yet() -> void:
+func test_boot_builds_save_and_load_over_the_one_store_with_heroes_writer_only() -> void:
 	var sink: RecordingLogSink = RecordingLogSink.new()
 	var services: Services = _boot(sink).services()
 
@@ -73,8 +73,13 @@ func test_boot_builds_save_and_load_over_the_one_store_with_no_writers_yet() -> 
 	if save_and_load == null:
 		return
 	assert_true(save_and_load.get("_store") == services.world_state, "over Services.world_state")
-	assert_eq((save_and_load.get("_writers") as Array).size(), 0,
-			"no saving module has a save_writer() at this milestone")
+	# Heroes-and-party story 022: Heroes and party's writer is the one saving module's writer built
+	# yet, last in the fixed order (Game flow and Movement have none).
+	var writers: Array = save_and_load.get("_writers") as Array
+	assert_eq(writers.size(), 1, "Heroes and party's writer only at this milestone")
+	if writers.size() == 1:
+		assert_true(writers[0] == (services.get(&"heroes") as Object).call(&"save_writer"),
+				"the writer is Heroes and party's")
 	assert_true(save_and_load is CollectStep, "World structure's setup can take it")
 	assert_true(save_and_load.places_bound(), "bound at stage 10 (e)")
 	assert_eq(sink.fault_count(), 0, "Boot logged no fault")

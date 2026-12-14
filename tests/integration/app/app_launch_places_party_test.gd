@@ -94,6 +94,7 @@ func _placement(services: Services, id: String) -> PlacementInfo:
 
 
 # ---- Criterion 1: the placing step is in the launch list, after the load and before the warm-up --
+# (Heroes-and-party story 022's lead ruling 3: the party's drop and build come first.)
 
 func test_the_launch_list_is_load_then_placing_at_the_knobs_arrival_then_the_warm_up() -> void:
 	var services: Services = _boot(_memory()).services()
@@ -104,7 +105,9 @@ func test_the_launch_list_is_load_then_placing_at_the_knobs_arrival_then_the_war
 		ids.append(task.task_id())
 		if task is ArrivalPlacingTask:
 			placing = task as ArrivalPlacingTask
-	assert_eq(ids, [&"load_place", ArrivalPlacingTask.TASK_ID, &"render_warm_up"] as Array[StringName])
+	assert_eq(ids, [PartyDropTask.TASK_ID, PartyBuildTask.TASK_ID, &"load_place",
+			ArrivalPlacingTask.TASK_ID, &"render_warm_up"] as Array[StringName],
+			"the party's drop and build first (heroes-and-party story 022)")
 	if placing != null:
 		assert_eq(placing.arrival_id(), _ARRIVAL)
 	assert_eq(ArrivalPlacingTask.KEY_ARRIVAL_UNKNOWN, WorldStructure.KEY_ARRIVAL_UNKNOWN)

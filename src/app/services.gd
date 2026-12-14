@@ -77,8 +77,9 @@ var instance_slots: InstanceSlots
 ## Heroes and party (stage 8; ADR-0005 Decision 9, ADR-0018 Key Interfaces; heroes-and-party story
 ## 021): built over its sealed records with the stat catalogue open; stage 9 registers every
 ## module's stat rows and closes it. Handed to Movement as its `PartyStats`; its `end_frame` is the
-## `f5_end_frame` step; Game flow hears its `party_down`. It has no `teardown()` yet, so it is not
-## in `built`. Not pre-fillable.
+## `f5_end_frame` step; Game flow hears its `party_down`. Stage 9 binds its build parts and
+## registers its fields; its writer is Save and load's last (story 022). In `built` after the nav
+## maps, before Movement. Not pre-fillable.
 var heroes: HeroesAndParty
 ## Party movement and the party view (stage 9, last of the play modules; ADR-0005 Decision 9,
 ## ADR-0017; party movement story 015). Its keeper is `movement.view_keeper()`. Not pre-fillable.

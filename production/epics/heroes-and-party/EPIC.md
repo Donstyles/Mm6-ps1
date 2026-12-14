@@ -90,7 +90,7 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 019 | [The saved hero records: `register_fields`, `save_writer`](story-019-saved-hero-records.md) | Integration | M | 3 | Complete | 005, 011 | ADR-0003, ADR-0005, ADR-0018 |
 | 020 | [The party built from a save: corrections, refusals, the round trip](story-020-the-party-built-from-a-save.md) | Integration | L | 3 | Complete | 013, 017, 019 | ADR-0018, ADR-0003, ADR-0005 |
 | 021 | [App builds H&P, registers every stats file, hands `PartyStats` to Movement, F5 step, `party_down` wired](story-021-app-builds-heroes-and-party.md) | Integration | M | 2 | Done | 001, 003, 004 (013 for its M3 half) | ADR-0005, ADR-0004, ADR-0006, ADR-0018 |
-| 022 | [The build in new game, load and "Try again"; fields registered, writer collected](story-022-the-build-in-new-game-load-and-try-again.md) | Integration | M | 3 | Ready | 017, 020, 021 | ADR-0005, ADR-0018, ADR-0008, ADR-0004 |
+| 022 | [The build in new game, load and "Try again"; fields registered, writer collected](story-022-the-build-in-new-game-load-and-try-again.md) | Integration | M | 3 | Done | 017, 020, 021 | ADR-0005, ADR-0018, ADR-0008, ADR-0004 |
 | 023 | [Bounded work: 36 finals for 36 changes; the 0.5 ms recorded](story-023-bounded-work-and-the-half-millisecond.md) | Integration | M | 3 | Ready | 008, 015 | ADR-0013, ADR-0018 |
 
 23 stories: 17 Logic, 6 Integration, 0 Visual/Feel, 0 UI, 0 Config/Data; 0 Blocked. Estimates: 5 S, 16 M, 2 L.

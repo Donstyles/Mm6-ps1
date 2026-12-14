@@ -13,6 +13,9 @@
 ## - Last slice, step 3 (H&P): the finals worked out, each pool held once, an unset pool filled,
 ##   Live, and `party_ready`. `DONE`.
 ## - After `DONE` or `FAILED` a slice changes nothing and answers the same status.
+## - `begin()` starts the build again from step 1, also after `DONE` (story 022's lead ruling 2):
+##   Game flow keeps the launch list and re-runs it on "Try again", where `drop_party` always comes
+##   first. Begun again on a party still Live, step 1 fails the task with `party.build.party_exists`.
 ## - `abandon()`: a build left in Building goes back to No party, silent; a party already Live
 ##   stays (finished work is not undone).
 ##
@@ -66,11 +69,10 @@ func task_id() -> StringName:
 	return TASK_ID
 
 
-## Starts again from step 1; touches nothing. A build that already ended stays ended.
+## Starts again from step 1, whether the build is new, failed or done; touches nothing.
 func begin() -> void:
-	if _step == _Step.ENDED and _ended_status == LoadingTask.Status.DONE:
-		return
 	_step = _Step.RECORDS
+	_ended_status = LoadingTask.Status.DONE
 	_failure = &""
 	_building = false
 	_next_part = 0

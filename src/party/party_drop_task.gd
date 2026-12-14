@@ -1,8 +1,9 @@
 ## `PartyDropTask` (`&"drop_party"`; epic lead ruling 2; GDD States and Transitions, Live to No
 ## party): one slice. A Live party is dropped (as `HeroesAndParty.drop_party()`: heroes and their
 ## modifiers go, the party bearer and creature bearers stay, nothing announced); in No party there
-## is nothing to drop. Either way `DONE`; it never fails. App places it before `build_party` in the
-## "Try again" and load lists (story 022). It holds the module's drop step as a Callable, not the
+## is nothing to drop. Either way `DONE`; it never fails. App places it before `build_party` at the
+## front of the launch list, which Game flow re-runs on "Try again" (story 022); the load list's
+## maker (system 27) places it the same way. It holds the module's drop step as a Callable, not the
 ## module (the script-cycle leak trap, `PartyBuildTask`).
 ##
 ## Not thread-safe: main thread only.

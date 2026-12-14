@@ -91,6 +91,13 @@
 ## `stat_changed` is announced, in every state, Building included (where the heroes' and the
 ## party's changes stay silent, rule 20).
 ##
+## Story 022: App's building step (rule 20, ruling R69; ADR-0005 Decisions 5, 6, 9, 10). App
+## appends the module to `built` at stage 8, binds the build parts and calls `register_fields` at
+## stage 9, hands `save_writer()` to Save and load last at stage 10, and puts `drop_task()` then
+## `build_task(false)` at the front of the launch list, which Game flow re-runs on "Try again":
+## Live, No party, Building, Live, never `restore_party`. `teardown()` lets go of the parts, the
+## store and the writer.
+##
 ## Example (App, stage 9):
 ## [codeblock]
 ## var party: HeroesAndParty = HeroesAndParty.new(callings, first_party, tuning, deferrer, logger)
@@ -98,7 +105,9 @@
 ## party.register_stats(movement_rows)
 ## party.close_catalogue()
 ## party.stat_value(BearerId.party(), &"party_walk_speed")   # 5.0
-## # Loading, new game (story 022 places the tasks):
+## party.bind_build_parts(parts)       # modifier sources, then Conditions, then granting systems
+## party.register_fields(store)
+## # The launch Loading, re-run by "Try again" (App's `launch_tasks`, story 022):
 ## var tasks: Array[LoadingTask] = [party.drop_task(), party.build_task(false)]
 ## [/codeblock]
 class_name HeroesAndParty
@@ -191,6 +200,8 @@ var _store: WorldState = null
 # Story 019: the store's write capability for kind `hero`, kept from `register_fields`.
 var _writer: FieldWriter = null
 var _save_writer: PartySaveWriter
+# Story 022: set by `teardown()`; the save writer then writes nothing and logs nothing.
+var _torn_down: bool = false
 
 
 ## Rule 3's callings, rule 22's first party, the Tuning Knobs, the one `Deferrer` and the logger
@@ -416,7 +427,7 @@ static func saved_id(slot: int) -> String:
 # while Building nothing is written and nothing logged (a save is not made then). Live with no
 # `register_fields`: one fault, nothing written. Announces nothing, changes no state.
 func _write_heroes(_store_for_reads: WorldState) -> void:
-	if _state != PartyStats.PartyState.LIVE:
+	if _state != PartyStats.PartyState.LIVE or _torn_down:
 		return
 	if _writer == null:
 		_logger.fault(_TAG, "the heroes were not saved: register_fields was not called")
@@ -900,6 +911,21 @@ func end_frame(_clocks: ClockView) -> void:
 	_announcing = true
 	party_down.emit()
 	_announcing = false
+
+
+## ADR-0005 Decision 10 (heroes-and-party story 022): lets go of the bound build parts, the store
+## kept at `register_fields` and its `FieldWriter`. Heroes and party connects no signal, so there is
+## nothing to disconnect; a connection made to it is dropped all the same. A later `bind_build_parts`
+## is still refused (the binding was taken), a build from a save is refused (no store) and the save
+## writer writes nothing and logs nothing. The party's state is left as it is. Emits nothing, logs
+## nothing; safe to call twice.
+func teardown() -> void:
+	for connection: Dictionary in get_incoming_connections():
+		(connection["signal"] as Signal).disconnect(connection["callable"])
+	_parts.clear()
+	_store = null
+	_writer = null
+	_torn_down = true
 
 
 ## The party-down mark (States and Transitions): true when it is Down, from the `end_frame` that
