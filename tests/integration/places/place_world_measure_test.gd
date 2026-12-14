@@ -97,6 +97,16 @@ func test_a_step_height_of_0_3_in_movements_data_lists_the_0_40_m_riser() -> voi
 	assert_eq(risers, 1, "the 0.40 m riser is listed once: %s" % [check.findings])
 
 
+func test_the_checks_own_ground_kinds_path_is_the_bakes() -> void:
+	# Arrange: the check names its own path, not `PlaceBake`'s (story 084: no class-name loop).
+	# Reading a constant by class name is clean (tests/README.md, leak traps).
+	var check_path: String = PlaceWorldMeasureCheck.GROUND_KINDS_PATH
+	var bake_path: String = PlaceBake.GROUND_KINDS_PATH
+
+	# Act and assert
+	assert_eq(check_path, bake_path, "the check and the bake read the same ground kinds file")
+
+
 func test_figures_of_reads_step_height_from_movements_knobs_and_refuses_a_missing_knob() -> void:
 	# Arrange
 	var body: Dictionary = _json("res://assets/data/movement/movement_tuning.json")["knobs"]

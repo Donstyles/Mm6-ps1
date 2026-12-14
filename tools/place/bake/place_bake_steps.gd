@@ -6,8 +6,12 @@
 class_name PlaceBakeSteps
 extends RefCounted
 
-## The place's haze colour until story 037's haze presets give it: a neutral grey.
-const PLACE_HAZE: Color = Color(0.6, 0.62, 0.66, 1.0)
+## The place's haze colour until story 037's haze presets give it: a neutral grey. Held by
+## `PlaceManifestWriter` beside the other stand-in haze figures (story 084: no class-name loop).
+const PLACE_HAZE: Color = PlaceManifestWriter.PLACE_HAZE
+## The ground kinds, world-queries story 013's file (ADR-0010 Decision 7); `PlaceBake.GROUND_KINDS_PATH`
+## reads it from here, so the steps need not name the bake (story 084).
+const GROUND_KINDS_PATH: String = "res://assets/data/world/world_ground_kinds.json"
 
 
 ## Step 1 (Decision 6): the place script builds the builder's triangles on the layout. Fails on
@@ -76,8 +80,8 @@ class StepIds:
 			return
 		var problems: PackedStringArray = PackedStringArray()
 		var listed: Array[IdEntry] = PlaceIdList.read_file(context.ids_path, problems)
-		var present: Array[PlaceIdUse] = PlaceIdUse.from_layout(layout)
-		present.append_array(PlaceIdUse.from_parts(builder.parts()))
+		var present: Array[PlaceIdUse] = PlaceIdList.uses_from_layout(layout)
+		present.append_array(PlaceIdList.uses_from_parts(builder.parts()))
 		problems.append_array(PlaceIdList.check(context.place_name, listed, present))
 		for line: String in problems:
 			context.report.fail("ids: %s" % line)
@@ -237,7 +241,7 @@ class StepLight:
 		var inputs: String = PlaceLightCache.inputs_hash(builder.triangles(), builder.parts(), context.light_knobs,
 				yaw, pitch, mesh)
 		var why: PackedStringArray = PackedStringArray()
-		var kept: Dictionary = PlaceBakeSteps.cached(context, &"light", inputs, why)
+		var kept: Dictionary = Shared.cached(context, &"light", inputs, why)
 		if not kept.is_empty() and PlaceLightCache.take(kept, mesh, light):
 			context.report.note("light: reused from the light cache; inputs hash %s" % inputs)
 		else:
@@ -270,7 +274,7 @@ class StepSunSplitWalkable:
 
 	## Splits.
 	func run(context: BakeContext) -> void:
-		PlaceBakeSteps.split_by_share(context, true)
+		Shared.split_by_share(context, true)
 
 
 ## Step 7 (Decision 6): every other grounded edge across which `s` changes split the same way.
@@ -287,7 +291,7 @@ class StepSunSplitOther:
 
 	## Splits.
 	func run(context: BakeContext) -> void:
-		PlaceBakeSteps.split_by_share(context, false)
+		Shared.split_by_share(context, false)
 
 
 ## Collision (Decision 14; story 012), made from the builder triangles after step 5 and from
@@ -368,7 +372,7 @@ class StepNav:
 			return
 		var problems: PackedStringArray = PackedStringArray()
 		var nav: PlaceNavBake = PlaceNavBake.read_file(PlaceNavBake.FILE, problems)
-		var refused: Array[StringName] = PlaceNavBake.refused_kinds(PlaceBake.GROUND_KINDS_PATH, problems)
+		var refused: Array[StringName] = PlaceNavBake.refused_kinds(GROUND_KINDS_PATH, problems)
 		for line: String in problems:
 			context.report.fail(line)
 		if nav == null or not problems.is_empty():
@@ -422,7 +426,7 @@ class StepPartShapes:
 		if builder == null or mesh == null:
 			return
 		var problems: PackedStringArray = PackedStringArray()
-		var refused: Array[StringName] = PlaceNavBake.refused_kinds(PlaceBake.GROUND_KINDS_PATH, problems)
+		var refused: Array[StringName] = PlaceNavBake.refused_kinds(GROUND_KINDS_PATH, problems)
 		for line: String in problems:
 			context.report.fail(line)
 		var parts: PlacePartBake = PlacePartBake.new(context.place_name, builder.parts(), builder.triangles(),
@@ -585,7 +589,7 @@ class StepHazeCuts:
 		var light: PlaceLightBake = context.read(&"light")
 		if builder == null or mesh == null or light == null:
 			return
-		var haze: PlaceHazeBake = PlaceBakeSteps.haze_of(context, builder)
+		var haze: PlaceHazeBake = Shared.haze_of(context, builder)
 		for line: String in haze.warnings():
 			context.report.warn(line)
 		var added: int = haze.cut(mesh, builder.triangles())
@@ -621,7 +625,7 @@ class StepHazeColour:
 		var mesh: BakeMesh = context.read(&"mesh")
 		if builder == null or mesh == null:
 			return
-		PlaceBakeSteps.haze_of(context, builder).colour(mesh, builder.triangles())
+		Shared.haze_of(context, builder).colour(mesh, builder.triangles())
 		context.report.note("haze colour: %d corners" % mesh.corner_haze.size())
 		context.write(&"haze_colours", mesh.corner_haze)
 
@@ -688,12 +692,6 @@ class StepCells:
 		context.write(&"materials", store)
 
 
-## Returns the haze bake of the built place with the render data's haze figures.
-static func haze_of(context: BakeContext, builder: PlaceBuilder) -> PlaceHazeBake:
-	return PlaceHazeBake.new(builder.rooms(), builder.openings(), builder.parts(), PLACE_HAZE,
-			context.haze_blend, context.haze_blend_side, context.haze_fade_edge)
-
-
 ## The two tones (Decision 6, "Two tones from the bake"; stories 008 and 079): every corner's
 ## `sun_keep` (into the mesh's `corner_keep`, for the cell and part writers' `CUSTOM1`), and the
 ## place's `shadow_keep` and `shade_light`.
@@ -728,70 +726,78 @@ class StepShadowTones:
 		context.write(&"shade_light", tones.shade_light)
 
 
-## Returns the light cache's entry for `step` under `key`, or an empty one with the reason in `why`
-## (story 080). With no cache on `context`, says so.
-static func cached(context: BakeContext, step: StringName, key: String, why: PackedStringArray) -> Dictionary:
-	if context.light_cache == null:
-		why.append("no light cache for this bake")
-		return {}
-	return context.light_cache.entry(step, key, why)
+## The helpers the steps share (story 084): a sibling inner class, so a step calls
+## `Shared.x()` and no inner class names `PlaceBakeSteps`, its outer class, as a value
+## (tests/README.md, leak traps).
+class Shared:
+	extends RefCounted
 
+	## Returns the haze bake of the built place with the render data's haze figures.
+	static func haze_of(context: BakeContext, builder: PlaceBuilder) -> PlaceHazeBake:
+		return PlaceHazeBake.new(builder.rooms(), builder.openings(), builder.parts(), PLACE_HAZE,
+				context.haze_blend, context.haze_blend_side, context.haze_fade_edge)
 
-## Splits the mesh's edges across a change of `s` (walkable ones when `walkable`) and reports the
-## vertices added and the longest edge across a change left.
-##
-## **Reuse** (story 080): the split's entry in the light cache is keyed by the light's inputs hash
-## and the mesh the split starts from (`PlaceLightCache.step_key`). On a whole entry under that key
-## the mesh and the light are put back as the split left them and the report gives the figures it
-## kept, saying it was reused and the key; otherwise the split runs, says why, and keeps its entry.
-static func split_by_share(context: BakeContext, walkable: bool) -> void:
-	var builder: PlaceBuilder = context.read(&"builder")
-	var mesh: BakeMesh = context.read(&"mesh")
-	var light: PlaceLightBake = context.read(&"light")
-	var inputs: Variant = context.read(&"light_hash")
-	if builder == null or mesh == null or light == null or not inputs is String:
-		return
-	var edge: float = context.light_knobs.sun_share_edge
-	var step: float = context.light_knobs.sun_share_step
-	var least: float = context.light_knobs.sun_share_least
-	var label: String = "walkable" if walkable else "grounded"
-	var step_name: StringName = &"sun_split_walkable" if walkable else &"sun_split_other"
-	var key: String = PlaceLightCache.step_key(inputs, mesh)
-	var why: PackedStringArray = PackedStringArray()
-	var kept: Dictionary = PlaceBakeSteps.cached(context, step_name, key, why)
-	if not kept.is_empty():
-		var figures: Variant = kept.get("figures")
-		if split_figures_whole(figures) and PlaceLightCache.take(kept, mesh, light):
-			context.report.note(split_line(label, "reused from the light cache; key %s" % key, figures, edge, step, least))
+	## Returns the light cache's entry for `step` under `key`, or an empty one with the reason in `why`
+	## (story 080). With no cache on `context`, says so.
+	static func cached(context: BakeContext, step: StringName, key: String, why: PackedStringArray) -> Dictionary:
+		if context.light_cache == null:
+			why.append("no light cache for this bake")
+			return {}
+		return context.light_cache.entry(step, key, why)
+
+	## Splits the mesh's edges across a change of `s` (walkable ones when `walkable`) and reports the
+	## vertices added and the longest edge across a change left.
+	##
+	## **Reuse** (story 080): the split's entry in the light cache is keyed by the light's inputs hash
+	## and the mesh the split starts from (`PlaceLightCache.step_key`). On a whole entry under that key
+	## the mesh and the light are put back as the split left them and the report gives the figures it
+	## kept, saying it was reused and the key; otherwise the split runs, says why, and keeps its entry.
+	static func split_by_share(context: BakeContext, walkable: bool) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		var light: PlaceLightBake = context.read(&"light")
+		var inputs: Variant = context.read(&"light_hash")
+		if builder == null or mesh == null or light == null or not inputs is String:
 			return
-		why.append("the cached %s is damaged" % step_name)
-	var added: int = PlaceSunSplit.split(mesh, builder.triangles(), light, edge, walkable, step, least)
-	var which: int = PlaceSunSplit.WALKABLE if walkable else PlaceSunSplit.ANY
-	var longest: float = PlaceSunSplit.longest_change_edge(mesh, builder.triangles(), which)
-	var jump: float = PlaceSunSplit.largest_jump(mesh, builder.triangles(), which, least, light)
-	if added < 0:
-		context.report.fail("sun split: %d rounds left a %s edge across a change of s of %.3f m, over sun_share_edge %s m"
-				% [PlaceSunSplit.MAX_ROUNDS, label, longest, edge])
-		return
-	var worked: Dictionary = {"added": added, "longest": longest, "jump": jump}
-	context.report.note(split_line(label, "worked (%s); key %s" % ["; ".join(why), key], worked, edge, step, least))
-	if context.light_cache != null:
-		context.light_cache.keep(step_name, key, PlaceLightCache.entry_of(mesh, light, worked))
+		var edge: float = context.light_knobs.sun_share_edge
+		var step: float = context.light_knobs.sun_share_step
+		var least: float = context.light_knobs.sun_share_least
+		var label: String = "walkable" if walkable else "grounded"
+		var step_name: StringName = &"sun_split_walkable" if walkable else &"sun_split_other"
+		var key: String = PlaceLightCache.step_key(inputs, mesh)
+		var why: PackedStringArray = PackedStringArray()
+		var kept: Dictionary = cached(context, step_name, key, why)
+		if not kept.is_empty():
+			var figures: Variant = kept.get("figures")
+			if split_figures_whole(figures) and PlaceLightCache.take(kept, mesh, light):
+				context.report.note(split_line(label, "reused from the light cache; key %s" % key, figures, edge, step, least))
+				return
+			why.append("the cached %s is damaged" % step_name)
+		var added: int = PlaceSunSplit.split(mesh, builder.triangles(), light, edge, walkable, step, least)
+		var which: int = PlaceSunSplit.WALKABLE if walkable else PlaceSunSplit.ANY
+		var longest: float = PlaceSunSplit.longest_change_edge(mesh, builder.triangles(), which)
+		var jump: float = PlaceSunSplit.largest_jump(mesh, builder.triangles(), which, least, light)
+		if added < 0:
+			context.report.fail("sun split: %d rounds left a %s edge across a change of s of %.3f m, over sun_share_edge %s m"
+					% [PlaceSunSplit.MAX_ROUNDS, label, longest, edge])
+			return
+		var worked: Dictionary = {"added": added, "longest": longest, "jump": jump}
+		context.report.note(split_line(label, "worked (%s); key %s" % ["; ".join(why), key], worked, edge, step, least))
+		if context.light_cache != null:
+			context.light_cache.keep(step_name, key, PlaceLightCache.entry_of(mesh, light, worked))
 
+	## Returns true when `figures` (a split's kept report figures) holds `added` (an int, 0 or more),
+	## `longest` and `jump` (floats).
+	static func split_figures_whole(figures: Variant) -> bool:
+		if not figures is Dictionary:
+			return false
+		var held: Dictionary = figures
+		return typeof(held.get("added")) == TYPE_INT and int(held["added"]) >= 0 \
+				and typeof(held.get("longest")) == TYPE_FLOAT and typeof(held.get("jump")) == TYPE_FLOAT
 
-## Returns true when `figures` (a split's kept report figures) holds `added` (an int, 0 or more),
-## `longest` and `jump` (floats).
-static func split_figures_whole(figures: Variant) -> bool:
-	if not figures is Dictionary:
-		return false
-	var held: Dictionary = figures
-	return typeof(held.get("added")) == TYPE_INT and int(held["added"]) >= 0 \
-			and typeof(held.get("longest")) == TYPE_FLOAT and typeof(held.get("jump")) == TYPE_FLOAT
-
-
-## Returns the report line of a sun split over `label` ground (`walkable`, `grounded`): how it was
-## had (`how`: worked or reused, with the key), then `figures`' vertices added, longest edge across a
-## change and largest change of `s`, beside the knobs `edge`, `step` and `least`.
-static func split_line(label: String, how: String, figures: Dictionary, edge: float, step: float, least: float) -> String:
-	return "sun split (%s): %s; %d vertices added; longest %s edge across a change of s %.3f m (sun_share_edge %s m); largest change of s across an open edge over %s m %.3f (sun_share_step %s)" \
-			% [label, how, int(figures["added"]), label, float(figures["longest"]), edge, least, float(figures["jump"]), step]
+	## Returns the report line of a sun split over `label` ground (`walkable`, `grounded`): how it was
+	## had (`how`: worked or reused, with the key), then `figures`' vertices added, longest edge across a
+	## change and largest change of `s`, beside the knobs `edge`, `step` and `least`.
+	static func split_line(label: String, how: String, figures: Dictionary, edge: float, step: float, least: float) -> String:
+		return "sun split (%s): %s; %d vertices added; longest %s edge across a change of s %.3f m (sun_share_edge %s m); largest change of s across an open edge over %s m %.3f (sun_share_step %s)" \
+				% [label, how, int(figures["added"]), label, float(figures["longest"]), edge, least, float(figures["jump"]), step]

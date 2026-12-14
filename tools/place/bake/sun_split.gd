@@ -83,13 +83,12 @@ static func split(mesh: BakeMesh, triangles: Array[BuilderTriangle], light: Plac
 
 # True for a grounded triangle, walkable (normal y above 0.5) when `walkable`.
 static func _target(triangle: BuilderTriangle, walkable: bool) -> bool:
-	if not PlaceShaderTable.is_grounded(triangle.shader) or not triangle.offsets.is_empty():
-		return false
-	return not walkable or triangle.facing().y > 0.5
+	return Edges.target(triangle, walkable)
 
 
+# The key of the edge between vertices `i` and `j`: the lower id first.
 static func _key(i: int, j: int) -> Vector2i:
-	return Vector2i(mini(i, j), maxi(i, j))
+	return Edges.edge_key(i, j)
 
 
 ## Marks the longest edge of every triangle of `mesh` with an edge in `marked` (as -1), until no edge
@@ -118,42 +117,69 @@ static func close_longest(mesh: BakeMesh, marked: Dictionary[Vector2i, int]) -> 
 
 # The longest edge of `tri` as a key; a tie goes to the lower key.
 static func _longest(tri: PackedInt32Array, positions: PackedVector3Array) -> Vector2i:
-	var best: Vector2i = Vector2i(-1, -1)
-	var best_length: float = -1.0
-	for k: int in 3:
-		var key: Vector2i = _key(tri[k], tri[(k + 1) % 3])
-		var length: float = positions[key.x].distance_squared_to(positions[key.y])
-		if length > best_length or (length == best_length and (key.x < best.x or (key.x == best.x and key.y < best.y))):
-			best = key
-			best_length = length
-	return best
+	return Edges.longest(tri, positions)
 
 
 ## Splits `tri` at its edges in `marked` (each mapped to its new vertex id), the longest first,
 ## keeping its corner order, and appends the pieces to `out`. The haze cuts use it too.
 static func refine(tri: PackedInt32Array, marked: Dictionary[Vector2i, int], positions: PackedVector3Array,
 		out: Array[PackedInt32Array]) -> void:
-	var best: int = -1
-	var best_key: Vector2i = Vector2i(-1, -1)
-	var best_length: float = -1.0
-	for k: int in 3:
-		var key: Vector2i = _key(tri[k], tri[(k + 1) % 3])
-		if not marked.has(key):
-			continue
-		var length: float = positions[key.x].distance_squared_to(positions[key.y])
-		if length > best_length or (length == best_length and (key.x < best_key.x or (key.x == best_key.x and key.y < best_key.y))):
-			best = k
-			best_key = key
-			best_length = length
-	if best < 0:
-		out.append(tri)
-		return
-	var x: int = tri[best]
-	var y: int = tri[(best + 1) % 3]
-	var z: int = tri[(best + 2) % 3]
-	var m: int = marked[best_key]
-	refine(PackedInt32Array([x, m, z]), marked, positions, out)
-	refine(PackedInt32Array([m, y, z]), marked, positions, out)
+	Edges.refine(tri, marked, positions, out)
+
+
+## The edge helpers `split` and `SplitWork` share (story 084): a leaf inner class, so `SplitWork`
+## calls `Edges.x()` and no inner class names `PlaceSunSplit`, its outer class, as a value
+## (tests/README.md, leak traps). The outer statics of the same names hand on to these.
+class Edges:
+	extends RefCounted
+
+	# True for a grounded triangle, walkable (normal y above 0.5) when `walkable`.
+	static func target(triangle: BuilderTriangle, walkable: bool) -> bool:
+		if not PlaceShaderTable.is_grounded(triangle.shader) or not triangle.offsets.is_empty():
+			return false
+		return not walkable or triangle.facing().y > 0.5
+
+	# The key of the edge between vertices `i` and `j`: the lower id first.
+	static func edge_key(i: int, j: int) -> Vector2i:
+		return Vector2i(mini(i, j), maxi(i, j))
+
+	# The longest edge of `tri` as a key; a tie goes to the lower key.
+	static func longest(tri: PackedInt32Array, positions: PackedVector3Array) -> Vector2i:
+		var best: Vector2i = Vector2i(-1, -1)
+		var best_length: float = -1.0
+		for k: int in 3:
+			var key: Vector2i = edge_key(tri[k], tri[(k + 1) % 3])
+			var length: float = positions[key.x].distance_squared_to(positions[key.y])
+			if length > best_length or (length == best_length and (key.x < best.x or (key.x == best.x and key.y < best.y))):
+				best = key
+				best_length = length
+		return best
+
+	## Splits `tri` at its edges in `marked` (each mapped to its new vertex id), the longest first,
+	## keeping its corner order, and appends the pieces to `out`. The haze cuts use it too.
+	static func refine(tri: PackedInt32Array, marked: Dictionary[Vector2i, int], positions: PackedVector3Array,
+			out: Array[PackedInt32Array]) -> void:
+		var best: int = -1
+		var best_key: Vector2i = Vector2i(-1, -1)
+		var best_length: float = -1.0
+		for k: int in 3:
+			var key: Vector2i = edge_key(tri[k], tri[(k + 1) % 3])
+			if not marked.has(key):
+				continue
+			var length: float = positions[key.x].distance_squared_to(positions[key.y])
+			if length > best_length or (length == best_length and (key.x < best_key.x or (key.x == best_key.x and key.y < best_key.y))):
+				best = k
+				best_key = key
+				best_length = length
+		if best < 0:
+			out.append(tri)
+			return
+		var x: int = tri[best]
+		var y: int = tri[(best + 1) % 3]
+		var z: int = tri[(best + 2) % 3]
+		var m: int = marked[best_key]
+		refine(PackedInt32Array([x, m, z]), marked, positions, out)
+		refine(PackedInt32Array([m, y, z]), marked, positions, out)
 
 
 ## The work of one `split` (story 080): the same rounds, marks and mesh as baking every corner again
@@ -226,7 +252,7 @@ class SplitWork:
 			var t: BuilderTriangle = triangles[u]
 			facing[u] = t.facing()
 			grounded[u] = 1 if PlaceShaderTable.is_grounded(t.shader) else 0
-			target[u] = 1 if PlaceSunSplit._target(t, walkable) else 0
+			target[u] = 1 if Edges.target(t, walkable) else 0
 		original = mesh.triangle_count()
 		corners = mesh.corners.duplicate()
 		sources = mesh.sources.duplicate()
@@ -261,7 +287,7 @@ class SplitWork:
 		for s: int in original:
 			dirty[s] = s
 		var cut: bool = false
-		for round_number: int in PlaceSunSplit.MAX_ROUNDS:
+		for round_number: int in MAX_ROUNDS:
 			var marked: Dictionary[Vector2i, int] = _marks(dirty, edge, step, least)
 			if marked.is_empty():
 				if cut:
@@ -317,7 +343,7 @@ class SplitWork:
 				var steep: bool = change > step and length > least and not light.vertex_buried(i) \
 						and not light.vertex_buried(j)
 				if (change > 0.0 and length > edge) or steep:
-					marked[PlaceSunSplit._key(i, j)] = -1
+					marked[Edges.edge_key(i, j)] = -1
 		return marked
 
 
@@ -339,7 +365,7 @@ class SplitWork:
 		while not work.is_empty():
 			var s: int = work[work.size() - 1]
 			work.remove_at(work.size() - 1)
-			var longest: Vector2i = PlaceSunSplit._longest(corners.slice(s * 3, s * 3 + 3), mesh.positions)
+			var longest: Vector2i = Edges.longest(corners.slice(s * 3, s * 3 + 3), mesh.positions)
 			if marked.has(longest):
 				continue
 			marked[longest] = -1
@@ -351,7 +377,7 @@ class SplitWork:
 	func _cut(s: int, marked: Dictionary[Vector2i, int], made: PackedInt32Array, touched: Dictionary[int, bool]) -> void:
 		var tri: PackedInt32Array = corners.slice(s * 3, s * 3 + 3)
 		var pieces: Array[PackedInt32Array] = []
-		PlaceSunSplit.refine(tri, marked, mesh.positions, pieces)
+		Edges.refine(tri, marked, mesh.positions, pieces)
 		var src: int = sources[s]
 		var list: PackedInt32Array = PackedInt32Array()
 		var black: Color = Color(0, 0, 0, 1)

@@ -19,6 +19,10 @@
 class_name PlaceLayout
 extends RefCounted
 
+## The layout root's script. Loaded by path in `from_root`, not named by class: `PlaceLayoutRoot`
+## runs the bake, which reads this class, so naming it here made a class-name loop (story 084).
+const ROOT_SCRIPT_PATH: String = "res://tools/place/layout/place_layout_root.gd"
+
 ## One mark as read: what the script may ask of it.
 class MarkRow:
 	extends RefCounted
@@ -56,7 +60,7 @@ var _errors: PackedStringArray = PackedStringArray()
 ## is not a `PlaceLayoutRoot` gives one line in `errors()`. The file is only loaded, never saved.
 static func read(path: String) -> PlaceLayout:
 	if not ResourceLoader.exists(path, "PackedScene"):
-		var none: PlaceLayout = PlaceLayout.new()
+		var none: PlaceLayout = new()
 		none._source = path
 		none._fail("no layout at %s" % path)
 		return none
@@ -72,15 +76,16 @@ static func read(path: String) -> PlaceLayout:
 ## Reads a layout from a root already made (a test's, or the editor's open scene). Only nodes the
 ## root owns are read, so preview nodes are never seen. `source` names the layout in messages.
 static func from_root(root: Node, source: String) -> PlaceLayout:
-	var layout: PlaceLayout = PlaceLayout.new()
+	var layout: PlaceLayout = new()
 	layout._source = source
-	if not root is PlaceLayoutRoot:
+	if root == null or not is_instance_of(root, load(ROOT_SCRIPT_PATH)):
 		layout._fail("the root is not a PlaceLayoutRoot")
 		return layout
-	var top: PlaceLayoutRoot = root as PlaceLayoutRoot
-	layout._place_name = top.place_name
-	layout._place_seed = top.place_seed
-	for knob: PlaceKnob in top.knobs:
+	var top: Node3D = root as Node3D
+	layout._place_name = top.get(&"place_name")
+	layout._place_seed = top.get(&"place_seed")
+	var root_knobs: Array[PlaceKnob] = top.get(&"knobs")
+	for knob: PlaceKnob in root_knobs:
 		if knob == null:
 			layout._fail("an empty knob slot on the root")
 		elif layout._knobs.has(knob.name):

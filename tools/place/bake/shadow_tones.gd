@@ -51,7 +51,7 @@ var warnings: PackedStringArray = PackedStringArray()
 ## fills `mesh.corner_keep`, one `sun_keep` a corner.
 static func derive(mesh: BakeMesh, triangles: Array[BuilderTriangle], rooms: Array[RoomInfo],
 		knobs: PlaceLightKnobs) -> PlaceShadowTones:
-	var tones: PlaceShadowTones = PlaceShadowTones.new()
+	var tones: PlaceShadowTones = new()
 	var open: Array[PackedFloat64Array] = [PackedFloat64Array(), PackedFloat64Array(), PackedFloat64Array()]
 	var shade: Array[PackedFloat64Array] = [PackedFloat64Array(), PackedFloat64Array(), PackedFloat64Array()]
 	var count: int = mesh.corner_share.size()

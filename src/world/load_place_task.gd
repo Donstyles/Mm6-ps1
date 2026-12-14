@@ -42,8 +42,17 @@ extends LoadingTask
 
 ## The failure keys this task gives besides the jobs' (Text's `sys` group, ADR-0007).
 const KEY_PLACE_UNKNOWN: StringName = &"sys.loading.place_unknown"
+## `LOG_TAG`, copied so this file names no class that names it back (the class-name
+## loop trap in tests/README.md); `world_task_copies_test.gd` holds the two equal.
+const LOG_TAG: StringName = &"world"
+## `WorldStructure.FreeMode.SILENT`, copied for the same reason and held equal by the same test.
+const FREE_SILENT: int = 0
 
-var _world: WorldStructure
+# World structure, held as `Object`: typed `WorldStructure`, this file and `world_structure.gd`
+# (which makes this task) name each other's classes, and that loop left 31 instances and 23
+# resources in use at exit in `bash tests/run.sh place_` (the class-name loop trap in
+# tests/README.md, place-pipeline story 084).
+var _world: Object
 # The name asked for; `&""` is resolved from the store at each begin().
 var _asked_name: StringName
 # The name this run loads.
@@ -70,9 +79,9 @@ var _abandoned: bool = false
 var _cell_job_maker: Callable = Callable()
 
 
-## A task that loads `place_name` into `world`. `&""` is the place the store's `game/world.place`
+## A task that loads `place_name` into `world` (a `WorldStructure`, held as `Object`). `&""` is the place the store's `game/world.place`
 ## names, read at each `begin()`.
-func _init(world: WorldStructure, place_name: StringName) -> void:
+func _init(world: Object, place_name: StringName) -> void:
 	_world = world
 	_asked_name = place_name
 	_place_name = place_name
@@ -87,13 +96,13 @@ func task_id() -> StringName:
 func begin() -> void:
 	_world.poll_strays()
 	if _world.held_place_name() != &"" or _world.live_rid_count() > 0:
-		_world.free_held(WorldStructure.FreeMode.SILENT)
+		_world.free_held(FREE_SILENT)
 	_reset()
 	_place_name = _asked_name if _asked_name != &"" else _world.stored_place()
 	_manifest = _world.place_catalog().manifest_of(_place_name) if _place_name != &"" else null
 	if _manifest == null:
 		_fail_key = KEY_PLACE_UNKNOWN
-		_world.log_to().warn(WorldStructure.LOG_TAG, "load_place: no manifest for place '%s'" % _place_name)
+		_world.log_to().warn(LOG_TAG, "load_place: no manifest for place '%s'" % _place_name)
 		return
 	_place = _make_place_node()
 	var ledger: LoadedPlace = _world.ledger()
@@ -278,7 +287,7 @@ func _poll() -> bool:
 				progressed = true
 			PlaceFiles.Status.FAILED:
 				_fail_key = CellJob.KEY_FILE_FAILED
-				_world.log_to().warn(WorldStructure.LOG_TAG, "load_place: '%s' failed to load" % path)
+				_world.log_to().warn(LOG_TAG, "load_place: '%s' failed to load" % path)
 				return progressed
 			_:
 				if _progress[0] > _pending[path]:
@@ -323,7 +332,7 @@ func _count_step() -> void:
 
 func _failed(key: StringName, what: String) -> int:
 	_fail_key = key
-	_world.log_to().warn(WorldStructure.LOG_TAG, "load_place: %s of '%s' failed: %s" % [what, _place_name, key])
+	_world.log_to().warn(LOG_TAG, "load_place: %s of '%s' failed: %s" % [what, _place_name, key])
 	return -1
 
 

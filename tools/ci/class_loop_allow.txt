@@ -1,0 +1,22 @@
+# Class-name loops allowed by tools/ci/class_loop_check.gd (place-pipeline story 084, lead ruling 7).
+# One loop a line: its classes separated by spaces, then ':' and why it stays. An entry must match a
+# loop holding exactly those classes; the check fails on a loop not listed here and on an entry
+# whose loop is gone, so remove a line when its loop is broken. A new loop is broken, not listed,
+# unless a lead accepts it (the class-name loop trap in tests/README.md).
+#
+# The eight loops named in ruling 7:
+KitPiece PieceState: ends clean in every filtered run today; break when it leaks
+KitEmptyRow KitList: ends clean in every filtered run today; break when it leaks
+FieldWriter WorldState: ends clean in every filtered run today; break when it leaks
+MoverFeet RenderBridge: ends clean in every filtered run today; break when it leaks
+GroundHit RayHit SweepHit WorldQuery: WorldQuery with its hit records; ends clean in every filtered run today; break when it leaks
+CylinderWalker WalkerState: ends clean in every filtered run today; break when it leaks
+StatDef StatRows: ends clean in every filtered run today; break when it leaks
+ActivityRows ActivityRules: ends clean in every filtered run today; break when it leaks
+#
+# Four more the check found on its first run (2026-12-14), not named in ruling 7; listed so the
+# check can run, accepted by the lead 2026-12-14 (story 084 ruling 8):
+Deferrer FrameLoop FrameTimer: accepted 2026-12-14 (story 084 ruling 8); FrameLoop.PHASES read by Deferrer and FrameTimer; no leak seen in the story 084 runs
+FieldSpec FileSpec RowSpec Schema: accepted 2026-12-14 (story 084 ruling 8); the data schema types name each other (Schema.Bad, RowSpec, FieldSpec); no leak seen in the story 084 runs
+KitLookEntry KitLookSchema: accepted 2026-12-14 (story 084 ruling 8); KitLookSchema.STATES and KitLookEntry.from_row; no leak seen in the story 084 runs
+KitMotion UiFormulas: accepted 2026-12-14 (story 084 ruling 8); UiFormulas.flashes_a_second takes KitMotion.Motion; no leak seen in the story 084 runs

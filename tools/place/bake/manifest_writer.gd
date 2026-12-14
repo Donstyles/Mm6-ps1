@@ -6,7 +6,7 @@
 ## colour; rooms with their layers, openings, cells, navigation classes and parts; the id list and
 ## the ids present; the snapped placements and `fall_out_height` from the `snap` step. The haze
 ## figures are the look test's `env_haze` values (`STAND_IN_HAZE_*`) until story 037's presets give
-## each place its own; the haze colour is `PlaceBakeSteps.PLACE_HAZE` until then too.
+## each place its own; the haze colour is `PLACE_HAZE` until then too.
 ##
 ## **The map** (`map.png` beside the manifest): `PlaceMapPicture` of the cells' squares and every
 ## mark, the solid upward faces, the grid, the place's benchmark route from `BENCHMARK_PATH` (or a
@@ -17,6 +17,9 @@
 class_name PlaceManifestWriter
 extends RefCounted
 
+## The bake tool's version, written into the manifest (`PlaceBake.TOOL_VERSION` reads it from here,
+## so this class need not name the bake: story 084).
+const TOOL_VERSION: String = "place-bake 1"
 ## The benchmark scenes, which give each place's route (ADR-0013 Decision 9).
 const BENCHMARK_PATH: String = "res://assets/data/benchmark/benchmark_scenes.json"
 ## The map's file name in the bake's folder.
@@ -31,6 +34,9 @@ const STAND_IN_HAZE_MOST: float = 0.93
 const STAND_IN_HAZE_TONE_SPAN: Vector2 = Vector2(20.0, 260.0)
 const STAND_IN_HAZE_NEAR: Color = Color(0.69, 0.715, 0.655, 1.0)
 const STAND_IN_HAZE_FAR: Color = Color(0.83, 0.845, 0.79, 1.0)
+## The place's haze colour until story 037's haze presets give it: a neutral grey
+## (`PlaceBakeSteps.PLACE_HAZE` reads it from here, so this class need not name the steps).
+const PLACE_HAZE: Color = Color(0.6, 0.62, 0.66, 1.0)
 
 
 ## Returns the manifest of the steps run on `context`: every field the steps have written. The
@@ -38,10 +44,10 @@ const STAND_IN_HAZE_FAR: Color = Color(0.83, 0.845, 0.79, 1.0)
 static func manifest_of(context: BakeContext) -> PlaceManifest:
 	var manifest: PlaceManifest = PlaceManifest.new()
 	manifest.engine_version = str(Engine.get_version_info().get("string", ""))
-	manifest.tool_version = PlaceBake.TOOL_VERSION
+	manifest.tool_version = TOOL_VERSION
 	manifest.source_hashes = context.report.source_hashes.duplicate()
 	manifest.haze = stand_in_haze()
-	manifest.haze_colour = PlaceBakeSteps.PLACE_HAZE
+	manifest.haze_colour = PLACE_HAZE
 	var builder: PlaceBuilder = context.value(&"builder")
 	if builder != null:
 		manifest.rooms = builder.rooms()

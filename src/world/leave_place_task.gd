@@ -23,15 +23,23 @@
 class_name LeavePlaceTask
 extends LoadingTask
 
-var _world: WorldStructure
+## `WorldStructure.FreeMode.SILENT`, copied so this file names no class that names it back (the
+## class-name loop trap in tests/README.md); `world_task_copies_test.gd` holds the two equal.
+const FREE_SILENT: int = 0
+
+# World structure, held as `Object`: typed `WorldStructure`, this file and `world_structure.gd`
+# (which makes this task) name each other's classes, and that loop left instances and resources
+# in use at exit in `bash tests/run.sh place_` (the class-name loop trap in tests/README.md,
+# place-pipeline story 084).
+var _world: Object
 var _to_place: StringName
 var _from_place: StringName = &""
 var _announced: bool = false
 var _done: bool = false
 
 
-## A task that leaves `world`'s held place for `to_place` (`&""`: a load, destination not known).
-func _init(world: WorldStructure, to_place: StringName) -> void:
+## A task that leaves `world`'s (a `WorldStructure`, held as `Object`) held place for `to_place` (`&""`: a load, destination not known).
+func _init(world: Object, to_place: StringName) -> void:
 	_world = world
 	_to_place = to_place
 
@@ -57,7 +65,7 @@ func run_slice(_clocks: ClockView) -> LoadingTask.Status:
 			_done = true
 			return LoadingTask.Status.DONE
 		if not _world.held_played():
-			_world.free_held(WorldStructure.FreeMode.SILENT)
+			_world.free_held(FREE_SILENT)
 			_done = true
 			return LoadingTask.Status.DONE
 		_announced = true

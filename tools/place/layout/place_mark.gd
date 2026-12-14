@@ -30,7 +30,7 @@ enum Role { ANCHOR, PLACEMENT, NOTE }
 
 ## Returns a new mark named `mark_name` with `mark_role`, and `snap` on only for a placement.
 static func make(mark_name: StringName, mark_role: Role) -> PlaceMark:
-	var mark: PlaceMark = PlaceMark.new()
+	var mark: PlaceMark = new()
 	mark.name = mark_name
 	mark.role = mark_role
 	mark.snap = mark_role == Role.PLACEMENT

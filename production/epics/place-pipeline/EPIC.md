@@ -208,7 +208,7 @@ Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". Th
 | 081 | [Report lines: the pieces within route reach and the activity job's frames per class, and the floor under cover](story-081-report-route-reach-job-frames-and-floor-under-cover.md) | Logic | Ready | 2 | ADR-0020 (amendment 2026-12-14 (b)), ADR-0001 (amendment 2026-12-14 (d)), ADR-0002 (amendment 2026-12-14 (fourth)) |
 | 082 | [A figure in the passage: the shade patch under cover at least 20 in 255, checked in a gate court picture before anything changes](story-082-a-figure-in-the-passage-patch-under-cover.md) | Visual/Feel | Ready | 2 | ADR-0002 (amendment 2026-12-14 (fourth)), ADR-0001 |
 | 083 | [`face_keep` written beside `face_light`, and `ground_keep` in the figure shader](story-083-face-keep-beside-face-light-and-ground-keep.md) | Logic | Blocked (ADR-0014 Proposed; figure shader not built) | 2 | ADR-0014 (amendment 2026-12-14 (second)), ADR-0001 (D6) |
-| 084 | [The bake tools name no class in a loop, so `bash tests/run.sh place_` ends with nothing leaked](story-084-the-bake-tools-name-no-class-in-a-loop.md) | Logic | Ready (after 080) | 2 | ADR-0001 |
+| 084 | [The bake tools name no class in a loop, so `bash tests/run.sh place_` ends with nothing leaked](story-084-the-bake-tools-name-no-class-in-a-loop.md) | Logic | Done | 2 | ADR-0001 |
 
 
 ### The first playable milestone

@@ -149,4 +149,15 @@ bash "$(dirname "${BASH_SOURCE[0]}")/render_check.sh" "$root" || bad=1
 # party_call_check.sh, same root.
 bash "$(dirname "${BASH_SOURCE[0]}")/party_call_check.sh" "$root" || bad=1
 
+# Class-name loops (place-pipeline story 084, lead rulings 2, 3 and 7): no two scripts under tools/
+# or src/ name each other's classes unless the loop is on tools/ci/class_loop_allow.txt, and every
+# entry there is still a loop. A headless GDScript scan (about 0.3 s); GODOT names the engine.
+loop_out="$(timeout 60 "${GODOT:-godot}" --headless --path "$root" -s res://tools/ci/class_loop_check.gd 2>&1)"
+loop_status=$?
+if [ "$loop_status" -ne 0 ] || grep -E -q "SCRIPT ERROR|Parse Error|Failed to load script" <<<"$loop_out"; then
+  echo "[class-name loop]"
+  grep -v '^Godot Engine' <<<"$loop_out"
+  bad=1
+fi
+
 exit "$bad"

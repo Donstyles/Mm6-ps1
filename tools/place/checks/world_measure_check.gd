@@ -1,8 +1,9 @@
 ## The world's measure, checked on a built place (party-movement-and-camera.md rule 25 and AC-27;
 ## ADR-0001 Decision 15; ADR-0010 Decision 7; party movement story 016). It lists every break of
 ## what the party's body asks of the world, one line a break, each naming the cell, the position
-## and the rule broken. The bake step `Step` adds the lines to the bake's report and, while
-## `fail_bake` is true in its knobs, fails the bake on any (AC-27: "the list is empty").
+## and the rule broken. The bake step `PlaceWorldMeasureStep` (`world_measure_step.gd`) adds the
+## lines to the bake's report and, while `fail_bake` is true in its knobs, fails the bake on any
+## (AC-27: "the list is empty").
 ##
 ## **The figures.** `body_radius`, `body_height`, `step_height` and `max_slope` are Movement's own
 ## knobs, read from `assets/data/movement/movement_tuning.json` (the bake reads the numbers only;
@@ -58,6 +59,10 @@ extends RefCounted
 const KNOBS_FILE: String = "res://tools/place/data/place_measure_knobs.json"
 ## Movement's tuning, which holds the body's figures.
 const MOVEMENT_FILE: String = "res://assets/data/movement/movement_tuning.json"
+## The ground kinds the step reads `cannot_stand` and `wade` from. The check's own copy of
+## `PlaceBake.GROUND_KINDS_PATH` (a test holds them equal): naming the bake here would make a
+## class-name loop with `PlaceBake.steps()`, which names this check (story 084).
+const GROUND_KINDS_PATH: String = "res://assets/data/world/world_ground_kinds.json"
 ## The schema number the knobs file must carry.
 const SCHEMA: int = 1
 ## The body figures read from Movement's knobs.
@@ -703,53 +708,3 @@ static func _positive(values: Dictionary, field: String, source: String, problem
 		problems.append("world measure: %s: '%s' is missing or not a number above 0" % [source, field])
 		return 0.0
 	return float(value)
-
-
-## The bake step (ADR-0001 Decision 6; party movement story 016): after the placement checks,
-## with the cells' collision in `BakeContext.space`, the snapped arrivals and `fall_out_height`.
-## Each break is a line of the report, failing the bake while `fail_bake` is true.
-class Step:
-	extends BakeStep
-
-	## Returns `world_measure`.
-	func step_name() -> StringName:
-		return &"world_measure"
-
-	## Reads the builder, the collision, the snapped placements and `fall_out_height`.
-	func inputs() -> Array[StringName]:
-		return [&"builder", &"collision", &"placements", &"fall_out_height"] as Array[StringName]
-
-	## Measures the place.
-	func run(context: BakeContext) -> void:
-		var builder: PlaceBuilder = context.read(&"builder")
-		var collision: PlaceCollisionBake = context.read(&"collision")
-		var placements: Variant = context.read(&"placements")
-		var fall_out: Variant = context.read(&"fall_out_height")
-		if builder == null or collision == null or placements == null or fall_out == null:
-			return
-		if not context.space.is_valid():
-			context.report.fail("world measure: no physics space for the bake's own rays")
-			return
-		var problems: PackedStringArray = PackedStringArray()
-		var figures: PlaceWorldMeasureCheck.Figures = PlaceWorldMeasureCheck.read_figures(
-				PlaceWorldMeasureCheck.MOVEMENT_FILE, PlaceWorldMeasureCheck.KNOBS_FILE, problems)
-		var cannot_stand: Array[StringName] = PlaceWorldMeasureCheck.kinds_with(PlaceBake.GROUND_KINDS_PATH,
-				"cannot_stand", problems)
-		var wade: Array[StringName] = PlaceWorldMeasureCheck.kinds_with(PlaceBake.GROUND_KINDS_PATH, "wade", problems)
-		for line: String in problems:
-			context.report.fail(line)
-		if figures == null or not problems.is_empty():
-			return
-		var check: PlaceWorldMeasureCheck = PlaceWorldMeasureCheck.new(figures)
-		collision.add_bodies(context.space)
-		check.run(builder, collision, placements as Array[PlacementInfo], context.bake_knobs.cell_size, context.space,
-				cannot_stand, wade, float(fall_out))
-		collision.free_bodies()
-		for line: String in check.notes:
-			context.report.note(line)
-		context.report.note("world measure: %d breaks of rule 25" % check.findings.size())
-		for line: String in check.findings:
-			if figures.fail_bake:
-				context.report.fail(line)
-			else:
-				context.report.warn(line)

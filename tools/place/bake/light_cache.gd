@@ -44,7 +44,7 @@ var _changed: bool = false
 
 ## Returns the cache at `at_path`, read when it is whole; never fails (see `refused`).
 static func open(at_path: String) -> PlaceLightCache:
-	var cache: PlaceLightCache = PlaceLightCache.new()
+	var cache: PlaceLightCache = new()
 	cache.path = at_path
 	if not FileAccess.file_exists(at_path):
 		cache.refused = "no light cache at %s" % at_path

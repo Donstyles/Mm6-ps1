@@ -45,19 +45,34 @@ var haze_fade_edge: float = 0.0
 var light_cache: PlaceLightCache = null
 
 var _values: Dictionary[StringName, Variant] = {}
-var _step: BakeStep = null
+## The step now running, a `BakeStep`. Held as `RefCounted` and asked through `call`, because
+## `BakeStep.run` names this class: naming `BakeStep` here too made a class-name loop (story 084).
+var _step: RefCounted = null
 
 
-## Makes `step` the step now running.
-func begin(step: BakeStep) -> void:
+## Makes `step` (a `BakeStep`) the step now running.
+func begin(step: RefCounted) -> void:
 	_step = step
+
+
+## Returns the running step's name, or "(no step)".
+func _step_label() -> String:
+	return String(_step.call(&"step_name")) if _step != null else "(no step)"
+
+
+## Returns true when a step is running and its `list` (`&"inputs"` or `&"outputs"`) holds `key`.
+func _step_lists(list: StringName, key: StringName) -> bool:
+	if _step == null:
+		return false
+	var keys: Array[StringName] = _step.call(list)
+	return keys.has(key)
 
 
 ## Returns the value an earlier step wrote under `key`; a key the step does not list, or that no
 ## earlier step wrote, fails the bake by name and answers null.
 func read(key: StringName) -> Variant:
-	var label: String = String(_step.step_name()) if _step != null else "(no step)"
-	if _step == null or not _step.inputs().has(key):
+	var label: String = _step_label()
+	if not _step_lists(&"inputs", key):
 		report.fail("step '%s' reads '%s', which is not among its inputs" % [label, key])
 		return null
 	if not _values.has(key):
@@ -68,8 +83,8 @@ func read(key: StringName) -> Variant:
 
 ## Writes `value` under `key` for later steps; a key the step does not list fails the bake.
 func write(key: StringName, value: Variant) -> void:
-	var label: String = String(_step.step_name()) if _step != null else "(no step)"
-	if _step == null or not _step.outputs().has(key):
+	var label: String = _step_label()
+	if not _step_lists(&"outputs", key):
 		report.fail("step '%s' writes '%s', which is not among its outputs" % [label, key])
 		return
 	_values[key] = value

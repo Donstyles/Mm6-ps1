@@ -17,8 +17,9 @@
 class_name PlaceBake
 extends RefCounted
 
-## The bake tool's version, written into the manifest.
-const TOOL_VERSION: String = "place-bake 1"
+## The bake tool's version, written into the manifest. Held by `PlaceManifestWriter`, which writes
+## it, so the writer need not name this class (story 084: no class-name loop).
+const TOOL_VERSION: String = PlaceManifestWriter.TOOL_VERSION
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"ids", &"weld", &"cut", &"rooms", &"light",
 		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"snap", &"placement_checks", &"world_measure", &"haze_cuts", &"sun_split_other", &"shadow_tones",
@@ -29,8 +30,9 @@ const IDS_PATH: String = "res://assets/places/%s/ids.txt"
 const SCRIPT_PATH: String = "res://tools/places/%s/place.gd"
 ## Where a place's bake is written by default.
 const OUT_PATH: String = "res://assets/baked/%s"
-## The ground kinds, world-queries story 013's file (ADR-0010 Decision 7).
-const GROUND_KINDS_PATH: String = "res://assets/data/world/world_ground_kinds.json"
+## The ground kinds, world-queries story 013's file (ADR-0010 Decision 7). Held by
+## `PlaceBakeSteps`, whose steps read it, so the steps need not name this class (story 084).
+const GROUND_KINDS_PATH: String = PlaceBakeSteps.GROUND_KINDS_PATH
 ## The render data, which holds `room_light_reach_max` and `room_overlap_warn` (ADR-0002).
 const RENDER_KNOBS_PATH: String = "res://assets/data/render/render_knobs.json"
 
@@ -41,7 +43,7 @@ static func steps() -> Array[BakeStep]:
 			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
 			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(),
 			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(),
-			PlaceWorldMeasureCheck.Step.new(), PlaceBakeSteps.StepHazeCuts.new(),
+			PlaceWorldMeasureStep.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
 			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new(), PlaceBakeSteps.StepParts.new()] as Array[BakeStep]
 

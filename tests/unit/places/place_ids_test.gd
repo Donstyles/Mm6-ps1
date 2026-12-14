@@ -134,8 +134,8 @@ func test_the_committed_fixture_layout_and_list_pass_together() -> void:
 	part.id = StringName(cage)
 	part.kind = &"lift_cage"
 
-	var uses: Array[PlaceIdUse] = PlaceIdUse.from_layout(layout)
-	uses.append_array(PlaceIdUse.from_parts([part] as Array[PlacePart]))
+	var uses: Array[PlaceIdUse] = PlaceIdList.uses_from_layout(layout)
+	uses.append_array(PlaceIdList.uses_from_parts([part] as Array[PlacePart]))
 	problems.append_array(PlaceIdList.check("fixture_court", listed, uses))
 
 	assert_eq(problems, PackedStringArray(), "the fixture is clean")
@@ -146,7 +146,7 @@ func test_from_layout_needs_an_id_of_every_placement_and_of_an_anchor_asked_by_m
 	var layout: PlaceLayout = PlaceLayout.read(FIXTURE_LAYOUT)
 	layout.mark_id(&"gate_foot")
 
-	var uses: Array[PlaceIdUse] = PlaceIdUse.from_layout(layout)
+	var uses: Array[PlaceIdUse] = PlaceIdList.uses_from_layout(layout)
 	var problems: PackedStringArray = PlaceIdList.check("fixture_court",
 			PlaceIdList.read_file(FIXTURE_IDS, PackedStringArray()), uses)
 

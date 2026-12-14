@@ -91,7 +91,7 @@ static func from_dict(top: Dictionary, problems: PackedStringArray) -> PlaceNavB
 	if top.get("schema") != float(SCHEMA) and top.get("schema") != SCHEMA:
 		problems.append("place_nav_knobs: not schema %d" % SCHEMA)
 		return null
-	var nav: PlaceNavBake = PlaceNavBake.new()
+	var nav: PlaceNavBake = new()
 	var knobs: Variant = top.get("knobs")
 	if typeof(knobs) != TYPE_DICTIONARY:
 		problems.append("place_nav_knobs: no 'knobs' object")

@@ -26,7 +26,7 @@ extends Resource
 
 ## Returns the data of `mesh`, with each triangle's cell for squares of `cell_size`.
 static func of(mesh: BakeMesh, cell_size: float) -> BakeMeshData:
-	var data: BakeMeshData = BakeMeshData.new()
+	var data: BakeMeshData = new()
 	data.positions = mesh.positions.duplicate()
 	data.corners = mesh.corners.duplicate()
 	data.sources = mesh.sources.duplicate()

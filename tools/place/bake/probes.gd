@@ -11,7 +11,8 @@
 ## **Checked** as the loader casts it: every part's body excluded; it passes only when the hit body
 ## is one of the cell's chunks, within `HIT_TOLERANCE` of the expected point.
 ##
-## Example: `var probe := PlaceProbes.choose(space, collision, cell)`; then
+## Example: `var probe := PlaceProbes.choose(space, collision.chunks_of(cell), collision.bodies,
+## collision.shapes)`; then
 ## `PlaceProbes.check(space, probe, collision.bodies_of(cell), part_bodies)` is "" when it passes.
 class_name PlaceProbes
 extends RefCounted
@@ -28,17 +29,20 @@ const HIT_TOLERANCE: float = 0.01
 const BACK_LIFT: float = 0.001
 
 
-## Returns `cell`'s probe from `collision`'s chunks, whose bodies are in `space`; null when no
-## triangle qualifies.
-static func choose(space: RID, collision: PlaceCollisionBake, cell: Vector2i) -> CellProbe:
+## Returns a cell's probe from its chunks `cell_chunks` (indices into `bodies` and `shapes`, as
+## `PlaceCollisionBake.chunks_of` gives them), whose bodies are in `space`; null when no triangle
+## qualifies. Takes the collision bake's arrays, not the bake, so this class does not name it
+## (story 084: no class-name loop).
+static func choose(space: RID, cell_chunks: PackedInt32Array, bodies: Array[RID],
+		shapes: Array[ConcavePolygonShape3D]) -> CellProbe:
 	var state: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(space)
 	if state == null:
 		return null
-	for j: int in collision.chunks_of(cell):
-		if j >= collision.bodies.size():
+	for j: int in cell_chunks:
+		if j >= bodies.size():
 			return null
-		var body: RID = collision.bodies[j]
-		var faces: PackedVector3Array = collision.shapes[j].get_faces()
+		var body: RID = bodies[j]
+		var faces: PackedVector3Array = shapes[j].get_faces()
 		for f: int in faces.size() / 3:
 			var a: Vector3 = faces[f * 3]
 			var b: Vector3 = faces[f * 3 + 1]

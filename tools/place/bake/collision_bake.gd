@@ -221,7 +221,7 @@ func free_bodies() -> void:
 ## collision and no candidate is a fault naming it.
 func choose_probes(space: RID) -> void:
 	for cell: Vector2i in cells:
-		var probe: CellProbe = PlaceProbes.choose(space, self, cell)
+		var probe: CellProbe = PlaceProbes.choose(space, chunks_of(cell), bodies, shapes)
 		if probe == null:
 			errors.append("collision: cell %s has collision and no probe: no triangle whose ray from %s m out hits it first, %s m inside its edges, with nothing behind it (ADR-0001 Decision 14)"
 					% [PlaceCellWriter.cell_id(cell), PlaceProbes.OUT, PlaceProbes.INSIDE])

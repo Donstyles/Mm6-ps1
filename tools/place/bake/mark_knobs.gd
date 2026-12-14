@@ -48,7 +48,7 @@ static func fields() -> Array[StringName]:
 ## non-number, out-of-range or unknown field. Returns null when any line was added.
 static func from_dict(top: Dictionary, problems: PackedStringArray) -> PlaceMarkKnobs:
 	var before: int = problems.size()
-	var knobs: PlaceMarkKnobs = PlaceMarkKnobs.new()
+	var knobs: PlaceMarkKnobs = new()
 	var row: Variant = top.get("knobs")
 	if not row is Dictionary:
 		problems.append("place_mark_knobs: no 'knobs' object")

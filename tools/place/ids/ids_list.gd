@@ -80,6 +80,38 @@ static func place_name_fault(place_name: String) -> String:
 	return ""
 
 
+## Returns the layout's marks that count: every placement, every anchor `mark_id()` was asked of,
+## and any other mark that carries an id. Read after the place script has run, so the asked
+## anchors are known.
+static func uses_from_layout(layout: PlaceLayout) -> Array[PlaceIdUse]:
+	var asked: Array[StringName] = layout.asked_ids()
+	var out: Array[PlaceIdUse] = []
+	for row: PlaceLayout.MarkRow in layout.marks():
+		var needs: bool = row.role == PlaceMark.Role.PLACEMENT or asked.has(row.name)
+		if not needs and row.id.is_empty():
+			continue
+		var use: PlaceIdUse = PlaceIdUse.new()
+		use.source = "mark '%s'" % row.name
+		use.id = row.id
+		use.kind = row.kind
+		use.needs_id = needs
+		out.append(use)
+	return out
+
+
+## Returns one use for each part, in the builder's order. A part always needs its id.
+static func uses_from_parts(parts: Array[PlacePart]) -> Array[PlaceIdUse]:
+	var out: Array[PlaceIdUse] = []
+	for i: int in parts.size():
+		var use: PlaceIdUse = PlaceIdUse.new()
+		use.id = String(parts[i].id)
+		use.source = "part '%s'" % use.id if not use.id.is_empty() else "part #%d" % (i + 1)
+		use.kind = parts[i].kind
+		use.needs_id = true
+		out.append(use)
+	return out
+
+
 ## Checks the ids `present` in place `place_name` against `listed` for Decision 9's eight faults,
 ## and returns one line for each, naming the mark, part or id: a mark that must carry an id has
 ## none; two marks or parts share an id; an id is not in the list; an id is retired; a kind
