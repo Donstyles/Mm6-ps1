@@ -43,6 +43,12 @@ extends Resource
 ## The joins between the place's layers, in the script's order (ADR-0001 Amendment 2026-12-14 (b);
 ## place pipeline story 020).
 @export var joins: Array[JoinInfo] = []
+## The pieces, two ints a piece: its cell index, then its room number (ADR-0020 Decision 1 and Key
+## Interfaces; place pipeline story 068). Numbered from 0 in cell order, then room order in a cell.
+@export var pieces: PackedInt32Array = PackedInt32Array()
+## Per cell, in `cells` order: the index of its first piece. A cell's pieces run to the next cell's
+## first, or to the piece count for the last cell; a room maps to its piece by its offset in the run.
+@export var piece_lookup: PackedInt32Array = PackedInt32Array()
 ## The world camera's `far` for this place, in metres: the longest step-3 ray plus 5 percent, 300 to
 ## 4,000 (ADR-0020 Decision 4). 0 until the bake writes it; the render bridge then keeps the knob's.
 @export var view_far: float = 0.0

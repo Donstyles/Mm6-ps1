@@ -867,6 +867,54 @@ class StepCells:
 		context.write(&"materials", store)
 
 
+## The pieces (ADR-0020 Decision 1; place pipeline story 068): each cell's drawn rooms, as the cell
+## writer groups them, and each room whose boxes in a cell hold walkable ground of the rule-25 mesh
+## (`PlacePieces.walkable_samples`, `PlaceRule25Report.LIFT` above it), numbered in the manifest's
+## cell order, then room order; past `place_pieces_max` the bake fails naming the count.
+class StepPieces:
+	extends BakeStep
+
+	## Returns `pieces`.
+	func step_name() -> StringName:
+		return &"pieces"
+
+	## Reads the builder, the mesh, the manifest's cell records and the rule-25 report (its meshes).
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"place_cells", &"rule25"] as Array[StringName]
+
+	## Writes the manifest's `pieces` and `piece_lookup`.
+	func outputs() -> Array[StringName]:
+		return [&"pieces", &"piece_lookup"] as Array[StringName]
+
+	## Numbers the pieces.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		var records: Variant = context.read(&"place_cells")
+		var rule25: PlaceRule25Report = context.read(&"rule25")
+		if builder == null or mesh == null or records == null or rule25 == null:
+			return
+		var size: float = context.bake_knobs.cell_size
+		var lists: Dictionary[Vector2i, PackedInt32Array] = PlaceCellCut.cells(mesh, size)
+		var cells: Array[Vector2i] = []
+		var rooms: Array[CellRooms] = []
+		var drawn: Array[PackedInt32Array] = []
+		for record: PlaceCell in (records as Array[PlaceCell]):
+			var key: Vector2i = Vector2i(roundi(record.square.position.x / size), roundi(record.square.position.y / size))
+			cells.append(key)
+			rooms.append(record.rooms)
+			drawn.append(PlacePieces.drawn_rooms_of(mesh, builder.triangles(), lists.get(key, PackedInt32Array())))
+		var numbered: PlacePieces = PlacePieces.new()
+		numbered.number(cells, rooms, drawn, PlacePieces.walkable_samples(rule25.meshes, PlaceRule25Report.LIFT),
+				size, context.bake_knobs.place_pieces_max)
+		for line: String in numbered.errors:
+			context.report.fail(line)
+		context.report.note("pieces: %d in %d cells (%d from walkable ground alone); place_pieces_max %d"
+				% [numbered.count(), cells.size(), numbered.sampled_only, context.bake_knobs.place_pieces_max])
+		context.write(&"pieces", numbered.pieces)
+		context.write(&"piece_lookup", numbered.piece_lookup)
+
+
 ## The two tones (Decision 6, "Two tones from the bake"; stories 008 and 079): every corner's
 ## `sun_keep` (into the mesh's `corner_keep`, for the cell and part writers' `CUSTOM1`), and the
 ## place's `shadow_keep` and `shade_light`; then the report's floor under cover (story 081), which

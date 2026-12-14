@@ -1,7 +1,7 @@
 # Story 068: The bake numbers every piece, one room's share of one cell, writes `pieces` and `piece_lookup`, and `PieceTable.piece_at` gives a point's piece, or -1, without allocating
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`, `src/world/piece_table.gd`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,11 +35,11 @@ Every later ADR-0020 story speaks in pieces: the table's rows, the route graph's
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a fixture of 2 cells by 2 rooms with triangles of both rooms in both cells, **WHEN** it is baked, **THEN** pieces are numbered 0 to 3 in cell (manifest) order, then room order within the cell, and `pieces` holds two ints a piece (cell index, room index).
-- [ ] **GIVEN** a room with boxes but no triangles in a cell, **THEN** it gets a piece there when walkable ground or an eye sample lies in that cell's share of its boxes, and none when neither does.
-- [ ] **GIVEN** 1,000 seeded points over the fixture, **THEN** `piece_at` agrees with the cell and `room_at` of each; a point in no room box, outside every cell, or with no place held gives -1; and 10,000 calls allocate nothing (object and memory counts unchanged).
-- [ ] **GIVEN** a script that makes 4,097 pieces, **THEN** the bake fails with a nonzero exit naming the count and `place_pieces_max`; at 4,096 it passes.
-- [ ] **GIVEN** a `PieceTable` refilled with a second place, **THEN** it is the same object, `piece_count()` and `far_form_count()` give the second place's figures, and every query on the first place's pieces past the new count gives -1 or false.
+- [x] **GIVEN** a fixture of 2 cells by 2 rooms with triangles of both rooms in both cells, **WHEN** it is baked, **THEN** pieces are numbered 0 to 3 in cell (manifest) order, then room order within the cell, and `pieces` holds two ints a piece (cell index, room index).
+- [x] **GIVEN** a room with boxes but no triangles in a cell, **THEN** it gets a piece there when walkable ground or an eye sample lies in that cell's share of its boxes, and none when neither does.
+- [x] **GIVEN** 1,000 seeded points over the fixture, **THEN** `piece_at` agrees with the cell and `room_at` of each; a point in no room box, outside every cell, or with no place held gives -1; and 10,000 calls allocate nothing (object and memory counts unchanged).
+- [x] **GIVEN** a script that makes 4,097 pieces, **THEN** the bake fails with a nonzero exit naming the count and `place_pieces_max`; at 4,096 it passes.
+- [x] **GIVEN** a `PieceTable` refilled with a second place, **THEN** it is the same object, `piece_count()` and `far_form_count()` give the second place's figures, and every query on the first place's pieces past the new count gives -1 or false.
 
 ---
 
@@ -77,7 +77,7 @@ Every later ADR-0020 story speaks in pieces: the table's rows, the route graph's
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/place_pieces_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-14, 3997 passed)
 
 ---
 
@@ -88,3 +88,25 @@ Every later ADR-0020 story speaks in pieces: the table's rows, the route graph's
 - Depends on: `production/epics/place-pipeline/story-011-cells-written-and-packed.md`
 - Depends on: `production/epics/place-pipeline/story-013-navigation-per-size-class.md`
 - Unlocks: `story-021-room-visibility-table.md`, `story-069-route-graph-per-size-class.md`, `story-076-loader-records-piece-rids.md`; creature behaviour story 102
+
+---
+
+## Lead rulings (2026-12-14, night)
+
+1. Eye samples: 068 numbers pieces from drawn triangles and from walkable ground at the feet. Story 021, which owns the eye samples, fails the bake naming any eye sample that falls in no piece. If that happens on a real place, 021 widens the numbering through `PlacePieces`.
+2. The 4,097 limit is tested on `PlacePieces` with made-up data, plus a check that the step fails the report. A full bake of a script that big is not needed.
+3. `far_form_count()` gives 0 until story 070 writes `far_forms`. AC5's far-form half is completed there.
+4. `drawn_rooms_of` gets its own unit test in this story: a part's triangles and walked-only triangles give no piece.
+5. The seeded test points come from the project's seeded draw (`seed_for` or core/chance), never a raw RNG. spine_check decides.
+
+## Completion Notes
+
+Built 2026-12-14 by the tools-programmer under the lead's rulings above.
+
+- **Files**: `tools/place/bake/pieces.gd` (`PlacePieces`: `number`, `drawn_rooms_of`, `walkable_samples`); `src/world/piece_table.gd` (`refill`, `piece_at`, `piece_count`, `far_form_count`, `cell_of_piece`, `room_of_piece`, `has_piece`); `tests/support/fake_piece_table.gd`; `tests/unit/places/place_pieces_test.gd` (15 tests). Changed: `place_manifest.gd` (`pieces`, `piece_lookup`), `place_bake_knobs.gd` and `tools/place/data/place_bake_knobs.json` (`place_pieces_max` 4096, bake-only), `place_bake.gd` (`pieces` step after `cells`, before `parts`), `place_bake_steps.gd` (`StepPieces`), `manifest_writer.gd`; the knob dicts of `place_bake_budget_test`, `place_weld_cut_test` and `place_layers_test` gained the new field.
+- **Design**: a room has a piece in a cell when the cell writer draws its triangles there (drawn, not walked-only, not a part's), or when walkable ground (each rule-25 polygon's middle and corners pulled a tenth in, `PlaceRule25Report.LIFT` up) lies in its boxes by `RoomAt.in_cell`. `piece_lookup` is one entry a cell, as the ADR has it; a cell's run ends at the next cell's first piece or the count. `piece_at` finds the cell by its grid key, confirms it with `Rect2.has_point`, runs `RoomAt.in_cell` and scans the cell's run: no allocation.
+- **Rulings applied**: 1 (feet samples only; 021 fails on an eye sample with no piece), 2 (limit tested on `PlacePieces` and through the step's report), 3 (`far_form_count()` 0 until 070), 4 (`drawn_rooms_of` test), 5 (points from `StableHash.stream_seed` through core/chance `SeededChance`; spine_check passed).
+- **Tests seen failing first**: against stubbed `PlacePieces` and `PieceTable`, 11 of 15 failed; the 4 that passed check data and wiring that the stubs did not replace (the shipped knob, the step order, the manifest's field types, the fake).
+- **Runs**: `place_pieces` 15/15; `place_` 473/473; `world` 662/662; `spine_check.sh` exit 0; full `bash tests/run.sh` 3997/3997, exit 0.
+- **gate_court cold bake** (to a scratch folder): exit 0; 3 pieces in 2 cells, none from walkable ground alone; `pieces` step 0.125 s; steps total 28.234 s, 47.1 % of 60 s. The committed `assets/baked/gate_court/` was not rebaked, so its manifest has no pieces until the next bake.
+6. (After the build.) `assets/baked/` is build output and is gitignored, so the gate_court manifest gains `pieces` at the next bake (CI bakes). The stale `0_0/collision_16.res` in a local baked folder is left over from an older bake, not this story.

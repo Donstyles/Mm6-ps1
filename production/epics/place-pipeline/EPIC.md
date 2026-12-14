@@ -192,7 +192,7 @@ Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". Th
 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
-| 068 | [The bake numbers every piece, one room's share of one cell, writes `pieces` and `piece_lookup`, and `PieceTable.piece_at` gives a point's piece, or -1, without allocating](story-068-pieces-and-piece-at.md) | Logic | Ready | 2 | ADR-0020 (D1) |
+| 068 | [The bake numbers every piece, one room's share of one cell, writes `pieces` and `piece_lookup`, and `PieceTable.piece_at` gives a point's piece, or -1, without allocating](story-068-pieces-and-piece-at.md) | Logic | Done 2026-12-14 (pieces and piece_lookup in the manifest; PieceTable.piece_at allocates nothing; eye samples to 021, far forms to 070) | 2 | ADR-0020 (D1) |
 | 069 | [The bake writes a route graph per size class, pieces joined where navigation polygons meet, and every edge a part's swept box crosses is a gate open only while that part's owner says its way is open](story-069-route-graph-per-size-class.md) | Logic | Ready | 2 | ADR-0020 (D6, D7), ADR-0010 |
 | 070 | [The kingdom layout places every place, and each place shown across a fold is baked as a far form from its open-air exterior, simplified on a distance grid and put in the world picture or the far picture](story-070-kingdom-layout-and-far-forms.md) | Logic | Ready | 2 | ADR-0020 (D4) |
 | 071 | [A far form keeps every anchored landmark's top profile within one pixel, brings its treeline, and takes its colour from the far place's own bake, and a stale far form is a warning](story-071-far-forms-keep-profile-treeline-colour.md) | Integration | Ready | 2 | ADR-0020 (D4, conditions 1 to 3) |

@@ -304,7 +304,7 @@ func test_ladders_traversable_is_off_in_the_shipped_bake_data() -> void:
 func test_a_ladders_traversable_that_is_not_true_or_false_is_refused() -> void:
 	var problems: PackedStringArray = PackedStringArray()
 	var row: Dictionary = {"cell_size": 64, "collision_chunk_max": 2500, "place_collision_triangles_max": 1000000,
-			"cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80, "ladders_traversable": 1}
+			"cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80, "ladders_traversable": 1, "place_pieces_max": 4096}
 	assert_null(PlaceBakeKnobs.from_dict(row, problems))
 	assert_eq(problems.size(), 1, str(problems))
 	if problems.size() == 1:

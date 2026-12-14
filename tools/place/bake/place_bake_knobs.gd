@@ -33,12 +33,15 @@ var cold_bake_warn_percent: int = 0
 ## Whether a `ladder` join is a route edge in the bake's route graph (place pipeline story 020, lead
 ## ruling 1): false until Party movement has a climb rule. `true` or `false`, never a number.
 var ladders_traversable: bool = false
+## The most pieces a place may have (ADR-0020 Decision 8; 4,096): a whole number, at least 1. The bake
+## fails past it (place pipeline story 068).
+var place_pieces_max: int = 0
 
 
 ## Returns the field names, in file order.
 static func fields() -> Array[StringName]:
 	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max", &"cold_bake_budget_seconds",
-			&"cold_bake_warn_percent", &"ladders_traversable"] as Array[StringName]
+			&"cold_bake_warn_percent", &"ladders_traversable", &"place_pieces_max"] as Array[StringName]
 
 
 ## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,

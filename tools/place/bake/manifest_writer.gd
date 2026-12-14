@@ -74,6 +74,9 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 		manifest.placements.append_array(climbs)
 	if context.has_value(&"joins"):
 		manifest.joins = context.value(&"joins")
+	if context.has_value(&"pieces"):
+		manifest.pieces = context.value(&"pieces")
+		manifest.piece_lookup = context.value(&"piece_lookup")
 	if context.has_value(&"fall_out_height"):
 		manifest.fall_out_height = context.value(&"fall_out_height")
 	return manifest
