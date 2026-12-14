@@ -224,6 +224,34 @@ func test_the_bridge_is_handed_its_pieces_and_set_up_once_before_it_entered_the_
 	assert_eq(_fault_lines(_sink(services)), [] as Array[String])
 
 
+func test_stage_10_b_hands_one_culler_to_the_bridge_far_switch_and_light_pool_over_the_part_mover() -> void:
+	# Arrange and Act
+	var app: App = _boot()
+	var services: Services = app.services()
+	var bridge: RenderBridge = services.render_bridge
+	# Assert
+	assert_true(bridge is RenderBridge)
+	if bridge == null:
+		return
+	var culler: PieceCuller = bridge.piece_culler()
+	assert_true(culler is PieceCuller, "the bridge steps a culler")
+	if culler == null:
+		return
+	assert_true(is_same(bridge.get(&"_far_row"), culler), "the far switch's row source")
+	assert_true(is_same(bridge.light_pool().get(&"_drawn"), culler), "the light pool's drawn pieces")
+	assert_true(is_same(culler.get(&"_pieces"), services.loaded_place.piece_view()), "the ledger's piece view")
+	assert_true(is_same(culler.get(&"_place"), services.loaded_place.render_view()), "the ledger's render view")
+	var centres: Variant = culler.get(&"_centres")
+	assert_true(centres is PartMoverCentres, "its PartCentres: %s" % [centres])
+	if centres is PartMoverCentres:
+		var count: Callable = (centres as PartMoverCentres).get(&"_move_count")
+		var mover: PartMover = app.get(&"_part_mover")
+		assert_not_null(mover, "stage 9 took the mover")
+		assert_true(is_same(count.get_object(), mover), "over App's one PartMover")
+		assert_true(is_same((centres as PartMoverCentres).get(&"_place"), services.loaded_place.render_view()))
+	assert_eq(_fault_lines(_sink(services)), [] as Array[String])
+
+
 func test_the_bridge_sits_after_sound_and_before_interface_and_after_save_and_load_in_built() -> void:
 	var app: App = _boot()
 	var services: Services = app.services()

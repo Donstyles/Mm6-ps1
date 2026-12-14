@@ -18,6 +18,10 @@ extends RefCounted
 var _move: Callable
 var _frame_start: Callable
 var _take_blocked: Callable
+# Every `move_part` call so far, and per part id the transform last asked (read-only queries for
+# `PartMoverCentres`, place pipeline story 022).
+var _moves: int = 0
+var _last: Dictionary[StringName, Transform3D] = {}
 
 
 ## Built by `MoverRegistry` over its own private calls: `move(part_id, xform)`,
@@ -34,6 +38,8 @@ func _init(move: Callable, frame_start: Callable, take_blocked_call: Callable) -
 ## entered logs one fault and nothing moves.
 func move_part(part_id: StringName, xform: Transform3D) -> void:
 	_move.call(part_id, xform)
+	_moves += 1
+	_last[part_id] = xform
 
 
 ## True once per report since the last take: true when the part was reported blocked through
@@ -49,3 +55,25 @@ func take_blocked(part_id: StringName) -> bool:
 ## answers the identity.
 func frame_start_xform(part_id: StringName) -> Transform3D:
 	return _frame_start.call(part_id)
+
+
+## How many `move_part` calls this mover has had, from 0 (a refused one counts too). Read-only: a
+## reader that follows moving parts asks again only when it changed (place pipeline story 022's
+## `PieceCuller`, through `PartMoverCentres`). Allocates nothing.
+##
+## [codeblock]
+## if mover.move_count() != _seen: _seen = mover.move_count()   # some part moved
+## [/codeblock]
+func move_count() -> int:
+	return _moves
+
+
+## The transform `part_id` was last moved to through `move_part`, or `otherwise` when it was never
+## moved through this mover (a part made at rest stands at its rest transform until its owner moves
+## it). Read-only; asks nothing of the registry and logs nothing. Allocates nothing.
+##
+## [codeblock]
+## var now: Transform3D = mover.last_move_to(&"lift_b", part.rest_transform)
+## [/codeblock]
+func last_move_to(part_id: StringName, otherwise: Transform3D) -> Transform3D:
+	return _last.get(part_id, otherwise)

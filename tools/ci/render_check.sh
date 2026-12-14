@@ -24,6 +24,15 @@
 #   src/render/                             any DirectionalLight3D made in script (the sun is the
 #                                           render code's; story 026 lead ruling needed).
 #   src/render/, src/presentation/combat/, src/app/   ViewKick and PictureView (ADR-0017 G2).
+#   src/render/piece_culler.gd              the one code that shows or hides a cell mesh or part
+#                                           picture (ADR-0020 Decision 3; place pipeline story 022):
+#                                           `instance_set_visible` anywhere else fails; so does
+#                                           `visible` set (`.visible =`, `set_visible(`, `hide()`,
+#                                           `show()`) in src/world/ or src/render/, where cell meshes
+#                                           and part pictures are made and held, or on a line that
+#                                           reaches one through the ledger or the render view.
+#                                           light_pool.gd sets its own lights' `visible` and is
+#                                           exempt from the src/world and src/render line only.
 # Usage: tools/ci/render_check.sh [project root]   (default: the current directory)
 root="${1:-.}"
 root="${root%/}"
@@ -61,6 +70,8 @@ mapfile -t gd_not_render < <(printf '%s\n' "${gd[@]}" | grep -v '^src/render/')
 mapfile -t gd_not_bridge < <(printf '%s\n' "${gd[@]}" | grep -v '^src/render/render_bridge\.gd$')
 mapfile -t gd_not_pool < <(printf '%s\n' "${gd[@]}" | grep -v '^src/render/light_pool\.gd$')
 mapfile -t scenes_all < <(printf '%s\n' "${scenes[@]}")
+mapfile -t gd_not_culler < <(printf '%s\n' "${gd[@]}" | grep -v '^src/render/piece_culler\.gd$')
+mapfile -t mesh_homes < <(printf '%s\n' "${gd[@]}" | grep -E '^src/(world|render)/' | grep -v -E '^src/render/(piece_culler|light_pool)\.gd$')
 mapfile -t not_view_homes < <(printf '%s\n' "${gd[@]}" | grep -v -E '^src/(render|presentation/combat|app)/')
 
 # ADR-0002 Validation 22 (first half) and the shader Guidelines.
@@ -82,5 +93,12 @@ check "Camera3D or get_camera_3d outside src/render" '\b(Camera3D|get_camera_3d)
 check "Camera3D.new outside render_bridge.gd" '\bCamera3D\.new\(' "${gd_not_bridge[@]}"
 check "far camera named outside render_bridge.gd" '\b(far_camera|FarCamera)\b' "${gd_not_bridge[@]}"
 check "ViewKick or PictureView outside its folders" '\b(ViewKick|PictureView)\b' "${not_view_homes[@]}"
+
+
+# ADR-0020 Decision 3 and Guidelines: only PieceCuller changes a cell mesh's or part picture's
+# visibility, and never through `Node3D.visible` (place pipeline story 022).
+check "instance_set_visible outside piece_culler.gd" '\binstance_set_visible\b' "${gd_not_culler[@]}"
+check "cell mesh or part picture visible set outside piece_culler.gd" '(\.visible\s*=[^=]|\bset_visible\s*\(|\b(hide|show)\s*\(\s*\))' "${mesh_homes[@]}"
+check "cell mesh or part picture visible set outside piece_culler.gd" '\b(scene_of|part_picture|piece_mesh_rids|part_picture_rids)\b.*\b(visible|set_visible|hide|show)\b' "${gd_not_culler[@]}"
 
 exit "$bad"

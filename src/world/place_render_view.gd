@@ -24,12 +24,12 @@ extends RefCounted
 
 
 ## The instance RIDs of piece `piece`'s meshes (ADR-0020 Decision 3; place pipeline story 076), for
-## `PieceCuller`'s `RenderingServer.instance_set_visible`: recorded at its cell's scene step, made
+## `PieceCuller`, the one code that shows and hides them (story 022; the render ban check fails the
+## server call anywhere else): recorded at its cell's scene step, made
 ## once at its size and read-only. Empty (and read-only) before that step, for a piece with no mesh,
 ## for no such piece, or with no place held. Allocates nothing.
 ## [codeblock]
-## for rid: RID in view.piece_mesh_rids(piece):
-##     RenderingServer.instance_set_visible(rid, false)   # PieceCuller only
+## var rids: Array[RID] = view.piece_mesh_rids(piece)   # PieceCuller hides or shows each
 ## [/codeblock]
 @abstract func piece_mesh_rids(piece: int) -> Array[RID]
 

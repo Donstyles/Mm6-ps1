@@ -514,11 +514,13 @@ func _build_instance_slots(services: Services, knobs: RenderKnobs) -> void:
 ## `hand_all()`. Connects nothing (stage 11 does). (a) needs only stage 7's store and (b) only its
 ## own pieces; the rest needs stages 2 to 6, and with Settings, Input or Game flow missing none of it
 ## is built. `window` is App's `WindowSize` adapter, read by the bridge and the kit alike;
-## `bus_prefix` is the game's `SOUND_BUS_PREFIX`, a test's own otherwise.
+## `bus_prefix` is the game's `SOUND_BUS_PREFIX`, a test's own otherwise. `part_mover` is stage 9's
+## `PartMover`, read by (b)'s `PieceCuller` through a `PartMoverCentres` (place pipeline story 022);
+## null hands the culler none, and every part stays at its rest centre's piece.
 func stage_10(services: Services, parent: Node, window: WindowSize,
-		bus_prefix: StringName = SOUND_BUS_PREFIX) -> void:
+		bus_prefix: StringName = SOUND_BUS_PREFIX, part_mover: PartMover = null) -> void:
 	_build_save_and_load(services)
-	_build_render_bridge(services, window)
+	_build_render_bridge(services, window, part_mover)
 	_build_world(services)
 	if services.settings == null or services.input == null or services.game_flow == null \
 			or services.sound != null:
@@ -586,12 +588,15 @@ func _save_writers(services: Services) -> Array[SaveWriter]:
 # Stage 10 (b) (ADR-0005 Decision 9; ADR-0002 Key Interfaces and its 2026-12-14 amendment): the
 # bridge over the render knobs, the keeper as `PartyViewSource`, the view knobs, the ledger's render
 # view, the display's viewport and picture, `NO_FX_LIGHTS` and App's logger, made with App's
-# `WindowSize` so it finds a resize the way the kit does; set up here, added at (f). Built only once
+# `WindowSize` so it finds a resize the way the kit does; set up here, added at (f). It is handed a
+# `PieceCuller` over the ledger's piece view and render view, as its culler, its far row source and
+# its light pool's drawn pieces, with stage 9's `PartMover` (when handed) as its `PartCentres`
+# through a `PartMoverCentres` (place pipeline story 022, lead ruling 5). Built only once
 # and only with every piece; a missing piece is one fault naming it. With no world display (stage 9
 # run with no parent, as the tests that call the stages one by one do, or its render knobs missing,
 # which stage 9 has faulted already) there is no picture to draw into: nothing is built and nothing
 # more is logged.
-func _build_render_bridge(services: Services, window: WindowSize) -> void:
+func _build_render_bridge(services: Services, window: WindowSize, part_mover: PartMover) -> void:
 	if services.render_bridge != null or services.world_display == null:
 		return
 	var knobs: RenderKnobs = services.data.knobs(&"render_knobs") as RenderKnobs
@@ -614,6 +619,16 @@ func _build_render_bridge(services: Services, window: WindowSize) -> void:
 	bridge.setup(knobs, keeper, view_knobs, services.loaded_place.render_view(),
 			services.world_display.world_viewport(), services.world_display.world_picture(),
 			NO_FX_LIGHTS, services.logger)
+	# Place pipeline story 022 (lead ruling 2): the ledger's pieces and render view, as one
+	# `PieceCuller` the bridge steps in `present`, its far switch and its light pool both ask.
+	var culler: PieceCuller = PieceCuller.new(services.loaded_place.piece_view(),
+			services.loaded_place.render_view())
+	if part_mover != null:
+		culler.hand_part_centres(PartMoverCentres.new(part_mover, services.loaded_place.render_view()))
+	bridge.hand_piece_culler(culler)
+	bridge.hand_far_row_source(culler)
+	if bridge.light_pool() != null:
+		bridge.light_pool().hand_drawn_pieces(culler)
 	services.render_bridge = bridge
 	_append_built(services, [bridge])
 

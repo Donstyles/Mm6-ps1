@@ -54,6 +54,12 @@ const PLANTS: Array[Dictionary] = [
 		"text": "var k: ViewKick\n", "label": "ViewKick or PictureView outside its folders", "line": 1},
 	{"name": "PictureView in the interface", "file": "src/ui/planted_picture_view.gd",
 		"text": "var k: PictureView\n", "label": "ViewKick or PictureView outside its folders", "line": 1},
+	{"name": "instance_set_visible outside piece_culler.gd", "file": "src/gameplay/planted_hide_cell.gd",
+		"text": "func f(r: RID) -> void:\n\tRenderingServer.instance_set_visible(r, false)\n", "label": "instance_set_visible outside piece_culler.gd", "line": 2},
+	{"name": "visible set on a cell mesh node in src/world", "file": "src/world/planted_cell_visible.gd",
+		"text": "func f(m: MeshInstance3D) -> void:\n\tm.visible = false\n", "label": "cell mesh or part picture visible set outside piece_culler.gd", "line": 2},
+	{"name": "a cell scene hidden through the ledger", "file": "src/gameplay/planted_scene_hidden.gd",
+		"text": "func f(l: LoadedPlace) -> void:\n\tl.scene_of(\"0_0\").hide()\n", "label": "cell mesh or part picture visible set outside piece_culler.gd", "line": 2},
 ]
 ## Lines that must NOT trip the check: {file, text}.
 const CLEAN_PLANTS: Array[Dictionary] = [
@@ -66,6 +72,8 @@ const CLEAN_PLANTS: Array[Dictionary] = [
 	{"file": "src/presentation/combat/planted_kick_ok.gd", "text": "var k: ViewKick\n"},
 	{"file": "src/app/planted_picture_ok.gd", "text": "var k: PictureView\n"},
 	{"file": "src/ui/planted_canvas.gdshader", "text": "shader_type canvas_item;\nuniform vec4 c : source_color;\n"},
+	{"file": "src/ui/planted_visible_ok.gd", "text": "func f(c: Control) -> void:\n\tc.visible = false\n"},
+	{"file": "src/world/planted_visible_read_ok.gd", "text": "func f(m: MeshInstance3D) -> bool:\n\treturn m.visible == false\n"},
 	{"file": "src/render/shaders/planted_unshaded_emission.gdshader", "text": "shader_type spatial;\nvoid fragment() { EMISSION = vec3(1.0); }\n"},
 ]
 

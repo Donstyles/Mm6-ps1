@@ -53,3 +53,8 @@ extends RefCounted
 ## Copies piece `a`'s row into `into` (`row_byte_count()` bytes); false, `into` untouched, when `a`
 ## is not a piece or `into` is not one row long.
 @abstract func row_of(a: int, into: PackedByteArray) -> bool
+
+
+## A count that rises each time the table is refilled (a place held or freed), so a holder that
+## keeps state about one fill (`PieceCuller`, story 022) knows it is out of date. Allocates nothing.
+@abstract func fill_serial() -> int

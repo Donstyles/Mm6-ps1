@@ -133,6 +133,8 @@ var _warm_up_source: WarmUpSource
 var _far: FarPicture = null
 var _far_camera: Camera3D = null
 var _far_row: FarRowSource = null
+# The `PieceCuller` App hands (place pipeline story 022); null steps nothing.
+var _culler: PieceCuller = null
 var _view_far: float = 0.0
 var _far_near: float = 0.0
 var _far_far: float = 0.0
@@ -283,6 +285,25 @@ func hand_far_row_source(source: FarRowSource) -> void:
 	_far_row = source
 
 
+## Hands the bridge the `PieceCuller` it holds and steps (ADR-0020 Decision 3; place pipeline story
+## 022): each `present` calls its `cull_step` with the shown eye position, the pose the one camera
+## is written from, before the light pool presents and before the far picture's switch, so both
+## read this frame's row. App also hands the same culler with `hand_far_row_source` and to the
+## light pool's `hand_drawn_pieces`. Handing another (or null) replaces it.
+##
+## Example:
+## [codeblock]
+## bridge.hand_piece_culler(PieceCuller.new(ledger.piece_view(), ledger.render_view()))
+## [/codeblock]
+func hand_piece_culler(culler: PieceCuller) -> void:
+	_culler = culler
+
+
+## The `PieceCuller` handed with `hand_piece_culler`; null before and after `teardown`.
+func piece_culler() -> PieceCuller:
+	return _culler
+
+
 ## Hands the bridge the source of the warm-up's material list (story 025). The real source reads the
 ## held place and the figure kinds (ADR-0001 and ADR-0014, Blocked); a test hands a list. With none the
 ## task has nothing to draw and is `DONE` in its first slice.
@@ -424,6 +445,7 @@ func teardown() -> void:
 	_far = null
 	_far_camera = null
 	_far_row = null
+	_culler = null
 	_view_far = 0.0
 	_far_near = 0.0
 	_far_far = 0.0
@@ -472,7 +494,8 @@ func _hold_shaders() -> void:
 ## so the frame that finds a resize draws at the new size (Decision 8; the kit finds a resize the
 ## same way, ADR-0011 Decision 2); then, when a `place_loaded` was recorded, the place (story 029:
 ## the sun pointed, the seven globals, the camera); then the sun's shadow look (story 016);
-## then, the light pool's
+## then the handed `PieceCuller`'s `cull_step` at the shown eye position (place pipeline story
+## 022); then, the light pool's
 ## `present` writes the lights from the values handed this frame (story 012); then the shader clocks, `world_time`, `stage_time` and
 ## `interface_time` from `clocks`, each wrapped at `SHADER_CLOCK_PERIOD`; then the far picture's
 ## update switch (story 033); last the cameras (`_write_camera`: the world camera from the shown
@@ -484,6 +507,9 @@ func present(clocks: ClockView) -> void:
 		_apply_place()
 	if _sun_pending:
 		_apply_shadow_look()
+	if _culler != null and _view != null:
+		_view.shown_pose(_drawn)
+		_culler.cull_step(_drawn.origin)
 	if _light_pool != null:
 		_light_pool.present()
 		if _masks_manifest != null:

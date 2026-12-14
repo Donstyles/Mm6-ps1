@@ -40,11 +40,14 @@ var _cell_size: float = 0.0
 var _far_forms: int = 0
 # The manifest's `seen_bits`; empty with none.
 var _seen: PackedByteArray = PackedByteArray()
+# Rises by one with every `refill` (story 022).
+var _fill_serial: int = 0
 
 
 ## Holds `manifest`'s pieces, replacing the last place's; null holds none. The same object
 ## answers for the new place. Allocates.
 func refill(manifest: PlaceManifest) -> void:
+	_fill_serial += 1
 	_pieces = PackedInt32Array()
 	_lookup = PackedInt32Array()
 	_rooms.clear()
@@ -85,6 +88,11 @@ func piece_at(point: Vector3) -> int:
 		if _pieces[piece * 2 + 1] == room:
 			return piece
 	return -1
+
+
+## A count that rises by one with every `refill`, null or not. Allocates nothing.
+func fill_serial() -> int:
+	return _fill_serial
 
 
 ## How many pieces the held place has; 0 with none held.

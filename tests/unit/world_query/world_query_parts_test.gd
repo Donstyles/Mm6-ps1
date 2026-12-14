@@ -173,6 +173,41 @@ func test_a_part_id_or_body_entered_twice_is_refused_with_a_fault() -> void:
 	assert_eq(_sink.fault_count(), 2, "one fault each")
 
 
+func test_move_count_rises_with_every_move_part_call_a_refused_one_too() -> void:
+	# Arrange
+	_registry.registrar().add_part(DOOR, _make_body(_at(0.0)), _at(0.0))
+	var mover: PartMover = _registry.take_part_mover()
+	var before: int = mover.move_count()
+	# Act
+	mover.move_part(DOOR, _at(1.0))
+	_advance_to(MOVE_FRAME)
+	mover.move_part(DOOR, _at(2.0))
+	mover.move_part(LIFT, _at(3.0))
+	# Assert
+	assert_eq(before, 0, "none before any move")
+	assert_eq(mover.move_count(), 3, "every call counts, the refused one too")
+	assert_eq(_sink.fault_count(), 1, "only the move of a part not entered is a fault")
+
+
+func test_last_move_to_answers_the_last_move_or_otherwise_and_logs_nothing() -> void:
+	# Arrange
+	var body: RID = _make_body(_at(0.0))
+	_registry.registrar().add_part(DOOR, body, _at(0.0))
+	var mover: PartMover = _registry.take_part_mover()
+	_assert_xform(mover.last_move_to(DOOR, _at(9.0)), _at(9.0), "never moved: otherwise")
+	# Act
+	mover.move_part(DOOR, _at(1.0))
+	_advance_to(MOVE_FRAME)
+	mover.move_part(DOOR, _at(2.0))
+	# Assert
+	_assert_xform(mover.last_move_to(DOOR, _at(9.0)), _at(2.0), "the last move")
+	var server: Transform3D = PhysicsServer3D.body_get_state(body,
+			PhysicsServer3D.BODY_STATE_TRANSFORM)
+	_assert_xform(server, mover.last_move_to(DOOR, _at(9.0)), "where its body stands")
+	_assert_xform(mover.last_move_to(GATE, _at(9.0)), _at(9.0), "a part not entered: otherwise")
+	assert_eq(_sink.fault_count(), 0, "a read logs nothing")
+
+
 func test_registrar_answers_the_same_object_on_every_call() -> void:
 	assert_true(_registry.registrar() == _registry.registrar(), "made once")
 

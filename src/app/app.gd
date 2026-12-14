@@ -117,7 +117,8 @@ func _boot() -> void:
 	# bridge, World structure, Sound, the kit and the options handout.
 	stages.stage_8(_services)
 	_part_mover = stages.stage_9(_services, self)
-	stages.stage_10(_services, self, RootWindowSize.new(get_window()))
+	stages.stage_10(_services, self, RootWindowSize.new(get_window()), BootStages.SOUND_BUS_PREFIX,
+			_part_mover)
 	stages.stage_10_check_keys(_services, report)
 	stages.stage_11(_services)
 	stages.stage_12(_services, close_if_asked)
