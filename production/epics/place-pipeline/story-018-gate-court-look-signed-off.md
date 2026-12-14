@@ -1,7 +1,7 @@
 # Story 018: `gate_court` reads as baked light and haze in vertices on the project's shaders, and the art-director signs its stills
 
 > **Epic**: Place pipeline
-> **Status**: In Review (stills retained; art-director sign-off pending)
+> **Status**: Done (art-director SIGNED the third resubmission, 2026-12-14)
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Visual/Feel
 > **Estimate**: S
@@ -241,3 +241,11 @@ Lead rulings needed:
 26. The timber tile's value (the gate's shaded court face about 22 in 255 on clay stand-ins) goes to the art-director with the third resubmission, with the two options named (Ochre at full value, or a lighter timber).
 27. A tile on a travelling part stays refused until a story gives the travelling material a texture slot. A check of the gate's outline against the arch is owed to a later pass.
 28. The third resubmission goes to the art-director now; the second resubmission's blank sign-off section stays as a record that it was superseded.
+
+## Lead rulings (2026-12-14, after the art-director signed)
+
+29. Story 018 is Done: the art-director SIGNED the third resubmission, all five criteria passing for this story's share.
+30. Region tones are measured as a share of the same surface's value in full sun on open ground, per channel in display values; the only absolute figure is the never-black floor of 20. Gate court is Sanctuary, the passage Enclosed.
+31. The art-director's proposed art bible wording (in open air a region's tone is the full cast shadow on open ground; recesses up to about a fifth deeper through story 049; covered parts toward Enclosed; nothing under 20) is accepted under the owner's standing approval and goes into the art bible's Section 4 in a separate docs change.
+32. The leaf at about 22 in 255 is the first surface to watch: if a change takes it under 20, adjust the passage light first (story 037 or the shade patch under cover), then the tile at Ochre's full value, never a lighter timber.
+33. Two patterns to check against the layout at the kit look: 04 at x 583 to 605, y 225 to 250, and 03 at x 245 to 300, y 505 to 540.

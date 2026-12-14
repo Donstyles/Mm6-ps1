@@ -186,10 +186,83 @@ Notes:
 
 ## art-director sign-off (third resubmission)
 
-Verdict:
+Verdict: SIGNED
 
-Signed:
+Signed: art-director. All five criteria pass for this story's share. Kit and later stories own the open items (listed below), and lead rulings 10, 11, 15 and 27 already route them, so none blocks this story.
 
-Date:
+Date: 2026-12-14
 
 Notes:
+
+**How these were judged.** I looked at all seven PNGs whole, at 960 by 540, by eye. Figures marked "by eye" are my reading of the stills. "Measured" figures come from the picture test (`stamp.txt`, the Measured list above). "Worked" figures are mine, worked from the measured ones or from the art bible's hexes. The second resubmission was never judged (ruling 28), and the shade lift changed every still. As my last sign-off said would happen in that case, I judged all five criteria again on this set and did not carry the earlier passes over. These are still clay stand-ins, with one timber tile on the portcullis. I judged shape, light and tone, not texture finish. The following are known, routed by lead rulings and not counted against this story: soft wall-foot and corner darkening (kit story 049, ruling 10), inside-corner seams (kit story 041, ruling 10), the walkway's level open edge (kit story 044, ruling 15), the covered passage's shared haze (story 037, ruling 11) and the gate's outline check (ruling 27).
+
+**1. Baked shade is darkest in recesses and where things meet the ground: PASS (this story's share).**
+- Recesses. The passage's vault and jambs in 05 (about x 380 to 610, y 100 to 355) are the darkest large area in the frame: charcoal with a cool lean, never black (measured 1st percentile 35). The shut leaf in 02 and 07 is the darkest surface in those frames, at 22 to 32 in 255, over the floor of 20 (see answer 4). The rampart's shaded face (07 left, x 0 to 470) and the stair side (03 left) are a lifted mid blue-grey and are darker than any open ground near them.
+- Where things meet the ground: no ticks, blotches or broken lines in 02, 04, 05, 06 or 07. As before, a wall's foot does not deepen yet, and the inside corners carry a short dark seam (02 about x 730, y 215 to 250; 06 about x 520, y 190 to 235; 07 about x 505, y 165 to 240; 07 about x 683 to 690, y 185 to 225, where the proud return meets the west wall; 03 about x 270, y 235 to 250). These are known and belong to stories 049 and 041. The criterion is fully met only after story 049 lands.
+- Advisory, depth. The deepest 1 percent of 05 (0.22 of sunlit paving) is a little past Enclosed ground's share (about 0.26 to 0.30; see answer 3). By eye it reads as charcoal, not a hole. The fix is the passage's own dark haze at the Enclosed tone (story 037, ruling 11), which lifts its darkest surfaces toward that tone. Not a fail here.
+
+**2. No hard-edged designed shadow: PASS.**
+- 02 and 07, the reason for the last two refusals: the staircase is gone (answer 1).
+- Every baked shadow is a soft patch with no drawn edge. The west wall's shadow in 02 (x 0 to 300, y 200 to 340) is soft. So are the rampart's and east wall's shadows across the court in 03, which are wide with about a metre of fall-off. The parapet's shadow along the walkway in 04 (x 560 to 760) is soft, with smudges that follow its wobbling top and no lattice dashes. The passage floor's shade in 05 is soft, and so is the rampart's shadow under the figure in 07.
+- Advisory, not a fail. The fine streaks in 03's fall-off (about x 800 to 900, y 300 to 540) remain (`sun_rays`), as before. Two small patterns read, by eye, as geometry rather than shade, though I have not checked either against the layout: the short pale horizontal lines at the walkway's far end in 04 (about x 583 to 605, y 225 to 250) look like the stair's tread edges, and the serrated strip at the bottom of 03 (about x 245 to 300, y 505 to 540) looks like the stair's nosings under the eye. If either turns out to be shade, it goes with the `sun_rays` advisory.
+
+**3. Joints and tops are not dead straight: PASS (this story's share).**
+- The gatehouse's top sags and rises, and its corners lean in 01 (x 425 to 585, y 140 to 275), 02, 03 and 05. Its court face is one bent surface with no ruled crease. The parapet's top rises and falls in 04 (right, x 640 to 960). The curtain walls' tops wobble (02, 06).
+- The proud return now reads as a narrow face rather than a blot: 02 about x 303 to 315, foot to near the top; 03 about x 247 to 275, foot to top. In 07 its edge shows only the corner seam noted under criterion 1.
+- The new leaf is not warped, but its visible outline is the arch's own. Its head sits 0.05 m inside the vault, and no gap or ruled line shows between them in 01, 02 or 07. A shape check of the outline against the arch is owed to a later pass (ruling 27).
+- Known, not counted: the walkway's level open edge in 04 (story 044); the right curtain wall's top reads nearly straight at the arrival in 01 (x 575 to 760, y 190 to 205), which falls under kit story 041's general wall rule.
+
+**4. The doorway fades into its neighbour's haze without a step: PASS.**
+- In 05 there is no line at either mouth on the passage's floor, sides or vault, and none at the inner mouth in 02 or 07 (measured: 0.00 in 255 within 4 m). As before, this passes by construction because the two rooms share one haze. The covered-passage case is judged when story 037 lands (ruling 11).
+
+**5. A figure-sized caster's shadow falls on the baked ground, and its dark side takes the shadow tone, never black: PASS.**
+- 06: the capsule's shadow (x 365 to 550, y 298 to 308) lies on the baked paving in its own stretched shape, with a soft edge. It is a blue-grey of the same family as the shaded east wall behind it (measured 102, 108, 122 against 168 beside it). The dark side is measured at (93, 101, 117).
+- 07: the mover's shadow (x 460 to 610, y 293 to 307) and the rampart's baked shadow read as one lifted tone, one soft shadow language. Measured: mover (87, 95, 107) against baked (82, 89, 103), lighter by 5.6, 6.2 and 4.4, never darker, inside story 079 ruling 1's 8. I cannot see the gap by eye. The dark side is measured at (85, 93, 107), within 2.2 of the mover's shadow. The body stays provisional until ADR-0014's figure shader exists.
+
+**The lead's questions.**
+
+1. **Criterion 2 on stills 02 and 07, after the round head and the timber tile: it passes.**
+   - In 02 the shut leaf (about x 437 to 485, y 225 to 310) is a warm dark-brown arched door with faint vertical boards. Its head follows the arch's curve a hand inside the vault, and it has no stepped or square shape.
+   - The vault and right jamb beside it (x 485 to 535) keep their cool grey. The diagonal shade on the right haunch (about x 495 to 530, y 215 to 300) is a soft band with no drawn edge.
+   - The one hard line is the vertical where the leaf meets the jamb (02 about x 485; 07 about x 870). That is a real object's edge, which Section 3 allows.
+   - In 07 the leaf (about x 805 to 870, y 155 to 250) is round-headed with visible boards, and the vault to its right (x 870 to 950) fades softly.
+   - At the arrival (01, x 462 to 500, y 220 to 272) the outer face reads at once as an ochre arched door inside the shaded gatehouse. That is a warm made thing at the threshold, where the arrival should pull the eye (Section 4: Ochre is "the colour of made things").
+   - Ruling 21's reason holds: the warm hue is what separates timber from shade on clay. It also gives the right reading of state. A shut gate is a dark closed shape inside the sunlit court face (02). A lifted gate is the lit road inside a dark frame (05), Section 3's "lighter shape inside a darker frame".
+
+2. **Ruling 23, the warmer sun on sun-facing walls: accepted.**
+   - A clear region is "a warm key over cool shadow", and "the key is only ever a pale tint" (Section 4). By eye the sun-facing faces are a pale cream, never yellow or orange: 01's south face (about x 548 to 583, y 145 to 270), 02's court face, 06's left wall and 07's far wall. The shade against them is clearly cool.
+   - Worked roughly from the knobs: a face square to the sun's bearing takes red over blue of about 1.1 to 1.15 in light, about 1.05 to 1.07 in display. That is a tint, not a colour.
+   - Holding the sunlit ground neutral at (0.70, 0.71, 0.71) is what makes the walls show the warmth. That is acceptable: the warm-over-cool opposition reads between the walls and the shade.
+   - Two things to watch, not faults. (a) At the kit look (story 029 and the kit stories), Mortar is already warm, so it will lean further on sun-facing faces. It must stay a pale cream, never reading as Ochre. (b) If story 037 gives gate court an overcast or other region, the opposition flips (cool key, warm shade) and these figures are retuned there.
+
+3. **Ruling 24, how the region tones are measured, and gate court's region.**
+   - **The measure is a share, not an absolute display value.** A shadow tone is "as seen on Lichen grey": it is the display colour a Lichen grey surface takes at that shade when the same surface in the region's full sun displays as Lichen grey `#98A088`. So the tone is measured per channel, in display values, as a share of the same surface's value in full sun on open ground. Samples are taken past the soft edges, as check 9 does.
+   - Display values follow close to a power of light, so the share barely depends on albedo. It can be measured on white clay now and still holds on textured stone and timber later. A luminance share, like check 9's 0.553, is a fair summary. The per-channel figures carry the cool lean, so they govern.
+   - The shares are: Sanctuary `#505860` 0.53, 0.55, 0.71 (luminance about 0.555); Enclosed ground `#283028` about 0.26, 0.30, 0.29.
+   - The one absolute figure is the never-black floor: 20 in 255 on the darkest surface in a frame.
+   - **Region: read it as Sanctuary, with the passage as Enclosed ground. The builder's reading is right.** Gate court's light (a clear warm sun over cool sky shade, the sun 30 degrees up) matches only the Sanctuary row: clear, early evening. Section 2 ("The place owns the light") names "a covered part" as an enclosed place whose shade is the Enclosed ground row, and the 12 m passage under the gatehouse is a covered part.
+   - Which region gate court stands in on the world's map is for the epic and the owner, not me. If it is placed elsewhere, its sky, sun, haze and tone change through story 037, and these stills are judged again.
+   - **A conflict I made, and how I propose to close it.** My resubmission target asked for two things that cannot both hold: a full open-ground cast shadow at "half to three fifths" of sunlit, and open-air recesses deeper than that yet never past the Sanctuary tone, which itself sits at 0.55. Measured now, the cast shadow is at the tone: 0.512, 0.555, 0.658 against 0.53, 0.55, 0.71, within 0.05 per channel. By eye that depth is right for this world, so I would not lift the open shade again (ruling 20).
+   - The art bible already records that the shadow-tone hexes "were chosen for flat cast shadow" and "need a look against the first lit scene" (Section 4, Recorded). Gate court is that look. My proposal for the owner, as a Section 4 amendment that I have not made here:
+     - In open air, a region's tone is the full cast shadow on open ground.
+     - Open-air recesses, wall feet and inside corners go deeper through story 049's cavity term, by about a fifth at most (about 0.45 share for the Sanctuary).
+     - Covered parts go toward the Enclosed ground tone at their darkest.
+     - Nothing goes under 20 in 255.
+   - This sign-off does not depend on that amendment: the story's criteria name no tone figure.
+
+4. **Ruling 26, the gate's shaded court face at about 22 in 255: accept the tile as it is, Ochre one step under its ceiling. Neither fix is needed now.**
+   - A lighter timber is not open. Ochre's hex is a ceiling: "surface ramps step down from them, and only Ember and effects may be stronger" (Section 4). Timber lighter than Ochre breaks that rule and drifts toward kept Mortar stone.
+   - Ochre at its full ceiling is allowed but buys only about 10 percent, roughly 2 to 3 in 255 on that face. The reading would not change.
+   - The low value is albedo, not shade. By the share measure in answer 3, the leaf's shade is the passage's. It is darker than the vault only because white clay stands in for stone. Worked from the hexes, Ochre's relative luminance is about 0.28 and Lichen grey's about 0.34, so on textured stone the vault drops to sit just above the leaf, as the builder notes.
+   - By eye it reads as a door, not a hole: warm hue and boards in 02, plain in 07 and 01.
+   - It passes the floor of 20 with 2 in 255 to spare, so it is the first surface to watch. If a later light change takes the leaf's shaded face under 20, the first lever is the passage's light: its own dark haze at the Enclosed tone (story 037), or the cover patch (ADR-0014, ruling 19). The second lever is the tile at Ochre's full ceiling. The light changes I mean include story 037's passage haze, the cover patch, and textured stone changing the bounce. A timber lighter than Ochre is never the fix.
+
+**Open items and owners (none blocks this story).**
+- No deepening at wall feet; corners not darker than mid-wall: kit story 049 (ruling 10).
+- Short dark seams at inside corners (02, 03, 06, 07, listed under criterion 1): kit story 041 (ruling 10).
+- The walkway's level open edge (04): kit story 044 or a later gate court pass (ruling 15).
+- The passage's deepest 1 percent a little past Enclosed ground's share (05), and the shared haze in a covered passage: story 037 (ruling 11).
+- Fine streaks in 03's fall-off: `sun_rays`, advisory.
+- The gate's outline checked against the arch: a later pass (ruling 27).
+- The stand-in caster's body: ADR-0014's figure shader.
+- Section 4's shadow-tone amendment (answer 3): proposed for the owner. Not made here.
