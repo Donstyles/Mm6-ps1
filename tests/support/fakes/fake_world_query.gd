@@ -40,6 +40,9 @@ var rays: int = 0
 var sweeps: int = 0
 ## Overlaps asked so far.
 var overlaps: int = 0
+## `up_cast_fraction` calls so far (story 026b). Each is also logged and counted as a sweep
+## straight up (`sweeps`, `sweep_motions`, `up_sweeps`), so the walker's sweep tallies read as before.
+var up_casts: int = 0
 ## `ground_at` calls so far.
 var grounds: int = 0
 ## Rays cast inside `ground_at` (1 to 5 a call by Decision 5; 0 for a scripted answer).
@@ -80,6 +83,10 @@ const SEAM_REACH: float = 0.001
 const SEAM_LEAVING: float = 0.001
 
 var _shapes: Array[Shape] = []
+var _up_hit: SweepHit = SweepHit.new()
+var _stale_regions: Array[AABB] = []
+var _stale_normals: PackedVector3Array = PackedVector3Array()
+var _stale_parts: Array[StringName] = []
 var _seam_points: PackedVector3Array = PackedVector3Array()
 var _seam_normals: PackedVector3Array = PackedVector3Array()
 # The nearest contact of the shape being cast; filled by the helpers below.
@@ -130,6 +137,21 @@ func add_seam(point: Vector3, normal: Vector3) -> void:
 	_seam_normals.append(normal.normalized())
 
 
+## Scripts amendment 3's rest info (world queries story 026b): a sweep that hits from `feet`
+## inside `region` answers `normal` and `part_id` (kind PART when it names one) in place of its
+## contact's own, as the engine's rest info names a part the cylinder still overlaps; unless
+## `part_id` is the sweep's `exclude_part`, when the contact's own answer stands.
+##
+## Example:
+## [codeblock]
+## fake.add_stale_contact(AABB(Vector3(1, 0, -1), Vector3(1, 1, 2)), Vector3(0, 0, 1), &"crate")
+## [/codeblock]
+func add_stale_contact(region: AABB, normal: Vector3, part_id: StringName = &"") -> void:
+	_stale_regions.append(region)
+	_stale_normals.append(normal.normalized())
+	_stale_parts.append(part_id)
+
+
 ## Clears the sweep and `ground_at` logs and the call counts (a test's set-up made calls).
 func clear_log() -> void:
 	sweep_starts.clear()
@@ -141,6 +163,7 @@ func clear_log() -> void:
 	ground_gap_radii.clear()
 	rays = 0
 	sweeps = 0
+	up_casts = 0
 	overlaps = 0
 	grounds = 0
 	ground_rays = 0
@@ -208,8 +231,18 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 	if out.hit:
 		var length: float = motion.length()
 		out.fraction = maxf(0.0, best - (skin / length if length > 0.0 else 0.0))
+		_stale(feet, exclude_part, out)
 	sweep_fractions.append(out.fraction)
 	return out.hit
+
+
+## The safe fraction (1.0 when clear) of the cylinder at `feet` swept straight up by `rise`: this
+## fake's own `sweep`, so it is logged and counted as one (story 026b).
+func up_cast_fraction(feet: Vector3, rise: float, radius: float, height: float, mask: int) -> float:
+	up_casts += 1
+	if not sweep(feet, Vector3.UP * rise, radius, height, mask, &"", _up_hit):
+		return 1.0
+	return _up_hit.fraction
 
 
 ## True when a shape in `mask` overlaps the cylinder; `out_parts` gets the part ids, sorted.
@@ -322,6 +355,21 @@ func _in_bounds(shape: Shape, point: Vector3) -> bool:
 	var hi: Vector3 = shape.bounds.end + Vector3.ONE * 0.000001
 	return point.x >= lo.x and point.x <= hi.x and point.z >= lo.z and point.z <= hi.z \
 			and point.y >= lo.y and point.y <= hi.y
+
+
+# A scripted stale rest info (see `add_stale_contact`): the first region holding `feet` whose part
+# is not `exclude` names its normal and part in `out`.
+func _stale(feet: Vector3, exclude: StringName, out: SweepHit) -> void:
+	for index: int in _stale_regions.size():
+		var part_id: StringName = _stale_parts[index]
+		if part_id != &"" and part_id == exclude:
+			continue
+		if not _stale_regions[index].grow(0.000001).has_point(feet):
+			continue
+		out.normal = _stale_normals[index]
+		out.part_id = part_id
+		out.kind = WorldQuery.HitKind.PART if part_id != &"" else WorldQuery.HitKind.STATIC
+		return
 
 
 # A scripted ghost contact at a seam: fraction 0 with the seam's normal (see `add_seam`).

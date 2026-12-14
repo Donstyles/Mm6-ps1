@@ -99,6 +99,21 @@ func test_walking_open_floor_at_5_is_5_queries_and_at_9_over_0_1_s_is_29() -> vo
 	assert_eq(_world.overlaps + _world.sweeps + _world.ground_rays, 29, "the fake's tallies sum the same")
 
 
+func test_a_gap_answered_by_the_along_pair_counts_its_3_rays_as_the_fake_casts_them() -> void:
+	# Story 026b: a middle ray missing over a 0.3 m gap, the pair along the move answering, is
+	# counted as the 3 rays cast (no longer the worst 5), so the count equals the fake's tallies.
+	_world.add_box(AABB(Vector3(-5.0, -1.0, -3.0), Vector3(5.0, 1.0, 6.0)), &"stone")
+	_world.add_box(AABB(Vector3(0.3, -1.0, -3.0), Vector3(5.0, 1.0, 6.0)), &"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3(-0.5, 0.0, 0.0))
+
+	_walker.step(state, Vector3(5.0, 0.0, 0.0), 0.2, WorldQuery.MASK_BODY, _events)
+
+	assert_true(_world.ground_rays > _world.grounds, "set-up: some ground was asked of the gap pairs")
+	assert_eq(state.where, CylinderWalker.Where.ON_GROUND, "set-up: walked over the gap")
+	assert_eq(_walker.queries_last_step, _world.overlaps + _world.sweeps + _world.ground_rays,
+			"the walker counts what the fake cast")
+
+
 func test_a_worst_scene_of_seamed_corner_and_gaps_stays_in_every_bound_over_100_steps() -> void:
 	# An inner corner (walls facing -X and -Z), the middle line over a gap on every piece (the
 	# ground answers by the gap rule, so each ground counts its 5 rays), and a ghost contact at

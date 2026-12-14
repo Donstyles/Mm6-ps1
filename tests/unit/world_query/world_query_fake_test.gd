@@ -263,3 +263,17 @@ func test_a_sweep_onto_a_sloped_plane_reports_the_contact_at_the_rim() -> void:
 
 	assert_almost_eq(out.point.x, RADIUS, TOLERANCE, "the uphill rim's x")
 	assert_almost_eq(out.point.y, RADIUS, TOLERANCE, "the uphill rim's height")
+
+
+func test_up_cast_fraction_answers_the_safe_fraction_under_a_roof_and_1_when_clear() -> void:
+	# Story 026b: the motion-only up cast. Each is also logged and counted as a sweep straight up.
+	_query.add_box(AABB(Vector3(-1.0, 3.0, -1.0), Vector3(2.0, 1.0, 2.0)))
+
+	var clear: float = _query.up_cast_fraction(Vector3.ZERO, 0.4, 0.4, 1.8, WorldQuery.MASK_BODY)
+	var roofed: float = _query.up_cast_fraction(Vector3.ZERO, 2.0, 0.4, 1.8, WorldQuery.MASK_BODY)
+
+	assert_eq(clear, 1.0, "clear: the whole rise")
+	assert_almost_eq(roofed, 0.6 - _query.skin / 2.0, 0.000001, "1.2 of 2.0 m, less the skin")
+	assert_eq(_query.up_casts, 2, "two up casts")
+	assert_eq(_query.up_sweeps(), 2, "logged as sweeps straight up")
+	assert_eq(_query.sweeps, 2, "and counted as sweeps")

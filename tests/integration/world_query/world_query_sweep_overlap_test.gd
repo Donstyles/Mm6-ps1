@@ -230,3 +230,25 @@ func test_one_cylinder_is_kept_per_size_and_reused() -> void:
 
 	assert_eq(one_size, 1, "one size seen: one cylinder")
 	assert_eq(_query.cylinder_sizes(), 2, "a second size: a second cylinder")
+
+
+func test_up_cast_fraction_is_one_motion_cast_with_no_rest_info_and_the_sweeps_safe_fraction() -> void:
+	# Story 026b: under the wall chunk's underside (y -1), and clear of everything.
+	var under: Vector3 = Vector3(2.25, -3.5, 0.0)
+	_sweep(under, Vector3.UP, WorldQuery.MASK_BODY)
+	var swept: float = _hit.fraction
+	_query.reset_query_counts()
+
+	var fraction: float = _query.up_cast_fraction(under, 1.0, RADIUS, HEIGHT, WorldQuery.MASK_BODY)
+
+	assert_true(_hit.hit, "set-up: the sweep meets the underside")
+	assert_almost_eq(fraction, swept, 0.000001, "the sweep's own safe fraction")
+	assert_true(fraction > 0.7 - SHORT_MAX and fraction <= 0.7, "0.7 m of 1.0 to the underside, got %f" % fraction)
+	assert_eq(_query.cast_queries, 1, "one motion cast")
+	assert_eq(_query.rest_queries, 0, "no rest info")
+	assert_eq(_query.engine_queries(), 1, "1 engine query, as Decision 3 counts it")
+
+	_query.reset_query_counts()
+	assert_eq(_query.up_cast_fraction(Vector3(20.0, 0.0, 20.0), 1.0, RADIUS, HEIGHT,
+			WorldQuery.MASK_BODY), 1.0, "clear: the whole rise")
+	assert_eq(_query.engine_queries(), 1, "one motion cast when clear")

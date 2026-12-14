@@ -351,3 +351,16 @@ func test_overlap_touching_the_border_from_the_queryable_cell_is_false() -> void
 	assert_false(_query.overlap(Vector3(BORDER_X - TOUCH_RADIUS, LIFT, ROW_Z), TOUCH_RADIUS,
 			HEIGHT, WorldQuery.MASK_BODY, _parts), "its square touches the border, not over it")
 	assert_eq(_sink.fault_count(), 0, "no fault")
+
+
+func test_an_up_cast_over_a_closed_cell_answers_0_with_no_engine_query() -> void:
+	# Story 026b: a body over a closed cell stands in a wall (Decision 2), so no lift.
+	_query.reset_query_counts()
+	var inside: float = _query.up_cast_fraction(Vector3(BORDER_X + 1.0, LIFT, ROW_Z), 0.4, RADIUS,
+			HEIGHT, WorldQuery.MASK_BODY)
+	var astride: float = _query.up_cast_fraction(Vector3(BORDER_X - 0.2, LIFT, ROW_Z), 0.4, RADIUS,
+			HEIGHT, WorldQuery.MASK_BODY)
+
+	assert_eq(inside, 0.0, "over the closed cell: no rise")
+	assert_eq(astride, 0.0, "reaching into the closed cell: no rise")
+	assert_eq(_query.engine_queries(), 0, "no engine query")

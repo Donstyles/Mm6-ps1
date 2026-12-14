@@ -36,6 +36,7 @@ func test_a_0_9_m_move_is_nine_pieces_each_up_cast_swept_and_grounded() -> void:
 	assert_eq(state.ground.ground_kind, &"grass")
 	assert_eq(_events.size(), 0, "a clear walk appends no event")
 	assert_eq(_world.up_sweeps(), 9, "an exact multiple of ground_probe_step is 9 pieces, not 10")
+	assert_eq(_world.up_casts, 9, "each up cast is the motion-only up cast (story 026b)")
 	assert_eq(_world.sweeps - _world.up_sweeps(), 9, "one lifted sweep a piece")
 	assert_eq(_world.grounds, 9, "one ground_at a piece")
 	assert_eq(_world.overlaps, 2, "the stuck and push overlaps, once a step (story 022)")

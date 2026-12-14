@@ -71,6 +71,10 @@ const REST_MIN_SQUARED: float = 0.000000000001
 ## Ground rays a `ground_at` whose middle ray missed is counted as against a creature's ray cap: the
 ## middle and both gap pairs (Decision 5's worst; story 021).
 const GAP_RAYS_WORST: int = 5
+## Ground rays of a `ground_at` answered by its along pair: the middle and that pair (story 026b).
+const ALONG_PAIR_RAYS: int = 3
+## How near a gap-rule hit must lie to the along pair's vertical to be read as its answer, m.
+const GAP_RAY_PLACE: float = 0.0001
 
 ## Pieces undone in the last `step` (a wall met with no progress). Read-only: a test and perf
 ## reading (Validation 3's "0 blocked pieces"), not an event.
@@ -163,6 +167,8 @@ var _blocked: bool = false
 # Records reused by every query (Decision 2: caller-owned, no allocation in the hot path).
 var _hit: SweepHit = SweepHit.new()
 var _ground: GroundHit = GroundHit.new()
+## The rays the last `ground_at` was counted (`_ground_rays_cast`).
+var _ground_rays: int = 0
 var _parts: Array[StringName] = []
 var _moved: Array[StringName] = []
 var _motion: PartMotion = PartMotion.new()
@@ -397,11 +403,31 @@ func _sweep(feet: Vector3, motion: Vector3, mask: int, exclude: StringName) -> b
 	return met
 
 
-# `ground_at` into `_ground`: 1 when the middle ray found ground, else `GAP_RAYS_WORST`.
+# `ground_at` into `_ground`, counted by `_ground_rays_cast`.
 func _ground_at(at: Vector3, top: float, bottom: float, gap_radius: float, along: Vector3) -> bool:
 	var found: bool = _world.ground_at(at, top, bottom, gap_radius, along, _ground)
-	_queries += 1 if found and not _ground.by_gap else GAP_RAYS_WORST
+	_ground_rays = _ground_rays_cast(at, gap_radius, along)
+	_queries += _ground_rays
 	return found
+
+
+# The rays the last `ground_at` cast, as far as its answer shows (Decision 5's order: the middle,
+# the pair along `along`, the pair across): 1 when the middle ray found ground; 3 when the along
+# pair answered, its hit on one of that pair's verticals (`gap_radius` off the middle along
+# `along`, within `GAP_RAY_PLACE`; story 026b, so a seam under the middle line counts as the
+# engine does); else `GAP_RAYS_WORST` (an across pair's answer, no ground, `along` with no flat
+# part, or an answer whose place names no ray).
+func _ground_rays_cast(at: Vector3, gap_radius: float, along: Vector3) -> int:
+	if _ground.found and not _ground.by_gap:
+		return 1
+	var way: Vector2 = Vector2(along.x, along.z)
+	if not _ground.found or way.length_squared() < REST_MIN_SQUARED:
+		return GAP_RAYS_WORST
+	way = way.normalized()
+	var off: Vector2 = Vector2(_ground.point.x - at.x, _ground.point.z - at.z)
+	if absf(absf(off.dot(way)) - gap_radius) <= GAP_RAY_PLACE and absf(off.cross(way)) <= GAP_RAY_PLACE:
+		return ALONG_PAIR_RAYS
+	return GAP_RAYS_WORST
 
 
 # True when the body at `feet` (cast from `skin` above) can move by `motion` without meeting
@@ -545,16 +571,16 @@ func _walk(state: WalkerState, velocity: Vector3, dt: float, mask: int,
 # middle ray hit, else the 5 Decision 5 allows at most (the middle and both gap pairs; the answer
 # does not show how many of the pairs' rays were cast, so the worst is taken).
 func _ground_rays_spent() -> int:
-	return 1 if _ground.found and not _ground.by_gap else GAP_RAYS_WORST
+	return _ground_rays
 
 
-# Decision 3 step 2a: a sweep straight up by `step_height` from the feet plus `skin`; the lift is
-# its safe fraction of `step_height` (less under a roof). Its rest info is not used (lead ruling 2).
+# Decision 3 step 2a: the up cast straight up by `step_height` from the feet plus `skin`
+# (`WorldQuery.up_cast_fraction`: one motion cast, no rest info; story 026b); the lift is its safe
+# fraction of `step_height` (less under a roof).
 func _up_cast(feet: Vector3, mask: int) -> float:
-	_world.sweep(feet + Vector3.UP * _knobs.skin, Vector3.UP * _body.step_height, _body.radius,
-			_body.height, mask, &"", _hit)
 	_queries += 1
-	return (_hit.fraction if _hit.hit else 1.0) * _body.step_height
+	return _world.up_cast_fraction(feet + Vector3.UP * _knobs.skin, _body.step_height, _body.radius,
+			_body.height, mask) * _body.step_height
 
 
 # Rule 17's stuck test: the body lifted by the step's first up cast, at the step's start, overlaps
@@ -595,16 +621,36 @@ func _lifted_sweep(lifted: Vector3, piece: Vector3, mask: int) -> Vector3:
 
 # One lifted sweep of at most `SLIDES_MAX` casts from `from` by `motion`; after each contact the
 # rest is turned (`_turn`). Keeps the last contact's normal for the seam retry.
+#
+# Story 026b (lead rulings, 2026-12-14): a contact whose normal does not oppose the cast's motion
+# (`normal.dot(rest) >= 0`) cannot have stopped it; on a real space it is the rest info naming a
+# part the cylinder still overlaps (ADR-0010 amendment 3). Such a contact naming a part is cast
+# again from the same place with that part left out, as one of the `SLIDES_MAX` casts, so the face
+# that stopped it is found. One naming no part (or met again with the part left out) is not
+# turned along: the body moves the cast's safe fraction and the rest turns along the last
+# opposing contact of this sweep, or goes on unturned when there is none. Only opposing contacts
+# are kept for the seam retry.
 func _slide_sweep(from: Vector3, motion: Vector3, mask: int) -> Vector3:
 	var at: Vector3 = from
 	var rest: Vector3 = motion
+	var exclude: StringName = &""
 	_contacted = false
 	for cast: int in SLIDES_MAX:
 		if rest.length_squared() < REST_MIN_SQUARED:
 			break
-		_sweep(at, rest, mask, &"")
+		_sweep(at, rest, mask, exclude)
 		if not _hit.hit:
 			return at + rest
+		if _hit.normal.dot(rest) >= 0.0:
+			if _hit.kind == WorldQuery.HitKind.PART and _hit.part_id != exclude:
+				exclude = _hit.part_id
+				continue
+			at += rest * _hit.fraction
+			rest *= 1.0 - _hit.fraction
+			if _contacted:
+				rest = _turn(rest, _contact_normal)
+			continue
+		exclude = &""
 		at += rest * _hit.fraction
 		_contacted = true
 		_contact_normal = _hit.normal
@@ -924,9 +970,9 @@ func _step_up(state: WalkerState, at: Vector3, remaining: Vector3, dropped: floa
 	var reach: float = Vector2(contact.x - at.x, contact.z - at.z).dot(Vector2(direction.x, direction.z)) \
 			+ _body.radius
 	forward = direction * maxf(asked, reach)
-	_world.sweep(at, Vector3.UP * _body.step_height, _body.radius, _body.height, _mask, &"", _hit)
 	_queries += 1
-	var lift: float = (_hit.fraction if _hit.hit else 1.0) * _body.step_height
+	var lift: float = _world.up_cast_fraction(at, _body.step_height, _body.radius, _body.height,
+			_mask) * _body.step_height
 	if lift <= STEP_UP_ROOM_MIN:
 		return false
 	var raised: Vector3 = at + Vector3.UP * lift

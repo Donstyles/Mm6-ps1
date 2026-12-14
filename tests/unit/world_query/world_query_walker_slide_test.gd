@@ -192,3 +192,47 @@ func _back_off_index() -> int:
 
 func _is_up(motion: Vector3) -> bool:
 	return motion.x == 0.0 and motion.z == 0.0 and motion.y > 0.0
+
+
+# --- Story 026b: contacts that do not oppose the motion -------------------------------------------
+
+func test_a_part_named_by_a_contact_not_against_the_motion_is_cast_again_without_it_and_the_wall_slid_along() -> void:
+	# Amendment 3 on a real space (story 025): with a part still overlapped, the rest info names it
+	# (normal +z, along the motion), not the wall that stopped the cast.
+	_world.add_plane(WALL)
+	_world.add_stale_contact(AABB(Vector3(0.0, -1.0, -1.0), Vector3(3.0, 3.0, 4.0)), Vector3(0, 0, 1),
+			&"crate")
+	var state: WalkerState = WalkerBodies.on_ground(AT_WALL)
+	var velocity: Vector3 = Vector3(1.0, 0.0, 0.577350269).normalized() * 5.0
+	var time: float = 0.2
+
+	_walker.step(state, velocity, time, WorldQuery.MASK_BODY, _events)
+
+	var pieces: int = _world.up_sweeps()
+	assert_almost_eq(state.feet.x, 1.6, WALL_TOLERANCE, "at the wall")
+	assert_almost_eq(state.feet.z, velocity.z * time, WALL_TOLERANCE,
+			"the clear wall's slide, got z %f" % state.feet.z)
+	assert_eq(_walker.pieces_undone_last_step, 0, "no piece undone")
+	assert_le(_world.sweeps - pieces, 3 * pieces, "the cast without the part is one of a piece's 3")
+
+
+func test_a_static_contact_not_against_the_motion_is_not_turned_along() -> void:
+	# No part to leave out: the body moves the cast's safe fraction and the rest goes on unturned.
+	_world.add_plane(WALL)
+	_world.add_stale_contact(AABB(Vector3(0.0, -1.0, -1.0), Vector3(3.0, 3.0, 4.0)), Vector3(0, 0, 1))
+	var state: WalkerState = WalkerBodies.on_ground(AT_WALL)
+	var velocity: Vector3 = Vector3(1.0, 0.0, 0.577350269).normalized() * 5.0
+
+	_walker.step(state, velocity, 0.2, WorldQuery.MASK_BODY, _events)
+
+	var flat: PackedVector3Array = PackedVector3Array()
+	for motion: Vector3 in _world.sweep_motions:
+		if motion.x != 0.0 or motion.z != 0.0:
+			flat.append(motion)
+	assert_true(flat.size() >= 2 and _world.sweep_fractions[1] < 1.0,
+			"set-up: the first piece's cast meets the wall, and a cast follows")
+	if flat.size() >= 2:
+		var first: Vector3 = flat[0].normalized()
+		var second: Vector3 = flat[1].normalized()
+		assert_almost_eq(second.dot(first), 1.0, TOLERANCE,
+				"the rest after a contact along the motion keeps its way, got %s after %s" % [flat[1], flat[0]])

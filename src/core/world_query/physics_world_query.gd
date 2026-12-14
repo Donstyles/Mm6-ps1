@@ -5,7 +5,8 @@
 ## `MoverRegistry.part_of`, never by layer.
 ##
 ## Built by world queries stories 009 (`ray` and the start rule), 010 (`sweep`, `overlap`), 011
-## (`ground_at` and the gap rule), 012 (`NOT_LOADED`) and 013 (ground kinds and the fall-out height).
+## (`ground_at` and the gap rule), 012 (`NOT_LOADED`), 013 (ground kinds and the fall-out height)
+## and 026b (`up_cast_fraction`).
 ##
 ## Ground kinds (Decision 7): every STATIC and PART hit of `ray` and `ground_at` reads its kind
 ## from the hit's body and `face_index` through `kinds.ground_kind(body, face_index)` (World
@@ -287,6 +288,32 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 	out.part_id = _registry.part_of(body_hit) if _registry != null else &""
 	out.kind = WorldQuery.HitKind.PART if out.part_id != &"" else WorldQuery.HitKind.STATIC
 	return true
+
+
+## Decision 3 step 2a's up cast (story 026b): the safe fraction (1.0 when clear) of the upright
+## cylinder at `feet` swept straight up by `rise` in `mask`. Costs 1 engine `cast_motion` and never
+## a rest info, so it is the 1 query Decision 3 counts. A `rise` not above 0 answers 1.0 with no
+## query. Not loaded: a cylinder whose square in plan reaches into a closed cell stands in a wall
+## and answers 0 with no engine query (its first touch logged, as `sweep`).
+##
+## Example:
+## [codeblock]
+## var lift: float = query.up_cast_fraction(feet, 0.4, 0.4, 1.8, WorldQuery.MASK_BODY) * 0.4
+## [/codeblock]
+func up_cast_fraction(feet: Vector3, rise: float, radius: float, height: float, mask: int) -> float:
+	if rise <= 0.0:
+		return 1.0
+	if _cut_box(feet, Vector3.ZERO, radius) <= 0.0:
+		_touch(_cut_cell)
+		return 0.0
+	var params: PhysicsShapeQueryParameters3D = _cylinder(radius, height).params
+	params.collision_mask = mask
+	params.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0.0, height * 0.5, 0.0))
+	params.motion = Vector3.UP * rise
+	params.margin = 0.0
+	cast_queries += 1
+	var cast: PackedFloat32Array = _world.direct_space_state.cast_motion(params)
+	return minf(cast[0], 1.0)
 
 
 ## True when anything in `mask` overlaps the upright cylinder standing at `feet`; `out_parts` is

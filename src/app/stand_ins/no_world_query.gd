@@ -24,6 +24,12 @@ func sweep(feet: Vector3, motion: Vector3, _radius: float, _height: float, _mask
 	return false
 
 
+## Reports no hit: the whole rise is safe.
+func up_cast_fraction(_feet: Vector3, _rise: float, _radius: float, _height: float,
+		_mask: int) -> float:
+	return 1.0
+
+
 ## Reports no overlap and no part.
 func overlap(_feet: Vector3, _radius: float, _height: float, _mask: int,
 		out_parts: Array[StringName]) -> bool:

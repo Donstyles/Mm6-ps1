@@ -3,8 +3,9 @@
 ## on), scenes from `WalkerScenes`, at every step length 1/240 to 0.2 s: 0.4 m stairs at 7 and
 ## 9 m/s, ramps at 40 and 45 degrees, a 50 degree slide, a wall at 30 degrees, an inner corner,
 ## a thin wall at 17 m/s; amendment 3's two rest-info stops (the floor within `rest_margin` of the
-## lifted bottom, a part still overlapped); and every scene run twice with identical logs. Each run
-## frees its space. The walker's query count is printed beside the engine's, for the record only.
+## lifted bottom, a part still overlapped, slid the clear wall's distance since story 026b); under
+## a roof the engine's query count equals the walker's every step (story 026b's motion-only up
+## cast); and every scene run twice with identical logs. Each run frees its space.
 extends "res://tests/support/test_case.gd"
 
 const RUN_TIME: float = 2.0
@@ -170,7 +171,7 @@ func test_a_wall_stop_with_the_floor_within_rest_margin_still_slides_along_the_w
 				"dt %.4f: moved on along the wall, z %f" % [dt, run.end.z])
 
 
-func test_a_wall_stop_with_a_part_still_overlapped_still_slides_along_the_wall() -> void:
+func test_a_wall_stop_with_a_part_still_overlapped_slides_the_clear_walls_distance() -> void:
 	var velocity: Vector3 = WALL_30.normalized() * WALK_SPEED
 	var start: Vector3 = Vector3(WalkerScenes.WALL_X - RADIUS - 0.001, 0.0, 0.0)
 	var check: WalkerScenes.Runner = WalkerScenes.Runner.new(WalkerScenes.Scene.WALL_BESIDE_PART,
@@ -189,10 +190,9 @@ func test_a_wall_stop_with_a_part_still_overlapped_still_slides_along_the_wall()
 	print("P1 rest info, part overlapped: a lifted sweep into the wall names part '%s', normal %s" % [
 			into.part_id, into.normal])
 
-	# While the crate is still overlapped the rest info names it (normal +z), not the wall, and the
-	# turn along it takes the along-wall motion away: each piece then makes only the seam retry's
-	# back-off until the body is clear of it. The criterion asks that the body moves on along the
-	# wall and no piece is undone; the shortfall against a clear wall is printed for the record.
+	# While the crate is still overlapped the rest info names it (normal +z, not against the motion),
+	# not the wall. Story 026b: the walker does not turn along a contact that does not oppose the
+	# motion, so the body slides the clear wall's distance (within 0.01 m).
 	for dt: float in WalkerScenes.STEP_LENGTHS:
 		var runner: WalkerScenes.Runner = WalkerScenes.Runner.new(WalkerScenes.Scene.WALL_BESIDE_PART,
 				CRATE_FACE, start)
@@ -209,6 +209,21 @@ func test_a_wall_stop_with_a_part_still_overlapped_still_slides_along_the_wall()
 		assert_almost_eq(run.end.x, WalkerScenes.WALL_X - RADIUS, AT_WALL, "dt %.4f: at the wall" % dt)
 		print("P1 rest info, part overlapped, dt %.4f: %d retries, %.6f m short of a clear wall's slide" % [
 				dt, run.retries, velocity.z * REST_RUN_TIME - run.end.z])
+		assert_almost_eq(run.end.z, velocity.z * REST_RUN_TIME, SLIDE_TOLERANCE,
+				"dt %.4f: slid the clear wall's distance along it, z %f" % [dt, run.end.z])
+
+
+func test_under_a_roof_the_engines_query_count_equals_the_walkers_every_step() -> void:
+	# Story 026b: the up cast is one engine motion cast with no rest info (`up_cast_fraction`), so
+	# under a roof the engine counts what Decision 3 counts, step by step.
+	var velocity: Vector3 = WALL_30.normalized() * WALK_SPEED
+	for dt: float in WalkerScenes.STEP_LENGTHS:
+		var run: WalkerScenes.Run = WalkerScenes.run(WalkerScenes.Scene.WALL_UNDER_ROOF, ROOF_LIFT,
+				Vector3(4.0, 0.0, 0.0), velocity, REST_RUN_TIME, dt)
+		print("P1 roof lift 0.01 dt %.4f queries: %s" % [dt, run.queries_line()])
+		assert_eq(run.engine_differs_steps, 0, "dt %.4f: the counts differ in %d of %d steps, first step %d" % [
+				dt, run.engine_differs_steps, run.steps, run.engine_differs_first])
+		assert_true(run.walker_queries_sum > run.steps, "set-up: dt %.4f: queries were counted" % dt)
 
 
 # --- AC 5: twice, identical ----------------------------------------------------------------------

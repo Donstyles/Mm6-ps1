@@ -2,7 +2,8 @@
 ## state, no `_init` parameters (ADR-0005). Made by Sound story 005 with only the surface Sound
 ## needs: one ray for rule 12's walls (ADR-0012 Decision 10). Made whole by world queries story
 ## 008: `sweep`, `overlap`, `ground_at`, `cell_state`, `fall_out_height`, the three masks and the
-## records `RayHit`, `SweepHit` and `GroundHit` (caller-owned, reused). `PhysicsWorldQuery`
+## records `RayHit`, `SweepHit` and `GroundHit` (caller-owned, reused); story 026b adds
+## `up_cast_fraction`. `PhysicsWorldQuery`
 ## implements it from story 009; `FakeWorldQuery` (tests/support/fakes/) is its test double.
 @abstract
 class_name WorldQuery
@@ -37,6 +38,18 @@ const MASK_BODY: int = 7
 ## gets the overlapping part ids, sorted by part_id.
 @abstract func overlap(feet: Vector3, radius: float, height: float, mask: int,
 		out_parts: Array[StringName]) -> bool
+
+
+## Decision 3 step 2a's up cast: the safe fraction (1.0 when clear) of the upright cylinder at
+## `feet` swept straight up by `rise` in `mask`. One engine motion cast with no rest info, so it
+## costs the 1 query Decision 3 counts (world queries story 026b; ADR-0010 Key Interfaces).
+##
+## Example:
+## [codeblock]
+## var lift: float = world.up_cast_fraction(feet, step_height, radius, height, mask) * step_height
+## [/codeblock]
+@abstract func up_cast_fraction(feet: Vector3, rise: float, radius: float, height: float,
+		mask: int) -> float
 
 
 ## Ground on the vertical through `at` from `top` down to `bottom` (layers 1 and 2 only); the gap
