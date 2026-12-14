@@ -2,9 +2,8 @@
 ## collision schema and no report entry for it, holds ADR-0010 Decision 12's four classes in order
 ## as `NavClass` records, and equals the place bake's stand-in list (`NavClass.same_list`). Here
 ## because this folder is the one allowed to read `res://assets/`. Read with the world schema
-## alone (the other modules' files are then unclaimed and only warned of, never checked here):
-## after a load with every real schema, `place_bake_nav_step_test.gd` run in the same process
-## leaves scripts leaked at exit (seen 2026-12-14 with `world_ground_kinds_shipped_test.gd` too).
+## alone (the other modules' files are then unclaimed and only warned of, never checked here).
+## Story 029b: the records assign to an `Array[NavClass]` (`NavClasses` takes one).
 extends "res://tests/support/test_case.gd"
 
 

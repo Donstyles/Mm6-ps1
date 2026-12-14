@@ -10,6 +10,8 @@ extends "res://tests/support/test_case.gd"
 const OUT: String = "user://place_bake_nav_step"
 const SOURCES: String = "res://tests/fixtures/places/fixture_court"
 const LIMIT_SECONDS: String = "180"
+## The bake's script, `PlaceBake`, reached by path (see the first test).
+const BAKE_SCRIPT: String = "res://tools/place/bake/place_bake.gd"
 
 
 func after_each() -> void:
@@ -17,13 +19,17 @@ func after_each() -> void:
 
 
 func test_nav_runs_right_after_collision_in_order_and_in_the_steps() -> void:
+	# The bake is reached through its loaded script and held as `Object`: calling `PlaceBake.steps()`
+	# by class name, after any data script was loaded in the same process, leaves scripts in use at
+	# exit (tests/README.md, Known leak traps; world queries story 029b).
+	var bake: Object = load(BAKE_SCRIPT)
 	var names: Array[StringName] = []
-	for step: BakeStep in PlaceBake.steps():
-		names.append(step.step_name())
+	for step: Object in bake.call("steps"):
+		names.append(step.call("step_name"))
 
 	assert_eq(PlaceBake.ORDER.find(&"nav"), PlaceBake.ORDER.find(&"collision") + 1, "nav right after collision")
 	assert_true(names.has(&"nav"), "the steps run nav: %s" % [names])
-	assert_eq(PlaceBake.check_order(PlaceBake.steps()), PackedStringArray(), "no order fault")
+	assert_eq(bake.call("check_order", bake.call("steps")), PackedStringArray(), "no order fault")
 
 
 func test_the_fixture_court_baked_twice_names_a_mesh_a_class_in_each_cell_lists_the_classes_and_writes_equal_bytes() -> void:

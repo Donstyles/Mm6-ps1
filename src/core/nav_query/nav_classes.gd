@@ -5,9 +5,8 @@
 ## construction, so a record changed later does not change an answer. `ServerNavQuery.class_for`
 ## and `FakeNavQuery` answer through it (stories 030, 031). Not thread-safe; read on the main thread.
 ##
-## Takes the catalog's records as a plain `Array`: the catalog types its arrays on `RefCounted`, and
-## `NavClass` is a `Resource`, so `records()` cannot be assigned to an `Array[NavClass]` (a script
-## error in 4.7.2). `classes()` gives the typed list.
+## Takes the catalog's records as an `Array[NavClass]`: the catalog types a table's records on the
+## record script's native base, so `records()` assigns to it (story 029b).
 ##
 ## Example:
 ##     var classes: NavClasses = NavClasses.new(catalog.records(CollisionSchema.NAV_CLASSES))
@@ -20,11 +19,10 @@ var _radii: PackedFloat64Array = PackedFloat64Array()
 var _heights: PackedFloat64Array = PackedFloat64Array()
 
 
-## Holds `records`, every element a `NavClass`, in their order; index i is class i. The list is
-## kept read-only. When any element is not a `NavClass` no class is held (`class_for` is -1).
-func _init(records: Array) -> void:
-	for record: Variant in records:
-		var c: NavClass = record as NavClass
+## Holds `records` in their order; index i is class i. The list is kept read-only. When any element
+## is null no class is held (`class_for` is -1).
+func _init(records: Array[NavClass]) -> void:
+	for c: NavClass in records:
 		if c == null:
 			_classes.clear()
 			break

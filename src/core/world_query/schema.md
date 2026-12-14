@@ -41,11 +41,13 @@ Written by `tools/data/write_schema_docs.gd` from `collision_schema.gd`. Do not 
 | --- | --- | --- | --- |
 | world_nav_classes | table | yes | 1 |
 
+Any row fault refuses the whole file (`whole_file()`: the file's order is an index).
+
 | Field | Kind | Range and unit | Meaning | Owner | Registry | On a bad value |
 | --- | --- | --- | --- | --- | --- | --- |
-| name | ident, nullable |  | The class's name; its row's place is the class index (Decision 12). Required. | ADR-0010 |  | default for the kind |
-| agent_radius | number, nullable | no limit to no limit m | Agent radius: above 0, a whole number of 0.125, rising (Decision 12). Required; any fault refuses the file. | ADR-0010 |  | default for the kind |
-| agent_height | number, nullable | no limit to no limit m | Agent height: above 0, a whole number of 0.125, rising (Decision 12). Required; any fault refuses the file. | ADR-0010 |  | default for the kind |
-| agent_max_climb | number, nullable | no limit to no limit m | Highest step climbed: at least 0, a whole number of 0.125 (Decision 12). Required; any fault refuses the file. | ADR-0010 |  | default for the kind |
-| agent_max_slope | number, nullable | no limit to no limit deg | Steepest slope walked: above 0 and below 90 (Decision 12). Required; any fault refuses the file. | ADR-0010 |  | default for the kind |
+| name | ident |  | The class's name; its row's place is the class index (Decision 12). | ADR-0010 |  | file refused |
+| agent_radius | number | no limit to no limit m | Agent radius: above 0, a whole number of 0.125, rising (Decision 12). Any fault refuses the file. | ADR-0010 |  | file refused |
+| agent_height | number | no limit to no limit m | Agent height: above 0, a whole number of 0.125, rising (Decision 12). Any fault refuses the file. | ADR-0010 |  | file refused |
+| agent_max_climb | number | no limit to no limit m | Highest step climbed: at least 0, a whole number of 0.125 (Decision 12). Any fault refuses the file. | ADR-0010 |  | file refused |
+| agent_max_slope | number | no limit to no limit deg | Steepest slope walked: above 0 and below 90 (Decision 12). Any fault refuses the file. | ADR-0010 |  | file refused |
 

@@ -123,6 +123,8 @@ owner, registry name, bad-value outcome. It may add row and cross-file checks.
   whole **stops Boot** (Decision 8). Decision 5 case a covers an optional one.
 - A file no schema claims is a warning; one claimed twice stops Boot. An unknown key is a warning
   naming the nearest known key.
+- A table may ask `whole_file()`: any row fault then refuses the file. Used where a file's order is
+  an index (`world_nav_classes`). (Note, 2026-12-14, world queries story 029b.)
 - No migration for shipped data: shape, schema and version change in one commit.
 - **Rows from a second owner.** The owner declares a table with `table_file`; another module declares
   its own file with `extra_rows_file(file_id, version, required, into_table)` (for example

@@ -23,6 +23,8 @@ class _Loaded:
 	var absent_ok: bool = false
 	## True once a knobs field refused the file.
 	var dead: bool = false
+	## True once the file was refused whole (at read, by a check, or by a `whole_file()` row fault).
+	var refused: bool = false
 	var knobs: Dictionary = {}
 	var rows: Array = []
 	## The checked, converted knob values.
@@ -107,8 +109,10 @@ func load_all(root: String, schemas: Array[Schema]) -> ValidationReport:
 	return _report
 
 
-## Returns the table's records: a read-only `Array` typed with the record's script. Assign it to
-## an `Array[T]`; never convert it.
+## Returns the table's records: a read-only `Array` typed with the record's script and its native
+## base (`RefCounted` or `Resource`). Assign it to an `Array[T]`; never convert it.
+##
+## Example: `var classes: Array[NavClass] = catalog.records(&"world_nav_classes")`.
 func records(table_id: StringName) -> Array:
 	if not _table_records.has(table_id):
 		_logger.fault(_TAG, "records(%s): no such table" % table_id)
@@ -251,6 +255,7 @@ func _read_text(loaded: _Loaded, text: String) -> void:
 
 # A file-level refusal: STOP for a required file; an optional one is read as absent.
 func _refuse_file(loaded: _Loaded, key_path: String, expected: String, found: String) -> void:
+	loaded.refused = true
 	if loaded.spec.required:
 		_add(ValidationReport.Outcome.STOP, loaded.path, key_path, expected, found, "boot stops")
 	else:
@@ -733,57 +738,132 @@ func _check_tables() -> void:
 				_check_rows(loaded, source, accepted, seen)
 
 
+# Checks the rows of `source` into `accepted`. A bad row is refused alone; with `whole_file()`
+# the first row fault refuses `source` whole and takes back every row it gave (`_take_back`).
 func _check_rows(table: _Loaded, source: _Loaded, accepted: Array, seen: Dictionary) -> void:
 	var spec: RowSpec = table.spec.rows
+	var whole: bool = spec.refuse_file_on_row_fault
+	var start: int = accepted.size()
+	var text_keys_before: int = _text_keys.size()
+	var seen_here: Array[String] = []
 	var sink: CheckSink = CheckSink.new(_report, _logger, source.path, _file_outcome(source), _ship_build)
 	for i: int in source.rows.size():
 		var number: int = i + 1
 		var path: String = "row %d" % number
 		if typeof(source.rows[i]) != TYPE_DICTIONARY:
+			if whole:
+				_refuse_rows_file(source, path, "an object", _show(source.rows[i]))
+				break
 			_add(ValidationReport.Outcome.REFUSED, source.path, path, "an object", _show(source.rows[i]), "row refused")
 			continue
 		var conv: _Conv = _convert_row(spec, source.rows[i], path)
 		if not conv.ok:
+			if whole:
+				_refuse_rows_file(source, conv.key_path, conv.expected, conv.found)
+				break
 			_add(ValidationReport.Outcome.REFUSED, source.path, conv.key_path, conv.expected, conv.found, "row refused")
 			continue
+		var fault: _Note = _first_fault(conv) if whole else null
+		if fault != null:
+			_refuse_rows_file(source, fault.key_path, fault.expected, fault.found)
+			break
 		_emit_notes(source.path, conv)
 		var values: Dictionary = conv.value
 		sink.clear_row()
+		if whole:
+			sink.refuse_file_for_rows(path)
 		for check: Callable in spec.row_checks:
 			check.call(values, sink)
 		if sink.file_refused():
 			source.usable = false
-			return
+			source.refused = true
+			break
 		if sink.row_refused():
 			continue
-		if spec.slug_must_match and not _slug_matches(spec, values, source, path):
-			continue
+		if spec.slug_must_match:
+			var slug_problem: PackedStringArray = _slug_problem(spec, values, source, path)
+			if not slug_problem.is_empty():
+				if whole:
+					_refuse_rows_file(source, slug_problem[0], slug_problem[1], slug_problem[2])
+					break
+				_add(ValidationReport.Outcome.REFUSED, source.path, slug_problem[0], slug_problem[1], slug_problem[2], "row refused")
+				continue
 		var key_text: String = _key_of(spec, values)
 		if key_text != "" and seen.has(key_text):
+			if whole:
+				_refuse_rows_file(source, "%s.%s" % [path, ", ".join(_key_names(spec))], "a key not used before",
+						"%s repeated (first in %s)" % [_key_shown(spec, values), seen[key_text]])
+				break
 			_add(ValidationReport.Outcome.REFUSED, source.path, path, "a key not used before", "the key of %s" % seen[key_text], "row refused")
 			continue
 		var limit: int = _row_limit(spec)
 		if limit >= 0 and accepted.size() >= limit:
+			if whole:
+				_refuse_rows_file(source, path, "at most %d rows" % limit, "row %d past the limit" % (accepted.size() + 1))
+				break
 			_add(ValidationReport.Outcome.REFUSED, source.path, path, "at most %d rows" % limit, "row %d past the limit" % (accepted.size() + 1), "row refused")
 			continue
 		if key_text != "":
 			seen[key_text] = "row %d of %s" % [number, source.path]
+			seen_here.append(key_text)
 		var row: _Row = _Row.new()
 		row.file = source.path
 		row.number = number
 		row.values = values
 		accepted.append(row)
 		_collect_text_keys(spec, values)
+	if whole and source.refused:
+		_take_back(accepted, start, seen, seen_here, text_keys_before)
 
 
-func _slug_matches(spec: RowSpec, values: Dictionary, source: _Loaded, path: String) -> bool:
-	var key: Variant = values.get(spec.key_fields[0])
-	var text: String = str(key)
-	var first: String = text.split(".")[0]
-	if first == String(source.spec.slug):
-		return true
-	_add(ValidationReport.Outcome.REFUSED, source.path, "%s.%s" % [path, spec.key_fields[0]], "a key beginning \"%s.\"" % source.spec.slug, "\"%s\"" % text, "row refused")
-	return false
+# Refuses `source` whole for a row fault of a `whole_file()` table: one entry, as a check's
+# `refuse_file` writes it.
+func _refuse_rows_file(source: _Loaded, key_path: String, expected: String, found: String) -> void:
+	source.usable = false
+	source.refused = true
+	_add(_file_outcome(source), source.path, key_path, expected, found, "file refused")
+
+
+# Takes back what a refused file gave: its accepted rows, its keys and its text keys.
+func _take_back(accepted: Array, start: int, seen: Dictionary, seen_here: Array[String], text_keys_before: int) -> void:
+	accepted.resize(start)
+	for key_text: String in seen_here:
+		seen.erase(key_text)
+	_text_keys.resize(text_keys_before)
+
+
+# The first note of `conv` that is a row fault under `whole_file()`: an unknown key (a warning
+# elsewhere) or a refused element of a row list. A held or kept value is not a fault.
+func _first_fault(conv: _Conv) -> _Note:
+	for note: _Note in conv.notes:
+		if note.outcome == ValidationReport.Outcome.WARNING or note.outcome == ValidationReport.Outcome.REFUSED:
+			return note
+	return null
+
+
+# Returns [] when the row's first key part is its file's slug, else [key path, expected, found].
+func _slug_problem(spec: RowSpec, values: Dictionary, source: _Loaded, path: String) -> PackedStringArray:
+	var text: String = str(values.get(spec.key_fields[0]))
+	if text.split(".")[0] == String(source.spec.slug):
+		return PackedStringArray()
+	return PackedStringArray(["%s.%s" % [path, spec.key_fields[0]], "a key beginning \"%s.\"" % source.spec.slug,
+			"\"%s\"" % text])
+
+
+# The names of the fields that key a row, for a fault's key path.
+func _key_names(spec: RowSpec) -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	for key: StringName in spec.key_fields:
+		names.append(String(key))
+	return names
+
+
+# A row's key as a fault shows it: each key value quoted.
+func _key_shown(spec: RowSpec, values: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for key: StringName in spec.key_fields:
+		parts.append("\"%s\"" % str(values.get(key)))
+	return ", ".join(parts)
 
 
 func _key_of(spec: RowSpec, values: Dictionary) -> String:
@@ -831,14 +911,30 @@ func _resolve_refs() -> void:
 		for table_id: StringName in _tables:
 			var spec: RowSpec = _table_specs[table_id].rows
 			var kept: Array = []
+			var refused_files: Dictionary = {}
 			for row: _Row in _tables[table_id]:
 				var problem: Array = _ref_problem(spec, row.values, keysets)
 				if problem.is_empty():
 					kept.append(row)
+					continue
+				changed = true
+				var key_path: String = "row %d.%s" % [row.number, problem[0]]
+				if spec.refuse_file_on_row_fault:
+					refused_files[row.file] = true
+					_refuse_rows_file(_loaded_at(row.file), key_path, "a key of table %s" % problem[2], str(problem[1]))
 				else:
-					changed = true
-					_add(ValidationReport.Outcome.REFUSED, row.file, "row %d.%s" % [row.number, problem[0]], "a key of table %s" % problem[2], str(problem[1]), "row refused")
+					_add(ValidationReport.Outcome.REFUSED, row.file, key_path, "a key of table %s" % problem[2], str(problem[1]), "row refused")
+			if not refused_files.is_empty():
+				kept = kept.filter(func(held: _Row) -> bool: return not refused_files.has(held.file))
 			_tables[table_id] = kept
+
+
+# The file read from `path` in this load.
+func _loaded_at(path: String) -> _Loaded:
+	for loaded: _Loaded in _loaded:
+		if loaded.path == path:
+			return loaded
+	return null
 
 
 # Returns [] when every reference in `values` holds, else [key, found, table].
@@ -896,7 +992,13 @@ func _run_across(schemas: Array[Schema]) -> void:
 		for row: _Row in _tables[table_id]:
 			rows.append(row.values)
 		table_rows[table_id] = rows
-	var view: DataView = DataView.new(knob_values, table_rows)
+	var refused_tables: Dictionary = {}
+	for loaded: _Loaded in _loaded:
+		if loaded.refused and loaded.spec.shape == FileSpec.Shape.TABLE:
+			refused_tables[loaded.spec.file_id] = true
+		elif loaded.refused and loaded.spec.shape == FileSpec.Shape.EXTRA_ROWS:
+			refused_tables[loaded.spec.into_table] = true
+	var view: DataView = DataView.new(knob_values, table_rows, refused_tables)
 	for schema: Schema in schemas:
 		var sink: CheckSink = CheckSink.new(_report, _logger, "%s (across files)" % schema.slug, ValidationReport.Outcome.STOP, _ship_build)
 		for check: Callable in schema.across:
@@ -956,7 +1058,7 @@ func _sealed_array(type: int, maker: Callable, items: Array) -> Array:
 			script = maker.get_object() as Script
 	var result: Array
 	if type == TYPE_OBJECT and script != null:
-		result = Array([], TYPE_OBJECT, &"RefCounted", script)
+		result = Array([], TYPE_OBJECT, script.get_instance_base_type(), script)
 	elif type == TYPE_OBJECT or type == TYPE_ARRAY:
 		result = []
 	else:

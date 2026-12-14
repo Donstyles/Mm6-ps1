@@ -89,6 +89,7 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 | 027 | [On a real space, P2's moving parts and a door or lift on a creature never leave a body inside a part](story-027-p2-parts-and-doors-on-creatures.md) | Integration | Complete | 2 | ADR-0010 |
 | 028 | [Deep water on a real space: wading stops at the edge wall, a fall onto it is no landing, a bridge deck or carrying part is not blocked](story-028-deep-water-edge-walls-on-a-real-space.md) | Integration | Complete | 2 | ADR-0010, ADR-0001 |
 | 029 | [The size classes are read from `world_nav_classes.json` (0.125 m multiples or refused), and `class_for` picks the smallest that fits](story-029-nav-classes-read-and-class-for.md) | Logic | Complete | 3 | ADR-0010, ADR-0007, ADR-0001 |
+| 029b | [A table whose order is its index refuses the whole file on any row fault, and `Resource` records go into a typed array](story-029b-whole-file-tables-and-typed-records.md) | Logic | Complete | 3 | ADR-0007, ADR-0010 |
 | 035 | [`MoverRegistry` answers a body's feet, radius and height in one lookup, and `bodies_near` gets cheaper, with the same answers and order](story-035-a-bodys-shape-in-one-lookup.md) | Logic | Complete | 2 | ADR-0010, ADR-0013 |
 
 ### Stories owed (not yet written)

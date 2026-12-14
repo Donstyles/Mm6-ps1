@@ -31,12 +31,16 @@ static func render(schema: Schema) -> String:
 
 
 static func _render_rows(rows: RowSpec, prefix: String) -> String:
-	var out: String = "| Field | Kind | Range and unit | Meaning | Owner | Registry | On a bad value |\n| --- | --- | --- | --- | --- | --- | --- |\n"
+	var out: String = ""
+	if rows.refuse_file_on_row_fault:
+		out += "Any row fault refuses the whole file (`whole_file()`: the file's order is an index).\n\n"
+	out += "| Field | Kind | Range and unit | Meaning | Owner | Registry | On a bad value |\n| --- | --- | --- | --- | --- | --- | --- |\n"
 	var nested: Array[FieldSpec] = []
 	for field: FieldSpec in rows.fields:
 		out += "| %s | %s | %s | %s | %s | %s | %s |\n" % [
 			_cell(prefix + String(field.key)), _kind(field), _cell(_range(field)), _cell(field.meaning),
-			_cell(String(field.owner_gdd)), _cell(String(field.registry_name)), _bad(field),
+			_cell(String(field.owner_gdd)), _cell(String(field.registry_name)),
+			"file refused" if rows.refuse_file_on_row_fault else _bad(field),
 		]
 		if field.rows != null:
 			nested.append(field)

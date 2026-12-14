@@ -18,6 +18,8 @@ var row_checks: Array[Callable] = []
 var text_key_patterns: PackedStringArray = PackedStringArray()
 ## True when each row's first key part must equal its file's slug.
 var slug_must_match: bool = false
+## True when any row fault refuses the whole file (`whole_file()`).
+var refuse_file_on_row_fault: bool = false
 
 
 ## Sets the fields that key a row.
@@ -54,6 +56,21 @@ func text_keys_from_id(patterns: PackedStringArray) -> RowSpec:
 ## Requires each row's first key part to equal the slug of the file it came from.
 func key_slug_is_file_slug() -> RowSpec:
 	slug_must_match = true
+	return self
+
+
+## Makes any row fault refuse the whole file, for a table whose file order is an index (ADR-0007
+## Decision 2's note; `world_nav_classes`). A row fault is a row that is not an object, an unknown
+## key, a value refused by its field (wrong kind, missing, out of range), a `refuse_row` from a row
+## check, a key mismatching the file's slug, a repeated key, a row past the limit, or a reference to
+## no row. The file is then refused with one entry naming the row and the field (`STOP` for a
+## required file, `REFUSED` and read as empty otherwise) and none of its rows is kept. A value
+## held or kept by `on_bad` is not a fault. Without this call a bad row is refused alone and an
+## unknown key is a warning.
+##
+## Example: `var classes: RowSpec = RowSpec.new().keyed_by([&"name"] as Array[StringName]).whole_file()`.
+func whole_file() -> RowSpec:
+	refuse_file_on_row_fault = true
 	return self
 
 

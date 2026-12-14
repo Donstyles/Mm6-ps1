@@ -3,7 +3,9 @@
 ## are whole numbers of 0.125 m, names are not repeated, the list is not empty and rises strictly
 ## in radius and height, or the file is refused whole and Boot stops. `NavClasses.class_for` gives
 ## the first class (the smallest) at least the body's radius and height, -1 when none fits
-## (Validation 13). Driven through `MemoryDataSource`; the shipped file is read by
+## (Validation 13). Story 029b: the table is declared `whole_file()`, so an unknown field or a word
+## for a figure refuses the file too, and the catalog's records assign to an `Array[NavClass]`.
+## Driven through `MemoryDataSource`; the shipped file is read by
 ## `tests/integration/data/world_nav_classes_shipped_test.gd`.
 extends "res://tests/support/test_case.gd"
 
@@ -68,10 +70,18 @@ func test_the_catalogs_records_go_into_nav_classes_whole_and_in_order() -> void:
 		assert_true(classes.classes()[i] == records[i], "record %d held as given" % i)
 
 
-func test_a_list_holding_something_other_than_a_nav_class_holds_no_class() -> void:
-	var records: Array = []
+func test_the_catalogs_records_assign_to_a_typed_nav_class_list() -> void:
+	var records: Array[NavClass] = CollisionData.run().catalog.records(TABLE)
+
+	assert_eq(records.size(), 4)
+	assert_eq(records.get_typed_class_name(), &"Resource")
+	assert_true(records.get_typed_script() == NavClass, "typed with NavClass's script")
+
+
+func test_a_list_holding_a_null_holds_no_class() -> void:
+	var records: Array[NavClass] = []
 	records.append_array(CollisionData.run().catalog.records(TABLE))
-	records.append(RefCounted.new())
+	records.append(null)
 
 	var classes: NavClasses = NavClasses.new(records)
 
@@ -96,7 +106,7 @@ func test_a_climb_not_a_whole_number_of_steps_refuses_the_file_naming_row_and_fi
 
 func test_a_row_missing_a_field_refuses_the_file_naming_row_and_field() -> void:
 	_assert_refused_whole_naming(CollisionData.run({}, null, _rows_without_field("medium", "agent_height")),
-			["medium", "agent_height", "missing"])
+			["row 2", "agent_height", "missing"])
 
 
 func test_a_row_with_no_name_refuses_the_file() -> void:
@@ -107,6 +117,30 @@ func test_a_row_with_no_name_refuses_the_file() -> void:
 func test_a_repeated_name_refuses_the_file() -> void:
 	_assert_refused_whole_naming(CollisionData.run({}, null, _rows_with("large", {"name": "medium"})),
 			["medium", "name", "repeated"])
+
+
+func test_an_unknown_field_refuses_the_file_naming_row_and_field() -> void:
+	_assert_refused_whole_naming(CollisionData.run({}, null, _rows_with("medium", {"agent_radious": 0.625})),
+			["row 2", "agent_radious", "unknown key"])
+
+
+func test_a_word_for_a_radius_refuses_the_file_naming_row_and_field() -> void:
+	_assert_refused_whole_naming(CollisionData.run({}, null, _rows_with("large", {"agent_radius": "wide"})),
+			["row 3", "agent_radius", "wide"])
+
+
+func test_the_table_refuses_its_file_on_any_row_fault_and_no_field_is_nullable() -> void:
+	var spec: FileSpec = null
+	for file: FileSpec in CollisionSchema.new().files:
+		if file.file_id == TABLE:
+			spec = file
+	assert_not_null(spec, "the schema declares the table")
+	if spec == null:
+		return
+
+	assert_true(spec.rows.refuse_file_on_row_fault, "declared with whole_file()")
+	for field: FieldSpec in spec.rows.fields:
+		assert_false(field.is_nullable, "%s is not nullable" % field.key)
 
 
 func test_no_rows_refuses_the_file() -> void:

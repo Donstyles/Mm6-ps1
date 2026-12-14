@@ -10,8 +10,10 @@
 ##
 ## Also `world_nav_classes.json` (Decision 12; ADR-0001's `NavClass`, built by
 ## `NavClasses.class_from_row`; world queries story 029): the size classes in class index order.
-## Any fault in it (a figure off the 0.125 m grid, a missing field, a repeated name, no rows, a list
-## not rising strictly in radius and height) refuses the file whole and Boot stops (`NavClassRows`).
+## The table is declared `whole_file()` (story 029b): any row fault (a missing or unknown field, a
+## word for a figure, a repeated name) refuses the file whole, as do `NavClassRows`' checks (a
+## figure off the 0.125 m grid, no rows, a list not rising strictly in radius and height), and Boot
+## stops.
 class_name CollisionSchema
 extends Schema
 
@@ -68,13 +70,12 @@ func _init() -> void:
 	table_file(GROUND_KINDS, 1, true, kinds, GroundKind.from_row)
 	check_across(refuse_kinds_without_wade_or_deep_water)
 
-	# Every field nullable so a missing one reaches the row check, which refuses the file: the
-	# file order is the class index, so no row may be dropped alone. No literal limits for the same
-	# reason; NavClassRows judges every figure.
+	# The file order is the class index, so no row may be dropped alone: `whole_file()` refuses the
+	# file on any row fault. NavClassRows judges every figure, so the fields carry no literal limits.
 	_class_checks = NavClassRows.new(NAV_CLASSES)
-	var classes: RowSpec = RowSpec.new()
-	classes.ident(&"name").nullable() \
-			.means("The class's name; its row's place is the class index (Decision 12). Required.").owned_by(_OWNER)
+	var classes: RowSpec = RowSpec.new().whole_file()
+	classes.ident(&"name") \
+			.means("The class's name; its row's place is the class index (Decision 12).").owned_by(_OWNER)
 	_class_figure(classes, &"agent_radius", &"m", "Agent radius: above 0, a whole number of 0.125, rising (Decision 12).")
 	_class_figure(classes, &"agent_height", &"m", "Agent height: above 0, a whole number of 0.125, rising (Decision 12).")
 	_class_figure(classes, &"agent_max_climb", &"m", "Highest step climbed: at least 0, a whole number of 0.125 (Decision 12).")
@@ -119,8 +120,8 @@ func _number(knobs: RowSpec, key: StringName, lo: float, hi: float, meaning: Str
 
 
 func _class_figure(classes: RowSpec, key: StringName, unit: StringName, meaning: String) -> void:
-	classes.number(key, -float(Schema.WHOLE_LIMIT), float(Schema.WHOLE_LIMIT), unit).nullable() \
-			.means(meaning + " Required; any fault refuses the file.").owned_by(_OWNER)
+	classes.number(key, -float(Schema.WHOLE_LIMIT), float(Schema.WHOLE_LIMIT), unit) \
+			.means(meaning + " Any fault refuses the file.").owned_by(_OWNER)
 
 
 func _whole(knobs: RowSpec, key: StringName, lo: int, hi: int, meaning: String, owner: StringName) -> void:
