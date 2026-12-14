@@ -35,3 +35,17 @@ Written by `tools/data/write_schema_docs.gd` from `collision_schema.gd`. Do not 
 | wade | flag |  | Waded: walked at wade_factor of the speed (Movement rule 13). | ADR-0010 |  | default for the kind |
 | cannot_stand | flag |  | Never stood on, walked onto or landed on (Decision 7). | ADR-0010 |  | default for the kind |
 
+## world_nav_classes
+
+| File id | Shape | Required | Version |
+| --- | --- | --- | --- |
+| world_nav_classes | table | yes | 1 |
+
+| Field | Kind | Range and unit | Meaning | Owner | Registry | On a bad value |
+| --- | --- | --- | --- | --- | --- | --- |
+| name | ident, nullable |  | The class's name; its row's place is the class index (Decision 12). Required. | ADR-0010 |  | default for the kind |
+| agent_radius | number, nullable | no limit to no limit m | Agent radius: above 0, a whole number of 0.125, rising (Decision 12). Required; any fault refuses the file. | ADR-0010 |  | default for the kind |
+| agent_height | number, nullable | no limit to no limit m | Agent height: above 0, a whole number of 0.125, rising (Decision 12). Required; any fault refuses the file. | ADR-0010 |  | default for the kind |
+| agent_max_climb | number, nullable | no limit to no limit m | Highest step climbed: at least 0, a whole number of 0.125 (Decision 12). Required; any fault refuses the file. | ADR-0010 |  | default for the kind |
+| agent_max_slope | number, nullable | no limit to no limit deg | Steepest slope walked: above 0 and below 90 (Decision 12). Required; any fault refuses the file. | ADR-0010 |  | default for the kind |
+
