@@ -50,7 +50,22 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 			shed_lo + Vector3(TILE, 3, TILE), shed_lo + Vector3(0, 3, TILE), Vector3.DOWN)
 
 	builder.room(&"court")
-	builder.ground(&"stone")
-	builder.part(layout.mark_id(&"east_lift") + "/cage", &"lift_cage")
+	builder.ground(cage_ground())
+	builder.part(layout.mark_id(&"east_lift") + "/cage", &"lift_cage", cage_shades(), cage_travels())
 	builder.box(SHADER, Vector3(30, 0, -2), Vector3(32, 2.5, 0), true, 0.0)
 	builder.end_part()
+
+
+## The cage's ground kind; a variant overrides it (place pipeline story 014).
+func cage_ground() -> StringName:
+	return &"stone"
+
+
+## True when the cage is a baked part; false, a mover. A variant overrides it (story 014).
+func cage_shades() -> bool:
+	return false
+
+
+## True when the cage travels between rooms. A variant overrides it (story 014).
+func cage_travels() -> bool:
+	return false

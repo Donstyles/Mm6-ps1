@@ -29,9 +29,14 @@
 ##   `GAP_CLEAR_HEIGHTS` and no walkable ground below the gap's middle down to 1 m under the
 ##   place's lowest collision (below the fall-out height). One line a pair of builder calls,
 ##   naming both edges and the width.
+##   Gaps from a part's walkable edge, or to a part's walkable ground, reach `PART_GAP_REACH`
+##   (story 014 ruling 1); the parts stand at rest, each its own body on `LAYER_RIDE`.
+## - **Ridden tops** (story 013c, finished with story 014): every part with a walkable face is a
+##   carrying part; its walkable faces, seen from above, must hold a `RIDDEN_DISC` disc. One line a
+##   part that does not, naming its id, its first walkable face's call and the widest disc it holds.
 ## - **Walkable faces with no ground kind** (story 013c, Decision 14): one line a builder call.
-## - **Order.** The mesh line, then slopes, risers (builder order), passages (by place), gap
-##   candidates (by their text), faces with no kind (builder order).
+## - **Order.** The mesh line, then slopes, risers (builder order), passages (by place), ridden
+##   tops (part order), gap candidates (by their text), faces with no kind (builder order).
 ## - **Arrivals** (`check_arrivals`, fails the bake): an arrival whose ground below is a part, or
 ##   no chunk at all, or a refused ground kind (those with `cannot_stand` or `wade`), or that has
 ##   no room for a 0.4 by 1.8 m cylinder standing `LIFT` above its ground.
@@ -70,6 +75,15 @@ const ON_MESH_HEIGHT: float = 0.375
 const GAP_REACH: float = 3.5
 const GAP_STEP: float = 0.125
 const GAP_CLEAR_HEIGHTS: Array[float] = [0.45, 1.0]
+## A gap reaches this far when a part is on either side (ADR-0001 Decision 15; story 014 ruling 1).
+const PART_GAP_REACH: float = 4.5
+## The disc a ridden top must hold (ADR-0001 Decision 15; Movement AC-27's platforms), and the
+## spacing of the centres tried.
+const RIDDEN_DISC: float = 1.6
+const DISC_STEP: float = 0.05
+## The layer of the parts' own bodies while gaps are sought, clear of the game's three and of the
+## collision bake's one body of every part.
+const LAYER_RIDE: int = 1 << 22
 ## Halvings that refine a gap's width.
 const GAP_REFINE: int = 12
 ## The arrival body (Movement rule 1) and how far above its ground it is tested.
@@ -120,7 +134,7 @@ func floor_body() -> NavClass:
 ## Bakes the rule-25 mesh for each of `cells` from `triangles` and lists passages, risers and
 ## slopes into `lines`, casting in `space` against `collision`'s bodies (after `add_bodies`).
 func run(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, cells: Array[Vector2i],
-		place_cell_size: float, space: RID) -> void:
+		place_cell_size: float, space: RID, parts: Array[PlacePart] = []) -> void:
 	var faces: PackedVector3Array = PlaceNavBake.ground_faces(triangles)
 	var state: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(space)
 	var mask: int = PlaceCollisionBake.LAYER_CHUNK | PlaceCollisionBake.LAYER_BODY_ONLY
@@ -140,6 +154,7 @@ func run(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, cells
 	_slopes(triangles)
 	_risers(triangles, state, mask)
 	_passages(triangles, cells, place_cell_size, state, mask)
+	_ridden_tops(triangles, parts)
 	_gaps(triangles, collision, state, mask)
 	_no_kind(triangles)
 
@@ -240,11 +255,21 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 		mask: int) -> void:
 	var edges: Dictionary[String, Array] = {}
 	var lowest: float = INF
+	var part_faces: Dictionary[int, PackedVector3Array] = {}
+	var part_sources: Dictionary[int, PackedInt32Array] = {}
 	for t: int in triangles.size():
 		var tri: BuilderTriangle = triangles[t]
-		if not PlaceCollisionBake.collides(tri):
+		var on_part: bool = tri.part >= 0 and tri.solid and not tri.is_sprite()
+		if not PlaceCollisionBake.collides(tri) and not on_part:
 			continue
-		lowest = minf(lowest, minf(tri.a.y, minf(tri.b.y, tri.c.y)))
+		if on_part:
+			if not part_faces.has(tri.part):
+				part_faces[tri.part] = PackedVector3Array()
+				part_sources[tri.part] = PackedInt32Array()
+			part_faces[tri.part].append_array(PackedVector3Array([tri.a, tri.b, tri.c]))
+			part_sources[tri.part].append(t)
+		else:
+			lowest = minf(lowest, minf(tri.a.y, minf(tri.b.y, tri.c.y)))
 		if tri.facing().normalized().y <= WALKABLE_Y:
 			continue
 		var corners: Array[Vector3] = [tri.a, tri.b, tri.c]
@@ -255,11 +280,33 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 			if not edges.has(key):
 				edges[key] = []
 			edges[key].append([t, a, b, corners[(k + 2) % 3]])
+	var bodies: Dictionary[RID, PackedInt32Array] = {}
+	var shapes: Array[ConcavePolygonShape3D] = []
+	var space: RID = PhysicsServer3D.body_get_space(collision.bodies[0]) if not collision.bodies.is_empty() else RID()
+	var keys: Array[int] = part_faces.keys()
+	keys.sort()
+	for p: int in keys:
+		if not space.is_valid():
+			break
+		var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(part_faces[p])
+		shapes.append(shape)
+		var body: RID = PhysicsServer3D.body_create()
+		PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
+		PhysicsServer3D.body_add_shape(body, shape.get_rid())
+		PhysicsServer3D.body_set_state(body, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D.IDENTITY)
+		PhysicsServer3D.body_set_collision_layer(body, LAYER_RIDE)
+		PhysicsServer3D.body_set_collision_mask(body, 0)
+		PhysicsServer3D.body_set_space(body, space)
+		bodies[body] = part_sources[p]
+	var reach_mask: int = mask | LAYER_RIDE
 	var found: Dictionary[String, String] = {}
 	for key: String in edges:
 		if edges[key].size() != 1:
 			continue
 		var row: Array = edges[key][0]
+		var near: BuilderTriangle = triangles[row[0]]
 		var a: Vector3 = row[1]
 		var b: Vector3 = row[2]
 		var mid: Vector3 = (a + b) * 0.5
@@ -268,9 +315,11 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 			out = -out
 		var far: float = NAN
 		var d: float = GAP_STEP
-		while d <= GAP_REACH + 1e-6:
-			if not _ground_level(state, mid + out * d, mid.y, mask).is_empty():
-				far = d
+		while d <= PART_GAP_REACH + 1e-6:
+			var seen: Dictionary = _ground_level(state, mid + out * d, mid.y, reach_mask)
+			if not seen.is_empty():
+				if d <= GAP_REACH + 1e-6 or near.part >= 0 or bodies.has(seen["rid"]):
+					far = d
 				break
 			d += GAP_STEP
 		if is_nan(far) or far <= GAP_STEP + 1e-6:
@@ -279,27 +328,32 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 		var hi: float = far
 		for i: int in GAP_REFINE:
 			var m: float = (lo + hi) * 0.5
-			if _ground_level(state, mid + out * m, mid.y, mask).is_empty():
+			if _ground_level(state, mid + out * m, mid.y, reach_mask).is_empty():
 				lo = m
 			else:
 				hi = m
 		var blocked: bool = false
 		for h: float in GAP_CLEAR_HEIGHTS:
-			blocked = blocked or _cast(state, mid + Vector3.UP * h, out, hi, mask) < hi - 1e-3
+			blocked = blocked or _cast(state, mid + Vector3.UP * h, out, hi, reach_mask) < hi - 1e-3
 		var middle: Vector3 = mid + out * (hi * 0.5)
 		var below: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(middle + Vector3.UP * 0.25,
-				Vector3(middle.x, lowest - 1.0, middle.z), mask)
+				Vector3(middle.x, lowest - 1.0, middle.z), reach_mask)
 		below.hit_back_faces = true
 		var under: Dictionary = state.intersect_ray(below)
 		if blocked or (not under.is_empty() and (under["normal"] as Vector3).y > WALKABLE_Y):
 			continue
-		var hit: Dictionary = _ground_level(state, mid + out * (hi + GAP_STEP * 0.5), mid.y, mask)
-		var j: int = collision.bodies.find(hit["rid"])
-		var face: int = int(hit["face_index"])
-		if j < 0 or face < 0 or face >= collision.face_sources[j].size():
+		var hit: Dictionary = _ground_level(state, mid + out * (hi + GAP_STEP * 0.5), mid.y, reach_mask)
+		if hit.is_empty():
 			continue
-		var other: BuilderTriangle = triangles[collision.face_sources[j][face]]
-		var near: BuilderTriangle = triangles[row[0]]
+		var face: int = int(hit["face_index"])
+		var other: BuilderTriangle = null
+		var j: int = collision.bodies.find(hit["rid"])
+		if j >= 0 and face >= 0 and face < collision.face_sources[j].size():
+			other = triangles[collision.face_sources[j][face]]
+		elif bodies.has(hit["rid"]) and face >= 0 and face < bodies[hit["rid"]].size():
+			other = triangles[bodies[hit["rid"]][face]]
+		if other == null:
+			continue
 		var far_edge: Array[Vector3] = _nearest_edge(other, mid + out * hi)
 		var labels: Array[String] = [near.call_label(), other.call_label()]
 		labels.sort()
@@ -308,9 +362,65 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 			continue
 		found[pair] = "rule 25: gap candidate %.2f m wide, nothing below: %s edge %s to %s edge %s" % [hi,
 				near.call_label(), _edge_text(a, b), other.call_label(), _edge_text(far_edge[0], far_edge[1])]
+	for body: RID in bodies:
+		PhysicsServer3D.free_rid(body)
+	shapes.clear()
 	var out_lines: Array[String] = found.values()
 	out_lines.sort()
 	lines.append_array(PackedStringArray(out_lines))
+
+
+func _ridden_tops(triangles: Array[BuilderTriangle], parts: Array[PlacePart]) -> void:
+	for p: int in parts.size():
+		var tops: Array[BuilderTriangle] = []
+		for tri: BuilderTriangle in triangles:
+			if tri.part == p and tri.solid and not tri.is_sprite() and tri.facing().normalized().y > WALKABLE_Y:
+				tops.append(tri)
+		if tops.is_empty():
+			continue
+		var widest: float = largest_disc(tops)
+		if widest < RIDDEN_DISC - 1e-6:
+			lines.append("rule 25: ridden top holds no %.1f m disc: part '%s' (%s) holds at most %.2f m"
+					% [RIDDEN_DISC, parts[p].id, tops[0].call_label(), widest])
+
+
+## Returns the diameter of the widest disc that `tops` (walkable faces) hold, seen from above:
+## the largest, over centres on a `DISC_STEP` grid inside them, of twice the distance to their
+## nearest outer edge (an edge of one face only).
+static func largest_disc(tops: Array[BuilderTriangle]) -> float:
+	var count: Dictionary[String, int] = {}
+	var ends: Dictionary[String, Array] = {}
+	var box: Rect2 = Rect2(Vector2(tops[0].a.x, tops[0].a.z), Vector2.ZERO)
+	for tri: BuilderTriangle in tops:
+		var corners: Array[Vector3] = [tri.a, tri.b, tri.c]
+		for k: int in 3:
+			var a: Vector3 = corners[k]
+			var b: Vector3 = corners[(k + 1) % 3]
+			var key: String = _edge_key(a, b)
+			count[key] = count.get(key, 0) + 1
+			ends[key] = [Vector2(a.x, a.z), Vector2(b.x, b.z)]
+			box = box.expand(Vector2(a.x, a.z))
+	var outer: Array[Array] = []
+	for key: String in count:
+		if count[key] == 1:
+			outer.append(ends[key])
+	var best: float = 0.0
+	var nx: int = int(floor(box.size.x / DISC_STEP + 1e-6))
+	var nz: int = int(floor(box.size.y / DISC_STEP + 1e-6))
+	for i: int in nx + 1:
+		for k: int in nz + 1:
+			var p: Vector2 = box.position + Vector2(i * DISC_STEP, k * DISC_STEP)
+			var inside: bool = false
+			for tri: BuilderTriangle in tops:
+				inside = inside or Geometry2D.point_is_inside_triangle(p, Vector2(tri.a.x, tri.a.z),
+						Vector2(tri.b.x, tri.b.z), Vector2(tri.c.x, tri.c.z))
+			if not inside:
+				continue
+			var least: float = INF
+			for edge: Array in outer:
+				least = minf(least, p.distance_to(Geometry2D.get_closest_point_to_segment(p, edge[0], edge[1])))
+			best = maxf(best, least)
+	return best * 2.0
 
 
 func _no_kind(triangles: Array[BuilderTriangle]) -> void:

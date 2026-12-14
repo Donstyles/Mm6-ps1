@@ -19,7 +19,8 @@ enum Style {
 @export var style: Style = Style.MOVER
 ## True when the part moves between rooms.
 @export var travels: bool = false
-## Where the part stands at rest.
+## Where the part stands at rest: a translation to the bottom centre of its box (story 014), so its
+## scene and shape are in its own frame.
 @export var rest_transform: Transform3D = Transform3D.IDENTITY
 ## The room number the part starts in.
 @export var start_room: int = -1
@@ -31,3 +32,6 @@ enum Style {
 @export var ground_kinds: Array[StringName] = []
 ## One past each run's last face.
 @export var ground_face_ends: PackedInt32Array = PackedInt32Array()
+## The part's box in its own frame (story 014): what World structure hands
+## `PartRegistrar.add_part` as `local_box` (ADR-0010 Decision 6 step 3).
+@export var local_box: AABB = AABB()

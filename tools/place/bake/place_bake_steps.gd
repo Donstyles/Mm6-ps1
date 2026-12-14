@@ -1,6 +1,6 @@
-## The bake's steps built so far (place pipeline stories 007 to 011), each a `BakeStep`, listed in order by
+## The bake's steps built so far (place pipeline stories 007 to 014), each a `BakeStep`, listed in order by
 ## `PlaceBake.steps()`. Later stories add theirs here: light and `s` (008), rooms and light layers
-## (009), the haze (010), cells (011) and the rest.
+## (009), the haze (010), cells (011), parts (014) and the rest.
 ##
 ## Example: `PlaceBakeSteps.StepWeld.new().run(context)`.
 class_name PlaceBakeSteps
@@ -364,7 +364,7 @@ class StepNav:
 		var rule25: PlaceRule25Report = PlaceRule25Report.new(nav)
 		var arrivals: PackedStringArray = PackedStringArray()
 		if nav.errors.is_empty():
-			rule25.run(builder.triangles(), collision, cells, size, context.space)
+			rule25.run(builder.triangles(), collision, cells, size, context.space, builder.parts())
 			arrivals = rule25.check_arrivals(layout.placements(), collision, refused, context.space)
 		collision.free_bodies()
 		for line: String in nav.errors:
@@ -377,6 +377,83 @@ class StepNav:
 			context.report.note(line)
 		context.write(&"nav", nav)
 		context.write(&"rule25", rule25)
+
+
+## Each part's shape (Decision 8; story 014), made from the builder triangles after step 5 as the
+## cells' collision is: its frame, box, kind runs and `ConcavePolygonShape3D`; a part face of a
+## `cannot_stand` or `wade` kind, a part with nothing that collides and two ids giving one file
+## name fail the bake; a simpler shape offered is checked in `BakeContext.space`.
+class StepPartShapes:
+	extends BakeStep
+
+	## Returns `part_shapes`.
+	func step_name() -> StringName:
+		return &"part_shapes"
+
+	## Reads the builder and the mesh after step 5.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh"] as Array[StringName]
+
+	## Writes the part bake.
+	func outputs() -> Array[StringName]:
+		return [&"part_bake"] as Array[StringName]
+
+	## Makes the shapes.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		if builder == null or mesh == null:
+			return
+		var problems: PackedStringArray = PackedStringArray()
+		var refused: Array[StringName] = PlaceNavBake.refused_kinds(PlaceBake.GROUND_KINDS_PATH, problems)
+		for line: String in problems:
+			context.report.fail(line)
+		var parts: PlacePartBake = PlacePartBake.new(context.place_name, builder.parts(), builder.triangles(),
+				context.ground_kinds, refused)
+		parts.build_shapes(mesh)
+		if parts.errors.is_empty() and not parts.simpler.is_empty():
+			parts.check_simpler_shapes(context.space)
+		for line: String in parts.errors:
+			context.report.fail(line)
+		context.report.note("part shapes: %d parts; %d collision faces" % [parts.parts.size(), parts.collision_faces])
+		context.write(&"part_bake", parts)
+
+
+## Each part's scene (Decision 8; story 014), from the finished mesh in the cells' vertex format
+## and shared materials: a mover casts, a baked part does not, a travelling part takes the
+## instance-uniform variant. `PlaceBake.write_outputs` saves them with the shapes.
+class StepParts:
+	extends BakeStep
+
+	## Returns `parts`.
+	func step_name() -> StringName:
+		return &"parts"
+
+	## Reads the builder, the mesh, the light bake (for normals), the haze colours, the cells'
+	## materials and the part bake.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"light", &"haze_colours", &"materials", &"part_bake"] as Array[StringName]
+
+	## Writes the part bake with its scenes.
+	func outputs() -> Array[StringName]:
+		return [&"part_scenes"] as Array[StringName]
+
+	## Makes the scenes.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		var light: PlaceLightBake = context.read(&"light")
+		var store: PlaceMaterialsStore = context.read(&"materials")
+		var parts: PlacePartBake = context.read(&"part_bake")
+		if builder == null or mesh == null or light == null or store == null or parts == null \
+				or context.read(&"haze_colours") == null:
+			return
+		var before: int = parts.errors.size()
+		parts.build_pictures(mesh, PlaceCellWriter.corner_normals(mesh, builder.triangles(), light), builder.rooms(), store)
+		for i: int in range(before, parts.errors.size()):
+			context.report.fail(parts.errors[i])
+		context.report.note("parts: %d scenes; %d triangles drawn" % [parts.scenes.size(), parts.drawn])
+		context.write(&"part_scenes", parts)
 
 
 ## Step 6 (Decision 6, Decision 13; story 010): triangles near openings cut for the haze fade and
@@ -491,7 +568,7 @@ class StepCells:
 			records.append(record)
 		for line: String in writer.problems:
 			context.report.fail("cells: %s" % line)
-		context.report.note("cells: %d cells; %d meshes; %d triangles drawn; %d part triangles left out (story 014); %d materials; light over 2 clamped at %d corners; packing flags %d"
+		context.report.note("cells: %d cells; %d meshes; %d triangles drawn; %d part triangles left out (baked as parts); %d materials; light over 2 clamped at %d corners; packing flags %d"
 				% [scenes.size(), writer.meshes, writer.drawn, writer.parts_left, store.count(), writer.clipped,
 				PlaceCellWriter.PACK_FLAGS])
 		context.write(&"cell_scenes", scenes)

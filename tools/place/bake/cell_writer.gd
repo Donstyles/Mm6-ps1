@@ -26,7 +26,7 @@
 ## slack's floor. `ARRAY_FLAG_COMPRESS_ATTRIBUTES` moves texture coordinates by about 1 mm on the
 ## fixture court and is refused, so `PACK_FLAGS` is none.
 ##
-## Part triangles are left out (story 014 bakes parts).
+## Part triangles are left out: `PlacePartBake` writes each part as its own scene (story 014).
 ##
 ## Example:
 ## [codeblock]
@@ -59,7 +59,7 @@ var clipped: int = 0
 var meshes: int = 0
 ## For the report: triangles written.
 var drawn: int = 0
-## For the report: part triangles left out (story 014).
+## For the report: part triangles left out (`PlacePartBake` draws them).
 var parts_left: int = 0
 
 var _mesh: BakeMesh

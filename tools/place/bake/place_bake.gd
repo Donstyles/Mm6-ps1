@@ -6,8 +6,10 @@
 ## build (1), the id check (Decision 9), weld (2), cut (3), the room check (Decision 12), light
 ## and `s` (4), the walkable `s` split (5), collision with its probes and the outer bound (made
 ## from the builder triangles of step 5, Decision 14; story 012), navigation per size class with the
-## rule-25 report and the arrival check (Decision 15; story 013b), the haze cuts (6), the other `s` splits (7), the two
-## shadow tones, the haze colour (8) and the cells (9). `steps()` lists the steps built so far.
+## rule-25 report and the arrival check (Decision 15; story 013b), each part's shape from the same
+## triangles (Decision 8; story 014), the haze cuts (6), the other `s` splits (7), the two
+## shadow tones, the haze colour (8), the cells (9) and each part's scene (story 014). `steps()`
+## lists the steps built so far.
 ##
 ## Example: `if PlaceBake.check_order(PlaceBake.steps()).is_empty(): PlaceBake.run(context, steps)`.
 class_name PlaceBake
@@ -17,7 +19,8 @@ extends RefCounted
 const TOOL_VERSION: String = "place-bake 1"
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"ids", &"weld", &"cut", &"rooms", &"light",
-		&"sun_split_walkable", &"collision", &"nav", &"haze_cuts", &"sun_split_other", &"shadow_tones", &"haze_colour", &"cells"]
+		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
+		&"haze_colour", &"cells", &"parts"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
 const IDS_PATH: String = "res://assets/places/%s/ids.txt"
@@ -35,9 +38,9 @@ static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
 			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(),
-			PlaceBakeSteps.StepHazeCuts.new(),
+			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
-			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new()] as Array[BakeStep]
+			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new(), PlaceBakeSteps.StepParts.new()] as Array[BakeStep]
 
 
 ## Returns one line for each fault of the list `steps`: a name not in `ORDER`, a step out of
@@ -165,8 +168,9 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 
 
 ## Writes into `out_dir` the shared materials (`materials/`), each cell's `<x>_<z>/cell.scn`,
-## then the manifest with each cell's scene path, the mesh data and the report, which gains one
-## line a cell giving its scene's bytes; returns one line a fault.
+## each part's `parts/<file>.scn` and `.shape.res` (a part left with no files is refused, story
+## 014), then the manifest with each cell's and part's paths, the mesh data and the report, which
+## gains one line a cell giving its scene's bytes; returns one line a fault.
 static func write_outputs(context: BakeContext, out_dir: String) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var made: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
@@ -176,6 +180,10 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 	if not context.report.failed():
 		var manifest: PlaceManifest = manifest_of(context)
 		out.append_array(write_cells(context, manifest, out_dir))
+		var parts: PlacePartBake = context.value(&"part_scenes")
+		if parts != null:
+			out.append_array(parts.save(out_dir))
+		out.append_array(check_part_files(manifest))
 		var saved: Error = ResourceSaver.save(manifest, out_dir + "/manifest.res")
 		if saved != OK:
 			out.append("cannot write %s/manifest.res: %s" % [out_dir, error_string(saved)])
@@ -257,4 +265,14 @@ static func write_nav(nav: PlaceNavBake, cell: Vector2i, record: PlaceCell, fold
 		if saved != OK:
 			out.append("cannot write %s: %s" % [path, error_string(saved)])
 		record.nav_paths.append(path)
+	return out
+
+
+## Returns one line for each part of `manifest` with no scene or no shape path: the bake refuses a
+## part with no files (story 014; World structure story 012 ruling 1).
+static func check_part_files(manifest: PlaceManifest) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for part: PlacePart in manifest.parts:
+		if part.scene_path.is_empty() or part.shape_path.is_empty():
+			out.append("part '%s' has no scene or shape file; the bake refuses a part with no files (story 014)" % part.id)
 	return out

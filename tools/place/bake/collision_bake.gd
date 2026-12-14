@@ -3,7 +3,7 @@
 ## with its light.
 ##
 ## **Which triangles.** A builder triangle that collides (`BuilderTriangle.solid`), is no sprite,
-## and belongs to no part (parts are story 014; a part is never chunked).
+## and belongs to no part (a part is never chunked: `PlacePartBake` makes its own shape).
 ##
 ## **Chunks.** Each cell's collision triangles are halved at the median of their middles, along x
 ## then z in turn (ties by the triangles' vertex-table ids), until no group holds more than

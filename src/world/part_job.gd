@@ -5,7 +5,7 @@
 ##   enter it in the ledger (with the part's kind tables) and in `part_bodies` in the same call.
 ## - `MOVE_AND_PROBE`: the body to the world space, checked with `body_get_space` (else
 ##   `sys.loading.cell_probe_failed`), then `PartRegistrar.add_part` with `PlacePart.id` as a
-##   `StringName`. No probe: a part has none.
+##   `StringName` and `PlacePart.local_box` (place-pipeline story 014). No probe: a part has none.
 ## - `SCENE`: take the picture, check it is a `PackedScene`, instance it at the rest transform
 ##   under `Place/Parts`, entered in the ledger.
 ##
@@ -111,7 +111,7 @@ func run_step(files: PlaceFiles, ledger: LoadedPlace, space: RID, scratch: RID,
 			PhysicsServer3D.body_set_space(_body, space)
 			if PhysicsServer3D.body_get_space(_body) != space:
 				return _fail(CellJob.KEY_PROBE_FAILED)
-			registrar.add_part(StringName(_part.id), _body, _part.rest_transform)
+			registrar.add_part(StringName(_part.id), _body, _part.rest_transform, _part.local_box)
 			_step = CellJob.Step.SCENE
 		CellJob.Step.SCENE:
 			var res: Resource = files.take(_part.scene_path)

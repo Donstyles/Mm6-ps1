@@ -121,19 +121,35 @@ func test_the_baked_court_through_memory_files_equals_the_threaded_run_and_leave
 
 # The real bake's finding ---------------------------------------------------------------------
 
-func test_a_part_the_bake_wrote_no_files_for_is_left_out_and_the_place_loads() -> void:
-	# Arrange: the bake writes parts without files until place-pipeline story 014
+func test_a_part_with_no_files_fails_the_load_with_file_failed() -> void:
+	# Arrange: the bake refuses a part with no files (place-pipeline story 014), so one in a
+	# manifest is a fault of the files, not a part to leave out
 	var place: TestPlace = TestPlaceMaker.make()
 	var bare: PlacePart = PlacePart.new()
 	bare.id = &"test_place/part/no_files"
 	place.manifest.parts.append(bare)
 	# Act
-	var done: bool = await _load(place, null, null, &"test_place")
+	await _load(place, null, null, &"test_place")
+	# Assert
+	assert_eq(_harness.load_task().failure_text_key(), &"sys.loading.file_failed", "the load fails: %s" % [_harness.sink.entries])
+
+
+func test_the_baked_courts_part_is_entered_with_its_box() -> void:
+	# Arrange: place-pipeline story 014 writes each part's files and its box in its own frame
+	if not _bake():
+		return
+	var catalog: PlaceCatalog = _catalog()
+	var manifest: PlaceManifest = catalog.manifest_of(PLACE)
+	_held_shader = ResourceLoader.load(CELL_SHADER)
+	# Act
+	var done: bool = await _load(_place(manifest, false), ThreadedPlaceFiles.new(), catalog)
 	# Assert
 	assert_true(done, "DONE (Exploring)")
-	assert_eq(_harness.load_task().failure_text_key(), &"", "no failure: %s" % [_harness.sink.entries])
-	assert_eq(_harness.ledger.part_count(), 1, "only the crate, which has files")
-	assert_eq(_harness.files.open_count(), 0, "no request of an empty path")
+	assert_eq(manifest.parts.size(), 1, "the cage")
+	var part: PlacePart = manifest.parts[0]
+	assert_true(part.local_box.has_volume(), "the bake gives its box: %s" % part.local_box)
+	assert_eq(_harness.ledger.part_count(), 1, "the cage is loaded")
+	assert_eq(_harness.registry.part_box(part.id), part.local_box, "entered through add_part with its box")
 
 
 # --- helpers --------------------------------------------------------------------------------------

@@ -258,6 +258,52 @@ func test_a_2_m_gap_between_two_floors_with_nothing_below_is_one_gap_candidate_a
 	_has(gaps, ["gap candidate", "2.00 m", "quad #1", "quad #2", "(4.00, 0.00, 0.00)", "(4.00, 0.00, 4.00)", "(6.00, 0.00, 0.00)", "(6.00, 0.00, 4.00)"])
 
 
+func test_a_carrying_part_whose_top_holds_no_1_6_m_disc_is_named_with_the_largest_disc_and_one_that_holds_it_is_not() -> void:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.ground(&"stone")
+	_floor(builder, Vector3(0, 0, 0), Vector3(16, 0, 10))
+	builder.part("test/lift/small", &"lift")
+	builder.box(SHADER, Vector3(2, 0, 2), Vector3(3.2, 0.5, 4), true, 0.0)
+	builder.end_part()
+	builder.part("test/lift/big", &"lift")
+	builder.box(SHADER, Vector3(8, 0, 2), Vector3(10, 0.5, 4), true, 0.0)
+	builder.end_part()
+	_collision = _made(builder)
+	_world = World3D.new()
+	_collision.add_bodies(_world.space)
+	var report: PlaceRule25Report = PlaceRule25Report.new(_nav())
+
+	report.run(builder.triangles(), _collision, [Vector2i(0, 0)] as Array[Vector2i], CELL_SIZE, _world.space, builder.parts())
+
+	_has(report.lines, ["ridden top", "1.6 m", "test/lift/small", "box #1", "1.20 m"])
+	for line: String in report.lines:
+		assert_false(line.contains("test/lift/big"), "the 2 m top holds the disc: %s" % line)
+
+
+func test_a_4_m_gap_from_a_parts_top_is_a_gap_candidate_and_4_m_between_two_floors_is_none() -> void:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.ground(&"stone")
+	_floor(builder, Vector3(0, 0, 0), Vector3(4, 0, 3))
+	_floor(builder, Vector3(8, 0, 0), Vector3(12, 0, 3))
+	_floor(builder, Vector3(8, 0, 8), Vector3(12, 0, 12))
+	builder.part("test/bridge/deck", &"bridge")
+	builder.box(SHADER, Vector3(0, -0.5, 8), Vector3(4, 0, 12), true, 0.0)
+	builder.end_part()
+	_collision = _made(builder)
+	_world = World3D.new()
+	_collision.add_bodies(_world.space)
+	var report: PlaceRule25Report = PlaceRule25Report.new(_nav())
+
+	report.run(builder.triangles(), _collision, [Vector2i(0, 0)] as Array[Vector2i], CELL_SIZE, _world.space, builder.parts())
+
+	var gaps: PackedStringArray = PackedStringArray()
+	for line: String in report.lines:
+		if line.contains("gap"):
+			gaps.append(line)
+	assert_eq(gaps.size(), 1, "one gap candidate, the part's: %s" % [gaps])
+	_has(gaps, ["gap candidate", "4.00 m", "quad #3 edge (8.00, 0.00, 8.00)-(8.00, 0.00, 12.00) to box #1"])
+
+
 func test_a_walkable_face_with_no_ground_kind_is_named_by_its_builder_call() -> void:
 	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
 	_floor(builder, Vector3(0, 0, 0), Vector3(4, 0, 4))
