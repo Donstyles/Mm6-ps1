@@ -165,3 +165,11 @@ Lead rulings needed:
 15. The walkway's open edge stays level for the walk; kit story 044 or a later gate court pass takes its wear.
 16. Resubmission to the art-director waits on story 079, so all five criteria are judged on one set of stills. Still 07 already shows the gap 079 closes (mover's shadow keeps 0.623 of sun, the baked shadow 0.124).
 17. The lead looked at still 02: one continuous bent gatehouse face, no creases or specks, clean wall feet. The shaded vault inside the arch shows a stepped edge; the art-director should judge it.
+
+## Lead rulings (2026-12-14, after the art-director's resubmission sign-off)
+
+The art-director did not sign the resubmission: criterion 2 fails on a stepped shadow edge in the vault inside the arch (stills 02, 07); criteria 1, 3, 4 and 5 pass for what this story owns.
+
+18. This story takes a second rework: the vault's stepped edge (finer sun split where the sun's soft edge is narrow, story 008's `sun_share_edge` step, or a finer vault lattice; the builder chooses and records), with the dashes in still 04 and streaks in 03 if the same cause; `GATE_PROUD` raised to about 1 m so the return reads; and the place's shade lifted so a full cast shadow on open clay sits at about half to three fifths of the sunlit value (about 85 to 100 in 255), recesses deeper but never past the region's tone (art bible Section 4). The shade lift is a shared bake figure change (story 008's sky and sun figures) and story 079's bound must still hold. All seven stills are retaken.
+19. The shade patch under cover drawing about 19 in 255 on the passage floor, under the never-black floor of 20, goes to the technical director with ADR-0014 Decisions 7 and 9 and ADR-0002 Decision 7.
+20. The darker tone is right in kind (one shadow language, cool shade under a warm sun); it must not go back to 0.64.
