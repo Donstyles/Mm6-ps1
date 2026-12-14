@@ -149,8 +149,9 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 ## Writes into `out_dir` the shared materials (`materials/`), each cell's `<x>_<z>/cell.scn`,
 ## each part's `parts/<file>.scn` and `.shape.res` (a part left with no files is refused, story
 ## 014), then the manifest with each cell's and part's paths, the mesh data, the map picture
-## (`map.png`, story 015) and the report, which gains one line a cell giving its scene's bytes and
-## the map's lines; returns one line a fault.
+## (`map.png`, story 015), the light cache when the bake has one and kept an entry (story 080; a
+## fault writing it is a warning, the data stands) and the report, which gains one line a cell giving
+## its scene's bytes and the map's lines; returns one line a fault.
 static func write_outputs(context: BakeContext, out_dir: String) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var made: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
@@ -173,6 +174,10 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 			if saved != OK:
 				out.append("cannot write %s/bake_mesh.res: %s" % [out_dir, error_string(saved)])
 		out.append_array(PlaceManifestWriter.write_map(context, manifest, out_dir))
+	if context.light_cache != null:
+		var fault: String = context.light_cache.save()
+		if not fault.is_empty():
+			context.report.warn("light cache: %s; the next bake works the light again" % fault)
 	var file: FileAccess = FileAccess.open(out_dir + "/report.txt", FileAccess.WRITE)
 	if file == null:
 		out.append("cannot write %s/report.txt" % out_dir)

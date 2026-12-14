@@ -1,0 +1,25 @@
+Story 080 retake of story 018's stills (check 10 compares them with the signed ones). Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-14T05:56:38.
+haze at 10, 20, 30, 50, 100 m: 0.033, 0.081, 0.136, 0.252, 0.523 (reach 125.0, curve 1.35, most 0.93)
+shadow_keep (0.2588, 0.3137, 0.4314, 1.0), shade_light (0.2, 0.22, 0.2525, 1.0), sun toward (0.612372, 0.5, 0.612372)
+doorway: 3800 drawn triangles within 4 m of the passage; the rooms' haze colours differ by up to 0.0 in 255; the baked haze colour steps by at most 0.00 in 255 across an edge (bound 3.00)
+figure: the ground under its feet has s 1.00 and baked light (0.3294, 0.3294, 0.3294, 0.0) (vertex colour, light / 2)
+figure: ground in its shadow (102, 108, 122), beside it (168, 168, 168), ratio in light (0.336519, 0.382366, 0.497016), the ground's sun_keep there (0.2745, 0.3255, 0.4471, 1.0) (shadow_keep (0.2588, 0.3137, 0.4314, 1.0)); its dark side (93, 101, 117)
+07 figure at the shadow's edge (58.00, 0.00, 41.12): paving in its shadow (99, 106, 116), in the rampart's baked shadow (80, 88, 101), in sun (158, 159, 155); in light, the mover's shadow keeps 0.365 of the sun's, the baked shadow 0.234 (red)
+07 the shade's depth: the rampart's baked shadow (82, 89, 103) (luminance 88.4) against sunlit paving (160, 160, 156) (159.9) at (58.15, 0.00, 39.38): 0.553 of it; per channel 0.512, 0.555, 0.658 (wanted 0.50 to 0.62)
+07 the mover's patch: sun_keep (0.2471, 0.298, 0.4157, 1.0) there, a full cut would draw (82.0, 89.9, 102.5); drawn (87, 95, 107), so the engine's soft shadow leaves 5.2, 5.3, 4.8 in 255
+07 one shadow language: the mover's full shadow (56.28, 0.00, 39.40) (87, 95, 107), the rampart's baked shadow (58.15, 0.00, 42.12) (82, 89, 103): the mover's lighter by 5.6, 6.2, 4.4 in 255
+07 the figure's dark side (85, 93, 107) over 49 pixels, 1st-percentile luminance 92 in 255; against the mover's shadow -2.2, -2.2, -0.4 in 255
+01-arrival-eye: luminance 1st 74, 5th 89, median 170, 95th 213 in 255; 1st over still 07's sunlit paving 0.463
+02-gate-from-inside: luminance 1st 48, 5th 127, median 163, 95th 213 in 255; 1st over still 07's sunlit paving 0.300
+03-court-from-stair-top: luminance 1st 59, 5th 74, median 167, 95th 213 in 255; 1st over still 07's sunlit paving 0.369
+04-walkway: luminance 1st 62, 5th 76, median 167, 95th 213 in 255; 1st over still 07's sunlit paving 0.388
+05-doorway-haze: luminance 1st 35, 5th 55, median 156, 95th 213 in 255; 1st over still 07's sunlit paving 0.219
+06-figure-caster: luminance 1st 75, 5th 83, median 172, 95th 213 in 255; 1st over still 07's sunlit paving 0.469
+07-figure-at-shadow-edge: luminance 1st 32, 5th 70, median 158, 95th 213 in 255; 1st over still 07's sunlit paving 0.200
+01-arrival-eye against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+02-gate-from-inside against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+03-court-from-stair-top against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+04-walkway against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+05-doorway-haze against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+06-figure-caster against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+07-figure-at-shadow-edge against the signed still: worst channel 0 in 255 at (0, 0) ((83, 89, 97), signed (83, 89, 97))

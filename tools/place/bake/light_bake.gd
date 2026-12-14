@@ -46,6 +46,8 @@ extends RefCounted
 const GOLDEN_ANGLE: float = PI * (3.0 - sqrt(5.0))
 ## The most rounds a buried corner's light is filled in from its open neighbours.
 const FILL_ROUNDS: int = 6
+## `fill_round` of a buried corner no round filled: it keeps its own light.
+const NEVER_FILLED: int = 255
 
 ## The unit direction toward the sun.
 var sun: Vector3 = Vector3.UP
@@ -55,9 +57,21 @@ var knobs: PlaceLightKnobs = null
 var samples: int = 0
 ## For the report: rays cast.
 var rays: int = 0
-## For the report: corners found buried, and how many of them took their neighbours' light.
+## For the report: corners found buried, and how many of them took their neighbours' light, as of the light step.
+## The sun split does not keep these current; read them before the split steps run.
 var buried_corners: int = 0
 var filled_corners: int = 0
+
+## **The corner state of the mesh last baked** (story 080), so the sun split works only what a
+## round changes: per corner, in the mesh's corner order, the light and `s` of its own sample before
+## the fill (`raw_share`, `raw_sky`, `raw_sun`), 1 where that sample started buried (`raw_buried`),
+## and the fill round that gave it its neighbour's light (`fill_round`: 0 open, 1 to `FILL_ROUNDS`,
+## or `NEVER_FILLED`). `has_state_for` says whether it is the state of a given mesh.
+var raw_share: PackedFloat32Array = PackedFloat32Array()
+var raw_sky: PackedColorArray = PackedColorArray()
+var raw_sun: PackedColorArray = PackedColorArray()
+var raw_buried: PackedByteArray = PackedByteArray()
+var fill_round: PackedByteArray = PackedByteArray()
 
 var _scene: TriangleMesh = null
 var _sky_local: PackedVector3Array = PackedVector3Array()
@@ -66,6 +80,10 @@ var _sun_rays: PackedVector3Array = PackedVector3Array()
 var _cache: Dictionary[int, Array] = {}
 ## Per face of `_scene`, in its order: the builder triangle's facing.
 var _scene_facing: PackedVector3Array = PackedVector3Array()
+## The triangles, their builder triangles and the vertex count of the mesh the corner state is of.
+var _state_corners: PackedInt32Array = PackedInt32Array()
+var _state_sources: PackedInt32Array = PackedInt32Array()
+var _state_vertices: int = -1
 
 
 ## Makes a bake for the sun toward `sun_direction` (unit) with `light_knobs`.
@@ -164,7 +182,92 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 		mesh.corner_sun[i] = sample[2]
 		mesh.corner_share[i] = sample[3]
 		buried[i] = 1 if sample[4] else 0
+	raw_share = mesh.corner_share.duplicate()
+	raw_sky = mesh.corner_sky.duplicate()
+	raw_sun = mesh.corner_sun.duplicate()
+	raw_buried = buried.duplicate()
 	_fill_buried(mesh, triangles, buried)
+	_state_corners = mesh.corners.duplicate()
+	_state_sources = mesh.sources.duplicate()
+	_state_vertices = mesh.positions.size()
+
+
+## Returns true when the corner state (`raw_share` to `fill_round`) is that of `mesh` as it stands:
+## the same triangles of the same builder triangles over the same vertices.
+func has_state_for(mesh: BakeMesh) -> bool:
+	return _state_vertices == mesh.positions.size() and _state_corners == mesh.corners \
+			and _state_sources == mesh.sources
+
+
+## Takes the corner state of `mesh` as worked by the sun split (story 080), which keeps the arrays
+## given. The split calls it after it rebuilds the mesh, so a later split starts from it.
+func keep_state(mesh: BakeMesh, share: PackedFloat32Array, sky: PackedColorArray, sun_light: PackedColorArray,
+		was_buried: PackedByteArray, rounds: PackedByteArray) -> void:
+	raw_share = share
+	raw_sky = sky
+	raw_sun = sun_light
+	raw_buried = was_buried
+	fill_round = rounds
+	_state_corners = mesh.corners.duplicate()
+	_state_sources = mesh.sources.duplicate()
+	_state_vertices = mesh.positions.size()
+
+
+## Returns the sample at vertex `v` (position `p`) for the smoothed normal `n`, worked once and kept:
+## `[n, sky, sun, s, buried]`, as `bake` takes it.
+func sample_at(v: int, p: Vector3, n: Vector3) -> Array:
+	return _sample(v, p, n)
+
+
+## Returns every sample worked so far, for the light cache (story 080): parallel arrays `vertex`,
+## `normal`, `sky`, `sun`, `share` and `buried`, in the order they were worked; with the counts.
+func samples_data() -> Dictionary:
+	var vertex: PackedInt32Array = PackedInt32Array()
+	var normal: PackedVector3Array = PackedVector3Array()
+	var sky: PackedColorArray = PackedColorArray()
+	var sun_light: PackedColorArray = PackedColorArray()
+	var share: PackedFloat64Array = PackedFloat64Array()
+	var was_buried: PackedByteArray = PackedByteArray()
+	for v: int in _cache:
+		for sample: Array in _cache[v]:
+			vertex.append(v)
+			normal.append(sample[0])
+			sky.append(sample[1])
+			sun_light.append(sample[2])
+			share.append(sample[3])
+			was_buried.append(1 if sample[4] else 0)
+	return {"vertex": vertex, "normal": normal, "sky": sky, "sun": sun_light, "share": share, "buried": was_buried,
+			"samples": samples, "rays": rays, "buried_corners": buried_corners, "filled_corners": filled_corners}
+
+
+## Puts back the samples `samples_data` gave, in place of any worked so far, with the counts.
+## Returns false, changing nothing, when `data` is not whole.
+func take_samples(data: Dictionary) -> bool:
+	var vertex: Variant = data.get("vertex")
+	var normal: Variant = data.get("normal")
+	var sky: Variant = data.get("sky")
+	var sun_light: Variant = data.get("sun")
+	var share: Variant = data.get("share")
+	var was_buried: Variant = data.get("buried")
+	if not (vertex is PackedInt32Array and normal is PackedVector3Array and sky is PackedColorArray
+			and sun_light is PackedColorArray and share is PackedFloat64Array and was_buried is PackedByteArray):
+		return false
+	var count: int = (vertex as PackedInt32Array).size()
+	if (normal as PackedVector3Array).size() != count or (sky as PackedColorArray).size() != count \
+			or (sun_light as PackedColorArray).size() != count or (share as PackedFloat64Array).size() != count \
+			or (was_buried as PackedByteArray).size() != count:
+		return false
+	_cache.clear()
+	for k: int in count:
+		var v: int = vertex[k]
+		if not _cache.has(v):
+			_cache[v] = []
+		(_cache[v] as Array).append([normal[k], sky[k], sun_light[k], float(share[k]), was_buried[k] == 1])
+	samples = int(data.get("samples", 0))
+	rays = int(data.get("rays", 0))
+	buried_corners = int(data.get("buried_corners", 0))
+	filled_corners = int(data.get("filled_corners", 0))
+	return true
 
 
 ## Returns true when any sample worked at vertex `v` started buried (inside closed masonry or under the
@@ -203,8 +306,12 @@ func _fill_buried(mesh: BakeMesh, triangles: Array[BuilderTriangle], buried: Pac
 			pending.append(i)
 	buried_corners = pending.size()
 	filled_corners = 0
+	fill_round = PackedByteArray()
+	fill_round.resize(mesh.corners.size())
+	for i: int in pending:
+		fill_round[i] = NEVER_FILLED
 	var limit: float = cos(deg_to_rad(knobs.smooth_degrees))
-	for _round: int in FILL_ROUNDS:
+	for round_number: int in FILL_ROUNDS:
 		var filled: Dictionary[int, Array] = {}
 		var left: PackedInt32Array = PackedInt32Array()
 		for i: int in pending:
@@ -236,6 +343,7 @@ func _fill_buried(mesh: BakeMesh, triangles: Array[BuilderTriangle], buried: Pac
 			mesh.corner_sun[i] = filled[i][1]
 			mesh.corner_share[i] = filled[i][2]
 			buried[i] = 0
+			fill_round[i] = round_number + 1
 		filled_corners += filled.size()
 		pending = left
 		if pending.is_empty():

@@ -6,6 +6,7 @@
 extends "res://tests/support/test_case.gd"
 
 const SHADER: StringName = &"spatial_env_baked"
+const BAKE_SCRIPT: String = "res://tools/place/bake/place_bake.gd"
 const CELL: float = 64.0
 ## The render data's start values (`render_knobs.json`): depth, side reach, longest edge.
 const BLEND: float = 4.0
@@ -185,11 +186,14 @@ func test_a_part_that_travels_carries_0_in_its_haze_colour_and_is_not_cut() -> v
 # --- the bake's steps ---------------------------------------------------------------------------
 
 func test_the_bake_runs_the_haze_cuts_and_the_haze_colour_in_decision_6_order() -> void:
+	# The bake is loaded by path, not named by class: naming `PlaceBake` here leaks its scripts at
+	# exit when this suite follows the cell writer's (tests/README.md, the `PlaceBake.steps()` trap).
+	var bake: Object = load(BAKE_SCRIPT)
 	var names: Array[StringName] = []
-	for step: BakeStep in PlaceBake.steps():
-		names.append(step.step_name())
+	for step: Object in bake.call("steps"):
+		names.append(step.call("step_name"))
 
-	assert_eq(PlaceBake.check_order(PlaceBake.steps()), PackedStringArray(), "no order fault")
+	assert_eq(bake.call("check_order", bake.call("steps")), PackedStringArray(), "no order fault")
 	assert_true(names.has(&"haze_cuts") and names.has(&"haze_colour"), "both haze steps run: %s" % [names])
 	assert_true(names.find(&"haze_cuts") < names.find(&"sun_split_other"), "step 6 before step 7")
 

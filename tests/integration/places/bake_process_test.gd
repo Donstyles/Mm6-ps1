@@ -1,7 +1,8 @@
 ## Place pipeline story 007: `tools/bake_place.gd` runs the bake's steps in Decision 6's order
 ## under Jolt, prints its report and exits nonzero on any error, naming the cause, and the same
 ## sources baked twice give the same data (ADR-0001 Decisions 6, 7 and 14, "The bake's own rays";
-## Implementation Guidelines).
+## Implementation Guidelines). Story 080: a second bake to the same folder reuses the light and both
+## sun splits from the light cache when their inputs are unchanged, and writes the same bytes.
 ##
 ## Each bake is a second engine process, started as the owner and CI start it, on the fixture
 ## place `tests/fixtures/places/fixture_court/` (its layout, `place.gd` and `ids.txt`). Output
@@ -31,7 +32,8 @@ func test_the_fixture_place_bakes_with_exit_0_naming_jolt_and_listing_steps_and_
 		var found: int = _index_starting(lines, "Step %s: " % step.step_name())
 		assert_true(found > at, "step '%s' is listed, after the one before it" % step.step_name())
 		if found >= 0:
-			assert_true(lines[found].ends_with(" ms"), "with its time: " + lines[found])
+			assert_true(lines[found].contains(" s; ") and lines[found].ends_with(" s per 10,000 output triangles"),
+					"with its seconds and its seconds per 10,000 output triangles (story 080): " + lines[found])
 		at = maxi(at, found)
 	var hashes: PackedStringArray = PackedStringArray([
 		FileAccess.get_sha256(SOURCES + "/layout.tscn"),
@@ -96,6 +98,67 @@ func test_the_same_sources_baked_twice_give_equal_mesh_data_rooms_and_manifest_f
 	assert_eq(_id_lines(man_a.id_list), _id_lines(man_b.id_list), "the id list")
 	assert_eq(_id_lines(man_a.ids_present), _id_lines(man_b.ids_present), "ids present")
 	assert_eq(man_a.parts.size(), man_b.parts.size(), "parts")
+
+
+# --- the light reused by hash (story 080) ------------------------------------------------------
+
+func test_a_second_bake_to_the_same_folder_reuses_the_light_and_both_splits_and_writes_the_same_bytes() -> void:
+	var first: Dictionary = _bake("a", [])
+	var fresh: Dictionary[String, PackedByteArray] = _data_bytes(_out("a"))
+	var second: Dictionary = _bake("a", [])
+
+	var lines: Array[String] = second["lines"]
+	assert_eq([first["code"], second["code"]], [0, 0], "both bake:\n" + "\n".join(lines))
+	assert_true(_index_starting(first["lines"], "Line: light: worked (no light cache at ") >= 0,
+			"the first bake works the light, saying there is no cache")
+	assert_true(FileAccess.file_exists(_out("a") + "/" + PlaceLightCache.FILE_NAME), "and writes the cache")
+	_holds_reuse(lines)
+	assert_eq(_data_bytes(_out("a")), fresh, "bake_mesh.res, manifest.res and map.png byte-identical to the fresh bake")
+
+
+func test_a_moved_mark_reuses_the_light_and_the_data_is_that_of_a_full_bake_of_the_same_sources() -> void:
+	var moved: String = _moved_mark_sources()
+	var moved_args: Array[String] = ["--source-dir", moved, "--script", SOURCES + "/place.gd"]
+	var first: Dictionary = _bake("a", [])
+	var reused: Dictionary = _bake("a", moved_args)
+	var reused_bytes: Dictionary[String, PackedByteArray] = _data_bytes(_out("a"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_out("a") + "/" + PlaceLightCache.FILE_NAME))
+	var full: Dictionary = _bake("a", moved_args)
+
+	assert_eq([first["code"], reused["code"], full["code"]], [0, 0, 0], "all three bake:\n" + "\n".join(reused["lines"] as Array[String]))
+	_holds_reuse(reused["lines"])
+	assert_true(_index_starting(full["lines"], "Line: light: worked (no light cache at ") >= 0, "the full bake works the light")
+	assert_eq(_data_bytes(_out("a")), reused_bytes, "bake_mesh.res, manifest.res and map.png byte-identical to the full bake")
+
+
+func test_a_damaged_light_cache_is_named_and_the_bake_works_the_light_and_passes() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out("z")))
+	var file: FileAccess = FileAccess.open(_out("z") + "/" + PlaceLightCache.FILE_NAME, FileAccess.WRITE)
+	file.store_string("not a light cache")
+	file.close()
+
+	var run: Dictionary = _bake("z", [])
+
+	var lines: Array[String] = run["lines"]
+	assert_eq(run["code"], 0, "exit 0:\n" + "\n".join(lines))
+	assert_true(lines.has("Result: OK"), "the report ends OK")
+	assert_true(_index_starting(lines, "Line: light: worked (the light cache is damaged") >= 0, "the light runs, naming the damage")
+	assert_true(_index_starting(lines, "Line: sun split (walkable): worked (the light cache is damaged") >= 0, "and the split")
+	assert_eq(PlaceLightCache.open(_out("z") + "/" + PlaceLightCache.FILE_NAME).refused, "", "a whole cache is written in its place")
+
+
+func test_a_changed_place_script_runs_the_light_and_both_splits_again() -> void:
+	var first: Dictionary = _bake("c", [])
+	var changed: Dictionary = _bake("c", ["--script", SOURCES + "/place_cage_baked.gd"])
+
+	var lines: Array[String] = changed["lines"]
+	assert_eq([first["code"], changed["code"]], [0, 0], "both bake:\n" + "\n".join(lines))
+	assert_true(_index_starting(lines, "Line: light: worked (its inputs changed since the cached light)") >= 0,
+			"the light runs again, saying its inputs changed")
+	assert_true(_index_starting(lines, "Line: sun split (walkable): worked (its inputs changed since the cached sun_split_walkable)") >= 0,
+			"and the walkable split")
+	assert_true(_index_starting(lines, "Line: sun split (grounded): worked (its inputs changed since the cached sun_split_other)") >= 0,
+			"and the other split")
 
 
 # --- bakes that fail ----------------------------------------------------------------------------
@@ -207,6 +270,42 @@ func _bake(run_name: String, extra: Array[String], fixed_fps: bool = true) -> Di
 		for line: String in String(chunk).split("\n"):
 			lines.append(line.strip_edges(false, true))
 	return {"code": code, "lines": lines}
+
+
+## Asserts that `lines` report the light and both splits reused, with the hash and the keys.
+func _holds_reuse(lines: Array[String]) -> void:
+	var light: int = _index_starting(lines, "Line: light: reused from the light cache; inputs hash ")
+	assert_true(light >= 0 and lines[light].length() == "Line: light: reused from the light cache; inputs hash ".length() + 64,
+			"the light is reused, giving the hash:\n" + "\n".join(lines))
+	for label: String in ["walkable", "grounded"]:
+		assert_true(_index_starting(lines, "Line: sun split (%s): reused from the light cache; key " % label) >= 0,
+				"the %s split is reused, giving its key" % label)
+
+
+## The bytes of the data story 007's check compares, by file name.
+func _data_bytes(folder: String) -> Dictionary[String, PackedByteArray]:
+	var out: Dictionary[String, PackedByteArray] = {}
+	for file_name: String in ["bake_mesh.res", "manifest.res", "map.png"]:
+		out[file_name] = FileAccess.get_file_as_bytes(folder + "/" + file_name)
+		assert_true(out[file_name].size() > 0, "%s/%s is written" % [folder, file_name])
+	return out
+
+
+## Writes the fixture's layout with the shrine mark `old_well` moved 1 m (a mark no geometry reads)
+## and its id list to `OUT_ROOT/moved_src`; returns the folder.
+func _moved_mark_sources() -> String:
+	var folder: String = OUT_ROOT + "/moved_src"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	var layout: String = FileAccess.get_file_as_string(SOURCES + "/layout.tscn")
+	var moved: String = layout.replace("0, 0, 1, 1, 0, 2)", "0, 0, 1, 1, 0, 3)")
+	assert_ne(moved, layout, "the shrine mark moved")
+	var file: FileAccess = FileAccess.open(folder + "/layout.tscn", FileAccess.WRITE)
+	file.store_string(moved)
+	file.close()
+	file = FileAccess.open(folder + "/ids.txt", FileAccess.WRITE)
+	file.store_string(FileAccess.get_file_as_string(SOURCES + "/ids.txt"))
+	file.close()
+	return folder
 
 
 func _load(path: String) -> Resource:

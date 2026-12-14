@@ -488,6 +488,185 @@ func test_the_shipped_light_knobs_read_and_a_bad_one_fails_by_name() -> void:
 	_has(bad, ["sun_rays"])
 
 
+# --- story 080: the split at a quarter of its cost, the light reused by hash -------------------
+
+func test_the_split_working_only_what_a_round_changed_leaves_what_baking_every_corner_each_round_leaves() -> void:
+	# Arrange: a kerb (a narrow soft edge, the finer step) and a block run in under the ground (buried
+	# corners filled from their neighbours), on 1 m tiles; one copy split as story 018 split, baking
+	# every corner again after each round, one with PlaceSunSplit.split.
+	var builder: PlaceBuilder = _kerb_and_block_place()
+	var old_mesh: BakeMesh = _cut(builder, CELL)
+	var new_mesh: BakeMesh = _cut(builder, CELL)
+	var old_light: PlaceLightBake = _light(builder, _knobs())
+	var new_light: PlaceLightBake = _light(builder, _knobs())
+	old_light.bake(old_mesh, builder.triangles())
+	new_light.bake(new_mesh, builder.triangles())
+	assert_true(new_light.buried_corners > 0 and new_light.filled_corners > 0,
+			"the fixture has buried corners filled from their neighbours: %d, %d"
+			% [new_light.buried_corners, new_light.filled_corners])
+
+	# Act: the walkable split, then every other grounded edge, as steps 5 and 7 run them.
+	var old_walkable: int = _split_baking_every_round(old_mesh, builder.triangles(), old_light, true)
+	var new_walkable: int = PlaceSunSplit.split(new_mesh, builder.triangles(), new_light, 0.5, true, SHARE_STEP, SHARE_LEAST)
+	var old_other: int = _split_baking_every_round(old_mesh, builder.triangles(), old_light, false)
+	var new_other: int = PlaceSunSplit.split(new_mesh, builder.triangles(), new_light, 0.5, false, SHARE_STEP, SHARE_LEAST)
+
+	# Assert
+	assert_true(old_walkable > 0 and old_other > 0, "both splits add vertices: %d, %d" % [old_walkable, old_other])
+	assert_eq([new_walkable, new_other], [old_walkable, old_other], "the same vertices added")
+	assert_true(new_mesh.positions == old_mesh.positions, "the same vertices")
+	assert_true(new_mesh.corners == old_mesh.corners, "the same triangles, in the same order")
+	assert_true(new_mesh.sources == old_mesh.sources, "the same builder triangles")
+	assert_eq(_differing_corners(new_mesh, old_mesh), 0, "the same s, sky and sun at every corner")
+	assert_eq([new_light.samples, new_light.rays], [old_light.samples, old_light.rays], "the same samples and rays")
+	assert_true(new_light.has_state_for(new_mesh), "the light's corner state is the split mesh's")
+
+
+func test_the_light_inputs_hash_changes_with_a_knob_the_sun_or_a_triangle_and_returns_when_changed_back() -> void:
+	# Arrange
+	var builder: PlaceBuilder = _kerb_and_block_place()
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var knobs: PlaceLightKnobs = _knobs()
+	var first: String = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	var seen: Dictionary[String, String] = {}
+
+	# Act: each input changed, the hash taken, then changed back.
+	knobs.sky_rays += 1
+	seen["a knob"] = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	knobs.sky_rays -= 1
+	seen["the knob back"] = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	seen["the sun"] = _inputs_hash(builder, knobs, SUN_YAW + 1.0, mesh)
+	seen["the sun back"] = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	var triangle: BuilderTriangle = builder.triangles()[0]
+	triangle.a += Vector3(0, 0.01, 0)
+	seen["a triangle"] = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	triangle.a -= Vector3(0, 0.01, 0)
+	seen["the triangle back"] = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	var kind: StringName = triangle.ground_kind
+	triangle.ground_kind = &"wood"
+	seen["a ground kind"] = _inputs_hash(builder, knobs, SUN_YAW, mesh)
+	triangle.ground_kind = kind
+
+	# Assert
+	assert_eq(first.length(), 64, "a SHA-256 in hex: " + first)
+	for change: String in ["a knob", "the sun", "a triangle", "a ground kind"]:
+		assert_ne(seen[change], first, "%s changes the hash" % change)
+	for back: String in ["the knob back", "the sun back", "the triangle back"]:
+		assert_eq(seen[back], first, "%s gives the first hash again" % back)
+
+
+func test_a_cache_file_of_another_format_or_damaged_is_refused_with_its_reason_and_a_whole_one_reads() -> void:
+	# Arrange
+	var whole: PackedByteArray = PlaceLightCache.encode({"format": PlaceLightCache.FORMAT, "entries": {
+			"light": {"key": "k"}}})
+	var older: PackedByteArray = whole.duplicate()
+	older.encode_u32(4, PlaceLightCache.FORMAT - 1)
+	var flipped: PackedByteArray = whole.duplicate()
+	flipped[whole.size() - 3] = flipped[whole.size() - 3] ^ 0x5A
+	var cases: Dictionary[String, PackedByteArray] = {"older format": older, "a flipped byte": flipped,
+			"cut short": whole.slice(0, whole.size() - 5), "empty": PackedByteArray(), "not a cache": "abcdefgh".to_utf8_buffer()}
+
+	# Act and assert
+	for label: String in cases:
+		var why: PackedStringArray = PackedStringArray()
+		var data: Variant = PlaceLightCache.decode(cases[label], why)
+		assert_true(data == null and why.size() == 1, "%s is refused: %s" % [label, why])
+	var older_why: PackedStringArray = PackedStringArray()
+	PlaceLightCache.decode(older, older_why)
+	assert_true(older_why.size() == 1 and older_why[0].contains("format %d" % (PlaceLightCache.FORMAT - 1)),
+			"the older format is named: %s" % older_why)
+	var read_why: PackedStringArray = PackedStringArray()
+	var cache: PlaceLightCache = PlaceLightCache.new()
+	cache.take_data(PlaceLightCache.decode(whole, read_why))
+	var found: PackedStringArray = PackedStringArray()
+	assert_true(read_why.is_empty() and cache.refused.is_empty(), "a whole file reads: %s %s" % [read_why, cache.refused])
+	assert_false(cache.entry(&"light", "k", found).is_empty(), "with its entry under its key")
+	var other_key: PackedStringArray = PackedStringArray()
+	assert_true(cache.entry(&"light", "other", other_key).is_empty() and other_key.size() == 1,
+			"and none under another key: %s" % other_key)
+
+
+func test_data_of_an_older_format_or_damaged_is_refused_and_every_entry_answers_why() -> void:
+	# Arrange
+	var cases: Dictionary[String, Variant] = {"older format": {"format": PlaceLightCache.FORMAT - 1, "entries": {}},
+			"no entries": {"format": PlaceLightCache.FORMAT}, "not a dictionary": PackedByteArray([1, 2, 3]),
+			"a float format": {"format": float(PlaceLightCache.FORMAT), "entries": {}}}
+
+	# Act and assert
+	for label: String in cases:
+		var cache: PlaceLightCache = PlaceLightCache.new()
+		cache.take_data(cases[label])
+		var why: PackedStringArray = PackedStringArray()
+		assert_false(cache.refused.is_empty(), "%s is refused" % label)
+		assert_true(cache.entry(&"light", "k", why).is_empty() and why.size() == 1 and why[0] == cache.refused,
+				"%s: no entry, with the reason: %s" % [label, why])
+
+
+func test_a_kept_entry_puts_the_split_mesh_and_light_back_and_a_damaged_one_changes_nothing() -> void:
+	# Arrange: an entry kept after the walkable split, put back on the mesh and light before it.
+	var builder: PlaceBuilder = _kerb_and_block_place()
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var light: PlaceLightBake = _light(builder, _knobs())
+	light.bake(mesh, builder.triangles())
+	var before: BakeMesh = _copy(mesh)
+	var added: int = PlaceSunSplit.split(mesh, builder.triangles(), light, 0.5, true, SHARE_STEP, SHARE_LEAST)
+	var kept: Dictionary = PlaceLightCache.entry_of(mesh, light, {"added": added, "longest": 0.5, "jump": 0.5})
+	var damaged: Dictionary[String, Dictionary] = {}
+	damaged["no sky"] = _without(kept, "sky")
+	damaged["a short share"] = kept.duplicate()
+	damaged["a short share"]["share"] = (kept["share"] as PackedFloat32Array).slice(1)
+	damaged["a corner past the vertices"] = kept.duplicate()
+	var corners: PackedInt32Array = (kept["corners"] as PackedInt32Array).duplicate()
+	corners[0] = (kept["positions"] as PackedVector3Array).size()
+	damaged["a corner past the vertices"]["corners"] = corners
+	damaged["damaged samples"] = kept.duplicate()
+	damaged["damaged samples"]["samples"] = _without(kept["samples"], "normal")
+	damaged["sources of another count"] = kept.duplicate()
+	damaged["sources of another count"]["sources"] = (kept["sources"] as PackedInt32Array).slice(1)
+
+	# Act and assert: each damaged entry is refused and leaves the mesh and the light as they were.
+	for label: String in damaged:
+		var target: BakeMesh = _copy(before)
+		var fresh: PlaceLightBake = _light(builder, _knobs())
+		assert_false(PlaceLightCache.take(damaged[label], target, fresh), "%s is refused" % label)
+		assert_true(target.corners == before.corners and target.positions == before.positions,
+				"%s leaves the mesh as it was" % label)
+		assert_eq(fresh.samples, 0, "%s leaves the light as it was" % label)
+	var restored: BakeMesh = _copy(before)
+	var restored_light: PlaceLightBake = _light(builder, _knobs())
+	var round_trip: Variant = PlaceLightCache.decode(PlaceLightCache.encode({"format": PlaceLightCache.FORMAT,
+			"entries": {"sun_split_walkable": kept}}), PackedStringArray())
+	var through_file: Dictionary = (round_trip as Dictionary)["entries"]["sun_split_walkable"]
+	assert_true(PlaceLightCache.take(through_file, restored, restored_light), "a whole entry, through the file's bytes, is taken")
+	assert_true(restored.positions == mesh.positions and restored.corners == mesh.corners and restored.sources == mesh.sources,
+			"the split mesh is put back")
+	assert_eq(_differing_corners(restored, mesh), 0, "with its light at every corner")
+	assert_eq([restored_light.samples, restored_light.rays], [light.samples, light.rays], "and the light's counts")
+	assert_true(restored_light.has_state_for(restored), "and its corner state, so a later split starts from it")
+
+
+func test_each_step_line_gives_seconds_and_seconds_per_10000_output_triangles_and_the_count() -> void:
+	# Arrange
+	var report: BakeReport = BakeReport.new()
+	report.add_step(&"light", 2500000)
+	report.add_step(&"sun_split_walkable", 1000000)
+
+	# Act
+	var before_any: String = report.step_line(0)
+	report.add_output_triangles("cells", 40000)
+	report.add_output_triangles("parts", 10000)
+	report.add_output_triangles("cells", 0)
+	var lines: PackedStringArray = report.text().split("\n")
+
+	# Assert
+	assert_eq(before_any, "Step light: 2.500 s; no output triangles to divide by", "no triangles: no rate")
+	assert_eq(report.output_triangle_count(), 50000, "cells and parts")
+	assert_true(lines.has("Step light: 2.500 s; 0.5000 s per 10,000 output triangles"), "the light's line: %s" % lines)
+	assert_true(lines.has("Step sun_split_walkable: 1.000 s; 0.2000 s per 10,000 output triangles"), "the split's line")
+	assert_true(lines.has("Output triangles: 50000 (drawn: cells 40000, parts 10000)"), "the count it divides by")
+	assert_true(lines.has("Steps in all: 3.500 s; 0.7000 s per 10,000 output triangles"), "the steps in all")
+
+
 # --- helpers ------------------------------------------------------------------------------------
 
 func _sun() -> Vector3:
@@ -660,3 +839,100 @@ func _has(lines: PackedStringArray, parts: Array[String]) -> void:
 		if all:
 			return
 	fail("no line holds all of %s in %s" % [parts, lines])
+
+
+## Story 080: a kerb 0.8 m high near the floor's west end, a block run 0.5 m in under the ground, and
+## a pillar west of the block whose shadow's sides cross the block's west face (the second split's
+## targets), on 1 m tiles over x 30 to 60.
+func _kerb_and_block_place() -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"outside", [AABB(Vector3(0, -5, -30), Vector3(140, 60, 60))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.ground(&"stone")
+	builder.box(SHADER, KERB_LO, KERB_HI, true, 0.0)
+	builder.box(SHADER, Vector3(45.5, -0.5, -3.5), Vector3(47.5, 3, 3.5), true, 0.0)
+	builder.box(SHADER, Vector3(43, 0, -1), Vector3(44, 5, 1), true, 0.0)
+	for i: int in range(30, 60):
+		for k: int in range(-10, 10):
+			builder.quad(SHADER, Vector3(i, 0, k), Vector3(i + 1, 0, k), Vector3(i + 1, 0, k + 1), Vector3(i, 0, k + 1),
+					Vector3.UP)
+	return builder
+
+
+## Story 018's split, copied as it was before story 080: every round bakes every corner again.
+func _split_baking_every_round(mesh: BakeMesh, triangles: Array[BuilderTriangle], light: PlaceLightBake,
+		walkable: bool) -> int:
+	var added: int = 0
+	for round_number: int in PlaceSunSplit.MAX_ROUNDS:
+		var marked: Dictionary[Vector2i, int] = {}
+		for t: int in mesh.triangle_count():
+			if not PlaceSunSplit._target(triangles[mesh.sources[t]], walkable):
+				continue
+			for k: int in 3:
+				var i: int = mesh.corners[t * 3 + k]
+				var j: int = mesh.corners[t * 3 + (k + 1) % 3]
+				var change: float = absf(mesh.corner_share[t * 3 + k] - mesh.corner_share[t * 3 + (k + 1) % 3])
+				var length: float = mesh.positions[i].distance_to(mesh.positions[j])
+				var steep: bool = change > SHARE_STEP and length > SHARE_LEAST and not light.vertex_buried(i) \
+						and not light.vertex_buried(j)
+				if (change > 0.0 and length > 0.5) or steep:
+					marked[PlaceSunSplit._key(i, j)] = -1
+		if marked.is_empty():
+			return added
+		PlaceSunSplit.close_longest(mesh, marked)
+		var keys: Array[Vector2i] = []
+		for key: Vector2i in marked:
+			keys.append(key)
+		keys.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.x < q.x or (p.x == q.x and p.y < q.y))
+		for key: Vector2i in keys:
+			marked[key] = mesh.positions.size()
+			var lo: Vector3 = mesh.positions[key.x]
+			var hi: Vector3 = mesh.positions[key.y]
+			mesh.positions.append(Vector3((float(lo.x) + float(hi.x)) * 0.5, (float(lo.y) + float(hi.y)) * 0.5,
+					(float(lo.z) + float(hi.z)) * 0.5))
+			added += 1
+		var corners: PackedInt32Array = PackedInt32Array()
+		var sources: PackedInt32Array = PackedInt32Array()
+		for t: int in mesh.triangle_count():
+			var pieces: Array[PackedInt32Array] = []
+			PlaceSunSplit.refine(mesh.corners.slice(t * 3, t * 3 + 3), marked, mesh.positions, pieces)
+			for piece: PackedInt32Array in pieces:
+				corners.append_array(piece)
+				sources.append(mesh.sources[t])
+		mesh.corners = corners
+		mesh.sources = sources
+		light.bake(mesh, triangles)
+	return -1
+
+
+## Corners whose `s`, sky or sun differ between `a` and `b` (all of them when the counts differ).
+func _differing_corners(a: BakeMesh, b: BakeMesh) -> int:
+	if a.corners.size() != b.corners.size():
+		return maxi(a.corners.size(), b.corners.size())
+	var found: int = 0
+	for i: int in a.corners.size():
+		if a.corner_share[i] != b.corner_share[i] or a.corner_sky[i] != b.corner_sky[i] or a.corner_sun[i] != b.corner_sun[i]:
+			found += 1
+	return found
+
+
+func _inputs_hash(builder: PlaceBuilder, knobs: PlaceLightKnobs, yaw: float, mesh: BakeMesh) -> String:
+	return PlaceLightCache.inputs_hash(builder.triangles(), builder.parts(), knobs, yaw, SUN_PITCH, mesh)
+
+
+## A copy of `mesh`'s vertices, triangles and corner light.
+func _copy(mesh: BakeMesh) -> BakeMesh:
+	var out: BakeMesh = BakeMesh.new()
+	out.positions = mesh.positions.duplicate()
+	out.corners = mesh.corners.duplicate()
+	out.sources = mesh.sources.duplicate()
+	out.corner_share = mesh.corner_share.duplicate()
+	out.corner_sky = mesh.corner_sky.duplicate()
+	out.corner_sun = mesh.corner_sun.duplicate()
+	return out
+
+
+func _without(entry: Dictionary, field: String) -> Dictionary:
+	var out: Dictionary = entry.duplicate()
+	out.erase(field)
+	return out

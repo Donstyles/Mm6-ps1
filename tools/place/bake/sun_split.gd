@@ -70,49 +70,15 @@ static func largest_jump(mesh: BakeMesh, triangles: Array[BuilderTriangle], whic
 ## by more than `step` until none is longer than `least`, baking `light` at the new vertices. The
 ## defaults (`step` 1, so never) are story 008's split alone.
 ## Returns how many vertices it added; -1 when it stopped at `MAX_ROUNDS` with edges left.
+##
+## **Only what a round changed is worked again** (story 080). The rounds, the edges they mark and the
+## mesh they leave are those of baking every corner again after each round; `SplitWork` says how.
 static func split(mesh: BakeMesh, triangles: Array[BuilderTriangle], light: PlaceLightBake, edge: float,
 		walkable: bool, step: float = 1.0, least: float = 0.0) -> int:
-	var added: int = 0
-	for round_number: int in MAX_ROUNDS:
-		var marked: Dictionary[Vector2i, int] = {}
-		for t: int in mesh.triangle_count():
-			if not _target(triangles[mesh.sources[t]], walkable):
-				continue
-			for k: int in 3:
-				var i: int = mesh.corners[t * 3 + k]
-				var j: int = mesh.corners[t * 3 + (k + 1) % 3]
-				var change: float = absf(mesh.corner_share[t * 3 + k] - mesh.corner_share[t * 3 + (k + 1) % 3])
-				var length: float = mesh.positions[i].distance_to(mesh.positions[j])
-				var steep: bool = change > step and length > least and not light.vertex_buried(i) \
-						and not light.vertex_buried(j)
-				if (change > 0.0 and length > edge) or steep:
-					marked[_key(i, j)] = -1
-		if marked.is_empty():
-			return added
-		close_longest(mesh, marked)
-		var keys: Array[Vector2i] = []
-		for key: Vector2i in marked:
-			keys.append(key)
-		keys.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.x < q.x or (p.x == q.x and p.y < q.y))
-		for key: Vector2i in keys:
-			marked[key] = mesh.positions.size()
-			var lo: Vector3 = mesh.positions[key.x]
-			var hi: Vector3 = mesh.positions[key.y]
-			mesh.positions.append(Vector3((float(lo.x) + float(hi.x)) * 0.5, (float(lo.y) + float(hi.y)) * 0.5,
-					(float(lo.z) + float(hi.z)) * 0.5))
-			added += 1
-		var corners: PackedInt32Array = PackedInt32Array()
-		var sources: PackedInt32Array = PackedInt32Array()
-		for t: int in mesh.triangle_count():
-			var pieces: Array[PackedInt32Array] = []
-			refine(mesh.corners.slice(t * 3, t * 3 + 3), marked, mesh.positions, pieces)
-			for piece: PackedInt32Array in pieces:
-				corners.append_array(piece)
-				sources.append(mesh.sources[t])
-		mesh.corners = corners
-		mesh.sources = sources
+	if not light.has_state_for(mesh):
 		light.bake(mesh, triangles)
-	return -1
+	var work: SplitWork = SplitWork.new(mesh, triangles, light, walkable)
+	return work.run(edge, step, least)
 
 
 # True for a grounded triangle, walkable (normal y above 0.5) when `walkable`.
@@ -188,3 +154,424 @@ static func refine(tri: PackedInt32Array, marked: Dictionary[Vector2i, int], pos
 	var m: int = marked[best_key]
 	refine(PackedInt32Array([x, m, z]), marked, positions, out)
 	refine(PackedInt32Array([m, y, z]), marked, positions, out)
+
+
+## The work of one `split` (story 080): the same rounds, marks and mesh as baking every corner again
+## after each round, at the cost of what each round changed.
+##
+## - A triangle split is replaced, in the mesh's order, by its pieces; until the end the pieces are
+##   kept as a tree (`parent`, `kids`) and the mesh is written once, leaves in order.
+## - A vertex's builder triangles never change once it exists (a split keeps every corner of the
+##   triangle it splits), so its smoothed normal and its light never change: a piece's corner at an
+##   old vertex takes its parent's light; a new vertex is sampled with the builder triangles of the
+##   edge it splits.
+## - A buried corner's fill is worked again only where a round changed the triangles at its vertex,
+##   or a corner it reads changed. A corner filled in round r is filled from the darkest of the corners
+##   next to it with the least round (open corners 0), the lower in mesh order on a tie; that is the
+##   bake's fill, round by round.
+## - A triangle is marked again only when it is new or a corner's light changed; any other kept every
+##   mark it had, and had none, or it would have been split.
+class SplitWork:
+	extends RefCounted
+
+	var mesh: BakeMesh = null
+	var triangles: Array[BuilderTriangle] = []
+	var light: PlaceLightBake = null
+	## Per builder triangle: its facing, 1 when grounded, 1 when a target of this split.
+	var facing: PackedVector3Array = PackedVector3Array()
+	var grounded: PackedByteArray = PackedByteArray()
+	var target: PackedByteArray = PackedByteArray()
+	## How many triangles the mesh had: the slots 0 to `original` - 1 are its triangles, in order.
+	var original: int = 0
+	## Per slot (a triangle of the mesh or a piece of one): its vertices, builder triangle, whether
+	## it is still in the mesh, the slot it was cut from (-1 for the mesh's) and its place among
+	## those pieces (for the mesh's, its index).
+	var corners: PackedInt32Array = PackedInt32Array()
+	var sources: PackedInt32Array = PackedInt32Array()
+	var alive: PackedByteArray = PackedByteArray()
+	var parent: PackedInt32Array = PackedInt32Array()
+	var place: PackedInt32Array = PackedInt32Array()
+	## Per slot that was cut: its pieces, in order.
+	var kids: Dictionary[int, PackedInt32Array] = {}
+	## Per corner of a slot: its own sample's light and whether it started buried, its light after the
+	## fill and the fill round (`PlaceLightBake.fill_round`).
+	var raw_share: PackedFloat32Array = PackedFloat32Array()
+	var raw_sky: PackedColorArray = PackedColorArray()
+	var raw_sun: PackedColorArray = PackedColorArray()
+	var raw_buried: PackedByteArray = PackedByteArray()
+	var share: PackedFloat32Array = PackedFloat32Array()
+	var sky: PackedColorArray = PackedColorArray()
+	var sun: PackedColorArray = PackedColorArray()
+	var rounds: PackedByteArray = PackedByteArray()
+	## Per vertex: the slots in the mesh that use it.
+	var at: Dictionary[int, PackedInt32Array] = {}
+
+	var _limit: float = 0.0
+	## Per new vertex: the builder triangles of the edge it splits, ascending, once each.
+	var _new_sources: Dictionary[int, PackedInt32Array] = {}
+
+
+	## Takes `mesh`, lit by `light` (whose corner state is the mesh's), for a split of walkable
+	## targets when `walkable`, else of every grounded one.
+	func _init(of_mesh: BakeMesh, of_triangles: Array[BuilderTriangle], of_light: PlaceLightBake, walkable: bool) -> void:
+		mesh = of_mesh
+		triangles = of_triangles
+		light = of_light
+		_limit = cos(deg_to_rad(light.knobs.smooth_degrees))
+		var count: int = triangles.size()
+		facing.resize(count)
+		grounded.resize(count)
+		target.resize(count)
+		for u: int in count:
+			var t: BuilderTriangle = triangles[u]
+			facing[u] = t.facing()
+			grounded[u] = 1 if PlaceShaderTable.is_grounded(t.shader) else 0
+			target[u] = 1 if PlaceSunSplit._target(t, walkable) else 0
+		original = mesh.triangle_count()
+		corners = mesh.corners.duplicate()
+		sources = mesh.sources.duplicate()
+		alive.resize(original)
+		alive.fill(1)
+		parent.resize(original)
+		parent.fill(-1)
+		place.resize(original)
+		for s: int in original:
+			place[s] = s
+		raw_share = light.raw_share.duplicate()
+		raw_sky = light.raw_sky.duplicate()
+		raw_sun = light.raw_sun.duplicate()
+		raw_buried = light.raw_buried.duplicate()
+		share = mesh.corner_share.duplicate()
+		sky = mesh.corner_sky.duplicate()
+		sun = mesh.corner_sun.duplicate()
+		rounds = light.fill_round.duplicate()
+		for c: int in corners.size():
+			var v: int = corners[c]
+			if not at.has(v):
+				at[v] = PackedInt32Array()
+			at[v].append(c / 3)
+
+
+	## Runs the rounds (see `PlaceSunSplit.split`), writes the mesh and the light's corner state, and
+	## returns the vertices added, or -1 when `MAX_ROUNDS` left edges marked.
+	func run(edge: float, step: float, least: float) -> int:
+		var added: int = 0
+		var dirty: PackedInt32Array = PackedInt32Array()
+		dirty.resize(original)
+		for s: int in original:
+			dirty[s] = s
+		var cut: bool = false
+		for round_number: int in PlaceSunSplit.MAX_ROUNDS:
+			var marked: Dictionary[Vector2i, int] = _marks(dirty, edge, step, least)
+			if marked.is_empty():
+				if cut:
+					_write()
+				return added
+			_close(marked)
+			var keys: Array[Vector2i] = []
+			for key: Vector2i in marked:
+				keys.append(key)
+			keys.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.x < q.x or (p.x == q.x and p.y < q.y))
+			var to_cut: Dictionary[int, bool] = {}
+			for key: Vector2i in keys:
+				var m: int = mesh.positions.size()
+				marked[key] = m
+				var lo: Vector3 = mesh.positions[key.x]
+				var hi: Vector3 = mesh.positions[key.y]
+				mesh.positions.append(Vector3((float(lo.x) + float(hi.x)) * 0.5, (float(lo.y) + float(hi.y)) * 0.5,
+						(float(lo.z) + float(hi.z)) * 0.5))
+				added += 1
+				var found: Dictionary[int, bool] = {}
+				for s: int in _on_edge(key.x, key.y):
+					found[sources[s]] = true
+					to_cut[s] = true
+				var list: PackedInt32Array = PackedInt32Array(found.keys())
+				list.sort()
+				_new_sources[m] = list
+			var slots: PackedInt32Array = PackedInt32Array(to_cut.keys())
+			slots.sort()
+			dirty = PackedInt32Array()
+			var touched: Dictionary[int, bool] = {}
+			for s: int in slots:
+				_cut(s, marked, dirty, touched)
+			cut = true
+			for s: int in _fill(touched):
+				dirty.append(s)
+		_write()
+		return -1
+
+
+	# Marks every edge of a target slot among `dirty` that the split's two rules take.
+	func _marks(dirty: PackedInt32Array, edge: float, step: float, least: float) -> Dictionary[Vector2i, int]:
+		var marked: Dictionary[Vector2i, int] = {}
+		for s: int in dirty:
+			if alive[s] == 0 or target[sources[s]] == 0:
+				continue
+			for k: int in 3:
+				var c: int = s * 3 + k
+				var d: int = s * 3 + (k + 1) % 3
+				var i: int = corners[c]
+				var j: int = corners[d]
+				var change: float = absf(share[c] - share[d])
+				var length: float = mesh.positions[i].distance_to(mesh.positions[j])
+				var steep: bool = change > step and length > least and not light.vertex_buried(i) \
+						and not light.vertex_buried(j)
+				if (change > 0.0 and length > edge) or steep:
+					marked[PlaceSunSplit._key(i, j)] = -1
+		return marked
+
+
+	# The slots in the mesh with the edge from vertex `i` to `j`.
+	func _on_edge(i: int, j: int) -> PackedInt32Array:
+		var out: PackedInt32Array = PackedInt32Array()
+		for s: int in at.get(i, PackedInt32Array()):
+			if corners[s * 3] == j or corners[s * 3 + 1] == j or corners[s * 3 + 2] == j:
+				out.append(s)
+		return out
+
+
+	# `PlaceSunSplit.close_longest` over the slots: marks the longest edge of every slot with a marked
+	# edge until none is added. The closure is one set, whatever the order.
+	func _close(marked: Dictionary[Vector2i, int]) -> void:
+		var work: PackedInt32Array = PackedInt32Array()
+		for key: Vector2i in marked:
+			work.append_array(_on_edge(key.x, key.y))
+		while not work.is_empty():
+			var s: int = work[work.size() - 1]
+			work.remove_at(work.size() - 1)
+			var longest: Vector2i = PlaceSunSplit._longest(corners.slice(s * 3, s * 3 + 3), mesh.positions)
+			if marked.has(longest):
+				continue
+			marked[longest] = -1
+			work.append_array(_on_edge(longest.x, longest.y))
+
+
+	# Cuts slot `s` at its marked edges into pieces (new slots, appended to `made`), each corner
+	# taking its light, and adds the vertices whose triangles changed to `touched`.
+	func _cut(s: int, marked: Dictionary[Vector2i, int], made: PackedInt32Array, touched: Dictionary[int, bool]) -> void:
+		var tri: PackedInt32Array = corners.slice(s * 3, s * 3 + 3)
+		var pieces: Array[PackedInt32Array] = []
+		PlaceSunSplit.refine(tri, marked, mesh.positions, pieces)
+		var src: int = sources[s]
+		var list: PackedInt32Array = PackedInt32Array()
+		var black: Color = Color(0, 0, 0, 1)
+		for p: int in pieces.size():
+			var n: int = alive.size()
+			list.append(n)
+			made.append(n)
+			alive.append(1)
+			parent.append(s)
+			place.append(p)
+			sources.append(src)
+			for k: int in 3:
+				var w: int = pieces[p][k]
+				corners.append(w)
+				var from: int = tri.find(w)
+				if from >= 0:
+					raw_share.append(raw_share[s * 3 + from])
+					raw_sky.append(raw_sky[s * 3 + from])
+					raw_sun.append(raw_sun[s * 3 + from])
+					raw_buried.append(raw_buried[s * 3 + from])
+				elif grounded[src] == 1:
+					var sample: Array = light.sample_at(w, mesh.positions[w],
+							light.normal_at(triangles, _new_sources[w], src))
+					raw_sky.append(sample[1])
+					raw_sun.append(sample[2])
+					raw_share.append(sample[3])
+					raw_buried.append(1 if sample[4] else 0)
+				else:
+					raw_share.append(0.0)
+					raw_sky.append(black)
+					raw_sun.append(black)
+					raw_buried.append(0)
+				var c: int = n * 3 + k
+				share.append(raw_share[c])
+				sky.append(raw_sky[c])
+				sun.append(raw_sun[c])
+				rounds.append(PlaceLightBake.NEVER_FILLED if raw_buried[c] == 1 else 0)
+				if not at.has(w):
+					at[w] = PackedInt32Array()
+				at[w].append(n)
+				touched[w] = true
+		kids[s] = list
+		alive[s] = 0
+		for k: int in 3:
+			var v: int = tri[k]
+			touched[v] = true
+			var slots: PackedInt32Array = at[v]
+			var keep: PackedInt32Array = PackedInt32Array()
+			for t: int in slots:
+				if t != s:
+					keep.append(t)
+			at[v] = keep
+
+
+	# Works the fill again for every buried corner at a vertex of `touched`, and on for every buried
+	# corner that reads one whose light or round changed, until none changes. Returns the slots whose
+	# corners' light changed.
+	func _fill(touched: Dictionary[int, bool]) -> PackedInt32Array:
+		var queue: PackedInt32Array = PackedInt32Array()
+		var queued: Dictionary[int, bool] = {}
+		for v: int in touched:
+			_queue_buried_at(v, queue, queued)
+		var changed: Dictionary[int, bool] = {}
+		while not queue.is_empty():
+			var c: int = queue[queue.size() - 1]
+			queue.remove_at(queue.size() - 1)
+			queued.erase(c)
+			if alive[c / 3] == 0:
+				continue
+			var found: PackedInt32Array = _darkest(c)
+			var r: int = found[0]
+			var best: int = found[1]
+			var new_share: float = raw_share[c] if best < 0 else share[best]
+			var new_sky: Color = raw_sky[c] if best < 0 else sky[best]
+			var new_sun: Color = raw_sun[c] if best < 0 else sun[best]
+			if r == rounds[c] and new_share == share[c] and new_sky == sky[c] and new_sun == sun[c]:
+				continue
+			rounds[c] = r
+			share[c] = new_share
+			sky[c] = new_sky
+			sun[c] = new_sun
+			changed[c / 3] = true
+			var s: int = c / 3
+			for k: int in 3:
+				var w: int = corners[s * 3 + k]
+				if w != corners[c]:
+					_queue_buried_at(w, queue, queued)
+		return PackedInt32Array(changed.keys())
+
+
+	# Queues every buried corner at vertex `v`.
+	func _queue_buried_at(v: int, queue: PackedInt32Array, queued: Dictionary[int, bool]) -> void:
+		for t: int in at.get(v, PackedInt32Array()):
+			for k: int in 3:
+				var c: int = t * 3 + k
+				if corners[c] == v and raw_buried[c] == 1 and not queued.has(c):
+					queued[c] = true
+					queue.append(c)
+
+
+	# The fill of buried corner `c`: `[round, corner it takes its light from]`, or
+	# `[NEVER_FILLED, -1]` when no round fills it.
+	func _darkest(c: int) -> PackedInt32Array:
+		var v: int = corners[c]
+		var own: Vector3 = facing[sources[c / 3]]
+		var least: int = PlaceLightBake.NEVER_FILLED
+		var best_light: float = INF
+		var ties: PackedInt32Array = PackedInt32Array()
+		for t: int in at.get(v, PackedInt32Array()):
+			var src: int = sources[t]
+			if grounded[src] == 0 or facing[src].dot(own) < _limit:
+				continue
+			for k: int in 3:
+				var j: int = t * 3 + k
+				if corners[j] == v:
+					continue
+				var r: int = rounds[j]
+				if r >= PlaceLightBake.FILL_ROUNDS:
+					continue
+				var value: float = PlaceLightBake._brightness(sky[j]) + PlaceLightBake._brightness(sun[j]) * share[j]
+				if r < least or (r == least and value < best_light):
+					least = r
+					best_light = value
+					ties = PackedInt32Array([j])
+				elif r == least and value == best_light:
+					ties.append(j)
+		if ties.is_empty():
+			return PackedInt32Array([PlaceLightBake.NEVER_FILLED, -1])
+		return PackedInt32Array([least + 1, _first(ties)])
+
+
+	# The first of corners `ties` in the mesh's order, or any when they hold the same light.
+	func _first(ties: PackedInt32Array) -> int:
+		var best: int = ties[0]
+		var same: bool = true
+		for j: int in ties:
+			if share[j] != share[best] or sky[j] != sky[best] or sun[j] != sun[best]:
+				same = false
+		if same:
+			return best
+		var best_path: PackedInt32Array = _path(best / 3)
+		for n: int in range(1, ties.size()):
+			var j: int = ties[n]
+			var path: PackedInt32Array = _path(j / 3)
+			if _before(path, j % 3, best_path, best % 3):
+				best = j
+				best_path = path
+		return best
+
+
+	# The places from the mesh's triangle down to slot `s`.
+	func _path(s: int) -> PackedInt32Array:
+		var out: PackedInt32Array = PackedInt32Array()
+		while s >= 0:
+			out.append(place[s])
+			s = parent[s]
+		out.reverse()
+		return out
+
+
+	# True when corner `k` of the slot at `path` comes before corner `other_k` of the slot at `other`.
+	static func _before(path: PackedInt32Array, k: int, other: PackedInt32Array, other_k: int) -> bool:
+		for n: int in mini(path.size(), other.size()):
+			if path[n] != other[n]:
+				return path[n] < other[n]
+		if path.size() != other.size():
+			return path.size() < other.size()
+		return k < other_k
+
+
+	# Writes the mesh, leaves in order, and the light's corner state of it.
+	func _write() -> void:
+		var mesh_corners: PackedInt32Array = PackedInt32Array()
+		var mesh_sources: PackedInt32Array = PackedInt32Array()
+		var out_share: PackedFloat32Array = PackedFloat32Array()
+		var out_sky: PackedColorArray = PackedColorArray()
+		var out_sun: PackedColorArray = PackedColorArray()
+		var out_raw_share: PackedFloat32Array = PackedFloat32Array()
+		var out_raw_sky: PackedColorArray = PackedColorArray()
+		var out_raw_sun: PackedColorArray = PackedColorArray()
+		var out_buried: PackedByteArray = PackedByteArray()
+		var out_rounds: PackedByteArray = PackedByteArray()
+		var leaves: PackedInt32Array = PackedInt32Array()
+		for s: int in original:
+			if not kids.has(s):
+				leaves.append(s)
+				continue
+			var stack: PackedInt32Array = PackedInt32Array([s])
+			while not stack.is_empty():
+				var x: int = stack[stack.size() - 1]
+				stack.remove_at(stack.size() - 1)
+				if not kids.has(x):
+					leaves.append(x)
+					continue
+				var list: PackedInt32Array = kids[x]
+				for n: int in range(list.size() - 1, -1, -1):
+					stack.append(list[n])
+		var n: int = 0
+		while n < leaves.size():
+			var first: int = leaves[n]
+			var last: int = first
+			while n + 1 < leaves.size() and leaves[n + 1] == last + 1:
+				n += 1
+				last += 1
+			n += 1
+			var a: int = first * 3
+			var b: int = last * 3 + 3
+			mesh_corners.append_array(corners.slice(a, b))
+			mesh_sources.append_array(sources.slice(first, last + 1))
+			out_share.append_array(share.slice(a, b))
+			out_sky.append_array(sky.slice(a, b))
+			out_sun.append_array(sun.slice(a, b))
+			out_raw_share.append_array(raw_share.slice(a, b))
+			out_raw_sky.append_array(raw_sky.slice(a, b))
+			out_raw_sun.append_array(raw_sun.slice(a, b))
+			out_buried.append_array(raw_buried.slice(a, b))
+			out_rounds.append_array(rounds.slice(a, b))
+		mesh.corners = mesh_corners
+		mesh.sources = mesh_sources
+		mesh.corner_share = out_share
+		mesh.corner_sky = out_sky
+		mesh.corner_sun = out_sun
+		light.keep_state(mesh, out_raw_share, out_raw_sky, out_raw_sun, out_buried, out_rounds)

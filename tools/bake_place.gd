@@ -6,7 +6,9 @@
 ## - `--source-dir <dir>`: read `layout.tscn`, `place.gd` and `ids.txt` from one folder, in place
 ##   of `assets/places/<name>/` and `tools/places/<name>/place.gd` (the test fixtures use it).
 ## - `--script <path>`: the place script, in place of the default or the folder's.
-## - `--out <dir>`: where to write, in place of `assets/baked/<name>/`.
+## - `--out <dir>`: where to write, in place of `assets/baked/<name>/`. The light cache
+##   (`PlaceLightCache.FILE_NAME`, story 080) is read from and written to the same folder, so a
+##   second bake there reuses the light and both sun splits when their inputs are unchanged.
 ## - `--ground-kinds <path>`: the ground kinds file, in place of `world_ground_kinds.json`.
 ##
 ## Everything runs in the first `_process` call, so the bake's own bodies are added while the tree
@@ -62,9 +64,11 @@ func _bake(first_delta: float) -> int:
 	PlaceBake.read_render_figures(PlaceBake.RENDER_KNOBS_PATH, context, problems)
 	for line: String in problems:
 		report.fail(line)
+	var out_dir: String = options.get("--out", PlaceBake.OUT_PATH % place)
+	context.light_cache = PlaceLightCache.open(out_dir.path_join(PlaceLightCache.FILE_NAME))
 	if not report.failed():
 		PlaceBake.run(context, PlaceBake.steps())
-	for line: String in PlaceBake.write_outputs(context, options.get("--out", PlaceBake.OUT_PATH % place)):
+	for line: String in PlaceBake.write_outputs(context, out_dir):
 		report.fail("output: %s" % line)
 	print(report.text())
 	return 1 if report.failed() else 0

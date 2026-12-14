@@ -47,6 +47,10 @@
 ##     of a square of sunlit paving across the edge from it (every corner round it at `s` 1, clear of
 ##     the figure and its shadow). Every still's 1st-percentile luminance is noted against that
 ##     sunlit paving, for the region's deepest shade (art bible Section 4).
+## 10. The signed look (story 080): every still is within `SIGNED_MAX` in 255 of story 018's signed
+##     still of the same name in `SIGNED_DIR`, in every channel of every pixel; a still past it is
+##     named with its worst pixel and the two colours there. Story 018 is signed, so a bake change
+##     that moves its look is not taken.
 ##
 ## The figure is a stand-in (ADR-0014's figure shader, `spatial_char_mover`, is not built): a capsule
 ## 1.8 m tall and 0.5 m across drawn with `spatial_env_baked`, casting the engine's shadow, its `s` 0
@@ -55,11 +59,15 @@
 ## away that light kept at the `sun_keep` of the corner nearest its feet (unpacked from the cell's
 ## `CUSTOM1`, story 079; `shadow_keep` where none), its haze colour the ground's.
 ##
-## Run: `bash tests/picture/run_picture.sh places_gate_court`. Stills go to
-## `production/qa/evidence/place-pipeline-story-018-gate-court-look/` only with `-- --stills`.
+## Run: `bash tests/picture/run_picture.sh places_gate_court`. Stills go to `OUT_DIR` only with
+## `-- --stills`, never over story 018's signed ones in `SIGNED_DIR` (story 080).
 extends SceneTree
 
-const OUT_DIR: String = "res://production/qa/evidence/place-pipeline-story-018-gate-court-look/"
+## Where `--stills` writes the retaken stills (story 080's evidence).
+const OUT_DIR: String = "res://production/qa/evidence/place-pipeline-story-080-finer-split-at-a-quarter/"
+## Check 10: story 018's signed stills, and the most any channel of any pixel may differ from them, in 255.
+const SIGNED_DIR: String = "res://production/qa/evidence/place-pipeline-story-018-gate-court-look/"
+const SIGNED_MAX: int = 1
 const LAYOUT: String = "res://assets/places/gate_court/layout.tscn"
 const BAKE_OUT: String = "user://gate_court_picture"
 const BAKED: String = "res://src/render/shaders/spatial_env_baked.gdshader"
@@ -178,6 +186,7 @@ func _run() -> void:
 		await _take_stills()
 		if _compat:
 			_check_stills()
+			_check_signed()
 	if OS.get_cmdline_user_args().has("--stills"):
 		_save_stills()
 	_manifest = null
@@ -542,6 +551,47 @@ func _check_stills() -> void:
 				% [key, levels[0], DARK_FLOOR])
 
 
+# Check 10: each still against story 018's signed still of its name.
+func _check_signed() -> void:
+	for key: String in _stills:
+		var path: String = ProjectSettings.globalize_path(SIGNED_DIR).path_join("%s-960x540.png" % key)
+		var signed: Image = Image.new()
+		if not FileAccess.file_exists(path) or signed.load(path) != OK:
+			_expect(false, "%s: no signed still at %s" % [key, path])
+			continue
+		var image: Image = _stills[key]
+		if image == null or image.is_empty() or image.get_size() != signed.get_size():
+			_expect(false, "%s: drawn at %s, the signed still is %s" % [key, image.get_size() if image != null else Vector2i.ZERO,
+					signed.get_size()])
+			continue
+		var worst: Dictionary = worst_pixel(image, signed)
+		_note("%s against the signed still: worst channel %d in 255 at %s (%s, signed %s)" % [key, worst["step"], worst["at"],
+				_hex(worst["drawn"]), _hex(worst["signed"])])
+		_expect(int(worst["step"]) <= SIGNED_MAX, "%s moved from story 018's signed still by %d in 255 (over %d) at pixel %s: drawn %s, signed %s"
+				% [key, worst["step"], SIGNED_MAX, worst["at"], _hex(worst["drawn"]), _hex(worst["signed"])])
+
+
+## Returns the pixel where `a` and `b` (the same size) differ most in any of red, green and blue:
+## `{"step": in 255, "at": Vector2i, "drawn": a's colour, "signed": b's}`; step 0 at (0, 0) when equal.
+static func worst_pixel(a: Image, b: Image) -> Dictionary:
+	var one: Image = a.duplicate() as Image
+	var two: Image = b.duplicate() as Image
+	one.convert(Image.FORMAT_RGB8)
+	two.convert(Image.FORMAT_RGB8)
+	var da: PackedByteArray = one.get_data()
+	var db: PackedByteArray = two.get_data()
+	var worst: int = 0
+	var at: int = 0
+	if da != db:
+		for i: int in da.size():
+			var step: int = absi(da[i] - db[i])
+			if step > worst:
+				worst = step
+				at = i / 3
+	var pixel: Vector2i = Vector2i(at % one.get_width(), at / one.get_width())
+	return {"step": worst, "at": pixel, "drawn": one.get_pixelv(pixel), "signed": two.get_pixelv(pixel)}
+
+
 static func _luminance_percentiles(image: Image, percents: Array) -> PackedInt32Array:
 	var counts: PackedInt32Array = PackedInt32Array()
 	counts.resize(256)
@@ -896,7 +946,7 @@ func _save_stills() -> void:
 		var image: Image = _stills[key]
 		if image != null and not image.is_empty():
 			image.save_png(out_dir.path_join("%s-960x540.png" % key))
-	var stamp: String = "Story 018 stills (with story 079's checks 7 and 8). Godot %s, %s, adapter %s, written %s.\n%s\n" % [
+	var stamp: String = "Story 080 retake of story 018's stills (check 10 compares them with the signed ones). Godot %s, %s, adapter %s, written %s.\n%s\n" % [
 			Engine.get_version_info()["string"], RenderingServer.get_current_rendering_method(),
 			RenderingServer.get_video_adapter_name(), Time.get_datetime_string_from_system(), "\n".join(_notes)]
 	var file: FileAccess = FileAccess.open(out_dir.path_join("stamp.txt"), FileAccess.WRITE)

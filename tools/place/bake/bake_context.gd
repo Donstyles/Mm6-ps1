@@ -40,6 +40,9 @@ var haze_blend: float = 0.0
 var haze_blend_side: float = 0.0
 ## `haze_fade_edge` from the render data: the longest edge left beside or above an opening (story 010).
 var haze_fade_edge: float = 0.0
+## The light cache (story 080): the light and both sun splits are reused from it when their inputs'
+## hash is unchanged. Null: no cache, every step runs.
+var light_cache: PlaceLightCache = null
 
 var _values: Dictionary[StringName, Variant] = {}
 var _step: BakeStep = null
