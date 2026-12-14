@@ -488,6 +488,8 @@ func _convert(field: FieldSpec, raw: Variant, path: String) -> _Conv:
 				_fail(conv, "a text key of at most %d characters" % _TEXT_KEY_MAX, raw)
 		FieldSpec.Kind.LIST_OF:
 			_convert_list(field, raw, conv)
+		FieldSpec.Kind.TEXT:
+			_convert_text(field, raw, conv)
 		FieldSpec.Kind.ROWS_OF:
 			_convert_rows_of(field, raw, conv)
 		FieldSpec.Kind.OBJECT:
@@ -617,6 +619,21 @@ func _convert_pattern(field: FieldSpec, raw: Variant, conv: _Conv, pattern: RegE
 		_fail(conv, expected, raw)
 		return
 	conv.value = StringName(raw)
+
+
+# A plain text field: a string whose length in characters lies within the field's limits, the
+# tighter of the literal and the knob holding. Never cut or padded; out of range is refused.
+func _convert_text(field: FieldSpec, raw: Variant, conv: _Conv) -> void:
+	var limits: PackedFloat64Array = _limits(field)
+	var expected: String = "text of %s to %s characters" % [_num(limits[0]), _num(limits[1])]
+	if typeof(raw) != TYPE_STRING:
+		_fail(conv, expected, raw)
+		return
+	var length: float = float(String(raw).length())
+	if length < limits[0] or length > limits[1]:
+		_fail(conv, expected, "%d characters" % int(length))
+		return
+	conv.value = String(raw)
 
 
 func _convert_list(field: FieldSpec, raw: Variant, conv: _Conv) -> void:

@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"rows": [
+		{"name": "brawn", "bearer": "hero", "base": "natural", "base_value": 0, "lowest": 1, "highest": 99, "step": "whole", "tier": 0, "owner": "party"},
+		{"name": "aim", "bearer": "hero", "base": "natural", "base_value": 0, "lowest": 1, "highest": 99, "step": "whole", "tier": 0, "owner": "party"},
+		{"name": "quickness", "bearer": "hero", "base": "natural", "base_value": 0, "lowest": 1, "highest": 99, "step": "whole", "tier": 0, "owner": "party"},
+		{"name": "grit", "bearer": "hero", "base": "natural", "base_value": 0, "lowest": 1, "highest": 99, "step": "whole", "tier": 0, "owner": "party"},
+		{"name": "wits", "bearer": "hero", "base": "natural", "base_value": 0, "lowest": 1, "highest": 99, "step": "whole", "tier": 0, "owner": "party"},
+		{"name": "spirit", "bearer": "hero", "base": "natural", "base_value": 0, "lowest": 1, "highest": 99, "step": "whole", "tier": 0, "owner": "party"},
+		{"name": "fortune", "bearer": "hero", "base": "natural", "base_value": 0, "lowest": 1, "highest": 99, "step": "whole", "tier": 0, "owner": "party"},
+		{"name": "max_health", "bearer": "hero", "base": "calling", "base_value": 0, "lowest": 1, "highest": 999, "step": "whole", "tier": 1, "owner": "party"},
+		{"name": "max_mana", "bearer": "hero", "base": "calling", "base_value": 0, "lowest": 0, "highest": 999, "step": "whole", "tier": 1, "owner": "party"}
+	]
+}

@@ -1,0 +1,15 @@
+{"schema": 1, "language": "en", "group": "party", "entries": {
+  "party.attr.brawn.name": {"words": "Brawn", "note": "Name of the attribute brawn on the hero sheet. How hard a weapon blow lands (rule 4). A working name the writer may replace."},
+  "party.attr.aim.name": {"words": "Aim", "note": "Name of the attribute aim on the hero sheet. How cleanly a blow or a shot lands (rule 4). A working name the writer may replace."},
+  "party.attr.quickness.name": {"words": "Quickness", "note": "Name of the attribute quickness on the hero sheet. How soon a hero is ready again; how well the hero slips a blow (rule 4). A working name the writer may replace."},
+  "party.attr.grit.name": {"words": "Grit", "note": "Name of the attribute grit on the hero sheet. The size of the health pool; shrugging off harm to the body (rule 4). A working name the writer may replace."},
+  "party.attr.wits.name": {"words": "Wits", "note": "Name of the attribute wits on the hero sheet. Mana for callings that study their magic (rule 4). A working name the writer may replace."},
+  "party.attr.spirit.name": {"words": "Spirit", "note": "Name of the attribute spirit on the hero sheet. Mana for callings whose magic is given; holding out against harm to the mind (rule 4). A working name the writer may replace."},
+  "party.attr.fortune.name": {"words": "Fortune", "note": "Name of the attribute fortune on the hero sheet. A small tilt to a roll of chance that concerns the hero (rule 4). A working name the writer may replace."},
+  "party.calling.warden.name": {"words": "Warden", "note": "Name of the calling warden (rule 3: shield and steady arms, stands in front). A working name the writer may replace."},
+  "party.calling.hewer.name": {"words": "Hewer", "note": "Name of the calling hewer (rule 3: the heaviest single blows). A working name the writer may replace."},
+  "party.calling.outrider.name": {"words": "Outrider", "note": "Name of the calling outrider (rule 3: light, quick arms). A working name the writer may replace."},
+  "party.calling.wayfarer.name": {"words": "Wayfarer", "note": "Name of the calling wayfarer (rule 3: a little of everything). A working name the writer may replace."},
+  "party.calling.tender.name": {"words": "Tender", "note": "Name of the calling tender (rule 3: keeps the party on its feet). A working name the writer may replace."},
+  "party.calling.scrivener.name": {"words": "Scrivener", "note": "Name of the calling scrivener (rule 3: studied magic). A working name the writer may replace."}
+}}

@@ -1,7 +1,7 @@
 # Story 001: The party's data: callings, the first party, the knobs and the party's own stat rows are files checked at Boot, and a bad spread, a short first party or a broken knob pair is refused
 
 > **Epic**: Heroes and party
-> **Status**: Ready
+> **Status**: Complete (2026-12-14; lead ruling on hero names applied, see Completion Notes)
 > **Layer**: Core (`src/party/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -34,11 +34,11 @@ Every number Heroes and party uses is data (coding standards; ADR-0018 Decision 
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the shipped `party_callings.json`, **WHEN** it is read through `PartySchema`, **THEN** six sealed `CallingDef`s exist (Warden, Hewer, Outrider, Wayfarer, Tender, Scrivener) with the base health, health per Grit, casting attribute (`&""`, `wits` or `spirit`), base mana, mana per point and the seven-attribute spread of rule 3's two tables, and every spread adds up to 84; **GIVEN** a copy in which one spread adds up to 85, **THEN** that calling is refused and exactly one report names it. (AC-03)
-- [ ] **GIVEN** the shipped `party_knobs.json`, **THEN** a sealed `PartyTuning` holds every Tuning Knobs value (`attr_baseline` 10, `attr_step` 4, `attr_natural_max` 50, `attr_final_max` 99, `attr_min` 1, `start_attr_total` 84, `pool_limit_cap` 999, `hurt_pct` 50, `grave_pct` 25, `flat_limit_low` -999, `flat_limit_high` 999, `pct_limit_low` -100, `pct_limit_high` 500, `max_modifiers_per_bearer` 128, `hero_name_max` 14); **GIVEN** `attr_step` 0, **OR** `grave_pct` 50 with `hurt_pct` 50, **OR** `attr_natural_max` 70 with `attr_final_max` 60, **THEN** the file is refused and the report names the knob or both knobs of the pair. (AC-06, AC-13, AC-32 load halves)
-- [ ] **GIVEN** the shipped `party_first_party.json`, **THEN** four `FirstHeroDef`s in slot order 1 to 4 name Aldith (Warden), Corm (Hewer), Wenna (Outrider) and Tobin (Scrivener), each with a portrait set and a voice set; **GIVEN** a copy with a row naming an unknown calling and only three good rows left, **THEN** the bad row is refused, the file is refused because fewer than four heroes remain, and the catalog reports a refused required file (Boot stops, Game flow rule 18). (AC-25 data half; Edge Cases)
-- [ ] **GIVEN** the shipped `party_stats.json`, **THEN** it holds nine rows, all with bearer `hero`, owner `party`: seven attributes (`brawn`, `aim`, `quickness`, `grit`, `wits`, `spirit`, `fortune`; base `natural`, tier 0, step whole, lowest 1, highest `attr_final_max`) and `max_health` (base `calling`, tier 1, lowest 1, highest `pool_limit_cap`) and `max_mana` (base `calling`, tier 1, lowest 0, highest `pool_limit_cap`); **GIVEN** a row with a `tier` of 4, a `step` other than `whole` or `hundredths`, or a `base` outside `natural`, `constant`, `per_edge`, `calling`, `creature`, **THEN** the row is refused with one report.
-- [ ] **GIVEN** a calling with casting attribute none, **WHEN** its base mana or mana per point is not 0, **THEN** the calling is refused (formula 4: such a calling's base is 0); **GIVEN** any calling number outside its Tuning Knobs safe range (base health 10 to 80, health per Grit 1 to 6, base mana 0 to 40, mana per point 0 to 5), **THEN** the calling is refused naming the field.
+- [x] **GIVEN** the shipped `party_callings.json`, **WHEN** it is read through `PartySchema`, **THEN** six sealed `CallingDef`s exist (Warden, Hewer, Outrider, Wayfarer, Tender, Scrivener) with the base health, health per Grit, casting attribute (`&""`, `wits` or `spirit`), base mana, mana per point and the seven-attribute spread of rule 3's two tables, and every spread adds up to 84; **GIVEN** a copy in which one spread adds up to 85, **THEN** that calling is refused and exactly one report names it. (AC-03)
+- [x] **GIVEN** the shipped `party_knobs.json`, **THEN** a sealed `PartyTuning` holds every Tuning Knobs value (`attr_baseline` 10, `attr_step` 4, `attr_natural_max` 50, `attr_final_max` 99, `attr_min` 1, `start_attr_total` 84, `pool_limit_cap` 999, `hurt_pct` 50, `grave_pct` 25, `flat_limit_low` -999, `flat_limit_high` 999, `pct_limit_low` -100, `pct_limit_high` 500, `max_modifiers_per_bearer` 128, `hero_name_max` 14); **GIVEN** `attr_step` 0, **OR** `grave_pct` 50 with `hurt_pct` 50, **OR** `attr_natural_max` 70 with `attr_final_max` 60, **THEN** the file is refused and the report names the knob or both knobs of the pair. (AC-06, AC-13, AC-32 load halves)
+- [x] **GIVEN** the shipped `party_first_party.json`, **THEN** four `FirstHeroDef`s in slot order 1 to 4 name Aldith (Warden), Corm (Hewer), Wenna (Outrider) and Tobin (Scrivener), each with a portrait set and a voice set; **GIVEN** a copy with a row naming an unknown calling and only three good rows left, **THEN** the bad row is refused, the file is refused because fewer than four heroes remain, and the catalog reports a refused required file (Boot stops, Game flow rule 18). (AC-25 data half; Edge Cases)
+- [x] **GIVEN** the shipped `party_stats.json`, **THEN** it holds nine rows, all with bearer `hero`, owner `party`: seven attributes (`brawn`, `aim`, `quickness`, `grit`, `wits`, `spirit`, `fortune`; base `natural`, tier 0, step whole, lowest 1, highest `attr_final_max`) and `max_health` (base `calling`, tier 1, lowest 1, highest `pool_limit_cap`) and `max_mana` (base `calling`, tier 1, lowest 0, highest `pool_limit_cap`); **GIVEN** a row with a `tier` of 4, a `step` other than `whole` or `hundredths`, or a `base` outside `natural`, `constant`, `per_edge`, `calling`, `creature`, **THEN** the row is refused with one report.
+- [x] **GIVEN** a calling with casting attribute none, **WHEN** its base mana or mana per point is not 0, **THEN** the calling is refused (formula 4: such a calling's base is 0); **GIVEN** any calling number outside its Tuning Knobs safe range (base health 10 to 80, health per Grit 1 to 6, base mana 0 to 40, mana per point 0 to 5), **THEN** the calling is refused naming the field.
 
 ---
 
@@ -80,7 +80,7 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14; no qa-lea
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/party/party_data_test.gd` and `tests/integration/data/party_shipped_data_test.gd`, must exist and pass under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/party/party_data_test.gd` (38 tests) and `tests/integration/data/party_shipped_data_test.gd` (4 tests), passing; the ruling's loader kind in `tests/unit/data/data_text_kind_test.gd` (9 tests). Seen failing before the schema existed (parse error, exit 3); four deliberate breaks each failed named tests, then restored (spread check removed; first-party count check removed; knob-pair check removed; `hero_name_max` knob limit removed from `name_text`).
 
 ---
 
@@ -88,3 +88,15 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14; no qa-lea
 
 - Depends on: None in this epic (data-and-text epic: `DataCatalog`, `Schema`, `MemoryDataSource` are built)
 - Unlocks: `production/epics/heroes-and-party/story-004-the-stat-catalogue.md`, `story-005-the-first-party-built-from-new.md`, `story-021-app-builds-heroes-and-party.md`
+
+---
+
+## Completion Notes (2026-12-14, gameplay-programmer)
+
+- `PartySchema` (`src/party/party_schema.gd`, slug `party`), four required files; records `PartyTuning`, `CallingDef` (spread as a read-only `Dictionary[StringName, int]`, `name_key` from the id), `FirstHeroDef`; `src/party/schema.md` rendered from `PartySchema` alone.
+- **Lead ruling 2026-12-14 (applied):** the data loader gained a plain `text` field kind (`src/core/data/`: `FieldSpec.Kind.TEXT`, `RowSpec.text(key, min_length, max_length)`, `DataCatalog._convert_text`, `SchemaDoc._range`; tests in `tests/unit/data/data_text_kind_test.gd`). `name_text` is `text(1, WHOLE_LIMIT)` with `hi_from_knob(party_knobs.hero_name_max)`; the shipped names are Aldith, Corm, Wenna and Tobin.
+- **Lead-accepted:** the spread total reads `start_attr_total` from a note the knobs file's own row check leaves on the schema instance (a row check sees only its row; knobs files are checked before tables, ADR-0007 Decision 6). One instance per `load_all`.
+- **Lead-accepted:** the first party short of four is a `check_across` (it must run after references, step 4), so its STOP entry's file is `party (across files)` with key path `party_first_party`. Boot stops as the GDD asks; the good rows still become records.
+- **Lead-accepted:** safe ranges the GDD does not give: `flat_limit_low` -999 to -1 and `flat_limit_high` 1 to 999 ("wide by design"); `attr_min` and `pct_limit_low` fixed (1, -100).
+- `party_stats.json` rows carry the movement row shape (no `per_edge`/`attribute`, which no H&P row needs) and have no record yet (`Callable()`); story 004 adds `StatDef` and the shared row check.
+- App: `PartySchema.new()` appended to `BootStages.shipped_schemas()` on the coordinator's instruction (the shipped files were otherwise unclaimed at Boot). Story 021 still owns handing the records to `HeroesAndParty`.

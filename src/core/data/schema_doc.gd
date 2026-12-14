@@ -73,6 +73,10 @@ static func _range(field: FieldSpec) -> String:
 			text = "one of " + ", ".join(PackedStringArray(field.words.map(func(w: StringName) -> String: return String(w))))
 		FieldSpec.Kind.ONE_OF:
 			text = "one of " + ", ".join(PackedStringArray(field.values.map(func(v: Variant) -> String: return str(v))))
+		FieldSpec.Kind.TEXT:
+			var least: String = _num(field.lo)
+			var most: String = "from %s.%s" % [field.hi_file, field.hi_knob] if field.hi_knob != &"" else _num(field.hi)
+			text = "%s to %s characters" % [least, most]
 		FieldSpec.Kind.REF:
 			text = "key of table " + String(field.table_id)
 		FieldSpec.Kind.LIST_OF, FieldSpec.Kind.ROWS_OF:

@@ -1,0 +1,9 @@
+{
+	"schema": 1,
+	"rows": [
+		{"slot": 1, "name_text": "Aldith", "calling": "warden", "portrait_set": "aldith", "voice_set": "voice_a"},
+		{"slot": 2, "name_text": "Corm", "calling": "hewer", "portrait_set": "corm", "voice_set": "voice_b"},
+		{"slot": 3, "name_text": "Wenna", "calling": "outrider", "portrait_set": "wenna", "voice_set": "voice_a"},
+		{"slot": 4, "name_text": "Tobin", "calling": "scrivener", "portrait_set": "tobin", "voice_set": "voice_b"}
+	]
+}

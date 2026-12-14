@@ -1,0 +1,17 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "warden", "base_health": 44, "health_per_grit": 4, "casting": "", "base_mana": 0, "mana_per_point": 0,
+			"spread": {"brawn": 14, "aim": 12, "quickness": 9, "grit": 16, "wits": 9, "spirit": 12, "fortune": 12}},
+		{"id": "hewer", "base_health": 36, "health_per_grit": 4, "casting": "", "base_mana": 0, "mana_per_point": 0,
+			"spread": {"brawn": 18, "aim": 12, "quickness": 10, "grit": 14, "wits": 8, "spirit": 10, "fortune": 12}},
+		{"id": "outrider", "base_health": 30, "health_per_grit": 3, "casting": "", "base_mana": 0, "mana_per_point": 0,
+			"spread": {"brawn": 11, "aim": 16, "quickness": 17, "grit": 11, "wits": 10, "spirit": 9, "fortune": 10}},
+		{"id": "wayfarer", "base_health": 28, "health_per_grit": 3, "casting": "wits", "base_mana": 6, "mana_per_point": 1,
+			"spread": {"brawn": 12, "aim": 13, "quickness": 12, "grit": 12, "wits": 13, "spirit": 10, "fortune": 12}},
+		{"id": "tender", "base_health": 24, "health_per_grit": 3, "casting": "spirit", "base_mana": 10, "mana_per_point": 2,
+			"spread": {"brawn": 10, "aim": 10, "quickness": 11, "grit": 12, "wits": 11, "spirit": 17, "fortune": 13}},
+		{"id": "scrivener", "base_health": 18, "health_per_grit": 2, "casting": "wits", "base_mana": 12, "mana_per_point": 3,
+			"spread": {"brawn": 7, "aim": 11, "quickness": 12, "grit": 9, "wits": 18, "spirit": 13, "fortune": 14}}
+	]
+}

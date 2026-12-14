@@ -1,0 +1,20 @@
+{
+	"schema": 1,
+	"knobs": {
+		"attr_baseline": 10,
+		"attr_step": 4,
+		"attr_natural_max": 50,
+		"attr_final_max": 99,
+		"attr_min": 1,
+		"start_attr_total": 84,
+		"pool_limit_cap": 999,
+		"hurt_pct": 50,
+		"grave_pct": 25,
+		"flat_limit_low": -999,
+		"flat_limit_high": 999,
+		"pct_limit_low": -100,
+		"pct_limit_high": 500,
+		"max_modifiers_per_bearer": 128,
+		"hero_name_max": 14
+	}
+}

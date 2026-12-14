@@ -126,6 +126,18 @@ func text_key(key: StringName) -> FieldSpec:
 	return _add(key, FieldSpec.Kind.TEXT_KEY)
 
 
+## Declares a plain text field: the player's words, not a text key (lead ruling 2026-12-14, for
+## ADR-0018 `HeroRecord.name_text`). A string of `min_length` to `max_length` characters, kept as
+## a `String`; `hi_from_knob` may tighten the upper limit (the tighter holds).
+##
+## Example: `rows.text(&"name_text", 1, Schema.WHOLE_LIMIT).hi_from_knob(&"party_knobs", &"hero_name_max")`.
+func text(key: StringName, min_length: int, max_length: int) -> FieldSpec:
+	var spec: FieldSpec = _add(key, FieldSpec.Kind.TEXT)
+	spec.lo = float(min_length)
+	spec.hi = float(max_length)
+	return spec
+
+
 ## Declares a reference to the key of a row in table `table_id`.
 func ref(key: StringName, table_id: StringName) -> FieldSpec:
 	var spec: FieldSpec = _add(key, FieldSpec.Kind.REF)

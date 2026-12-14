@@ -4,15 +4,15 @@ class_name FieldSpec
 extends RefCounted
 
 ## The kinds of field (Decision 4).
-enum Kind { WHOLE, NUMBER, FLAG, WORD, ONE_OF, IDENT, DOTTED_KEY, TEXT_KEY, REF, LIST_OF, ROWS_OF, OBJECT }
+enum Kind { WHOLE, NUMBER, FLAG, WORD, ONE_OF, IDENT, DOTTED_KEY, TEXT_KEY, REF, LIST_OF, ROWS_OF, OBJECT, TEXT }
 
 ## The JSON key.
 var key: StringName
 ## The kind of value.
 var kind: Kind
-## Lower limit for WHOLE and NUMBER.
+## Lower limit for WHOLE and NUMBER; least characters for TEXT.
 var lo: float = 0.0
-## Upper limit for WHOLE and NUMBER.
+## Upper limit for WHOLE and NUMBER; most characters for TEXT.
 var hi: float = 0.0
 ## The unit, for schema.md.
 var unit: StringName = &""
@@ -137,5 +137,7 @@ func value_type() -> int:
 			return TYPE_INT
 		Kind.LIST_OF, Kind.ROWS_OF:
 			return TYPE_ARRAY
+		Kind.TEXT:
+			return TYPE_STRING
 		_:
 			return TYPE_OBJECT

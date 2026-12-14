@@ -63,7 +63,7 @@ static func shipped_schemas() -> Array[Schema]:
 	return [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(), InputSchema.new(),
 			KitLookSchema.new(), SoundSchema.new(), HitsSchema.new(), CollisionSchema.new(),
 			WorldSchema.new(),
-			RenderSchema.new(), CreaturesSchema.new(), MovementSchema.new()]
+			RenderSchema.new(), CreaturesSchema.new(), MovementSchema.new(), PartySchema.new()]
 
 
 ## Stage 2: the data source, then the catalogue loaded with every Milestone 1 module's `Schema`
