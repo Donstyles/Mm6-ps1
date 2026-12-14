@@ -90,3 +90,7 @@ Creature activity asks one question of a place: can this creature walk to the pa
 - Depends on: `production/epics/place-pipeline/story-020-layers-folds-and-joins.md`
 - Depends on: `production/epics/place-pipeline/story-068-pieces-and-piece-at.md`
 - Unlocks: `story-075-spots-over-the-creature-cap.md`; creature behaviour stories 102, 103
+
+## Lead ruling (2026-12-14, from creature-behaviour story 102)
+
+Creature activity searches from the party outward over reversed edges, through `ActivityPlace.edges_into(piece, out_targets, out_costs) -> int`. This story writes the reversed graph alongside `edges_from` (routes can be one-way, so an edge is not assumed both ways), and both reads take the same form: they return a count and grow their output arrays only when too short, so a search allocates nothing per frame.

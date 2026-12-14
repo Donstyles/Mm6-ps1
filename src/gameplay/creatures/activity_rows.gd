@@ -20,6 +20,10 @@ var quiet: PackedByteArray = PackedByteArray()
 var candidate: PackedByteArray = PackedByteArray()
 ## 1 when `ActivityRules.in_first_band` holds: route and sight, or sight with an act that reaches.
 var first_band: PackedByteArray = PackedByteArray()
+## 1 when the creature is a candidate by sight alone: no route, and no act that reaches the party.
+## A quiet one takes at best a Still slot (ADR-0020 Decision 6: "under a grating ... is Still";
+## Validation 4). Written by the activity step (story 102); 0 by default.
+var still_only: PackedByteArray = PackedByteArray()
 ## Metres of path to the party's piece, `ActivityRules.NO_ROUTE` when none within reach.
 var route_cost: PackedFloat32Array = PackedFloat32Array()
 ## Straight distance from the creature's feet to the party's, metres.
@@ -41,6 +45,7 @@ func resize(count: int) -> void:
 	quiet.resize(count)
 	candidate.resize(count)
 	first_band.resize(count)
+	still_only.resize(count)
 	route_cost.resize(count)
 	distance.resize(count)
 	target.resize(count)

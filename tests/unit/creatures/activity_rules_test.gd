@@ -176,6 +176,21 @@ func test_the_cut_fills_active_then_still_then_dormant() -> void:
 	assert_eq(Array(rows.tier), [A, A, S, S, S, D, D])
 
 
+# Story 102 (ADR-0020 Decision 6, Validation 4): a quiet candidate by sight alone passes over the
+# Active slots for a Still one, and leaves the Active slot to the next; one that is not quiet
+# takes its rank's slot.
+func test_a_quiet_sight_only_candidate_takes_a_still_slot_and_leaves_active_to_the_next() -> void:
+	var rows: ActivityRows = _rows([
+		[1, true, true, false, ActivityRules.NO_ROUTE, 1.0, D],
+		[2, true, true, false, 50.0, 9.0, D],
+		[3, false, true, false, ActivityRules.NO_ROUTE, 2.0, D],
+	])
+	rows.still_only[0] = 1
+	rows.still_only[2] = 1
+	_cut(rows, STEP, 3, 1)
+	assert_eq(Array(rows.tier), [S, A, A], "sight alone: Still; the route one Active; not quiet: Active")
+
+
 func test_a_quiet_creature_that_is_no_candidate_is_dormant_and_takes_no_slot() -> void:
 	var rows: ActivityRows = _rows([
 		[1, true, false, false, ActivityRules.NO_ROUTE, 1.0, D],

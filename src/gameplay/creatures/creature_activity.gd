@@ -1,0 +1,536 @@
+## The activity step (ADR-0020 Decisions 5 and 6; ADR-0010 Decision 13 and its sixth amendment):
+## which creatures of the held place are Active (they think, in the `ThinkRing`), Still (a body in
+## the `MoverRegistry`, nothing of their own) or Dormant (nothing; their record kept). Runs first
+## in `w2_creatures`, before the path queue serves and any creature thinks (`CreatureFrame`).
+##
+## A recompute, every `activity_interval` of world time and in the step the party's piece changed:
+## 1. the party's visibility row, read from `ActivityPlace` (the table, never `PieceCuller`);
+## 2. for each size class with a living creature, a Dijkstra from the party's piece over the class's
+##    route graph reversed (creature to party), open edges only, stopping at `route_reach_max`;
+## 3. the candidates, listed by the piece-to-creatures index in the pieces each search reached and
+##    the pieces of the party's row, each tested by `ActivityRules.is_candidate`;
+## 4. `ActivityRules.rank` and `ActivityRules.cut_tiers` over the working set: every Active and
+##    Still creature and every candidate (a quiet Dormant creature that is no candidate stays
+##    Dormant and takes no slot, so it is left out);
+## 5. the changes applied in rank order: from Dormant, the body set in the registry at its kept
+##    place; into Active, the ring joined just behind the cursor; out of Active, the ring left and
+##    the path queue told to forget; into Dormant, the body taken out of the registry.
+## Never writes a creature's record. Allocates nothing per frame once every array has held its
+## largest size (ADR-0020 Guidelines); a tier change moves a registry body, which may.
+## Design: design/gdd/creature-behaviour.md rules 3, 4 and 40.
+##
+## Example (App or the module, at Boot and at a place's load; then each frame):
+## [codeblock]
+## var activity: CreatureActivity = CreatureActivity.new(knobs, active_max, still_max, place,
+##         party_body, creature_view, paths, registry)
+## activity.add_creature(id, placement, nav_class, sense_reach, radius, height)
+## activity.step_activity(clocks)  # first in w2_creatures
+## [/codeblock]
+class_name CreatureActivity
+extends RefCounted
+
+## `piece_of` for a creature in no piece (or never placed).
+const NO_PIECE: int = -1
+
+const _NO_ENTRY: int = -1
+const _ACTIVE: int = ActivityRules.Tier.ACTIVE
+const _STILL: int = ActivityRules.Tier.STILL
+const _DORMANT: int = ActivityRules.Tier.DORMANT
+
+var _knobs: ActivityKnobs
+var _active_max: int
+var _still_max: int
+var _place: ActivityPlace
+var _party: PartyBodyView
+var _creatures: ActivityCreatureView
+var _paths: ActivityPaths
+var _registry: MoverRegistry
+var _ring: ThinkRing = ThinkRing.new()
+
+# One entry a creature added, in the order added; never reused within a place.
+var _ids: Array[BearerId] = []
+var _entry_of: Dictionary[int, int] = {}
+var _nav_class: PackedInt32Array = PackedInt32Array()
+var _reach: PackedFloat32Array = PackedFloat32Array()
+var _radius: PackedFloat32Array = PackedFloat32Array()
+var _height: PackedFloat32Array = PackedFloat32Array()
+var _living: PackedByteArray = PackedByteArray()
+var _piece: PackedInt32Array = PackedInt32Array()
+var _next_in_piece: PackedInt32Array = PackedInt32Array()
+var _prev_in_piece: PackedInt32Array = PackedInt32Array()
+var _listed: PackedInt32Array = PackedInt32Array()
+# Every creature's row, by entry: its tier, delay clock and last recompute's figures.
+var _rows: ActivityRows = ActivityRows.new()
+# The working set of a recompute (the Active and Still creatures and the candidates), copied from
+# `_rows` so the rank sorts tens of rows, not every creature of the place; `_work_entry` maps back.
+var _work: ActivityRows = ActivityRows.new()
+var _work_entry: PackedInt32Array = PackedInt32Array()
+var _order: PackedInt32Array = PackedInt32Array()
+
+# The piece index: the first entry in each piece, -1 for none; sized to the place's pieces.
+var _piece_total: int = -1
+var _head: PackedInt32Array = PackedInt32Array()
+var _row: PackedByteArray = PackedByteArray()
+
+# The searches: per size class, the living creatures; per class and piece (at
+# `nav_class * _piece_total + piece`), the path cost and the recompute that wrote it. One flat
+# array each, so a write never copies a shared array.
+var _class_living: PackedInt32Array = PackedInt32Array()
+var _cost: PackedFloat32Array = PackedFloat32Array()
+var _cost_stamp: PackedInt32Array = PackedInt32Array()
+var _heap_piece: PackedInt32Array = PackedInt32Array()
+var _heap_cost: PackedFloat32Array = PackedFloat32Array()
+var _heap_count: int = 0
+var _edge_from: PackedInt32Array = PackedInt32Array()
+var _edge_cost: PackedFloat32Array = PackedFloat32Array()
+var _edge_gate: PackedInt32Array = PackedInt32Array()
+
+var _stamp: int = 0
+var _visited: int = 0
+var _recomputes: int = 0
+var _party_piece: int = NO_PIECE
+var _party_feet: Vector3 = Vector3.ZERO
+var _shot_range: float = 0.0
+var _since: float = 0.0
+
+
+## `knobs`: the sealed `ActivityKnobs`. `active_max` and `still_max`: ADR-0013's
+## `creatures_active_max` and `creatures_still_max`, read from data by the caller. The rest are
+## the narrow views the step reads and the registry it sets bodies in (ADR-0005 Decision 3).
+func _init(knobs: ActivityKnobs, active_max: int, still_max: int, place: ActivityPlace,
+		party: PartyBodyView, creatures: ActivityCreatureView, paths: ActivityPaths,
+		registry: MoverRegistry) -> void:
+	_knobs = knobs
+	_active_max = active_max
+	_still_max = still_max
+	_place = place
+	_party = party
+	_creatures = creatures
+	_paths = paths
+	_registry = registry
+
+
+## Adds a creature made at a place's load (ADR-0018 Decision 12): Dormant, with no body, until a
+## recompute ranks it. `placement` is its placement number (the last tie-break, rule 4),
+## `nav_class` its size class's route graph, `sense_reach` its kind's (`ActivityRules.sense_reach`),
+## `radius` and `height` its body's. A creature already added is left as it is.
+func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: float, radius: float,
+		height: float) -> void:
+	if _entry_of.has(id.creature):
+		return
+	var entry: int = _ids.size()
+	_entry_of[id.creature] = entry
+	_ids.append(id)
+	_nav_class.append(nav_class)
+	_reach.append(sense_reach)
+	_radius.append(radius)
+	_height.append(height)
+	_living.append(1)
+	_piece.append(NO_PIECE)
+	_next_in_piece.append(_NO_ENTRY)
+	_prev_in_piece.append(_NO_ENTRY)
+	_listed.append(0)
+	_work.resize(entry + 1)
+	_work_entry.append(_NO_ENTRY)
+	_rows.resize(entry + 1)
+	_rows.placement[entry] = placement
+	_rows.tier[entry] = _DORMANT
+	_rows.target[entry] = _DORMANT
+	_rows.quiet[entry] = 1
+	_rows.route_cost[entry] = ActivityRules.NO_ROUTE
+	_rows.distance[entry] = INF
+	_order.resize(entry + 1)
+	if _class_living.size() <= nav_class:
+		_class_living.resize(nav_class + 1)
+		_size_costs()
+	_class_living[nav_class] += 1
+	if _piece_total > 0:
+		_link(entry, _place.piece_at(_creatures.feet_of(id)))
+
+
+## Takes a creature out for good (killed, or its place left): out of the ring, forgotten by the
+## path queue, its body out of the registry and its entry out of the piece index. `tier_of`
+## answers Dormant for it afterwards.
+func remove_creature(id: BearerId) -> void:
+	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
+	if entry == _NO_ENTRY or _living[entry] == 0:
+		return
+	var tier: int = _rows.tier[entry]
+	if tier == _ACTIVE:
+		_ring.leave(entry)
+		_paths.forget(id)
+	if tier != _DORMANT:
+		_registry.remove_body(id)
+	_unlink(entry)
+	_living[entry] = 0
+	_rows.tier[entry] = _DORMANT
+	_rows.target[entry] = _DORMANT
+	_rows.below_time[entry] = ActivityRules.NOT_BELOW
+	_class_living[_nav_class[entry]] -= 1
+
+
+## The party's longest shot (Hits' `shot_range` of the longest act in the party's hands), read by
+## the sight test (ADR-0020 Decision 6). Set by the party's owner when the hands change.
+func set_party_shot_range(metres: float) -> void:
+	_shot_range = metres
+
+
+## First in `w2_creatures`. Moves Active and Still creatures in the piece index, then recomputes
+## when it is due: on the first step, every `activity_interval` of world time, and in the step the
+## party's piece changed (a point in no piece keeps the last one). Otherwise does nothing more.
+func step_activity(clocks: ClockView) -> void:
+	_ensure_index()
+	_since += clocks.world_step()
+	track_pieces()
+	var feet: Vector3 = _party.feet()
+	var piece: int = _place.piece_at(feet)
+	var moved: bool = piece != NO_PIECE and piece != _party_piece
+	if moved:
+		_party_piece = piece
+	if _recomputes > 0 and not moved \
+			and _since + ActivityRules.TIME_EPSILON < _knobs.activity_interval:
+		return
+	_party_feet = feet
+	_recompute(_since)
+	_since = 0.0
+
+
+## Moves every Active and Still creature whose feet entered another piece to that piece in the
+## index. `CreatureFrame` calls it after the moves in `w4_bodies`, so a creature that walked into
+## a piece is listed there in that frame; `step_activity` calls it too.
+func track_pieces() -> void:
+	if _piece_total <= 0:
+		return
+	for entry: int in _ids.size():
+		if _living[entry] == 0 or _rows.tier[entry] == _DORMANT:
+			continue
+		var piece: int = _place.piece_at(_creatures.feet_of(_ids[entry]))
+		if piece != NO_PIECE and piece != _piece[entry]:
+			_unlink(entry)
+			_link(entry, piece)
+
+
+## Creature `id`'s tier. Dormant for a creature never added or taken out.
+func tier_of(id: BearerId) -> ActivityRules.Tier:
+	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
+	if entry == _NO_ENTRY:
+		return ActivityRules.Tier.DORMANT
+	return _rows.tier[entry] as ActivityRules.Tier
+
+
+## The think ring of the Active creatures, members by entry (`id_at`). `CreatureFrame` takes its
+## thinks; only this class joins and removes.
+func ring() -> ThinkRing:
+	return _ring
+
+
+## The creature of `entry` (a ring member).
+func id_at(entry: int) -> BearerId:
+	return _ids[entry]
+
+
+## The piece creature `id` is listed in, or `NO_PIECE`.
+func piece_of(id: BearerId) -> int:
+	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
+	return NO_PIECE if entry == _NO_ENTRY else _piece[entry]
+
+
+## Writes into `out` (cleared first) the living creatures listed in `piece`, through the index.
+## For the cry's listing (story 104) and tests.
+func creatures_in_piece(piece: int, out: Array[BearerId]) -> void:
+	out.clear()
+	if piece < 0 or piece >= _piece_total:
+		return
+	var entry: int = _head[piece]
+	while entry != _NO_ENTRY:
+		out.append(_ids[entry])
+		entry = _next_in_piece[entry]
+
+
+## Creature `id`'s metres of path to the party's piece at the last recompute, or
+## `ActivityRules.NO_ROUTE`.
+func route_cost_of(id: BearerId) -> float:
+	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
+	return ActivityRules.NO_ROUTE if entry == _NO_ENTRY else _rows.route_cost[entry]
+
+
+## Pieces the last recompute's searches settled, all classes together (ADR-0020 Decision 6 step 1:
+## tens of pieces, never past `route_reach_max`).
+func pieces_visited() -> int:
+	return _visited
+
+
+## Recomputes since this step was made. Tests and the work counts (story 106).
+func recompute_count() -> int:
+	return _recomputes
+
+
+# Sizes the searches' cost arrays to the classes and the pieces; every cost is stale after it.
+func _size_costs() -> void:
+	var size: int = _class_living.size() * maxi(_piece_total, 0)
+	_cost.resize(size)
+	_cost_stamp.resize(size)
+	_cost_stamp.fill(0)
+
+
+# Sizes the index and the searches' arrays to the held place's pieces and relists every creature;
+# nothing when the count is unchanged.
+func _ensure_index() -> void:
+	var total: int = _place.piece_count()
+	if total == _piece_total:
+		return
+	_piece_total = total
+	_head.resize(total)
+	_head.fill(_NO_ENTRY)
+	_size_costs()
+	var row_bytes: int = (total + 7) / 8
+	_row.resize(row_bytes)
+	_party_piece = NO_PIECE
+	for entry: int in _ids.size():
+		_piece[entry] = NO_PIECE
+		_next_in_piece[entry] = _NO_ENTRY
+		_prev_in_piece[entry] = _NO_ENTRY
+		if _living[entry] == 1:
+			_link(entry, _place.piece_at(_creatures.feet_of(_ids[entry])))
+
+
+func _recompute(since_last: float) -> void:
+	_recomputes += 1
+	_stamp += 1
+	_visited = 0
+	var count: int = _ids.size()
+	for entry: int in count:
+		_rows.candidate[entry] = 0
+		_rows.first_band[entry] = 0
+		_rows.still_only[entry] = 0
+		_rows.route_cost[entry] = ActivityRules.NO_ROUTE
+		_rows.distance[entry] = INF
+		_rows.quiet[entry] = 1
+		if _living[entry] == 0:
+			continue
+		var id: BearerId = _ids[entry]
+		if _piece[entry] == NO_PIECE:
+			_link(entry, _place.piece_at(_creatures.feet_of(id)))
+		if _rows.tier[entry] != _DORMANT:
+			_rows.distance[entry] = _creatures.feet_of(id).distance_to(_party_feet)
+			var quiet: bool = ActivityRules.is_quiet(_creatures.is_unaware(id),
+					_creatures.is_hand_free(id), _creatures.is_on_ground(id), _paths.is_waiting(id),
+					_creatures.has_running_mark(id))
+			_rows.quiet[entry] = 1 if quiet else 0
+	if _party_piece != NO_PIECE:
+		_place.row_of(_party_piece, _row)
+		for nav_class: int in _class_living.size():
+			if _class_living[nav_class] > 0:
+				_search(nav_class)
+		_list_row()
+	var work: int = 0
+	for entry: int in count:
+		if _living[entry] == 0 or (_rows.tier[entry] == _DORMANT and _rows.candidate[entry] == 0):
+			continue
+		_copy_row(_rows, entry, _work, work)
+		_work_entry[work] = entry
+		work += 1
+	ActivityRules.rank(_work, _order, work)
+	ActivityRules.cut_tiers(_work, _order, since_last, _active_max, _still_max, _knobs, work)
+	for at: int in work:
+		var row: int = _order[at]
+		var entry: int = _work_entry[row]
+		var was: int = _rows.tier[entry]
+		_rows.tier[entry] = _work.tier[row]
+		_rows.target[entry] = _work.target[row]
+		_rows.below_time[entry] = _work.below_time[row]
+		var now: int = _rows.tier[entry]
+		if was == now:
+			continue
+		var id: BearerId = _ids[entry]
+		if was == _DORMANT:
+			_registry.set_body(id, _creatures.feet_of(id), _radius[entry], _height[entry])
+		if now == _ACTIVE:
+			_ring.join(entry)
+		if was == _ACTIVE:
+			_ring.leave(entry)
+			_paths.forget(id)
+		if now == _DORMANT:
+			_registry.remove_body(id)
+
+
+# Copies row `from` of `source` into row `to` of `target`.
+static func _copy_row(source: ActivityRows, from: int, target: ActivityRows, to: int) -> void:
+	target.placement[to] = source.placement[from]
+	target.quiet[to] = source.quiet[from]
+	target.candidate[to] = source.candidate[from]
+	target.first_band[to] = source.first_band[from]
+	target.still_only[to] = source.still_only[from]
+	target.route_cost[to] = source.route_cost[from]
+	target.distance[to] = source.distance[from]
+	target.target[to] = source.target[from]
+	target.tier[to] = source.tier[from]
+	target.below_time[to] = source.below_time[from]
+
+
+# Decision 6 step 1: Dijkstra from the party's piece over `nav_class`'s reversed graph, open edges
+# only, no piece past `route_reach_max`; each piece settled lists its creatures of the class.
+func _search(nav_class: int) -> void:
+	var base: int = nav_class * _piece_total
+	var reach_max: float = _knobs.route_reach_max
+	_heap_count = 0
+	_cost[base + _party_piece] = 0.0
+	_cost_stamp[base + _party_piece] = _stamp
+	_push(_party_piece, 0.0)
+	while _heap_count > 0:
+		var piece: int = _heap_piece[0]
+		var cost: float = _heap_cost[0]
+		_pop()
+		if cost > _cost[base + piece]:
+			continue
+		_visited += 1
+		_list_piece(piece, nav_class, cost)
+		var edges: int = _place.edges_into(nav_class, piece, _edge_from, _edge_cost, _edge_gate)
+		for index: int in edges:
+			var gate: int = _edge_gate[index]
+			if gate != ActivityPlace.NO_GATE and not _place.gate_open(gate):
+				continue
+			var next: int = _edge_from[index]
+			var next_cost: float = cost + _edge_cost[index]
+			if next < 0 or next >= _piece_total or next_cost > reach_max:
+				continue
+			if _cost_stamp[base + next] == _stamp and next_cost >= _cost[base + next]:
+				continue
+			_cost[base + next] = next_cost
+			_cost_stamp[base + next] = _stamp
+			_push(next, next_cost)
+
+
+# Tests each living creature of `nav_class` listed in `piece`, with `route_cost` metres of path.
+func _list_piece(piece: int, nav_class: int, route_cost: float) -> void:
+	var entry: int = _head[piece]
+	while entry != _NO_ENTRY:
+		if _nav_class[entry] == nav_class:
+			_test(entry, route_cost)
+		entry = _next_in_piece[entry]
+
+
+# Decision 6 step 2, the row: tests every creature in a piece of the party's row not yet tested.
+func _list_row() -> void:
+	for byte_index: int in _row.size():
+		var bits: int = _row[byte_index]
+		if bits == 0:
+			continue
+		for bit: int in 8:
+			if bits & (1 << bit) == 0:
+				continue
+			var piece: int = (byte_index << 3) + bit
+			if piece >= _piece_total:
+				return
+			var entry: int = _head[piece]
+			while entry != _NO_ENTRY:
+				_test(entry, ActivityRules.NO_ROUTE)
+				entry = _next_in_piece[entry]
+
+
+# Decision 6's three conditions for one creature, once a recompute.
+func _test(entry: int, route_cost: float) -> void:
+	if _listed[entry] == _stamp:
+		return
+	_listed[entry] = _stamp
+	var id: BearerId = _ids[entry]
+	var reach: float = _reach[entry]
+	var distance: float = _creatures.feet_of(id).distance_to(_party_feet)
+	var in_row: bool = _seen(_piece[entry])
+	var candidate: bool = ActivityRules.is_candidate(distance, reach, route_cost, in_row,
+			_shot_range, _knobs)
+	_rows.distance[entry] = distance
+	_rows.route_cost[entry] = route_cost
+	if not candidate:
+		return
+	var route: bool = ActivityRules.has_route(route_cost, _knobs)
+	var sight: bool = ActivityRules.has_sight(distance, reach, in_row, _shot_range)
+	var reaches: bool = sight and not route and _creatures.act_reaches_party(id)
+	_rows.candidate[entry] = 1
+	_rows.first_band[entry] = 1 if ActivityRules.in_first_band(route, sight, reaches) else 0
+	_rows.still_only[entry] = 1 if not route and not reaches else 0
+
+
+# True when `piece` is in the party's row.
+func _seen(piece: int) -> bool:
+	if piece < 0 or piece >= _piece_total:
+		return false
+	return _row[piece >> 3] & (1 << (piece & 7)) != 0
+
+
+func _link(entry: int, piece: int) -> void:
+	_piece[entry] = piece
+	_prev_in_piece[entry] = _NO_ENTRY
+	_next_in_piece[entry] = _NO_ENTRY
+	if piece < 0 or piece >= _piece_total:
+		_piece[entry] = NO_PIECE
+		return
+	var first: int = _head[piece]
+	_next_in_piece[entry] = first
+	if first != _NO_ENTRY:
+		_prev_in_piece[first] = entry
+	_head[piece] = entry
+
+
+func _unlink(entry: int) -> void:
+	var piece: int = _piece[entry]
+	if piece == NO_PIECE:
+		return
+	var before: int = _prev_in_piece[entry]
+	var after: int = _next_in_piece[entry]
+	if before != _NO_ENTRY:
+		_next_in_piece[before] = after
+	else:
+		_head[piece] = after
+	if after != _NO_ENTRY:
+		_prev_in_piece[after] = before
+	_piece[entry] = NO_PIECE
+	_prev_in_piece[entry] = _NO_ENTRY
+	_next_in_piece[entry] = _NO_ENTRY
+
+
+# The search's min-heap on cost (ties by piece, so the same on every run); grows only.
+func _push(piece: int, cost: float) -> void:
+	if _heap_count == _heap_piece.size():
+		_heap_piece.resize(_heap_count + 16)
+		_heap_cost.resize(_heap_count + 16)
+	var at: int = _heap_count
+	_heap_count += 1
+	while at > 0:
+		var parent: int = (at - 1) >> 1
+		if not _lighter(piece, cost, _heap_piece[parent], _heap_cost[parent]):
+			break
+		_heap_piece[at] = _heap_piece[parent]
+		_heap_cost[at] = _heap_cost[parent]
+		at = parent
+	_heap_piece[at] = piece
+	_heap_cost[at] = cost
+
+
+func _pop() -> void:
+	_heap_count -= 1
+	if _heap_count == 0:
+		return
+	var piece: int = _heap_piece[_heap_count]
+	var cost: float = _heap_cost[_heap_count]
+	var at: int = 0
+	while true:
+		var child: int = 2 * at + 1
+		if child >= _heap_count:
+			break
+		if child + 1 < _heap_count and _lighter(_heap_piece[child + 1], _heap_cost[child + 1],
+				_heap_piece[child], _heap_cost[child]):
+			child += 1
+		if not _lighter(_heap_piece[child], _heap_cost[child], piece, cost):
+			break
+		_heap_piece[at] = _heap_piece[child]
+		_heap_cost[at] = _heap_cost[child]
+		at = child
+	_heap_piece[at] = piece
+	_heap_cost[at] = cost
+
+
+static func _lighter(piece_a: int, cost_a: float, piece_b: int, cost_b: float) -> bool:
+	if cost_a != cost_b:
+		return cost_a < cost_b
+	return piece_a < piece_b

@@ -96,3 +96,7 @@ Rewritten 2026-12-14 against ADR-0020, which replaces this story's first brief (
 - Depends on: `production/epics/place-pipeline/story-020-layers-folds-and-joins.md`
 - Depends on: `production/epics/place-pipeline/story-068-pieces-and-piece-at.md`
 - Unlocks: `story-022-drawing-follows-the-table.md`, `story-070-kingdom-layout-and-far-forms.md`, `story-072-view-far-baked-per-place.md`, `story-075-spots-over-the-creature-cap.md`, `story-077-culling-never-changes-the-picture.md`
+
+## Lead ruling (2026-12-14, from creature-behaviour story 102)
+
+The visibility row's bit order is fixed: piece `p` is bit `p & 7` of byte `p >> 3`. Creature activity reads it that way.

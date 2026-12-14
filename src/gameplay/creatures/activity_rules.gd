@@ -78,10 +78,15 @@ static func in_first_band(route: bool, sight: bool, act_reaches: bool) -> bool:
 ## this fixed order: not quiet first; then candidates; then the first band; then route cost, least
 ## first; then straight distance, nearest first; then placement number, lowest first; then index
 ## (rule 4). A total order, so the result does not depend on the input order. An in-place heap
-## sort: no allocation once `out_order` has the rows' size.
-static func rank(rows: ActivityRows, out_order: PackedInt32Array) -> void:
-	var count: int = rows.size()
-	if out_order.size() != count:
+## sort: no allocation once `out_order` has the rows' size. `count`, when given (not -1), ranks
+## only the first `count` rows into the first `count` entries of `out_order`, grown only when too
+## short (the activity step ranks its working set so; story 102).
+static func rank(rows: ActivityRows, out_order: PackedInt32Array, count: int = -1) -> void:
+	if count < 0:
+		count = rows.size()
+		if out_order.size() != count:
+			out_order.resize(count)
+	elif out_order.size() < count:
 		out_order.resize(count)
 	for i: int in count:
 		out_order[i] = i
@@ -99,29 +104,37 @@ static func rank(rows: ActivityRows, out_order: PackedInt32Array) -> void:
 
 
 ## ADR-0020 Decision 6 step 4: the tier cut over `order` (from `rank`), writing `rows.tier`,
-## `rows.target` and `rows.below_time`. `dt` is the world time since the last cut.
+## `rows.target` and `rows.below_time`. `dt` is the world time since the last cut. `count`, when
+## given (not -1), cuts only the first `count` rows, whose order is the first `count` entries of
+## `order` (as `rank` with the same `count` wrote them).
 ## 1. Targets: a quiet creature that is no candidate is Dormant and takes no slot; every other, in
 ##    rank order, takes the first `active_max` Active slots, the next `still_max` Still, the rest
-##    Dormant.
+##    Dormant. A quiet creature marked `still_only` (a candidate by sight alone) passes over the
+##    Active slots and takes a Still one (story 102; ADR-0020 Validation 4).
 ## 2. Down: a creature whose target is below its tier moves down only when it is quiet and has been
 ##    quiet and ranked below for `demote_delay`; a creature that is not quiet never moves down.
 ## 3. Up: in rank order, a creature whose target is above its tier moves up at once into a free
 ##    slot of its target tier, else of the next tier down that is still above its own.
 static func cut_tiers(rows: ActivityRows, order: PackedInt32Array, dt: float, active_max: int,
-		still_max: int, knobs: ActivityKnobs) -> void:
-	var count: int = rows.size()
-	var slot: int = 0
-	for index: int in order:
+		still_max: int, knobs: ActivityKnobs, count: int = -1) -> void:
+	if count < 0:
+		count = rows.size()
+	var active_slots: int = 0
+	var still_slots: int = 0
+	for at: int in count:
+		var index: int = order[at]
 		if rows.quiet[index] == 1 and rows.candidate[index] == 0:
 			rows.target[index] = Tier.DORMANT
 			continue
-		if slot < active_max:
+		var sight_only: bool = rows.quiet[index] == 1 and rows.still_only[index] == 1
+		if active_slots < active_max and not sight_only:
 			rows.target[index] = Tier.ACTIVE
-		elif slot < active_max + still_max:
+			active_slots += 1
+		elif still_slots < still_max:
 			rows.target[index] = Tier.STILL
+			still_slots += 1
 		else:
 			rows.target[index] = Tier.DORMANT
-		slot += 1
 	var active_count: int = 0
 	var still_count: int = 0
 	for i: int in count:
@@ -139,7 +152,8 @@ static func cut_tiers(rows: ActivityRows, order: PackedInt32Array, dt: float, ac
 			active_count += 1
 		elif rows.tier[i] == Tier.STILL:
 			still_count += 1
-	for index: int in order:
+	for at: int in count:
+		var index: int = order[at]
 		var want: int = rows.target[index]
 		var have: int = rows.tier[index]
 		while want < have:
