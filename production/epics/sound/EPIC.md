@@ -108,6 +108,7 @@ Stories 001 to 007 are the minimum Sound that Boot stage 10 builds; build them f
 | 032 | [In the combat room, the pause menu silences the world's groups within 0.1 s and they go on from where they were](story-032-pause-holds-the-combat-rooms-sounds.md) | Integration | Ready | 3 | ADR-0012, ADR-0004 |
 | 033 | [The combat room's automated run ends the same with a sound device and without one, and asks for no warning loop when idle](story-033-the-same-run-with-or-without-a-device.md) | Integration | Ready | 3 | ADR-0012 |
 | 034 | [In each of the three slowed moments, a tell's crest lands on the release](story-034-slowed-tells-land-on-the-release.md) | Visual/Feel | Ready | 3 | ADR-0012 |
+| 035 | [App wires World structure's `area_left` to Sound, so leaving a place ends its world and stage sounds in that frame while interface sounds play on](story-035-area-left-is-wired-to-sound.md) | Integration | Ready | 2 | ADR-0012, ADR-0006, ADR-0008, ADR-0005 |
 
 ## Definition of Done
 

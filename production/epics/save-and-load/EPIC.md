@@ -8,7 +8,7 @@
 > **Unblocked 2026-12-14**: ADR-0003 Accepted (control manifest 2026-12-14.2)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-14.3
-> **Stories**: 1 (the collect-and-bind slice, Ready); the rest not yet created: run `/create-stories save-and-load` once system 27's GDD is approved
+> **Stories**: 2 (the collect-and-bind slice, Ready; the whole-game field table snapshot check, Ready, pulled forward); the rest not yet created: run `/create-stories save-and-load` once system 27's GDD is approved
 
 ## Overview
 
@@ -63,6 +63,7 @@ TR-movement-016, TR-party-001, TR-party-015, TR-conditions-015
 | # | Story | Type | Estimate | Status | ADR |
 |---|-------|------|----------|--------|-----|
 | 001 | [`SaveAndLoad` slice: `collect()` runs each `SaveWriter` once in order, `bind_places` once, App builds it at stage 10 (a)](story-001-collect-step-and-bind-places.md) | Integration | M | Complete | ADR-0005, ADR-0003, ADR-0008 |
+| 002 | [The whole game's field table is checked against the committed snapshot in Save and load's own suite, with kinds `chance`, `world` and `hero` and the required fields](story-002-the-whole-game-field-table-snapshot-check.md) | Logic | S | Ready | ADR-0003 |
 
 ## Producer decisions (2026-12-14)
 

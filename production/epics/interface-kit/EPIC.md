@@ -111,6 +111,8 @@ Stories 001 to 011 are the minimum kit the title needs at Boot stage 10; build t
 | 041 | [A base mode change drops the screen, its notice and its draft in one frame, and ends typing once](story-041-closing-or-covering-ends-typing.md) | Integration | Ready | with the first screen that names a hero (no earlier than 2) | ADR-0011, ADR-0004 |
 | 042 | [With a controller, the letter board types into the draft, and the keyboard takes over without losing it](story-042-the-letter-board.md) | Integration | Ready | with the first screen that names a hero (no earlier than 2) | ADR-0011, ADR-0009 |
 | 043 | [Every act on the kit sheet can be done with keys alone and with a controller alone, and a drag starts only past `drag_start`](story-043-nothing-by-pointer-alone.md) | Integration | Ready | 1 (the kit sheet); the menu proof re-runs it with Hero menus | ADR-0011, ADR-0009 |
+| 044 | [The launch Loading shows a Loading sheet: the kit's ground over the whole window, one lettered line, and the working mark turning at the sheet frame's lower right](story-044-the-loading-screen.md) | UI | Ready | 2 | ADR-0011, ADR-0004, ADR-0005 |
+| 045 | [The title's ground fills the window at any aspect, at launch and after a resize, because a shown sheet's root is laid out over the whole canvas on every relayout](story-045-the-title-ground-fills-the-window-at-any-aspect.md) | UI | Ready | 1 | ADR-0011 |
 
 ## Definition of Done
 

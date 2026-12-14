@@ -75,5 +75,5 @@ Edge Cases: a window resized with a sheet open lays out on that frame, focus and
 
 ## Dependencies
 
-- Depends on: `production/epics/interface-kit/story-032-rows-scroll-into-view.md`, `production/epics/interface-kit/story-018-pointer-hover-and-click-on-release.md`
+- Depends on: `production/epics/interface-kit/story-032-rows-scroll-into-view.md`, `production/epics/interface-kit/story-018-pointer-hover-and-click-on-release.md`, `production/epics/interface-kit/story-045-the-title-ground-fills-the-window-at-any-aspect.md` (the sheet root fills the window after a resize)
 - Unlocks: None
