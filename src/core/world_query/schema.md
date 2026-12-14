@@ -21,6 +21,8 @@ Written by `tools/data/write_schema_docs.gd` from `collision_schema.gd`. Do not 
 | creatures_awake_max | whole | 1 to 24 | Most living creatures in the held place (ADR-0013 Decision 8). | ADR-0013 |  | default for the kind |
 | paths_per_frame_max | whole | 1 to 3 | Paths the path queue serves a frame (ADR-0013 Decision 8). | ADR-0013 |  | default for the kind |
 | probe_rays_max | whole | 5 to 12 | Most ground rays a creature a frame, gap rays counted (ADR-0013 Decision 8). | ADR-0013 |  | default for the kind |
+| creatures_still_max | whole | 0 to 24 | Most Still creatures in the held place: a body, nothing of their own (ADR-0020 Decision 5). | ADR-0013 |  | default for the kind |
+| creatures_active_ceiling | whole | 1 to 32 | Most Active creatures when harm or a cry wakes past creatures_awake_max (ADR-0020 Decision 7). | ADR-0013 |  | default for the kind |
 
 ## world_ground_kinds
 

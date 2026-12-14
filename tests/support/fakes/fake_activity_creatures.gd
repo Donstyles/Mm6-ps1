@@ -1,6 +1,7 @@
 ## Test double for `ActivityCreatureView` (creature behaviour story 102): each creature's record
-## (place, facing, mind, meter, hand, health) and the parts of the quiet test, set by hand. A new
-## creature stands quiet: Unaware, hand Free, on the ground, no mark. Counts the reads it answered.
+## (place, facing, mind, meter, hand, health, the time of its last harm) and the parts of the quiet
+## test, set by hand. A new creature stands quiet: Unaware, hand Free, on the ground, no mark.
+## Counts the reads it answered.
 ##
 ## Example:
 ## [codeblock]
@@ -10,6 +11,9 @@
 ## [/codeblock]
 class_name FakeActivityCreatures
 extends ActivityCreatureView
+
+## `harmed_at` in the record of a creature never harmed by the party.
+const NOT_HARMED: float = -1.0
 
 ## How many reads of any kind were answered since the last `clear_counts`.
 var reads: int = 0
@@ -21,7 +25,7 @@ var _records: Dictionary[int, Dictionary] = {}
 func put(id: BearerId, feet: Vector3, facing: float = 0.0, health: float = 10.0) -> void:
 	_records[id.creature] = {
 		"feet": feet, "facing": facing, "mind": &"unaware", "meter": 0.0, "hand": &"free",
-		"health": health, "on_ground": true, "mark": false, "reaches": false,
+		"health": health, "on_ground": true, "mark": false, "reaches": false, "harmed_at": NOT_HARMED,
 	}
 
 
@@ -38,6 +42,15 @@ func set_mind(id: BearerId, mind: StringName) -> void:
 ## Sets the hand: `&"free"` is the only quiet one.
 func set_hand(id: BearerId, hand: StringName) -> void:
 	_records[id.creature]["hand"] = hand
+
+
+## What the core's harm handler writes when a strike from the party lands (GDD rule 10; ADR-0020
+## Decision 7), whatever the creature's tier: Hunting in that frame, its meter full, and the world
+## time of the harm, from which its cry's `cry_delay` counts (story 104).
+func harm(id: BearerId, world_time: float) -> void:
+	_records[id.creature]["mind"] = &"hunting"
+	_records[id.creature]["meter"] = 1.0
+	_records[id.creature]["harmed_at"] = world_time
 
 
 ## Sets whether the creature stands on the ground.

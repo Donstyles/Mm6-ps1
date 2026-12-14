@@ -11,6 +11,8 @@
 		"path_goal_tolerance": 0.5,
 		"creatures_awake_max": 24,
 		"paths_per_frame_max": 1,
-		"probe_rays_max": 12
+		"probe_rays_max": 12,
+		"creatures_still_max": 24,
+		"creatures_active_ceiling": 32
 	}
 }

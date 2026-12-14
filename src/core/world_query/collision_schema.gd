@@ -1,5 +1,7 @@
 ## World queries' data (ADR-0010 Decision 14; ADR-0007): `world_collision_knobs.json`, every knob
-## of ADR-0010's Key Interfaces `CollisionKnobs` with ADR-0013 Decision 8's three counts. A value
+## of ADR-0010's Key Interfaces `CollisionKnobs` with ADR-0013 Decision 8's three counts and, as
+## ADR-0013 was amended for ADR-0020 Decision 5, the Still cap and the wake ceiling (creature
+## behaviour story 104; `creatures_active_ceiling` never under `creatures_awake_max`). A value
 ## outside its range is a shipped-data fault, so the file is refused and Boot stops (ADR-0007
 ## Decision 5's default; no `on_bad`). Ranges the records do not give are the narrowest that
 ## hold the starting value and the records' stated limits; each says its source.
@@ -56,7 +58,14 @@ func _init() -> void:
 	_whole(knobs, &"paths_per_frame_max", 1, 3, "Paths the path queue serves a frame (ADR-0013 Decision 8).", _COUNTS)
 	# 12 (ADR-0013 Decision 8); at least 5, one piece's ground ray and the gap rule's 4 (Decision 5).
 	_whole(knobs, &"probe_rays_max", 5, 12, "Most ground rays a creature a frame, gap rays counted (ADR-0013 Decision 8).", _COUNTS)
+	# 24 (ADR-0020 Decision 5; ADR-0013 Decision 8 as amended): a content limit, more is a revision;
+	# 0 is ADR-0020's rollback (no Still tier).
+	_whole(knobs, &"creatures_still_max", 0, 24, "Most Still creatures in the held place: a body, nothing of their own (ADR-0020 Decision 5).", _COUNTS)
+	# 32 (ADR-0020 Decisions 5 and 7; ADR-0013's named worst frame (g)); at least creatures_awake_max
+	# (row check), so equal to it is no wake past the cap.
+	_whole(knobs, &"creatures_active_ceiling", 1, 32, "Most Active creatures when harm or a cry wakes past creatures_awake_max (ADR-0020 Decision 7).", _COUNTS)
 	knobs.check_row(refuse_disordered_skins)
+	knobs.check_row(refuse_ceiling_under_cap)
 	knobs_file(&"world_collision_knobs", 1, true, knobs, CollisionKnobs.from_row)
 
 	var kinds: RowSpec = RowSpec.new()
@@ -95,6 +104,15 @@ static func refuse_disordered_skins(values: Dictionary, out: CheckSink) -> void:
 	if float(values["ray_recast_offset"]) <= float(values["ray_start_skin"]):
 		out.refuse_file("knobs.ray_recast_offset", "above ray_start_skin (%s)" % values["ray_start_skin"],
 				values["ray_recast_offset"])
+
+
+## Refuses the file when `creatures_active_ceiling` is under `creatures_awake_max` (ADR-0020
+## Decision 7: harm or a cry wakes past the cap up to the ceiling, never to fewer than the cap).
+static func refuse_ceiling_under_cap(values: Dictionary, out: CheckSink) -> void:
+	if int(values["creatures_active_ceiling"]) < int(values["creatures_awake_max"]):
+		out.refuse_file("knobs.creatures_active_ceiling",
+				"at least creatures_awake_max (%s)" % values["creatures_awake_max"],
+				values["creatures_active_ceiling"])
 
 
 ## Refuses the ground kinds file when no row is `wade`, or no `deep_water` row is `cannot_stand`

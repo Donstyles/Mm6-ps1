@@ -36,6 +36,8 @@ func test_the_starting_values_load_clean_into_a_sealed_record() -> void:
 	assert_eq(knobs.creatures_awake_max, 24)
 	assert_eq(knobs.paths_per_frame_max, 1)
 	assert_eq(knobs.probe_rays_max, 12)
+	assert_eq(knobs.creatures_still_max, 24)
+	assert_eq(knobs.creatures_active_ceiling, 32)
 	assert_true(knobs._sealed)
 
 
@@ -55,6 +57,41 @@ func test_paths_per_frame_max_three_is_the_top_of_its_range() -> void:
 	assert_not_null(knobs)
 	if knobs != null:
 		assert_eq(knobs.paths_per_frame_max, 3)
+
+
+# --- ADR-0020 Decision 5 (creature behaviour story 104): the Still cap and the wake ceiling ---------
+
+func test_creatures_still_max_twenty_five_refuses_the_file() -> void:
+	_assert_refused_naming(CollisionData.run({"creatures_still_max": 25}), "creatures_still_max")
+
+
+func test_creatures_still_max_zero_loads_as_the_rollback() -> void:
+	var harness: DataHarness = CollisionData.run({"creatures_still_max": 0})
+
+	assert_eq(harness.report.entries().size(), 0, str(harness.report.as_lines()))
+	var knobs: CollisionKnobs = harness.catalog.knobs(StringName(FILE_ID)) as CollisionKnobs
+	assert_not_null(knobs)
+	if knobs != null:
+		assert_eq(knobs.creatures_still_max, 0, "ADR-0020's rollback plan: no Still tier")
+
+
+func test_creatures_active_ceiling_thirty_three_refuses_the_file() -> void:
+	_assert_refused_naming(CollisionData.run({"creatures_active_ceiling": 33}), "creatures_active_ceiling")
+
+
+func test_a_ceiling_under_creatures_awake_max_refuses_the_file() -> void:
+	_assert_refused_naming(CollisionData.run({"creatures_awake_max": 24, "creatures_active_ceiling": 23}),
+			"creatures_active_ceiling")
+
+
+func test_a_ceiling_equal_to_creatures_awake_max_loads() -> void:
+	var harness: DataHarness = CollisionData.run({"creatures_awake_max": 20, "creatures_active_ceiling": 20})
+
+	assert_eq(harness.report.entries().size(), 0, str(harness.report.as_lines()))
+	var knobs: CollisionKnobs = harness.catalog.knobs(StringName(FILE_ID)) as CollisionKnobs
+	assert_not_null(knobs)
+	if knobs != null:
+		assert_eq(knobs.creatures_active_ceiling, 20, "no wake past the cap")
 
 
 func test_registry_grid_zero_refuses_the_file() -> void:

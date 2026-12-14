@@ -1,5 +1,6 @@
 ## The collision knobs (`assets/data/world/world_collision_knobs.json`; ADR-0010 Decision 14 and
-## Key Interfaces, with ADR-0013 Decision 8's three counts), read once at Boot stage 2 and sealed
+## Key Interfaces, with ADR-0013 Decision 8's three counts and ADR-0020 Decision 5's Still cap and
+## wake ceiling), read once at Boot stage 2 and sealed
 ## (ADR-0007 Decision 7). Every later story of the world-queries epic reads its numbers here.
 class_name CollisionKnobs
 extends RefCounted
@@ -59,6 +60,17 @@ var probe_rays_max: int:
 	set(value):
 		if _write_ok(&"probe_rays_max"):
 			probe_rays_max = value
+## Most Still creatures in the held place, 24; 0 is no Still tier (ADR-0020 Decision 5).
+var creatures_still_max: int:
+	set(value):
+		if _write_ok(&"creatures_still_max"):
+			creatures_still_max = value
+## Most Active creatures when harm or a cry wakes past `creatures_awake_max`, 32, never under it
+## (ADR-0020 Decision 7; ADR-0013's named worst frame (g)).
+var creatures_active_ceiling: int:
+	set(value):
+		if _write_ok(&"creatures_active_ceiling"):
+			creatures_active_ceiling = value
 
 var _sealed: bool = false:
 	set(value):
@@ -82,6 +94,8 @@ static func from_row(row: Dictionary) -> CollisionKnobs:
 	record.creatures_awake_max = row["creatures_awake_max"]
 	record.paths_per_frame_max = row["paths_per_frame_max"]
 	record.probe_rays_max = row["probe_rays_max"]
+	record.creatures_still_max = row["creatures_still_max"]
+	record.creatures_active_ceiling = row["creatures_active_ceiling"]
 	record._sealed = true
 	return record
 

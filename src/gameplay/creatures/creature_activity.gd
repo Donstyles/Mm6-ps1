@@ -21,6 +21,14 @@
 ##    the path queue told to forget; into Dormant, the body taken out of the registry.
 ## Across a floor (story 105): `route_cost_of` is formula 1's route for hearing, and
 ## `cry_across_floor` is the cry's own search, bounded by `cry_range`, once a crier per `cry_rest`.
+## Waking (story 104; ADR-0020 Decision 7): `ask_wake` (harm, a cry, a push) only records a request
+## and asks a recompute in the next step. There each request, in the order asked and before the
+## tier cut, takes a free Active slot under `creatures_active_max`; else the place of the
+## lowest-ranked quiet Active creature, which moves down to Still at once; else, when every Active
+## creature is engaged, a slot past the cap up to `creatures_active_ceiling`; else it waits, and
+## every request behind it, until a slot frees (a recompute after an Active creature is taken out,
+## or the interval's). A request waiting ranks as a creature that is not quiet. `creatures_within`
+## is the cry's listing (GDD rule 11), any tier.
 ## Never writes a creature's record. Allocates nothing per frame once every array has held its
 ## largest size (ADR-0020 Guidelines); a tier change moves a registry body, which may.
 ## Design: design/gdd/creature-behaviour.md rules 3, 4 and 40.
@@ -30,6 +38,7 @@
 ## var activity: CreatureActivity = CreatureActivity.new(knobs, active_max, still_max, place,
 ##         party_body, creature_view, paths, registry)
 ## activity.add_creature(id, placement, nav_class, sense_reach, radius, height)
+## activity.ask_wake(id, CreatureActivity.WAKE_HARM)  # the harm handler, any phase
 ## activity.step_activity(clocks)  # first in w2_creatures
 ## [/codeblock]
 class_name CreatureActivity
@@ -37,6 +46,10 @@ extends RefCounted
 
 ## `piece_of` for a creature in no piece (or never placed).
 const NO_PIECE: int = -1
+## `ask_wake`'s reasons (ADR-0020 Decision 7): harm (Hits, Conditions), a fellow's cry, a push.
+const WAKE_HARM: StringName = &"harm"
+const WAKE_CRY: StringName = &"cry"
+const WAKE_PUSH: StringName = &"push"
 
 const _NO_ENTRY: int = -1
 const _NEVER: float = -INF
@@ -46,6 +59,7 @@ const _DORMANT: int = ActivityRules.Tier.DORMANT
 
 var _knobs: ActivityKnobs
 var _active_max: int
+var _ceiling: int
 var _still_max: int
 var _place: ActivityPlace
 var _party: PartyBodyView
@@ -99,6 +113,15 @@ var _visited: int = 0
 var _cry_at: PackedFloat64Array = PackedFloat64Array()
 var _cry_searches: int = 0
 var _cry_visited: int = 0
+# The wakes (story 104): the requests in the order asked (`_wake_count` of them, at the front of
+# `_wake_queue`, sized to the entries), 1 in `_waking` for an entry waiting, its last reason, and
+# each entry's row in the working set (valid for the entries of the recompute under way).
+var _wake_queue: PackedInt32Array = PackedInt32Array()
+var _wake_count: int = 0
+var _waking: PackedByteArray = PackedByteArray()
+var _wake_reason: Array[StringName] = []
+var _work_row: PackedInt32Array = PackedInt32Array()
+var _wake_due: bool = false
 var _recomputes: int = 0
 var _party_piece: int = NO_PIECE
 var _gate_serial: int = 0
@@ -110,11 +133,15 @@ var _since: float = 0.0
 ## `knobs`: the sealed `ActivityKnobs`. `active_max` and `still_max`: ADR-0013's
 ## `creatures_active_max` and `creatures_still_max`, read from data by the caller. The rest are
 ## the narrow views the step reads and the registry it sets bodies in (ADR-0005 Decision 3).
+## `active_ceiling`: `creatures_active_ceiling`, the most Active creatures a wake may make (ADR-0020
+## Decision 7), held at `active_max` or over it; -1 (or any figure under `active_max`) is no wake
+## past the cap.
 func _init(knobs: ActivityKnobs, active_max: int, still_max: int, place: ActivityPlace,
 		party: PartyBodyView, creatures: ActivityCreatureView, paths: ActivityPaths,
-		registry: MoverRegistry) -> void:
+		registry: MoverRegistry, active_ceiling: int = -1) -> void:
 	_knobs = knobs
 	_active_max = active_max
+	_ceiling = maxi(active_ceiling, active_max)
 	_still_max = still_max
 	_place = place
 	_party = party
@@ -144,6 +171,10 @@ func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: flo
 	_prev_in_piece.append(_NO_ENTRY)
 	_listed.append(0)
 	_cry_at.append(_NEVER)
+	_wake_queue.append(_NO_ENTRY)
+	_waking.append(0)
+	_wake_reason.append(&"")
+	_work_row.append(_NO_ENTRY)
 	_work.resize(entry + 1)
 	_work_entry.append(_NO_ENTRY)
 	_rows.resize(entry + 1)
@@ -163,16 +194,20 @@ func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: flo
 
 
 ## Takes a creature out for good (killed, or its place left): out of the ring, forgotten by the
-## path queue, its body out of the registry and its entry out of the piece index. `tier_of`
-## answers Dormant for it afterwards.
+## path queue, its body out of the registry and its entry out of the piece index; a wake it waited
+## for goes with it. An Active creature taken out while a wake waits frees a slot: the next step
+## recomputes. `tier_of` answers Dormant for it afterwards.
 func remove_creature(id: BearerId) -> void:
 	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
 	if entry == _NO_ENTRY or _living[entry] == 0:
 		return
+	_drop_wake(entry)
 	var tier: int = _rows.tier[entry]
 	if tier == _ACTIVE:
 		_ring.leave(entry)
 		_paths.forget(id)
+		if _wake_count > 0:
+			_wake_due = true
 	if tier != _DORMANT:
 		_registry.remove_body(id)
 	_unlink(entry)
@@ -191,9 +226,10 @@ func set_party_shot_range(metres: float) -> void:
 
 ## First in `w2_creatures`. Moves Active and Still creatures in the piece index, then recomputes
 ## when it is due: on the first step, every `activity_interval` of world time, in the step the
-## party's piece changed (a point in no piece keeps the last one), and in the step the gates'
-## serial differs from the last step's (a gated way opened or closed since). Otherwise does
-## nothing more: one serial read, no gate read.
+## party's piece changed (a point in no piece keeps the last one), in the step the gates'
+## serial differs from the last step's (a gated way opened or closed since), and in the step after
+## a wake was asked (`ask_wake`) or an Active creature was taken out while a wake waits. Otherwise
+## does nothing more: one serial read, no gate read.
 func step_activity(clocks: ClockView) -> void:
 	_ensure_index()
 	_since += clocks.world_step()
@@ -206,9 +242,10 @@ func step_activity(clocks: ClockView) -> void:
 	var serial: int = _place.gate_serial()
 	var gates_changed: bool = serial != _gate_serial
 	_gate_serial = serial
-	if _recomputes > 0 and not moved and not gates_changed \
+	if _recomputes > 0 and not moved and not gates_changed and not _wake_due \
 			and _since + ActivityRules.TIME_EPSILON < _knobs.activity_interval:
 		return
+	_wake_due = false
 	_party_feet = feet
 	_recompute(_since)
 	_since = 0.0
@@ -227,6 +264,68 @@ func track_pieces() -> void:
 		if piece != NO_PIECE and piece != _piece[entry]:
 			_unlink(entry)
 			_link(entry, piece)
+
+
+## ADR-0020 Decision 7: wakes creature `id` before its next think. Records only, from any phase
+## (a handler records, ADR-0006): the request, in the order asked, and `reason` (`WAKE_HARM`,
+## `WAKE_CRY` or `WAKE_PUSH`); the next step recomputes and serves it (the class's comment). The
+## caller has already written what the wake means to the record (harm makes the creature Hunting in
+## the frame of the harm, rule 10), which the step never reads back nor rewrites. Nothing for a
+## creature never added, taken out or already Active; a creature already waiting keeps its place
+## in the order and takes the new reason. A Dormant creature has no body and cannot be struck, so
+## only a cry wakes one.
+func ask_wake(id: BearerId, reason: StringName) -> void:
+	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
+	if entry == _NO_ENTRY or _living[entry] == 0 or _rows.tier[entry] == _ACTIVE:
+		return
+	_wake_reason[entry] = reason
+	_wake_due = true
+	if _waking[entry] == 1:
+		return
+	_waking[entry] = 1
+	_wake_queue[_wake_count] = entry
+	_wake_count += 1
+
+
+## True while a wake asked for creature `id` waits to be served.
+func is_wake_waiting(id: BearerId) -> bool:
+	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
+	return entry != _NO_ENTRY and _waking[entry] == 1
+
+
+## The reason of the wake waiting for creature `id`, or `&""` when none waits.
+func wake_reason_of(id: BearerId) -> StringName:
+	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
+	return &"" if entry == _NO_ENTRY else _wake_reason[entry]
+
+
+## How many wakes wait (past `creatures_active_ceiling`, every Active creature engaged).
+func wakes_waiting() -> int:
+	return _wake_count
+
+
+## GDD rule 11's listing (ADR-0020 Decision 7): writes into `out` (cleared first), in the order the
+## creatures were added, every living creature but `crier` listed in a piece of the index, whatever
+## its tier (a Dormant one at its kept place), whose feet are within `cry_range` of the crier's,
+## measured flat (rule 6's measure). The caller (the cry) keeps its pack members that are not
+## `asleep` and are Unaware or Wary, sends those across a floor from the crier to
+## `cry_across_floor`, and wakes each one reached with `ask_wake(id, WAKE_CRY)`. Nobody for a
+## crier never added or taken out. Allocates nothing past `out`'s appends.
+func creatures_within(crier: BearerId, cry_range: float, out: Array[BearerId]) -> void:
+	out.clear()
+	var crier_entry: int = _entry_of.get(crier.creature, _NO_ENTRY)
+	if crier_entry == _NO_ENTRY or _living[crier_entry] == 0:
+		return
+	var at: Vector3 = _creatures.feet_of(crier)
+	var reach: float = cry_range * cry_range
+	for entry: int in _ids.size():
+		if entry == crier_entry or _living[entry] == 0 or _piece[entry] == NO_PIECE:
+			continue
+		var feet: Vector3 = _creatures.feet_of(_ids[entry])
+		var dx: float = feet.x - at.x
+		var dz: float = feet.z - at.z
+		if dx * dx + dz * dz <= reach:
+			out.append(_ids[entry])
 
 
 ## Creature `id`'s tier. Dormant for a creature never added or taken out.
@@ -403,12 +502,17 @@ func _recompute(since_last: float) -> void:
 		_list_row()
 	var work: int = 0
 	for entry: int in count:
-		if _living[entry] == 0 or (_rows.tier[entry] == _DORMANT and _rows.candidate[entry] == 0):
+		if _living[entry] == 0 or (_rows.tier[entry] == _DORMANT and _rows.candidate[entry] == 0
+				and _waking[entry] == 0):
 			continue
 		_copy_row(_rows, entry, _work, work)
+		if _waking[entry] == 1:
+			_work.quiet[work] = 0
 		_work_entry[work] = entry
+		_work_row[entry] = work
 		work += 1
 	ActivityRules.rank(_work, _order, work)
+	_serve_wakes(work)
 	ActivityRules.cut_tiers(_work, _order, since_last, _active_max, _still_max, _knobs, work)
 	for at: int in work:
 		var row: int = _order[at]
@@ -430,6 +534,66 @@ func _recompute(since_last: float) -> void:
 			_paths.forget(id)
 		if now == _DORMANT:
 			_registry.remove_body(id)
+
+
+# ADR-0020 Decision 7, before the tier cut: the requests in the order asked, each into a free
+# Active slot, else the place of the lowest-ranked quiet Active creature (moved down to Still at
+# once), else past the cap up to the ceiling; the first that finds none waits, and the rest behind
+# it. Writes only the working set's tiers; the recompute applies them.
+func _serve_wakes(work: int) -> void:
+	if _wake_count == 0:
+		return
+	var active: int = 0
+	for row: int in work:
+		if _work.tier[row] == _ACTIVE:
+			active += 1
+	var served: int = 0
+	while served < _wake_count:
+		var entry: int = _wake_queue[served]
+		var row: int = _work_row[entry]
+		if active >= _active_max:
+			var quiet_row: int = _lowest_quiet_active(work)
+			if quiet_row != _NO_ENTRY:
+				_work.tier[quiet_row] = _STILL
+				_work.below_time[quiet_row] = ActivityRules.NOT_BELOW
+				active -= 1
+			elif active >= _ceiling:
+				break
+		_work.tier[row] = _ACTIVE
+		_work.below_time[row] = ActivityRules.NOT_BELOW
+		active += 1
+		_waking[entry] = 0
+		_wake_reason[entry] = &""
+		served += 1
+	for at: int in _wake_count - served:
+		_wake_queue[at] = _wake_queue[at + served]
+	_wake_count -= served
+
+
+# The working-set row of the lowest-ranked quiet Active creature (a request waiting ranks as not
+# quiet), or -1 when every Active creature is engaged.
+func _lowest_quiet_active(work: int) -> int:
+	var at: int = work - 1
+	while at >= 0:
+		var row: int = _order[at]
+		if _work.tier[row] == _ACTIVE and _work.quiet[row] == 1:
+			return row
+		at -= 1
+	return _NO_ENTRY
+
+
+# Takes `entry`'s request, if one waits, out of the order.
+func _drop_wake(entry: int) -> void:
+	if _waking[entry] == 0:
+		return
+	_waking[entry] = 0
+	_wake_reason[entry] = &""
+	var at: int = _wake_queue.find(entry)
+	if at < 0 or at >= _wake_count:
+		return
+	for next: int in range(at, _wake_count - 1):
+		_wake_queue[next] = _wake_queue[next + 1]
+	_wake_count -= 1
 
 
 # Copies row `from` of `source` into row `to` of `target`.

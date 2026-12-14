@@ -1,5 +1,5 @@
 ## The world module's test data, built in memory: the collision knobs (ADR-0010 Key Interfaces'
-## starting values, ADR-0013 Decision 8's counts), the ground kinds (Decision 7) and the size
+## starting values, ADR-0013 Decision 8's counts with ADR-0020 Decision 5's Still cap and ceiling), the ground kinds (Decision 7) and the size
 ## classes (Decision 12), with a loader over a `MemoryDataSource`. No file is read.
 class_name CollisionData
 extends RefCounted
@@ -14,6 +14,7 @@ static func knobs(overrides: Dictionary = {}) -> Dictionary:
 		"skin": 0.001, "rest_margin": 0.02, "ray_start_skin": 0.001, "ray_recast_offset": 0.002,
 		"progress_min": 0.0001, "registry_grid": 4.0, "nav_window": 1, "path_goal_tolerance": 0.5,
 		"creatures_awake_max": 24, "paths_per_frame_max": 1, "probe_rays_max": 12,
+		"creatures_still_max": 24, "creatures_active_ceiling": 32,
 	}
 	values.merge(overrides, true)
 	return values

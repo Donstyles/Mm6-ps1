@@ -1,6 +1,7 @@
 ## World queries story 001, AC 1: the shipped `world_collision_knobs.json` loads at stage 2 with the
 ## collision schema and no report entry for it, and the record reads Key Interfaces' eleven values
-## (ADR-0010 Decision 14; ADR-0013 Decision 8: `paths_per_frame_max` 1). Here because this folder
+## and ADR-0020 Decision 5's two caps (ADR-0010 Decision 14; ADR-0013 Decision 8: `paths_per_frame_max`
+## 1; `creatures_still_max` 24 and `creatures_active_ceiling` 32, creature behaviour story 104). Here because this folder
 ## is the one allowed to read `res://assets/`.
 extends "res://tests/support/test_case.gd"
 
