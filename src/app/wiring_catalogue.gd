@@ -150,7 +150,6 @@ const NOT_YET_WIRED: Array = [
 	[&"area_left", "HUD"],
 	[&"area_left", "Figures"],
 	[&"area_left", "Combat presentation"],
-	[&"area_left", "Sound"],
 	[&"place_loaded", "[the parts' owner 14]"],
 	[&"loaded", "Game flow"],
 	[&"sound_requested", "[Captions 42]"],

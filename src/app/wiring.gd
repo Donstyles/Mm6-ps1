@@ -75,13 +75,20 @@ func wire_kit(kit: Kit, modes: ModeRequests, input: InputActions) -> void:
 	input.focus_lost.connect(kit._on_focus_lost)
 
 
-## 25 Sound: the three announcements it hears, each handler only records (ADR-0012 Decision 15).
-## `area_left` waits for World structure's wire row.
-func wire_sound(sound: Sound, modes: ModeRequests, input: InputActions) -> void:
-	_record(&"wire_sound", [sound, modes, input])
+## 25 Sound: the four announcements it hears, each handler only records (ADR-0012 Decision 15):
+## Game flow's `top_changed`, Input's `focus_lost` and `focus_regained`, then World structure's
+## `area_left` (rule 26, Decision 14: the next `present` ends the old place's world and stage
+## sounds; sound story 035). `world` may be null when not built: then that row stays unwired, with
+## no fault. Sound's `teardown()` drops all four; World structure's, later in reverse build order,
+## drops whatever is left on `area_left`.
+func wire_sound(sound: Sound, modes: ModeRequests, input: InputActions,
+		world: WorldStructure) -> void:
+	_record(&"wire_sound", [sound, modes, input, world])
 	modes.top_changed.connect(sound._on_top_changed)
 	input.focus_lost.connect(sound._on_focus_lost)
 	input.focus_regained.connect(sound._on_focus_regained)
+	if world != null:
+		world.area_left.connect(sound._on_area_left)
 
 
 ## 27 The render bridge, wiring 19 (ADR-0005 Decision 9 stage 11; ADR-0002 Key Interfaces): World

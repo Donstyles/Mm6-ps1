@@ -84,6 +84,24 @@ func test_table_every_not_yet_wired_pair_names_a_row() -> void:
 		assert_true(found, "%s / %s is a row's listener" % [pair[0], pair[1]])
 
 
+func test_table_area_left_waits_only_for_its_seven_unbuilt_listeners_not_sound() -> void:
+	# Sound story 035: Sound's `area_left` pair left NOT_YET_WIRED; the row's other seven stay.
+	var row_listeners: Array[String] = []
+	for row: Array in WiringCatalogue.ROWS:
+		if row[WiringCatalogue.BASE] == &"WorldStructure" and row[WiringCatalogue.SIGNAL] == &"area_left":
+			for listener: Array in row[WiringCatalogue.LISTENERS]:
+				row_listeners.append(listener[0])
+	var waiting: Array[String] = []
+	for pair: Array in WiringCatalogue.NOT_YET_WIRED:
+		if pair[0] == &"area_left":
+			waiting.append(pair[1])
+	assert_eq(row_listeners.size(), 8, "the row lists eight listeners: %s" % [row_listeners])
+	assert_eq(row_listeners[-1], "Sound", "Sound is the row's last listener in the wiring order")
+	assert_false(waiting.has("Sound"), "Sound's area_left pair is wired")
+	var others: Array[String] = row_listeners.slice(0, row_listeners.size() - 1)
+	assert_eq(waiting, others, "the other seven still wait, in the row's order")
+
+
 func test_table_each_listener_names_the_wire_method_that_wires_it() -> void:
 	for row: Array in WiringCatalogue.ROWS:
 		for listener: Array in row[WiringCatalogue.LISTENERS]:

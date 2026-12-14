@@ -125,7 +125,7 @@ func test_no_services_field_holds_a_stand_in() -> void:
 func test_stage_eleven_wires_sound_and_the_handout() -> void:
 	var services: Services = _boot().services()
 
-	assert_eq(services.wiring.wired_with(&"wire_sound").size(), 3)
+	assert_eq(services.wiring.wired_with(&"wire_sound").size(), 4, "sound, modes, input and world (sound story 035)")
 	assert_eq(services.wiring.wired_with(&"wire_options_handout").size(), 2)
 	assert_true(services.game_flow.top_changed.is_connected(services.sound._on_top_changed))
 	assert_true(services.input.focus_lost.is_connected(services.sound._on_focus_lost))

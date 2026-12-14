@@ -1,0 +1,8 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "test.world_loop", "group": "effects", "importance": "action", "clock": "world", "placement": "flat", "loop": true, "through_walls": false, "takes": ["stand_in.sample_effects"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "test.stage_single", "group": "effects", "importance": "action", "clock": "stage", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.sample_music"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "test.interface_single", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.sample_music"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"}
+	]
+}

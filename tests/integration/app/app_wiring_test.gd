@@ -240,6 +240,32 @@ func test_the_booted_game_wires_match_the_catalogue_one_to_one_in_order() -> voi
 	print("INFO    wiring: %d (signal, listener) pairs remain in NOT_YET_WIRED" % WiringCatalogue.NOT_YET_WIRED.size())
 
 
+func test_area_left_has_one_connection_to_sound_on_area_left() -> void:
+	# Sound story 035 AC-1: wire_sound's fourth row. World structure read through `get` and held
+	# as Object (tests/README.md leak traps).
+	var services: Services = _boot().services()
+	var world: Object = services.get(&"world")
+	var sound: Object = services.get(&"sound")
+	if world == null or sound == null:
+		fail("World structure or Sound not built")
+		return
+
+	var connections: Array = Signal(world, &"area_left").get_connections()
+
+	assert_eq(connections.size(), 1, "area_left has one connection")
+	if connections.size() == 1:
+		var callable: Callable = connections[0]["callable"]
+		assert_true(callable.get_object() == sound, "to Sound")
+		assert_eq(callable.get_method(), &"_on_area_left")
+		assert_eq(connections[0]["flags"], 0, "no flags (ADR-0006 Decision 3)")
+	assert_false(WiringCatalogue.NOT_YET_WIRED.has([&"area_left", "Sound"]))
+	var wired: Array = services.wiring.wired_with(&"wire_sound")
+	assert_eq(wired.size(), 4)
+	if wired.size() == 4:
+		assert_true(wired[3] == world, "wire_sound was handed World structure")
+	assert_eq(WireCheck.check(services.wiring, &"wire_sound"), [])
+
+
 func test_game_flow_hears_the_system_menu_press_through_the_wire() -> void:
 	var services: Services = _boot().services()
 

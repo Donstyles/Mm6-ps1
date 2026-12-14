@@ -746,7 +746,7 @@ func _build_title(services: Services) -> void:
 
 ## Stage 11: every connection in the game, one `wire_<module>` per listening module in the wiring
 ## order (ADR-0006 Decision 4): Game flow (with Heroes and party's `party_down`), Input, the keeper, World structure, the options handout,
-## the kit, Sound, and last the render bridge (wiring 19, World structure's `place_loaded`). Needs
+## the kit, Sound (with World structure's `area_left`), and last the render bridge (wiring 19, World structure's `place_loaded`). Needs
 ## stages 5 and 6; with either missing nothing is wired. A listener not built is not wired.
 func stage_11(services: Services) -> void:
 	if services.wiring != null:
@@ -766,7 +766,7 @@ func stage_11(services: Services) -> void:
 	if services.kit != null:
 		wiring.wire_kit(services.kit, services.game_flow, services.input)
 	if services.sound != null:
-		wiring.wire_sound(services.sound, services.game_flow, services.input)
+		wiring.wire_sound(services.sound, services.game_flow, services.input, services.world)
 	if services.render_bridge != null and services.world != null:
 		wiring.wire_render_bridge(services.render_bridge, services.world)
 	services.wiring = wiring

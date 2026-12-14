@@ -170,9 +170,9 @@ func _on_focus_regained() -> void:
 	_focused = true
 
 
-## Rule 26's "leave the place", for `WorldStructure.area_left` (its wire row waits for the world
-## structure epic, Decision 15): only records; the next step ends the place's sounds
-## (`_leave_place`, Decision 14).
+## Connected by App to `WorldStructure.area_left` (ADR-0012 Decision 15; sound story 035), rule
+## 26's "leave the place": only records; the next step ends the place's sounds (`_leave_place`,
+## Decision 14).
 func _on_area_left(_place_name: StringName) -> void:
 	_area_left_recorded = true
 
