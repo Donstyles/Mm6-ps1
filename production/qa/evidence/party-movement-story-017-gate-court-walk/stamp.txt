@@ -1,1 +1,1 @@
-Reviewed-Content-Hash: tests/integration/app/gate_court_walk_shot.gd 3b75c20a37ce8ad52a00763fa667f397da5354a1
+Reviewed-Content-Hash: tests/integration/app/gate_court_walk_shot.gd 82e3809028abe4b3058d3924b9ccdbc10f2f3179

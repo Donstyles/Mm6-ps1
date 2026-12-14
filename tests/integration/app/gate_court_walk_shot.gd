@@ -13,11 +13,11 @@
 ## shut gate, pressed against it (a contact, not a walkable path); the party stood inside the court
 ## with the public `Movement.place_at` on ground found by `ground_at` from `_STAGE_TOP` (logged as
 ## STAGED: nothing in the game opens the gate); across the court over the cell border at x 64; a
-## 45 deg press along the east wall (a contact); up the stair, stopped and turned to look down and
-## back; along the walkway east then west; and off the walkway's inner edge, keeping the frame of
-## the lowest eye lift after landing. Every frame prints a FRAME line (feet, eye height, eye lift,
-## roll as the camera's right axis's y, blocked pieces from `Movement.blocked_pieces_last_step()`);
-## every leg prints a WALK line. Then the window's close request is sent, as in the model.
+## 45 deg press into the east wall held until the feet slide along it (a contact; SLIDE lines); up
+## the stair, stopped and turned to look down and back; along the walkway east then west; and off
+## the walkway's inner edge, keeping the frame of the lowest eye lift after landing. Every frame
+## prints a FRAME line (feet, eye height, eye lift, roll as the camera's right axis's y, blocked
+## pieces from `Movement.blocked_pieces_last_step()`); every leg prints a WALK line. Then the window's close request is sent, as in the model.
 ##
 ## Example:
 ## [codeblock]
@@ -58,6 +58,18 @@ const _MARK_SIZE: float = 0.4
 const _STAGE_AT: Vector3 = Vector3(50.0, 0.0, 31.0)
 const _STAGE_TOP: float = 10.0
 const _STAGE_BOTTOM: float = -5.0
+## The wall slide (rule 12): the east wall's inner face (`court_ne`, m). A frame slides when its
+## feet are within `_HELD_NEAR` m of the face less `body_radius` (the face is out of true by about
+## 0.1 m), move under `_HELD_STILL` m in x and at least `_SLIDE_DZ` m in z (a 45 deg walk at 5.0
+## m/s runs 3.5 m/s along the wall, 0.059 m a frame). W is held until `_SLIDE_HELD` sliding frames
+## in a row, at most `_SLIDE_LIMIT` frames; the shot is the `_SLIDE_SHOT`th sliding frame.
+const _EAST_WALL_X: float = 84.0
+const _HELD_NEAR: float = 0.15
+const _HELD_STILL: float = 0.002
+const _SLIDE_DZ: float = 0.05
+const _SLIDE_HELD: int = 10
+const _SLIDE_SHOT: int = 5
+const _SLIDE_LIMIT: int = 240
 
 var _app: App = null
 var _sink: PrintingSink = null
@@ -65,6 +77,7 @@ var _movement: Object = null
 var _world_query: Object = null
 var _camera: Camera3D = null
 var _eye_height: float = 0.0
+var _body_radius: float = 0.0
 var _degrees_per_pixel: float = 0.0
 var _frame: int = 0
 var _forward_held: bool = false
@@ -183,7 +196,7 @@ func _walk(services: Services) -> void:
 			func(feet: Vector3) -> bool: return feet.x >= 64.0)
 	var into_wall: float = _yaw_toward(Vector3(1.0, 0.0, -1.0))
 	await _face("face_east_wall_45", into_wall)
-	await _press("wall_hug_45", "contact", into_wall, 60, "ac2-05-wall-hug-45deg.png", 45)
+	await _slide("wall_hug_45", into_wall, "ac2-05-wall-hug-45deg.png")
 	await _walk_to("to_stair_side", "walkable", Vector3(69.0, 0.0, 40.0))
 	await _walk_to("to_stair_foot", "walkable", Vector3(69.0, 0.0, 45.0))
 	await _face("face_up_stair", _yaw_toward(Vector3.RIGHT))
@@ -304,6 +317,59 @@ func _press(leg: String, kind: String, yaw: float, frames: int, shot_file: Strin
 		await _tick()
 		if index == shot_frame:
 			_save_view(shot_file)
+	_hold_forward(false)
+	for index: int in _SETTLE_FRAMES:
+		await _tick()
+	_end_leg()
+
+
+# Rule 12 at the east wall: holds W facing `yaw` until the feet have slid along the wall (x within
+# `_HELD_NEAR` of the face less `body_radius` and moving under `_HELD_STILL` a frame, z moving at
+# least `_SLIDE_DZ`) for `_SLIDE_HELD` frames in a row, or `_SLIDE_LIMIT` frames; saves `shot_file`
+# on the `_SLIDE_SHOT`th sliding frame. Each sliding frame prints a SLIDE line (x, its change and
+# z's, blocked pieces), then a SLIDE summary; then W is let go and the stop given its frames.
+func _slide(leg: String, yaw: float, shot_file: String) -> void:
+	_begin_leg(leg, "contact")
+	var held_x: float = _EAST_WALL_X - _body_radius
+	var held: int = 0
+	var held_frames: int = 0
+	var z_moved: float = 0.0
+	var x_low: float = INF
+	var x_high: float = -INF
+	var blocked_sliding: int = 0
+	var shot_taken: bool = false
+	var prev: Vector3 = _feet()
+	while held < _SLIDE_HELD:
+		if _leg_frames >= _SLIDE_LIMIT:
+			_leg_timed_out = true
+			break
+		_turn_by(_yaw_diff(yaw))
+		_hold_forward(true)
+		await _tick()
+		var feet: Vector3 = _feet()
+		var dx: float = feet.x - prev.x
+		var dz: float = feet.z - prev.z
+		prev = feet
+		if absf(feet.x - held_x) < _HELD_NEAR and absf(dx) < _HELD_STILL and absf(dz) >= _SLIDE_DZ:
+			held += 1
+			held_frames += 1
+			z_moved += absf(dz)
+			x_low = minf(x_low, feet.x)
+			x_high = maxf(x_high, feet.x)
+			var blocked: int = int(_movement.call(&"blocked_pieces_last_step"))
+			blocked_sliding += blocked
+			print("SLIDE frame=%d held=%d x=%.4f dx=%.4f dz=%.4f blocked=%d" % [
+					_frame, held, feet.x, dx, dz, blocked])
+			if held == _SLIDE_SHOT and not shot_taken:
+				_save_view(shot_file)
+				shot_taken = true
+		else:
+			held = 0
+	var mean_dz: float = z_moved / float(held_frames) if held_frames > 0 else 0.0
+	print("SLIDE summary held_x=%.3f held_frames=%d x_low=%.4f x_high=%.4f mean_dz_per_frame=%.4f blocked_while_sliding=%d" % [
+			held_x, held_frames, x_low, x_high, mean_dz, blocked_sliding])
+	if not shot_taken:
+		print("SHOT %s not taken: the feet were never held at the wall" % shot_file)
 	_hold_forward(false)
 	for index: int in _SETTLE_FRAMES:
 		await _tick()
@@ -461,6 +527,7 @@ func _read_knobs() -> void:
 	var view: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_VIEW_FILE))["knobs"]
 	var tuning: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_TUNING_FILE))["knobs"]
 	_eye_height = float(view["eye_height"])
+	_body_radius = float(tuning["body_radius"])
 	var sens: float = 1.0
 	var options: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_INPUT_OPTIONS_FILE))
 	for row: Dictionary in options["rows"]:

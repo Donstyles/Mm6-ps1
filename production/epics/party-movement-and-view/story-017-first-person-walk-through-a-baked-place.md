@@ -1,7 +1,7 @@
 # Story 017: The player walks, turns, looks, climbs the stair and drops off the walkway of the baked gate court in first person, the picture drawn by the render bridge from Movement's view, level and steady
 
 > **Epic**: Party movement and the party view
-> **Status**: In Review (built 2026-12-14; AC-4's sign-offs awaiting)
+> **Status**: Done 2026-12-14 (re-run after the wall-slide fix and story 018; both sign-offs given)
 > **Layer**: Core (`src/gameplay/movement/`), shown through Foundation (`src/render/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -66,7 +66,7 @@ Manual check (QA lens applied by the producer, 2026-12-14; QL-STORY-READY: ADEQU
 
 **Story Type**: Visual/Feel
 **Required evidence**: retained frames and log in `production/qa/evidence/party-movement-story-017-gate-court-walk/`, with the game designer's and art director's sign-off.
-**Status**: [x] Created 2026-12-14: `production/qa/evidence/party-movement-story-017-gate-court-walk/` (`evidence.md`, 9 frames, `run-log.txt`, `stamp.txt`); sign-offs awaiting
+**Status**: [x] Created 2026-12-14: `production/qa/evidence/party-movement-story-017-gate-court-walk/` (`evidence.md`, 9 frames, `run-log.txt`, `stamp.txt`); game designer SIGNED and art director SIGNED (re-checked) on the re-run, 2026-12-14
 
 ---
 
@@ -82,6 +82,7 @@ Manual check (QA lens applied by the producer, 2026-12-14; QL-STORY-READY: ADEQU
 2. **ADR-0010 Validation 20's first pass is this container run on gate court**, labelled advisory; the reference-machine pass stays owed (world-queries story 033, not yet written).
 3. **Movement gains one public read, `blocked_pieces_last_step() -> int`,** returning the walker's `pieces_undone_last_step`, with a doc comment and a unit test. The walk script reads that, not the private `_walker`. Seam retries and walk events may be read the same way if needed: add a public read, not a private reach.
 4. AC-4's game-designer and art-director sign-offs are the leads'; the builder leaves them marked awaiting and the story In Review.
+5. **(2026-12-14, after the re-run) Done.** The game designer signed on the re-run: the wall_hug leg reaches the east wall and slides at 3.53 m/s with 0 blocked pieces (GDD rule 12, AC-14), and the stair bob's largest one-frame change is 0.0104 m, the same as flat ground, with story 018 in. The art director re-checked frames 05 and 06 and kept the sign-off. Still owed, not blocking, each to its own story: the east wall's hitches and hole (place-pipeline 085), the bob at landing and the step-off drop of formula 7 (game designer's GDD follow-up), the gate-riding frame (when a story moves the gate), a playtest, and a real-card pass for depth and lighting (ADR-0010 Validation 20).
 
 ## Builder notes (2026-12-14)
 
@@ -92,3 +93,13 @@ Manual check (QA lens applied by the producer, 2026-12-14; QL-STORY-READY: ADEQU
 - **Not applicable**: the "riding the gate's part" frame (lead ruling 1: nothing in the game opens the gate). The staging into the court is logged as a STAGED line.
 - **For the leads**: the shut-gate frame is filled by the gate's planks (no horizon in it; level read from the plank seams). The turned-on-stair frame at pitch 0 shows the court from the stair, not the treads below. `unproject_position` answers in the world picture's 960 by 540 viewport, so AC-1's "top edge" is y 0 of that picture. `.godot/global_script_class_cache.cfg` was rewritten by the `--import` run (it lists the tree as it now stands).
 - **Tests run**: `bash tests/run.sh movement` 256 passed; `render` 323 passed; `app` 243 passed; `tools/ci/spine_check.sh` and `tools/ci/render_check.sh` exit 0.
+
+### Re-run (2026-12-14)
+
+- **Why**: the first run's `wall_hug_45` leg never reached the east wall (the game designer's blocker), and story 018 (Done) fixed the stair bob in `src/gameplay/movement/movement.gd`. The shot script's `_slide()` replaced `_press` for that leg: a frame slides when the feet's x is within 0.15 m of 83.6, x moves under 0.002 m and z at least 0.05 m; W is held until 10 sliding frames in a row (limit 240); the shot is the 5th; SLIDE lines print. The final rule ran as written: no time-out, stopped before the east-wall hole, so the leg was not changed again.
+- **Run**: same command, exit 0, the one expected fault, no `ERROR:` line, `live_rid_count=0`; 2401 frames, roll 0.000000 in all, `timeouts=[] black_shots=[]`, 0 blocked on every walkable leg, 17 on the shut-gate press.
+- **Wall slide**: `SLIDE summary held_x=83.600 held_frames=10 x_low=83.6894 x_high=83.6927 mean_dz_per_frame=0.0589 blocked_while_sliding=0`; sliding frames 1013 to 1022, frame 05 taken at frame 1017, feet (83.693, 25.885), about 0.31 m from the face's x 84 in plan. The feet stop at z 25.52, before the hole past z 25.4.
+- **Stair bob**: the bob (lift less step smoothing's gap, from the FRAME lines) changes by at most 0.0104 m a frame on the stair against 0.0104 to 0.0105 m on flat ground; the first run's log gives 0.0365 m on the stair.
+- **Frames**: 01 to 04 byte for byte the first run's; 05 and 06 changed; 07 to 09 come 30 frames later with the same readings. All nine read with the Read tool. `evidence.md`, `run-log.txt` and `stamp.txt` are this run's; the game designer's line is "awaiting"; the art director's SIGNED line notes it was signed on the first run.
+- **Probe**: a probe run with a looser rule went through the east wall past z 23.5 (x to 85.5, 0 blocked); its log is kept as `probe-wall-overrun-run-log.txt` and the fault is place-pipeline story 085.
+- **Tests run**: `bash tests/run.sh app` 243 passed; `movement` 258 passed; `tools/ci/spine_check.sh` and `tools/ci/render_check.sh` exit 0.
