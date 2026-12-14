@@ -140,8 +140,11 @@ func _rebuilt(scene: PackedScene, flags: int) -> Node3D:
 	for child: Node in cell.get_children():
 		var mi: MeshInstance3D = child as MeshInstance3D
 		var made: ArrayMesh = ArrayMesh.new()
-		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(0), [], {},
-				PlaceCellWriter.FORMAT | flags)
+		var arrays: Array = mi.mesh.surface_get_arrays(0)
+		# A grounded surface carries CUSTOM1 as R float (story 079); its format must say so.
+		var keep_format: int = PlaceCellWriter.GROUNDED_FORMAT if arrays[Mesh.ARRAY_CUSTOM1] != null else 0
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+				PlaceCellWriter.FORMAT | keep_format | flags)
 		made.surface_set_material(0, mi.mesh.surface_get_material(0))
 		mi.mesh = made
 	return cell

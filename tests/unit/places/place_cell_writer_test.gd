@@ -13,6 +13,8 @@ extends "res://tests/support/test_case.gd"
 
 const SHADER: StringName = &"spatial_env_baked"
 const CUTOUT: StringName = &"spatial_env_cutout"
+## A plain surface (ADR-0002's table): it carries no CUSTOM1 (story 079).
+const PLAIN: StringName = &"spatial_env_water"
 const CELL_SIZE: float = 64.0
 const CELL: Vector2i = Vector2i(-1, 0)
 ## Everything is built 10 m along z, so it lies in cell (-1, 0).
@@ -179,6 +181,58 @@ func test_every_surface_carries_normals_and_custom0_as_rgba_float() -> void:
 	root.free()
 
 
+func test_grounded_surfaces_carry_custom1_r_float_unpacking_to_each_corners_sun_keep_and_plain_carry_none() -> void:
+	# Story 079 criterion 4: `sun_keep` packed in CUSTOM1 as R float, read back exactly.
+	var made: Dictionary = _made(false, false, true)
+	var writer: PlaceCellWriter = _writer(made)
+
+	var root: Node3D = writer.cell_node(CELL, made["list"])
+
+	assert_eq(writer.problems, PackedStringArray(), "no faults")
+	var mesh: BakeMesh = made["mesh"]
+	var grounded: int = 0
+	var plain: int = 0
+	for child: Node in root.get_children():
+		var mi: MeshInstance3D = child
+		var shader: StringName = mi.get_meta(&"shader")
+		var format: int = mi.mesh.surface_get_format(0)
+		var custom1: int = (format >> Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK
+		var arrays: Array = mi.mesh.surface_get_arrays(0)
+		if not PlaceShaderTable.is_grounded(shader):
+			plain += 1
+			assert_eq(format & Mesh.ARRAY_FORMAT_CUSTOM1, 0, "%s: a plain surface carries no CUSTOM1" % mi.name)
+			continue
+		grounded += 1
+		assert_true(format & Mesh.ARRAY_FORMAT_CUSTOM1 != 0, "%s carries CUSTOM1" % mi.name)
+		assert_eq(custom1, Mesh.ARRAY_CUSTOM_R_FLOAT, "%s: CUSTOM1 as R float" % mi.name)
+		var packed: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM1]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var group: PackedInt32Array = _group(made, mi.get_meta(&"room"), shader)
+		assert_eq(packed.size(), (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), "%s: one keep a vertex" % mi.name)
+		for n: int in group.size() * 3:
+			var corner: int = group[n / 3] * 3 + n % 3
+			assert_eq(PlaceSunKeep.unpack(packed[index[n]]), mesh.corner_keep[corner],
+					"%s corner %d: the bake's sun_keep exactly" % [mi.name, corner])
+	assert_true(grounded >= 2 and plain >= 1, "grounded %d and plain %d surfaces judged" % [grounded, plain])
+	root.free()
+
+
+func test_a_corner_with_no_sun_keep_writes_0() -> void:
+	var made: Dictionary = _made(false)
+	(made["mesh"] as BakeMesh).corner_keep.clear()
+	var writer: PlaceCellWriter = _writer(made)
+
+	var root: Node3D = writer.cell_node(CELL, made["list"])
+
+	assert_eq(writer.problems, PackedStringArray(), "no faults")
+	for child: Node in root.get_children():
+		var packed: PackedFloat32Array = (child as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM1]
+		assert_false(packed.is_empty(), "%s carries CUSTOM1" % child.name)
+		for value: float in packed:
+			assert_eq(value, 0.0, "%s: none written, the shader takes shadow_keep" % child.name)
+	root.free()
+
+
 # --- faults -------------------------------------------------------------------------------------
 
 func test_a_triangle_naming_a_shader_not_for_places_fails_naming_the_shader_and_the_call() -> void:
@@ -265,7 +319,7 @@ func test_the_store_gives_one_material_a_shader_and_texture_and_refuses_a_textur
 ## the hall, the cage part when `with_cage`, and, when `wide`, the open air's floor in 4 m tiles
 ## out to 60 m, whose texture coordinates in metres a 16-bit packing moves. Welded, cut at 64 m,
 ## lit with fixed figures, hazed. Every triangle lies in cell (-1, 0).
-func _made(with_cage: bool, wide: bool = false) -> Dictionary:
+func _made(with_cage: bool, wide: bool = false, with_pool: bool = false) -> Dictionary:
 	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
 	builder.room(&"hall", [AABB(AT + Vector3(-6, 0, -8), Vector3(12, 4, 8))] as Array[AABB], HALL_HAZE)
 	builder.room(&"outside", [AABB(AT + Vector3(-62, -1, 0), Vector3(62, 10, 40))] as Array[AABB],
@@ -283,6 +337,9 @@ func _made(with_cage: bool, wide: bool = false) -> Dictionary:
 		builder.box(SHADER, AT + Vector3(-4, 0.05, -4), AT + Vector3(-3, 2, -3), true, 0.0)
 		builder.end_part()
 	builder.room(&"outside")
+	if with_pool:
+		builder.quad(PLAIN, AT + Vector3(-12, 0.1, 1), AT + Vector3(-9, 0.1, 1), AT + Vector3(-9, 0.1, 4),
+				AT + Vector3(-12, 0.1, 4), Vector3.UP)
 	var reach: float = 60.0 if wide else 6.0
 	var step: float = 4.0 if wide else 5.0
 	var x: float = -1.0 - reach
@@ -297,10 +354,13 @@ func _made(with_cage: bool, wide: bool = false) -> Dictionary:
 	mesh.corner_share.resize(count)
 	mesh.corner_sky.resize(count)
 	mesh.corner_sun.resize(count)
+	mesh.corner_keep.resize(count)
 	for i: int in count:
 		mesh.corner_share[i] = float(i % 5) / 4.0
 		mesh.corner_sky[i] = SKY
 		mesh.corner_sun[i] = SUN
+		# A different keep at every corner (story 079), so a vertex shared wrongly would show.
+		mesh.corner_keep[i] = Color(float(i % 255 + 1) / 255.0, float((i * 3) % 255 + 1) / 255.0, float((i * 7) % 255 + 1) / 255.0, 1.0)
 	PlaceHazeBake.new(builder.rooms(), builder.openings(), builder.parts(), PlaceBuilderFixtures.PLACE_HAZE,
 			BLEND, SIDE, EDGE).colour(mesh, triangles)
 	var rooms: Array[RoomInfo] = builder.rooms()

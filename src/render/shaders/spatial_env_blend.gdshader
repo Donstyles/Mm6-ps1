@@ -12,6 +12,7 @@
 // Target: Compatibility; compiles under Mobile and Forward+. Mesh: UV in metres (each tile repeats
 // every tile_metres), UV2 the two weights (0 to 1), vertex colour the bake (its alpha the sun flecks'
 // weight, env_dapple.gdshaderinc), ARRAY_CUSTOM0 as RGBA float (r: s, gba: the room's haze colour).
+// ARRAY_CUSTOM1 as R float: the corner's sun_keep, three 1/255 steps packed (0, or no CUSTOM1: shadow_keep).
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 
@@ -45,8 +46,8 @@ const float HALF = 0.5;
 void vertex() {
 	// Where the sun flecks are read: this point of the world, across the plane facing the sun.
 	DAPPLE_SET_AT((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
-	// The baked share of sun, and the room's haze colour, both carried to fragment() and light().
-	v_sun = CUSTOM0.r;
+	// The baked share of sun and the corner's sun_keep, and the room's haze colour, carried on.
+	GROUND_SET_SUN(CUSTOM0, CUSTOM1);
 	HAZE_SET_ROOM(CUSTOM0);
 }
 
@@ -70,7 +71,7 @@ void fragment() {
 	v_base = vb;
 	float fp;
 	float fk;
-	ground_feet(INV_VIEW_MATRIX, VERTEX, NORMAL, v_sun, fp, fk);
+	ground_feet(INV_VIEW_MATRIX, VERTEX, NORMAL, v_sun_keep.x, fp, fk);
 	v_patch = fp;
 	v_skirt = fk;
 	ALBEDO = to_screen(albedo);

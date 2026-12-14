@@ -48,8 +48,6 @@ var sun_green: float = 0.0
 var sun_blue: float = 0.0
 ## The longest edge across which `s` changes, in metres (ADR-0001 Decision 6: 0.5 m to start).
 var sun_share_edge: float = 0.0
-## A spread of the shadow ratio over open ground above this is a warning (Decision 6).
-var shadow_spread_warn: float = 0.0
 ## `shadow_keep` of a place with no open ground in full sun (story 008, ruling 1).
 var shadow_keep_default: float = 0.0
 ## `shade_light` of a place with no open ground in shade (story 008, ruling 1).
@@ -64,7 +62,7 @@ var room_nudge: float = 0.0
 static func fields() -> Array[StringName]:
 	return [&"light_ray_length", &"ray_lift", &"sun_rays", &"sun_spread_degrees", &"sky_rays",
 			&"smooth_degrees", &"sky_red", &"sky_green", &"sky_blue", &"bounce_albedo", &"sun_red", &"sun_green",
-			&"sun_blue", &"sun_share_edge", &"shadow_spread_warn", &"shadow_keep_default",
+			&"sun_blue", &"sun_share_edge", &"shadow_keep_default",
 			&"shade_light_default", &"room_box_slack", &"room_nudge"] as Array[StringName]
 
 

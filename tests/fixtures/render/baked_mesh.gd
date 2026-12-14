@@ -2,7 +2,10 @@
 ## bake will carry (ADR-0001 is Blocked, so the fixture writes it): the texture's UV, the bake as
 ## the vertex colour (light x 2 reads as 1 at 0.5; its alpha, the sun flecks' weight, 0: no leaves
 ## overhead, so story 021's flecks change none of these pictures), `CUSTOM0` as RGBA float with `s`, the baked
-## share of sun, in r and the room's haze colour in gba. Not a game class: tests preload it.
+## share of sun, in r and the room's haze colour in gba, and, once `carry_keep` is called, `CUSTOM1`
+## as R float with every corner's `sun_keep` packed as the bake packs it (place pipeline story 079;
+## without it the mesh carries no CUSTOM1 and the shader takes `shadow_keep`). Not a game class:
+## tests preload it.
 ##
 ## Example:
 ## [codeblock]
@@ -21,6 +24,16 @@ var _uvs: PackedVector2Array = PackedVector2Array()
 var _colours: PackedColorArray = PackedColorArray()
 var _custom: PackedFloat32Array = PackedFloat32Array()
 var _indices: PackedInt32Array = PackedInt32Array()
+## The packed `sun_keep` every corner carries; negative: no CUSTOM1.
+var _keep_packed: float = -1.0
+
+
+## Every corner carries `keep` as its `sun_keep` in `CUSTOM1` (R float, `PlaceSunKeep.pack`: each
+## channel rounded to the nearest 1/255 step). Returns the keep as the shader unpacks it.
+func carry_keep(keep: Vector3) -> Vector3:
+	_keep_packed = PlaceSunKeep.pack(Color(keep.x, keep.y, keep.z, 1.0))
+	var unpacked: Color = PlaceSunKeep.unpack(_keep_packed)
+	return Vector3(unpacked.r, unpacked.g, unpacked.b)
 
 
 ## A quad a, b, c, d, counter-clockwise seen from the side `normal` points to. `bake_ab` and
@@ -46,7 +59,8 @@ func floor_quad(x0: float, x1: float, z_near: float, z_far: float, bake: float, 
 			bake, bake, sun, haze, haze, uv_scale)
 
 
-## The mesh of everything added, with `CUSTOM0` as RGBA float.
+## The mesh of everything added, with `CUSTOM0` as RGBA float (and `CUSTOM1` as R float once
+## `carry_keep` was called).
 func build() -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -56,7 +70,13 @@ func build() -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = _colours
 	arrays[Mesh.ARRAY_CUSTOM0] = _custom
 	arrays[Mesh.ARRAY_INDEX] = _indices
+	var format: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if _keep_packed >= 0.0:
+		var keeps: PackedFloat32Array = PackedFloat32Array()
+		keeps.resize(_verts.size())
+		keeps.fill(_keep_packed)
+		arrays[Mesh.ARRAY_CUSTOM1] = keeps
+		format |= Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 	var mesh: ArrayMesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-			Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, format)
 	return mesh

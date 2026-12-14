@@ -15,8 +15,7 @@
 ##   07 the figure at the shadow's edge: the same caster standing on the edge of the rampart's baked
 ##      shadow on the court (found in the bake's `s` along a line `SHADOW_LINE_AT` across the court),
 ##      half in it and half in sun, so its own shadow and the baked shadow lie side by side on the
-##      same paving (story 018 lead ruling 8). Measured and noted, not checked: the tone of a mover's
-##      shadow is story 079's.
+##      same paving (story 018 lead ruling 8).
 ##
 ## Checks (under Compatibility; under Mobile or Forward+ only that the views draw):
 ##  1. Every still draws: 960 by 540, not blank.
@@ -29,14 +28,27 @@
 ##     changes across any triangle edge by no more than the fade's own slope plus `HAZE_STEP_MAX` in
 ##     255: the passage fades into the open air's haze without a step (still 05 shows it drawn).
 ##  6. The figure: its sun shadow falls on the baked ground (the ground in it is darker than beside it
-##     by at least `SHADOW_DEPTH_MIN` of its light), never below `shadow_keep` of the light it has
-##     without it (less `KEEP_SLACK`), and its dark side is never black (at least `shadow_keep` of the
-##     ground's light under its feet, less `KEEP_SLACK`).
+##     by at least `SHADOW_DEPTH_MIN` of its light), never below the `sun_keep` of the ground it falls
+##     on (less `KEEP_SLACK`), and its dark side is never black (at least its own keep of the ground's
+##     light, less `KEEP_SLACK`).
+##  7. One shadow language (place pipeline story 079, criterion 8): in still 07 the mean of a
+##     `PATCH_ALONG` m patch of the mover's full shadow on sunlit paving (along the shadow, its middle
+##     `MOVER_CORE` m across, clear of its soft sides) lies within `ONE_TONE_MAX` in 255 of the mean of
+##     a `PATCH_ALONG` m square of the rampart's baked shadow beside it on the same paving, past both
+##     soft edges (every grounded corner round it at `s` 1 or 0), in every channel, and is never
+##     darker (the mover's patch at least the baked patch's, per channel). The within part is OPEN
+##     while `ONE_TONE_RULING_OPEN` (noted, not failed); a full cut at the mover's patch, worked from
+##     the bake's `sun_keep`, must draw the baked shadow within `ONE_TONE_MAX` and not under it by 1.
+##  8. The figure's dark side (story 079, criterion 9): in still 07 the capsule's side away from the
+##     sun, as seen, is within `DARK_SIDE_MAX` in 255 of the mover's shadow patch in every channel, and
+##     its 1st-percentile luminance is at least `DARK_FLOOR`.
 ##
 ## The figure is a stand-in (ADR-0014's figure shader, `spatial_char_mover`, is not built): a capsule
 ## 1.8 m tall and 0.5 m across drawn with `spatial_env_baked`, casting the engine's shadow, its `s` 0
-## (it takes no shadow, as Decision 7 has a figure take none), its light the ground's under its feet
-## on the side facing the sun and `shadow_keep` of it on the side away, its haze colour the ground's.
+## (it takes no shadow, as Decision 7 has a figure take none), its light the full-sun light of the
+## up-facing grounded corner in full sun nearest its feet on the side facing the sun, and on the side
+## away that light kept at the `sun_keep` of the corner nearest its feet (unpacked from the cell's
+## `CUSTOM1`, story 079; `shadow_keep` where none), its haze colour the ground's.
 ##
 ## Run: `bash tests/picture/run_picture.sh places_gate_court`. Stills go to
 ## `production/qa/evidence/place-pipeline-story-018-gate-court-look/` only with `-- --stills`.
@@ -83,6 +95,31 @@ const SHADOW_LINE_AT: float = 0.35
 const EDGE_CAMERA: Vector2 = Vector2(5.0, 3.0)
 const EDGE_STEP: float = 0.25
 const KEEP_SLACK: float = 0.04
+## Checks 7 and 8 (story 079): the patch's length along the shadow and the baked square's side, the
+## width of the mover's shadow's middle that is measured, the step the baked square is moved in to
+## clear the baked shadow's soft edge, how far round a patch its corners are read, the most the two
+## shadows may differ, and the most the dark side may differ from the mover's shadow, in 255.
+const PATCH_ALONG: float = 0.5
+## Where along the mover's shadow its patch is looked for, as shares of the shadow's length.
+const SHADOW_FROM: Vector2 = Vector2(0.3, 0.85)
+const MOVER_CORE: float = 0.2
+const PATCH_GRID: int = 9
+const PATCH_MARGIN: float = 0.25
+const CLEAR_STEP: float = 0.125
+const CLEAR_REACH: float = 4.0
+const ONE_TONE_MAX: float = 4.0
+## Story 079 criterion 8, lead ruling (2026-12-14): the bake's keep meets 4 in 255 (a full cut draws the
+## wall's baked shadow within 1), and the engine's soft shadow (look c: `soft_high`, the bridge's blur)
+## leaves about 7 in 255 in the core of a 0.5 m figure's shadow. A figure-width mover's shadow may be
+## lighter than the wall's by up to MOVER_SOFT_MAX; never darker, and the bake's own full-cut line
+## stays within ONE_TONE_MAX. The switch below stays for a later look change; it is now false.
+const ONE_TONE_RULING_OPEN: bool = false
+const MOVER_SOFT_MAX: float = 8.0
+const DARK_SIDE_MAX: float = 6.0
+## A point of the capsule counts as its dark side when its facing to the sun is under this, and as
+## seen when its facing to the eye is over `SEEN_FACING`.
+const DARK_FACING: float = -0.3
+const SEEN_FACING: float = 0.3
 ## The portcullis is lifted this far above its rest for still 05: its spring plus its head and a
 ## clearance, read from the layout's knobs (`passage_spring`) plus `GATE_LIFT_EXTRA`.
 const GATE_LIFT_EXTRA: float = 2.3
@@ -96,6 +133,9 @@ var _manifest: PlaceManifest = null
 var _layout: PlaceLayout = null
 var _stills: Dictionary[String, Image] = {}
 var _notes: PackedStringArray = PackedStringArray()
+## Every up-facing vertex of the cells' `spatial_env_baked` meshes, read once: position, vertex
+## colour (light / 2), `s`, haze colour and unpacked `sun_keep` (alpha 0 where none was written).
+var _ground: Array[Dictionary] = []
 
 
 func _initialize() -> void:
@@ -245,6 +285,8 @@ func _take_stills() -> void:
 	var edge_to: Vector3 = edge + Vector3(-1.0, 0.5, 0.0)
 	_stills["07-figure-at-shadow-edge"] = await _draw(edge_eye, edge_to, false, 0.0, edge)
 	_note_edge(edge, edge_eye, edge_to)
+	if _compat:
+		_check_one_tone(edge, edge_eye, edge_to)
 
 
 func _arrival() -> Transform3D:
@@ -318,10 +360,10 @@ func _ground_y(at: Vector3) -> float:
 	return found.get("y", at.y)
 
 
-# The nearest up-facing grounded vertex to `at` in plan: {y, colour (the vertex colour, light / 2), haze}.
-func _ground_sample(at: Vector3) -> Dictionary:
-	var best: float = INF
-	var out: Dictionary = {}
+# Every up-facing vertex of the cells' `spatial_env_baked` meshes, read once.
+func _ground_vertices() -> Array[Dictionary]:
+	if not _ground.is_empty():
+		return _ground
 	for cell: PlaceCell in _manifest.cells:
 		var scene: PackedScene = ResourceLoader.load(cell.scene_path) as PackedScene
 		if scene == null:
@@ -336,15 +378,44 @@ func _ground_sample(at: Vector3) -> Dictionary:
 			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 			var custom: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+			var keeps: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM1] if arrays[Mesh.ARRAY_CUSTOM1] != null else PackedFloat32Array()
 			for i: int in verts.size():
 				if normals[i].y < 0.9:
 					continue
-				var d: float = Vector2(verts[i].x - at.x, verts[i].z - at.z).length()
-				if d < best:
-					best = d
-					out = {"y": verts[i].y, "colour": colours[i], "s": custom[i * 4],
-							"haze": Vector3(custom[i * 4 + 1], custom[i * 4 + 2], custom[i * 4 + 3])}
+				_ground.append({"at": verts[i], "colour": colours[i], "s": custom[i * 4],
+						"haze": Vector3(custom[i * 4 + 1], custom[i * 4 + 2], custom[i * 4 + 3]),
+						"keep": PlaceSunKeep.unpack(keeps[i]) if i < keeps.size() else Color(0, 0, 0, 0)})
 		node.free()
+	return _ground
+
+
+# The nearest up-facing grounded vertex to `at` in plan (only those in full sun when `sunlit`):
+# {y, colour (the vertex colour, light / 2), s, haze, keep (its sun_keep; `shadow_keep` where none)}.
+func _ground_sample(at: Vector3, sunlit: bool = false) -> Dictionary:
+	var best: float = INF
+	var out: Dictionary = {}
+	for v: Dictionary in _ground_vertices():
+		if sunlit and float(v["s"]) < 0.99:
+			continue
+		var p: Vector3 = v["at"]
+		var d: float = Vector2(p.x - at.x, p.z - at.z).length()
+		if d < best:
+			best = d
+			out = {"y": p.y, "colour": v["colour"], "s": v["s"], "haze": v["haze"], "keep": v["keep"]}
+	if not out.is_empty() and (out["keep"] as Color).a == 0.0:
+		out["keep"] = _manifest.shadow_keep
+	return out
+
+
+# The least and greatest `s` of the up-facing grounded vertices within `reach` (plan) of the
+# rectangle centred on `centre` with half sizes `half` along `axis` and across it; [INF, -INF] for none.
+func _s_range(centre: Vector3, axis: Vector3, half: Vector2, reach: float) -> Vector2:
+	var across: Vector3 = Vector3.UP.cross(axis).normalized()
+	var out: Vector2 = Vector2(INF, -INF)
+	for v: Dictionary in _ground_vertices():
+		var d: Vector3 = (v["at"] as Vector3) - centre
+		if absf(d.dot(axis)) <= half.x + reach and absf(d.dot(across)) <= half.y + reach and absf(d.y) < 0.5:
+			out = Vector2(minf(out.x, v["s"]), maxf(out.y, v["s"]))
 	return out
 
 
@@ -399,13 +470,15 @@ func _draw(from: Vector3, to: Vector3, gate_open: bool, lift: float = 0.0, figur
 	return image
 
 
-# The stand-in figure at `feet`: a capsule with the ground's light under its feet on its sun side and
-# `shadow_keep` of it away from the sun, `s` 0, the ground's haze colour, casting the sun's shadow.
+# The stand-in figure at `feet`: a capsule with the full-sun light of the ground nearest its feet on its
+# sun side and that light kept at the `sun_keep` of the corner nearest its feet away from the sun
+# (story 079), `s` 0, the ground's haze colour, casting the sun's shadow.
 func _figure(feet: Vector3) -> MeshInstance3D:
 	var ground: Dictionary = _ground_sample(feet)
-	var light: Color = ground.get("colour", Color(0.36, 0.36, 0.36))
+	var sunlit: Dictionary = _ground_sample(feet, true)
+	var light: Color = sunlit.get("colour", Color(0.36, 0.36, 0.36))
 	var haze: Vector3 = ground.get("haze", _rgb(_manifest.haze_colour))
-	var keep: Color = _manifest.shadow_keep
+	var keep: Color = ground.get("keep", _manifest.shadow_keep)
 	var capsule: CapsuleMesh = CapsuleMesh.new()
 	capsule.radius = FIGURE_RADIUS
 	capsule.height = FIGURE_HEIGHT
@@ -569,17 +642,165 @@ func _check_figure(feet: Vector3, from: Vector3, to: Vector3) -> void:
 	var b: Color = _mean_at(image, camera, beside)
 	var d: Color = _mean_at(image, camera, dark_side)
 	camera.get_parent().free()
-	var keep: Color = _manifest.shadow_keep
+	var keep: Color = _ground_sample(in_shadow).get("keep", _manifest.shadow_keep)
+	var own: Color = ground.get("keep", _manifest.shadow_keep)
 	var ratio: Vector3 = Vector3(_lratio(a.r, b.r), _lratio(a.g, b.g), _lratio(a.b, b.b))
-	_note("figure: ground in its shadow %s, beside it %s, ratio in light %s, shadow_keep %s; its dark side %s" % [
-			_hex(a), _hex(b), ratio, keep, _hex(d)])
+	_note("figure: ground in its shadow %s, beside it %s, ratio in light %s, the ground's sun_keep there %s (shadow_keep %s); its dark side %s" % [
+			_hex(a), _hex(b), ratio, keep, _manifest.shadow_keep, _hex(d)])
 	_expect(ratio.x <= 1.0 - SHADOW_DEPTH_MIN, "the figure's shadow is not on the ground: the ground in it keeps %.2f of the light beside it" % ratio.x)
 	_expect(ratio.x >= keep.r - KEEP_SLACK and ratio.y >= keep.g - KEEP_SLACK and ratio.z >= keep.b - KEEP_SLACK,
-			"the figure's shadow is darker than shadow_keep %s: %s" % [keep, ratio])
+			"the figure's shadow is darker than the ground's sun_keep %s: %s" % [keep, ratio])
 	var light: Color = ground.get("colour", Color())
-	var floor_r: float = _keep_of(light.r, keep.r - KEEP_SLACK) * 2.0 * (1.0 - _haze(from.distance_to(feet)))
-	_expect(d.r >= floor_r, "the figure's dark side is %s, darker than shadow_keep of the ground's light (%.3f)" % [_hex(d), floor_r])
+	var floor_r: float = _keep_of(light.r, own.r - KEEP_SLACK) * 2.0 * (1.0 - _haze(from.distance_to(feet)))
+	_expect(d.r >= floor_r, "the figure's dark side is %s, darker than its keep of the ground's light (%.3f)" % [_hex(d), floor_r])
 	_expect(d.get_luminance() * 255.0 >= DARK_FLOOR, "the figure's dark side is black: %s" % _hex(d))
+
+
+# --- checks 7 and 8 (story 079) -------------------------------------------------------------------
+
+# Still 07: the mover's full shadow on sunlit paving against the rampart's baked shadow beside it, and
+# the figure's dark side against the mover's shadow.
+func _check_one_tone(feet: Vector3, from: Vector3, to: Vector3) -> void:
+	var image: Image = _stills.get("07-figure-at-shadow-edge")
+	if image == null:
+		return
+	var toward: Vector3 = _manifest.sun_direction.normalized()
+	var away: Vector3 = -Vector3(toward.x, 0.0, toward.z).normalized()
+	var length: float = FIGURE_HEIGHT * Vector2(toward.x, toward.z).length() / maxf(toward.y, 0.05)
+	# The mover's patch: along its shadow from `SHADOW_FROM` of the shadow's length, the first place
+	# where every corner round it is in full sun (clear of the baked shadow's soft edge).
+	var mover: Vector3 = Vector3.INF
+	var mover_s: Vector2 = Vector2(INF, -INF)
+	var along: float = length * SHADOW_FROM.x
+	while along <= length * SHADOW_FROM.y:
+		var at: Vector3 = feet + away * along
+		mover_s = _s_range(at, away, Vector2(PATCH_ALONG * 0.5, MOVER_CORE * 0.5), PATCH_MARGIN)
+		if mover_s.x >= 0.99:
+			mover = at
+			break
+		along += CLEAR_STEP
+	_expect(mover != Vector3.INF, "check 7: no part of the mover's shadow lies wholly on sunlit paving (s %.2f to %.2f at its far end)" % [mover_s.x, mover_s.y])
+	if mover == Vector3.INF:
+		return
+	mover.y = _ground_y(mover)
+	# The baked square: beside the mover's patch toward the rampart, the first place where every corner
+	# round it is at s 0, moved along x clear of the figure as the eye sees it.
+	var into: Vector3 = Vector3(0.0, 0.0, 1.0)
+	var baked: Vector3 = Vector3.INF
+	var shift: float = 0.0
+	while baked == Vector3.INF and shift <= CLEAR_REACH:
+		var step: float = 0.0
+		while step <= CLEAR_REACH:
+			var at: Vector3 = Vector3(mover.x + shift, 0.0, feet.z) + into * (PATCH_ALONG * 0.5 + step)
+			var range_s: Vector2 = _s_range(at, into, Vector2(PATCH_ALONG * 0.5, PATCH_ALONG * 0.5), PATCH_MARGIN)
+			if range_s.y <= 0.0 and range_s.x <= range_s.y:
+				if not _hidden_by_figure(at, feet, from):
+					baked = at
+				break
+			step += CLEAR_STEP
+		shift += CLEAR_STEP
+	_expect(baked != Vector3.INF, "check 7: no square of the rampart's baked shadow at s 0 within %.1f m of the mover's shadow" % CLEAR_REACH)
+	if baked == Vector3.INF:
+		return
+	baked.y = _ground_y(baked)
+	var camera: Camera3D = _projector(from, to)
+	var m: Color = _patch_mean(image, camera, mover, away, Vector2(PATCH_ALONG, MOVER_CORE))
+	var b: Color = _patch_mean(image, camera, baked, into, Vector2(PATCH_ALONG, PATCH_ALONG))
+	var dark: Dictionary = _dark_side(image, camera, feet, from)
+	camera.get_parent().free()
+	var gap: Vector3 = (_rgb(m) - _rgb(b)) * 255.0
+	# What a full cut draws there (texture 1, no haze): the ground's full light kept at its sun_keep.
+	var under: Dictionary = _ground_sample(mover, true)
+	var lit: Color = under.get("colour", Color())
+	var keep: Color = under.get("keep", _manifest.shadow_keep)
+	var line: Vector3 = Vector3(_keep_of(lit.r, keep.r), _keep_of(lit.g, keep.g), _keep_of(lit.b, keep.b)) * 2.0 * 255.0
+	_note("07 the mover's patch: sun_keep %s there, a full cut would draw (%.1f, %.1f, %.1f); drawn %s, so the engine's soft shadow leaves %.1f, %.1f, %.1f in 255"
+			% [keep, line.x, line.y, line.z, _hex(m), _rgb(m).x * 255.0 - line.x, _rgb(m).y * 255.0 - line.y, _rgb(m).z * 255.0 - line.z])
+	_note("07 one shadow language: the mover's full shadow (%.2f, %.2f, %.2f) %s, the rampart's baked shadow (%.2f, %.2f, %.2f) %s: the mover's lighter by %.1f, %.1f, %.1f in 255"
+			% [mover.x, mover.y, mover.z, _hex(m), baked.x, baked.y, baked.z, _hex(b), gap.x, gap.y, gap.z])
+	for c: int in 3:
+		_expect(gap[c] >= 0.0, "check 7: the mover's shadow %s is darker than the wall's baked shadow %s in channel %d by %.1f in 255" % [_hex(m), _hex(b), c, -gap[c]])
+		if gap[c] > ONE_TONE_MAX and ONE_TONE_RULING_OPEN:
+			_note("check 7 OPEN (story 079 criterion 8, awaiting a lead ruling): the mover's shadow %s is %.1f in 255 lighter than the wall's baked shadow %s in channel %d, over %.0f; the bake's keep would draw it within 1 (see the full-cut line above), the rest is the engine's soft shadow"
+					% [_hex(m), gap[c], _hex(b), c, ONE_TONE_MAX])
+		else:
+			_expect(gap[c] <= MOVER_SOFT_MAX, "check 7: the mover's shadow %s is %.1f in 255 lighter than the wall's baked shadow %s in channel %d, over %.0f" % [_hex(m), gap[c], _hex(b), c, MOVER_SOFT_MAX])
+	# The bake's own share of the gap is checked whatever the ruling: a full cut at the mover's patch
+	# draws the baked shadow beside it within ONE_TONE_MAX and never darker.
+	for c: int in 3:
+		var bake_gap: float = line[c] - _rgb(b)[c] * 255.0
+		_expect(bake_gap >= -1.0 and bake_gap <= ONE_TONE_MAX, "check 7: a full cut at the mover's patch would draw %.1f against the baked shadow's %.1f in channel %d: the bake's sun_keep is off" % [line[c], _rgb(b)[c] * 255.0, c])
+	var side: Color = dark.get("mean", Color())
+	var side_gap: Vector3 = (_rgb(side) - _rgb(m)) * 255.0
+	_note("07 the figure's dark side %s over %d pixels, 1st-percentile luminance %d in 255; against the mover's shadow %.1f, %.1f, %.1f in 255"
+			% [_hex(side), dark.get("pixels", 0), dark.get("low", 0), side_gap.x, side_gap.y, side_gap.z])
+	_expect(int(dark.get("pixels", 0)) > 0, "check 8: none of the figure's dark side is seen in still 07")
+	for c: int in 3:
+		_expect(absf(side_gap[c]) <= DARK_SIDE_MAX, "check 8: the figure's dark side %s is %.1f in 255 off the mover's shadow %s in channel %d, over %.0f" % [_hex(side), side_gap[c], _hex(m), c, DARK_SIDE_MAX])
+	_expect(int(dark.get("low", 0)) >= DARK_FLOOR, "check 8: the figure's dark side is black: 1st-percentile luminance %d in 255" % dark.get("low", 0))
+
+
+# True when the figure standing at `feet` hides any corner of the `PATCH_ALONG` m square at `at` from
+# the eye at `from` (the sight line passes within the capsule's radius and a margin of its axis).
+func _hidden_by_figure(at: Vector3, feet: Vector3, from: Vector3) -> bool:
+	for corner: Vector2 in [Vector2(0, 0), Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p: Vector3 = at + Vector3(corner.x, 0.0, corner.y) * (PATCH_ALONG * 0.5)
+		for k: int in 33:
+			var q: Vector3 = from.lerp(p, float(k) / 32.0)
+			if q.y <= FIGURE_HEIGHT + FIGURE_RADIUS and Vector2(q.x - feet.x, q.z - feet.z).length() < FIGURE_RADIUS + PATCH_MARGIN:
+				return true
+	return false
+
+
+# The mean colour of the pixels a `PATCH_GRID` by `PATCH_GRID` grid of ground points falls on: a
+# rectangle `size` m (along `axis`, across it) centred on `centre`, each pixel counted once.
+func _patch_mean(image: Image, camera: Camera3D, centre: Vector3, axis: Vector3, size: Vector2) -> Color:
+	var across: Vector3 = Vector3.UP.cross(axis).normalized()
+	var seen: Dictionary[Vector2i, bool] = {}
+	var sum: Color = Color(0, 0, 0, 0)
+	for i: int in PATCH_GRID:
+		for k: int in PATCH_GRID:
+			var u: float = (float(i) / (PATCH_GRID - 1) - 0.5) * size.x
+			var w: float = (float(k) / (PATCH_GRID - 1) - 0.5) * size.y
+			var p: Vector3 = centre + axis * u + across * w
+			p.y = centre.y + 0.01
+			var px: Vector2i = Vector2i(camera.unproject_position(p))
+			if seen.has(px) or px.x < 0 or px.y < 0 or px.x >= SIZE.x or px.y >= SIZE.y:
+				continue
+			seen[px] = true
+			sum += image.get_pixelv(px)
+	var n: int = maxi(seen.size(), 1)
+	return Color(sum.r / n, sum.g / n, sum.b / n)
+
+
+# The capsule's side away from the sun as seen from `from`: points of its round middle facing the sun
+# under `DARK_FACING` and the eye over `SEEN_FACING`. Returns {mean, low (1st-percentile luminance in
+# 255), pixels}.
+func _dark_side(image: Image, camera: Camera3D, feet: Vector3, from: Vector3) -> Dictionary:
+	var toward: Vector3 = _manifest.sun_direction.normalized()
+	var centre: Vector3 = feet + Vector3.UP * (FIGURE_HEIGHT * 0.5)
+	var seen: Dictionary[Vector2i, bool] = {}
+	var sum: Color = Color(0, 0, 0, 0)
+	var levels: PackedInt32Array = PackedInt32Array()
+	for step: int in 72:
+		var angle: float = TAU * step / 72.0
+		var n: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
+		for row: int in 9:
+			var p: Vector3 = centre + n * (FIGURE_RADIUS + 0.005) + Vector3.UP * ((row - 4) * 0.08)
+			if n.dot(toward) >= DARK_FACING or n.dot((from - p).normalized()) <= SEEN_FACING:
+				continue
+			var px: Vector2i = Vector2i(camera.unproject_position(p))
+			if seen.has(px) or px.x < 0 or px.y < 0 or px.x >= SIZE.x or px.y >= SIZE.y:
+				continue
+			seen[px] = true
+			var c: Color = image.get_pixelv(px)
+			sum += c
+			levels.append(roundi(c.get_luminance() * 255.0))
+	if seen.is_empty():
+		return {}
+	levels.sort()
+	var count: int = seen.size()
+	return {"mean": Color(sum.r / count, sum.g / count, sum.b / count), "low": levels[(levels.size() - 1) / 100], "pixels": count}
 
 
 # The mean colour of the 5 by 5 pixels round `point`'s place in the still.
@@ -617,7 +838,7 @@ func _save_stills() -> void:
 		var image: Image = _stills[key]
 		if image != null and not image.is_empty():
 			image.save_png(out_dir.path_join("%s-960x540.png" % key))
-	var stamp: String = "Story 018 stills. Godot %s, %s, adapter %s, written %s.\n%s\n" % [
+	var stamp: String = "Story 018 stills (with story 079's checks 7 and 8). Godot %s, %s, adapter %s, written %s.\n%s\n" % [
 			Engine.get_version_info()["string"], RenderingServer.get_current_rendering_method(),
 			RenderingServer.get_video_adapter_name(), Time.get_datetime_string_from_system(), "\n".join(_notes)]
 	var file: FileAccess = FileAccess.open(out_dir.path_join("stamp.txt"), FileAccess.WRITE)

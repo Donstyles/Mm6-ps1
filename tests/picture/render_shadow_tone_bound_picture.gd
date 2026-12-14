@@ -24,6 +24,14 @@
 ##     the patch applied twice in the dynamic light's call: fails the torch's pass. Each names the
 ##     frame and the worst pixel. Each fixture is the production include line for line but for its
 ##     PLANTED lines (checked first, so a stale copy cannot pass for a fault).
+##  6. The corner's own keep (place pipeline story 079; ADR-0001 Decision 6 as revised 2026-12-14): on
+##     ground whose corners carry `sun_keep` in `CUSTOM1`, one frame lighter than `shadow_keep`
+##     (`LIGHTER_KEEP`) and one darker (`DARKER_KEEP`), each at s 1 and s 0.5, every pixel of B is at
+##     least `to_display(k x to_light(A))` within 1 in 255, k the corner's keep at s 1 and the smaller
+##     of it and `shadow_keep` at s 0.5; at s 1 B comes within 3 of the line (the full shadow takes the
+##     corner's keep). Fixture (3), the cut taking `shadow_keep` in place of the corner's keep, fails
+##     the line at s 1 on the lighter frame, naming the frame and the worst pixel. Checks 1 to 5 draw
+##     meshes with no `CUSTOM1`, which read 0, so their keep is `shadow_keep` as before.
 ##  5. The dark bake (lead carry-over from stories 015 and 017): on a dark bake in a hazed room, the
 ##     patch at full takes what the sun's split worked with `to_light()` says, and the darkening is told
 ##     apart from the split worked with `engine_light()`.
@@ -35,6 +43,12 @@ const BAKED: String = "res://src/render/shaders/spatial_env_baked.gdshader"
 const PRODUCTION_INCLUDE: String = "res://src/render/shaders/env_ground_light.gdshaderinc"
 const FIXTURE_NO_ONE_MINUS_S: String = "res://tests/fixtures/render/env_ground_light_patch_without_one_minus_s.gdshaderinc"
 const FIXTURE_PATCH_TWICE: String = "res://tests/fixtures/render/env_ground_light_patch_twice.gdshaderinc"
+const FIXTURE_PLACE_KEEP: String = "res://tests/fixtures/render/env_ground_light_cut_takes_place_keep.gdshaderinc"
+## Check 6 (story 079): the two corner keeps, one lighter and one darker than `SHADOW_KEEP`, each
+## carried as the bake packs it, and the shares of sun they are drawn at.
+const LIGHTER_KEEP: Vector3 = Vector3(0.45, 0.47, 0.50)
+const DARKER_KEEP: Vector3 = Vector3(0.20, 0.21, 0.24)
+const KEEP_SHARES: Array[float] = [1.0, 0.5]
 const BACKGROUND_NAME: String = "near black (0.04, 0.05, 0.05)"
 const BACKGROUND: Color = Color(0.04, 0.05, 0.05)
 ## The run's shadow tone (ADR-0002 Validation 25; the Spring wood stand-in of stories 015 to 018).
@@ -142,6 +156,7 @@ func _run() -> void:
 	_stills = OS.get_cmdline_user_args().has("--stills")
 	_start()
 	await _check_production()
+	await _check_corner_keeps()
 	await _check_fixtures()
 	await _check_dark_bake()
 	if _stills:
@@ -306,12 +321,15 @@ func _list_figure(on: bool, feet: Vector3 = Vector3.ZERO) -> void:
 
 # The top-down view of ground at baked share of sun `s`, the unseen figure at the origin, the sun, and
 # the torch when `torch`. Returns the frames A and B, and S and T under the torch.
-func _frames(shader: Shader, s: float, torch: bool) -> Dictionary:
+# `keep` (not zero): every corner carries it as its sun_keep in CUSTOM1 (check 6); frames["keep"] is the
+# keep as the shader unpacks it.
+func _frames(shader: Shader, s: float, torch: bool, keep: Vector3 = Vector3.ZERO) -> Dictionary:
 	var scene: Dictionary = _scene(VIEW_SIZE, VIEW_FOV, Vector3(0.0, VIEW_HEIGHT, 0.0), Vector3.ZERO, Vector3.FORWARD)
 	var viewport: SubViewport = scene["viewport"]
 	var ground: Vector2 = TORCH_GROUND if torch else SUN_GROUND
 	var mesh: BakedMesh = BakedMesh.new()
 	mesh.floor_quad(-GROUND_HALF, GROUND_HALF, GROUND_HALF, -GROUND_HALF, ground.y, s, Vector3.ZERO)
+	var carried: Vector3 = mesh.carry_keep(keep) if keep != Vector3.ZERO else SHADOW_KEEP
 	_add_ground(viewport, shader, mesh.build(), Color(ground.x, ground.x, ground.x))
 	var figure: Node3D = _caster(viewport, Vector3.ZERO, false)
 	_sun(viewport)
@@ -332,6 +350,7 @@ func _frames(shader: Shader, s: float, torch: bool) -> Dictionary:
 	# (worked out once the view has been drawn, so the camera is in the tree).
 	frames["feet"] = Vector2i(camera.unproject_position(Vector3(0.0, 0.0, -0.15)))
 	frames["spot"] = Vector2i(camera.unproject_position(SPOT))
+	frames["keep"] = carried
 	viewport.free()
 	return frames
 
@@ -441,11 +460,50 @@ func _check_production() -> void:
 			SPOT_SHARE, spot_line["spot"], spot_line["darkest"], CRUSH])
 
 
-# --- Check 4: the two fixtures must fail --------------------------------------------------------
+# --- Check 6: the corner's own keep (story 079) ---------------------------------------------------
+
+# The sun-alone frames on ground carrying each corner keep, at each share of KEEP_SHARES: keyed by
+# label, each keep_line's result against k (the carried keep at s 1, the smaller of it and
+# SHADOW_KEEP per channel below).
+func _keep_run(shader: Shader) -> Dictionary:
+	var lines: Dictionary = {}
+	for named: Array in [["lighter", LIGHTER_KEEP], ["darker", DARKER_KEEP]]:
+		for s: float in KEEP_SHARES:
+			var f: Dictionary = await _frames(shader, s, false, named[1])
+			var carried: Vector3 = f["keep"]
+			var k: Vector3 = carried if s == 1.0 else Vector3(minf(carried.x, SHADOW_KEEP.x),
+					minf(carried.y, SHADOW_KEEP.y), minf(carried.z, SHADOW_KEEP.z))
+			var label: String = "corner keep %s (%.3f, %.3f, %.3f) at s %.2f, B against A, k (%.3f, %.3f, %.3f)" % [
+					named[0], carried.x, carried.y, carried.z, s, k.x, k.y, k.z]
+			lines[label] = PictureMeasure.keep_line(f["B"], null, f["A"], null, k, f["A"])
+			lines[label]["darkened"] = int(PictureMeasure.compare(f["A"], f["B"])["worst_diff"])
+			lines[label]["s"] = s
+			lines[label]["frame"] = named[0]
+	return lines
+
+
+func _check_corner_keeps() -> void:
+	var lines: Dictionary = await _keep_run(_shader_with(PRODUCTION_INCLUDE))
+	if not _compat:
+		return
+	var view_pixels: int = VIEW_SIZE.x * VIEW_SIZE.y
+	for label: String in lines:
+		var found: Dictionary = lines[label]
+		_info("production, " + _describe(label, found, SUN_TOLERANCE))
+		_expect(int(found["judged"]) > 0, "%s: no pixel judged" % label)
+		_expect(float(found["clipped"]) <= CLIPPED_SHARE_MAX * view_pixels, "%s: %d pixels clipped, too many to judge the line" % [label, found["clipped"]])
+		_expect(float(found["worst"]) <= SUN_TOLERANCE, _describe(label, found, SUN_TOLERANCE))
+		_expect(int(found["darkened"]) >= DARKENS_AT_LEAST, "%s: the figure darkens B by only %d in 255: the check measures nothing" % [label, found["darkened"]])
+		if float(found["s"]) == 1.0:
+			_expect(float(found["worst"]) >= -TIGHT_WITHIN, "%s: B never comes within %.0f of the line (closest %.1f above it): the full shadow does not take the corner's keep" % [label, TIGHT_WITHIN, -float(found["worst"])])
+
+
+# --- Check 4: the fixtures must fail ------------------------------------------------------------
 
 func _check_fixtures() -> void:
 	_check_in_step(FIXTURE_NO_ONE_MINUS_S, 2)
 	_check_in_step(FIXTURE_PATCH_TWICE, 1)
+	_check_in_step(FIXTURE_PLACE_KEEP, 1)
 	if not _compat:
 		return
 	var one: Dictionary = await _bound_run(_shader_with(FIXTURE_NO_ONE_MINUS_S), false)
@@ -459,6 +517,13 @@ func _check_fixtures() -> void:
 	var torch_found: Dictionary = two[torch_label]
 	_info("fixture (2), the patch twice in the dynamic light's call, " + _describe(torch_label, torch_found, PASS_TOLERANCE))
 	_expect(float(torch_found["worst"]) > PASS_TOLERANCE, "fixture (2), the patch twice in the dynamic light's call, passes the torch's pass: the check cannot fail (%s)" % _describe(torch_label, torch_found, PASS_TOLERANCE))
+	var three: Dictionary = await _keep_run(_shader_with(FIXTURE_PLACE_KEEP))
+	for label: String in three:
+		var found: Dictionary = three[label]
+		if found["frame"] != "lighter" or float(found["s"]) != 1.0:
+			continue
+		_info("fixture (3), the cut taking shadow_keep, " + _describe(label, found, SUN_TOLERANCE))
+		_expect(float(found["worst"]) > SUN_TOLERANCE, "fixture (3), the cut taking shadow_keep in place of the corner's keep, passes the line on the lighter frame at s 1: the check cannot fail (%s)" % _describe(label, found, SUN_TOLERANCE))
 
 
 # A fixture is the production include with its header and `planted` lines marked PLANTED: every other

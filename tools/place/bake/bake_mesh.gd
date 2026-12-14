@@ -35,6 +35,10 @@ var corner_sky: PackedColorArray = PackedColorArray()
 ## Each corner's sun part of the light at full sun, linear (story 008); the light is
 ## `corner_sky + corner_share x corner_sun`.
 var corner_sun: PackedColorArray = PackedColorArray()
+## Each corner's `sun_keep` (story 079; ADR-0001 Decision 6 as revised 2026-12-14): per channel the
+## share of light a mover's full shadow keeps there, in the shader's light space, `PlaceSunKeep`;
+## alpha 1. Empty before the shadow tones step.
+var corner_keep: PackedColorArray = PackedColorArray()
 ## Each corner's haze colour, `HazeFade.colour_at()` for its triangle's room, alpha 1; 0 (alpha 0
 ## too) on a part that travels (story 010). Empty before the haze colour step.
 var corner_haze: PackedColorArray = PackedColorArray()

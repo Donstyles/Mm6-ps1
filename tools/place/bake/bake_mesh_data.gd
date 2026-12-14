@@ -20,6 +20,8 @@ extends Resource
 @export var lights: PackedColorArray = PackedColorArray()
 ## Each corner's haze colour (story 010).
 @export var hazes: PackedColorArray = PackedColorArray()
+## Each corner's `sun_keep` (story 079).
+@export var keeps: PackedColorArray = PackedColorArray()
 
 
 ## Returns the data of `mesh`, with each triangle's cell for squares of `cell_size`.
@@ -30,6 +32,7 @@ static func of(mesh: BakeMesh, cell_size: float) -> BakeMeshData:
 	data.sources = mesh.sources.duplicate()
 	data.shares = mesh.corner_share.duplicate()
 	data.hazes = mesh.corner_haze.duplicate()
+	data.keeps = mesh.corner_keep.duplicate()
 	for i: int in mesh.corner_share.size():
 		data.lights.append(mesh.corner_light(i))
 	for t: int in mesh.triangle_count():

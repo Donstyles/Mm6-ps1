@@ -38,7 +38,7 @@ void vertex() {
 	VERTEX = centre + vec3(VERTEX.xy * size, 0.0);
 	NORMAL = TO_EYE;
 	// A card takes no share of the sun's shadow: s is 0.
-	v_sun = 0.0;
+	GROUND_NO_SUN;
 }
 
 void fragment() {

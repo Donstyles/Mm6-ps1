@@ -15,6 +15,7 @@
 // the corner offsets, vertex colour the bake (alpha the flecks' weight), ARRAY_CUSTOM0 as RGBA float (r: s,
 // gba: the room's haze colour), a custom box covering the sprays' reach. It does not sway; if leaves
 // come to sway, from world_time.
+// ARRAY_CUSTOM1 as R float: the corner's sun_keep, three 1/255 steps packed (0, or no CUSTOM1: shadow_keep).
 shader_type spatial;
 render_mode cull_disabled, skip_vertex_transform, ambient_light_disabled, specular_disabled;
 
@@ -41,8 +42,8 @@ void vertex() {
 	// To view space by hand, then out along the eye's own right and up.
 	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz + vec3(UV2, 0.0);
 	NORMAL = TO_EYE;
-	// The baked share of sun, and the room's haze colour, both carried to fragment() and light().
-	v_sun = CUSTOM0.r;
+	// The baked share of sun and the corner's sun_keep, and the room's haze colour, carried on.
+	GROUND_SET_SUN(CUSTOM0, CUSTOM1);
 	HAZE_SET_ROOM(CUSTOM0);
 }
 

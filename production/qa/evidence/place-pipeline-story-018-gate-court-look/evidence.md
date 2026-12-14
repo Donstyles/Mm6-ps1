@@ -45,6 +45,13 @@
 - Fine streaks in the soft fall-off of the baked shadows (03 right, 04 in the parapet's shadow): criterion 2's advisory, `sun_rays`.
 - The mover's shadow tone (06, 07): story 079.
 
+## Story 079 (2026-12-14): stills 06 and 07 retaken
+
+Place pipeline story 079 (ADR-0001 Decision 6 as revised 2026-12-14) changed the mover's shadow tone: each grounded corner now carries its own `sun_keep` in `CUSTOM1`, worked in the shader's light space, and the sun's cut darkens toward it. Gate court was rebaked and all seven stills were redrawn by the same run (`stamp.txt`); only 06 and 07 change in what they show, and they replace the 06 and 07 rows and the caster lines above. Looked at, 2026-12-14:
+- **06**: the capsule's shadow on the open court is now a blue-grey strip of the same family as the shaded east wall behind it, no longer a pale grey. The ground in it keeps 0.217, 0.240, 0.302 of the light beside it (83, 89, 98 against 170, 172, 170); the ground's `sun_keep` there is 0.149, 0.1725, 0.2353. Its dark side draws (69, 75, 87).
+- **07**: the figure's shadow on the sunlit paving and the rampart's baked shadow beside it now read as one tone, the mover's a little lighter. Measured on 0.5 m patches past both soft edges: mover (68, 75, 84), baked (61, 68, 78): the mover's lighter by 7.3, 6.8, 6.1 in 255, never darker. A full cut at the mover's patch, worked from the bake's `sun_keep` (0.1294, 0.1529, 0.2118), would draw (61.1, 67.4, 77.1), the baked shadow within 1; the remaining 7 in 255 is the engine's soft shadow not reaching full in the core of a 0.5 m figure's shadow (look c). Story 079 criterion 8 (within 4) is therefore open on a lead ruling. The figure's dark side, now drawn at the ground's `sun_keep`, is (63, 69, 82), within 5.5 of the mover's shadow; 1st-percentile luminance 69 in 255.
+- `shadow_keep` is now 0.149, 0.1725, 0.2353 (the median `sun_keep` of open ground, was 0.635, 0.671, 0.729); `shade_light` 0.21, 0.231, 0.266 unchanged. The picture test passes 42 checks. Still 07 and `stamp.txt` are also kept in `production/qa/evidence/place-pipeline-story-079-shadow-tone-per-corner/`.
+
 ## art-director sign-off
 
 Verdict: NOT SIGNED

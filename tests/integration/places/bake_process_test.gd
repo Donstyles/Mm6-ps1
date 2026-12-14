@@ -75,6 +75,8 @@ func test_the_same_sources_baked_twice_give_equal_mesh_data_rooms_and_manifest_f
 	assert_eq(mesh_a.shares.size(), mesh_a.corners.size(), "every corner has its s (story 008)")
 	assert_eq(mesh_a.shares, mesh_b.shares, "s at every corner")
 	assert_eq(mesh_a.lights, mesh_b.lights, "light at every corner")
+	assert_eq(mesh_a.keeps.size(), mesh_a.corners.size(), "every corner has its sun_keep (story 079)")
+	assert_eq(mesh_a.keeps, mesh_b.keeps, "sun_keep at every corner")
 	assert_eq(man_a.sun_direction, man_b.sun_direction, "sun direction")
 	assert_almost_eq(man_a.sun_direction.length(), 1.0, 1e-5, "a unit sun direction")
 	assert_eq(man_a.shadow_keep, man_b.shadow_keep, "shadow_keep")

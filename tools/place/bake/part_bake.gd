@@ -19,8 +19,9 @@
 ## **Its scene** (`build_pictures`, from the finished mesh): one `MeshInstance3D` a room and shader,
 ## in `PlaceCellWriter`'s vertex format, with the cells' shared materials. A mover casts the
 ## engine's shadow, a baked part none. A travelling part's corners carry 0 in `CUSTOM0.gba` (the
-## haze step writes it) and its surfaces take the instance-uniform variant of their shader: period
-## rendering's shader with `HAZE_FROM_VERTEX` replaced by `HAZE_FROM_INSTANCE`, written as
+## haze step writes it) and 0 in `CUSTOM1` (no `sun_keep`: the shader takes `shadow_keep`; story
+## 079), where a staying part's grounded surfaces carry their corners' own `sun_keep`. Its surfaces
+## take the instance-uniform variant of their shader: period rendering's shader with `HAZE_FROM_VERTEX` replaced by `HAZE_FROM_INSTANCE`, written as
 ## `parts/materials/<shader>__travels.gdshader` with its `.tres` (story 014 ruling 4).
 ##
 ## **Its files** (`save`): `parts/<file>.scn` and `parts/<file>.shape.res`, `<file>` the id after
@@ -320,6 +321,9 @@ func _scene(mesh: BakeMesh, normals: PackedVector3Array, rooms: Array[RoomInfo],
 			local.corner_sky.append(mesh.corner_sky[i] if i < mesh.corner_sky.size() else Color(0, 0, 0, 1))
 			local.corner_sun.append(mesh.corner_sun[i] if i < mesh.corner_sun.size() else Color(0, 0, 0, 1))
 			local.corner_haze.append(mesh.corner_haze[i] if i < mesh.corner_haze.size() else Color(0, 0, 0, 0))
+			# A travelling part writes 0 in CUSTOM1 (none: the shader takes shadow_keep), as it writes 0
+			# for its haze colour; a staying part its corners' own sun_keep (story 079).
+			local.corner_keep.append(mesh.corner_keep[i] if not part.travels and i < mesh.corner_keep.size() else Color(0, 0, 0, 0))
 			local_normals.append(normals[i] if i < normals.size() else Vector3.UP)
 		var source: int = mesh.sources[t]
 		local.sources.append(source)

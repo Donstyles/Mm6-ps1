@@ -18,6 +18,10 @@ const WALL_HI: Vector3 = Vector3(44, 40, 20)
 const FLOOR_X: Vector2 = Vector2(30, 130)
 const FLOOR_Z: Vector2 = Vector2(-10, 10)
 const SHADER: StringName = &"spatial_env_baked"
+## Story 079 criterion 2: two 8 m slopes tilted this far toward and away from a sun this high.
+const SLOPE_DEGREES: float = 20.0
+const SLOPE_RUN: float = 8.0
+const SLOPE_SUN_PITCH: float = 30.0
 
 
 # --- the sun's direction ------------------------------------------------------------------------
@@ -179,30 +183,103 @@ func test_light_at_every_border_vertex_is_the_same_on_both_sides_and_as_baked_in
 
 # --- the two tones ------------------------------------------------------------------------------
 
-func test_open_ground_in_full_sun_gives_shadow_keep_rounded_up_never_darker_and_within_0_02() -> void:
+func test_open_ground_in_full_sun_gives_each_corner_its_sun_keep_in_light_space_rounded_up() -> void:
+	# Story 079 criterion 1 (replaces story 008's criterion 4: one place-wide keep within 0.02).
 	var builder: PlaceBuilder = _open_floor(true)
 	var mesh: BakeMesh = _cut(builder, CELL)
 	var knobs: PlaceLightKnobs = _knobs()
 	_light(builder, knobs).bake(mesh, builder.triangles())
 
-	var tones: PlaceShadowTones = PlaceShadowTones.derive(mesh, builder.triangles(), builder.rooms(), knobs)
+	PlaceShadowTones.derive(mesh, builder.triangles(), builder.rooms(), knobs)
 
-	var sun_up: float = _sun().y
-	var sky: Color = knobs.sky_colour()
-	var sun: Color = knobs.sun_colour()
-	var ratios: Array[float] = [sky.r / (sky.r + sun.r * sun_up), sky.g / (sky.g + sun.g * sun_up),
-			sky.b / (sky.b + sun.b * sun_up)]
-	var keep: Array[float] = [tones.shadow_keep.r, tones.shadow_keep.g, tones.shadow_keep.b]
-	for c: int in 3:
-		assert_almost_eq(keep[c], ceilf(ratios[c] * 255.0) / 255.0, 1e-6, "channel %d: ratio rounded up to 1/255" % c)
-		assert_ge(keep[c], ratios[c], "a mover's full shadow is never darker than the baked shadow")
-		assert_le(keep[c] - ratios[c], 0.02, "and within 0.02 of it")
-	assert_true(tones.open_samples > 0, "open ground counted")
-	assert_le(tones.spread, 0.02, "flat open ground: no spread to speak of")
-	assert_eq(tones.warnings, PackedStringArray(), "no warning")
+	assert_eq(mesh.corner_keep.size(), mesh.corners.size(), "one sun_keep a corner")
+	var judged: int = 0
+	for i: int in mesh.corners.size():
+		if mesh.corner_share[i] != 1.0:
+			continue
+		_meets_keep_line(mesh, i, "open floor corner %d" % i)
+		judged += 1
+	assert_true(judged > 100, "open ground in full sun judged: %d corners" % judged)
 
 
-func test_a_spread_of_the_ratio_over_0_02_on_open_ground_warns() -> void:
+func test_two_slopes_toward_and_away_from_a_30_degree_sun_each_meet_their_own_line_and_differ() -> void:
+	# Story 079 criterion 2: one place-wide number could not meet both.
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"outside", [AABB(Vector3(-5, -5, -5), Vector3(60, 20, 20))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.ground(&"stone")
+	var rise: float = tan(deg_to_rad(SLOPE_DEGREES)) * SLOPE_RUN
+	# The sun is low in the west (toward -x): rising toward +x faces it, falling toward +x turns away.
+	builder.quad(SHADER, Vector3(0, 0, 0), Vector3(0, 0, SLOPE_RUN), Vector3(SLOPE_RUN, rise, SLOPE_RUN),
+			Vector3(SLOPE_RUN, rise, 0), Vector3(-sin(deg_to_rad(SLOPE_DEGREES)), cos(deg_to_rad(SLOPE_DEGREES)), 0))
+	builder.quad(SHADER, Vector3(40, rise, 0), Vector3(40, rise, SLOPE_RUN), Vector3(40 + SLOPE_RUN, 0, SLOPE_RUN),
+			Vector3(40 + SLOPE_RUN, 0, 0), Vector3(sin(deg_to_rad(SLOPE_DEGREES)), cos(deg_to_rad(SLOPE_DEGREES)), 0))
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var knobs: PlaceLightKnobs = _knobs()
+	var light: PlaceLightBake = PlaceLightBake.new(PlaceLightBake.sun_direction(SUN_YAW, SLOPE_SUN_PITCH), knobs)
+	light.set_scene(builder.triangles(), builder.parts())
+	light.bake(mesh, builder.triangles())
+
+	PlaceShadowTones.derive(mesh, builder.triangles(), builder.rooms(), knobs)
+
+	var toward: Color = Color(0, 0, 0, 0)
+	var away: Color = Color(0, 0, 0, 0)
+	for i: int in mesh.corners.size():
+		_meets_keep_line(mesh, i, "slope corner %d" % i)
+		if mesh.positions[mesh.corners[i]].x < 20.0:
+			toward = mesh.corner_keep[i]
+		else:
+			away = mesh.corner_keep[i]
+	var apart: float = maxf(absf(toward.r - away.r), maxf(absf(toward.g - away.g), absf(toward.b - away.b)))
+	assert_true(apart > 0.05, "the slopes' keeps differ by %.4f (toward %s, away %s)" % [apart, toward, away])
+
+
+func test_a_corner_with_no_sun_part_keeps_1_and_one_with_no_sky_part_keeps_one_step_never_0() -> void:
+	# Story 079 criterion 3.
+	var builder: PlaceBuilder = _shaded_place(2.0, true)
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var knobs: PlaceLightKnobs = _knobs()
+	_light(builder, knobs).bake(mesh, builder.triangles())
+	var dark: int = -1
+	for i: int in mesh.corners.size():
+		if mesh.corner_share[i] == 1.0 and mesh.corner_sun[i].r > 0.0:
+			dark = i
+			break
+	mesh.corner_sky[dark] = Color(0, 0, 0, 1)
+
+	PlaceShadowTones.derive(mesh, builder.triangles(), builder.rooms(), knobs)
+
+	var away: int = 0
+	for i: int in mesh.corners.size():
+		if builder.triangles()[mesh.sources[i / 3]].facing().x > 0.9:
+			away += 1
+			assert_eq(mesh.corner_sun[i], Color(0, 0, 0, 1), "the wall's east face has no sun part")
+			assert_eq(mesh.corner_keep[i], Color(1, 1, 1, 1), "so its sun_keep is 1 in every channel")
+	assert_true(away > 0, "the wall's east face was judged")
+	var step: float = 1.0 / 255.0
+	assert_eq(mesh.corner_keep[dark], Color(step, step, step, 1.0), "no sky part: one step, never 0")
+	assert_eq(PlaceSunKeep.corner_keep(Color(0, 0.2, 0, 1), Color(0.5, 0, 0.5, 1)), Color(step, 1.0, step, 1.0),
+			"per channel: no sky part one step, no sun part 1")
+
+
+func test_the_bakes_to_light_is_the_measures_on_a_grid() -> void:
+	for k: int in 1001:
+		var c: float = float(k) / 1000.0
+		assert_almost_eq(PlaceSunKeep.to_light(c), PictureMeasure.to_light(c), 1e-9, "to_light(%.3f)" % c)
+
+
+func test_a_keep_packs_into_one_float_and_unpacks_exactly_and_0_means_none() -> void:
+	for step: int in range(1, 256):
+		var keep: Color = Color(step / 255.0, (256 - step) / 255.0, ((step * 7) % 255 + 1) / 255.0, 1.0)
+		var packed: float = PlaceSunKeep.pack(keep)
+		var stored: PackedFloat32Array = PackedFloat32Array([packed])
+		assert_eq(PlaceSunKeep.unpack(stored[0]), keep, "steps %s survive float32" % keep)
+	assert_eq(PlaceSunKeep.pack(Color(1, 1, 1, 1)), 255.0 + 256.0 * 255.0 + 65536.0 * 255.0, "all 1: 255 steps each")
+	assert_eq(PlaceSunKeep.pack(Color(0, 0, 0, 0)), 0.0, "none written")
+
+
+func test_shadow_keep_is_the_median_sun_keep_of_open_ground_and_the_report_gives_range_and_clamps() -> void:
+	# Story 079 criterion 5: the median per channel, the lower middle on a tie; no spread warning.
 	var builder: PlaceBuilder = _shaded_place(2.0, true)
 	var mesh: BakeMesh = _cut(builder, CELL)
 	var knobs: PlaceLightKnobs = _knobs()
@@ -210,8 +287,24 @@ func test_a_spread_of_the_ratio_over_0_02_on_open_ground_warns() -> void:
 
 	var tones: PlaceShadowTones = PlaceShadowTones.derive(mesh, builder.triangles(), builder.rooms(), knobs)
 
-	assert_true(tones.spread > 0.02, "ground near the tall wall sees less sky: spread %s" % tones.spread)
-	_has(tones.warnings, ["spread", "0.02"])
+	var reds: Array[float] = []
+	for i: int in mesh.corners.size():
+		var tri: BuilderTriangle = builder.triangles()[mesh.sources[i / 3]]
+		if tri.facing().y >= 0.9 and mesh.corner_share[i] == 1.0:
+			reds.append(mesh.corner_keep[i].r)
+	reds.sort()
+	assert_true(reds.size() > 10, "open ground in full sun: %d corners" % reds.size())
+	assert_eq(tones.open_samples, reds.size(), "every such corner counted")
+	assert_almost_eq(tones.shadow_keep.r, reds[(reds.size() - 1) / 2], 1e-9, "the median, lower middle on a tie")
+	assert_true(reds[0] < reds[reds.size() - 1], "near the tall wall the keep changes: %s to %s" % [reds[0], reds[reds.size() - 1]])
+	_has(tones.lines, ["sun_keep", "open ground", "range"])
+	_has(tones.lines, ["clamped at light 1"])
+	assert_eq(tones.warnings, PackedStringArray(), "the spread warning is gone")
+
+
+func test_the_median_takes_the_lower_middle_of_an_even_count() -> void:
+	assert_eq(PlaceShadowTones.lower_middle(PackedFloat64Array([0.4, 0.1, 0.3, 0.2])), 0.2, "of four, the second")
+	assert_eq(PlaceShadowTones.lower_middle(PackedFloat64Array([0.5, 0.1, 0.3])), 0.3, "of three, the middle")
 
 
 func test_shade_light_is_the_median_light_of_open_ground_with_s_0() -> void:
@@ -355,7 +448,7 @@ func _knobs_row() -> Dictionary:
 	return {"light_ray_length": 90.0, "ray_lift": 0.06, "sun_rays": 10, "sun_spread_degrees": 5.0,
 			"sky_rays": 20, "smooth_degrees": 50.0, "sky_red": 0.30, "sky_green": 0.33, "sky_blue": 0.38,
 			"bounce_albedo": 0.0, "sun_red": 0.80, "sun_green": 0.76, "sun_blue": 0.66, "sun_share_edge": 0.5,
-			"shadow_spread_warn": 0.02, "shadow_keep_default": 0.32, "shade_light_default": 0.3,
+			"shadow_keep_default": 0.32, "shade_light_default": 0.3,
 			"room_box_slack": 0.5, "room_nudge": 0.05}
 
 
@@ -479,6 +572,26 @@ func _open_edges_inside(mesh: BakeMesh, builder: PlaceBuilder) -> int:
 						if along > 1e-6 and along < 1.0 - 1e-6 and (a + (b - a) * along).distance_to(p) < 1e-5:
 							found += 1
 	return found
+
+
+## Story 079's line at corner `i`: per channel `sun_keep` is ceil(255 x to_light(min(sky, 1)) /
+## to_light(min(sky + sun, 1))) / 255 (1 with no sun part, one step with no sky part), so a mover's full
+## shadow there is never darker than the corner's sky part and within one step of the full light over it.
+func _meets_keep_line(mesh: BakeMesh, i: int, label: String) -> void:
+	var sky: Color = mesh.corner_sky[i]
+	var sun: Color = mesh.corner_sun[i]
+	var keep: Color = mesh.corner_keep[i]
+	for c: int in 3:
+		var part: float = PictureMeasure.to_light(minf(sky[c], 1.0))
+		var whole: float = PictureMeasure.to_light(minf(sky[c] + sun[c], 1.0))
+		if sun[c] <= 0.0:
+			assert_eq(keep[c], 1.0, "%s channel %d: no sun part, keep 1" % [label, c])
+			continue
+		var want: float = maxf(ceilf(255.0 * part / whole), 1.0) / 255.0
+		assert_almost_eq(keep[c], want, 1e-6, "%s channel %d: rounded up to 1/255" % [label, c])
+		assert_ge(keep[c] * whole, part - 1e-12, "%s channel %d: never darker than the sky part" % [label, c])
+		assert_true(keep[c] * whole - part < whole / 255.0 or part <= 0.0,
+				"%s channel %d: within one step of the full light over it" % [label, c])
 
 
 func _has(lines: PackedStringArray, parts: Array[String]) -> void:

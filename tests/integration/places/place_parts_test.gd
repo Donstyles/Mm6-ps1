@@ -192,9 +192,14 @@ func test_a_mover_casts_and_a_baked_travelling_part_does_not_with_0_haze_the_tra
 		var material: ShaderMaterial = mi.mesh.surface_get_material(0) as ShaderMaterial
 		assert_eq(material.resource_path, _out("mover") + "/materials/spatial_env_baked.tres", "a staying part shares the cells' material")
 		assert_true(_haze_sum(mi) > 0.0, "a staying part carries its room's haze colour")
+		assert_true(_keeps(mi).size() > 0 and not _keeps(mi).has(0.0), "a staying part carries its corners' sun_keep in CUSTOM1 (story 079)")
 	for mi: MeshInstance3D in baked_meshes:
 		assert_eq(mi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "a baked part casts none: %s" % mi.name)
 		assert_eq(_haze_sum(mi), 0.0, "a travelling part carries 0 in CUSTOM0.gba")
+		var keeps: PackedFloat32Array = _keeps(mi)
+		assert_true(keeps.size() > 0, "a travelling part's grounded surface carries CUSTOM1 (story 079)")
+		for value: float in keeps:
+			assert_eq(value, 0.0, "a travelling part writes 0 in CUSTOM1: the shader takes shadow_keep")
 		var material: ShaderMaterial = mi.mesh.surface_get_material(0) as ShaderMaterial
 		if not assert_not_null(material, "a shader material"):
 			continue
@@ -279,6 +284,11 @@ func test_the_bake_fails_a_part_built_on_wade_ground() -> void:
 
 
 # --- helpers --------------------------------------------------------------------------------------
+
+## The packed `sun_keep` of `mi`'s surface (`CUSTOM1`, story 079); empty when it carries none.
+func _keeps(mi: MeshInstance3D) -> PackedFloat32Array:
+	var arrays: Array = mi.mesh.surface_get_arrays(0)
+	return arrays[Mesh.ARRAY_CUSTOM1] if arrays[Mesh.ARRAY_CUSTOM1] != null else PackedFloat32Array()
 
 ## A part box (2 by 2.5 by 2 m at (10, 0, 10)) built under `kind`, welded, cut, and its shape made.
 func _part_bake(kind: StringName) -> PlacePartBake:

@@ -17,6 +17,10 @@
 ##   each channel clamped to 1; alpha 0 (no sun flecks yet);
 ## - CUSTOM0, RGBA float: r is `s` (0 on a plain surface), gba the corner's haze colour
 ##   (`BakeMesh.corner_haze`, story 010 ruling 5);
+## - CUSTOM1, R float, on grounded surfaces only: the corner's `sun_keep` packed as three 1/255
+##   steps (`PlaceSunKeep.pack`, story 079), 0 where the mesh has none (the shader then takes
+##   `shadow_keep`). A plain surface carries no CUSTOM1. Never a byte or half format: under
+##   Compatibility on 4.7.2 those reach the shader incomplete;
 ## - INDEX: the corners in the builder's order, clockwise seen from the front (story 002 ruling 3),
 ##   one index a distinct corner.
 ##
@@ -40,9 +44,11 @@ extends RefCounted
 const PACK_FLAGS: int = 0
 ## The format every cell surface takes: `CUSTOM0` as RGBA float.
 const FORMAT: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+## Added on a grounded surface: `CUSTOM1` as R float, the packed `sun_keep` (story 079).
+const GROUNDED_FORMAT: int = Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 ## How far a channel may move on read-back. Normals: the engine's octahedral packing moves (0, 1, 0)
 ## by 1.5e-5. Colours: 8 bits. Texture coordinates in metres: 0.1 mm.
-## Positions, `CUSTOM0` and indices: not at all (float32 kept exactly). Colours moved by up to
+## Positions, `CUSTOM0`, `CUSTOM1` and indices: not at all (float32 kept exactly). Colours moved by up to
 ## 0.99 of a step on the fixture court (4.7.2), so their slack is one step.
 const NORMAL_SLACK: float = 1e-3
 const COLOUR_SLACK: float = 1.0 / 255.0 + 1e-6
@@ -180,7 +186,7 @@ static func read_back(mesh: ArrayMesh, surface: int, arrays: Array) -> String:
 		[Mesh.ARRAY_VERTEX, "VERTEX", EXACT_SLACK], [Mesh.ARRAY_NORMAL, "NORMAL", NORMAL_SLACK],
 		[Mesh.ARRAY_TEX_UV, "UV", UV_SLACK], [Mesh.ARRAY_TEX_UV2, "UV2", UV_SLACK],
 		[Mesh.ARRAY_COLOR, "COLOR", COLOUR_SLACK], [Mesh.ARRAY_CUSTOM0, "CUSTOM0", EXACT_SLACK],
-		[Mesh.ARRAY_INDEX, "INDEX", EXACT_SLACK],
+		[Mesh.ARRAY_CUSTOM1, "CUSTOM1", EXACT_SLACK], [Mesh.ARRAY_INDEX, "INDEX", EXACT_SLACK],
 	]
 	for check: Array in checks:
 		var channel: int = check[0]
@@ -214,6 +220,11 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 	var uv2s: PackedVector2Array = PackedVector2Array()
 	var colours: PackedColorArray = PackedColorArray()
 	var custom: PackedFloat32Array = PackedFloat32Array()
+	var keeps: PackedFloat32Array = PackedFloat32Array()
+	var has_keep: bool = _mesh.corner_keep.size() == _mesh.corners.size()
+	if grounded and not has_keep and not _mesh.corner_keep.is_empty():
+		problems.append("cell %s, room %d, %s: %d sun_keep for %d corners" % [cell_id(cell), room, shader,
+				_mesh.corner_keep.size(), _mesh.corners.size()])
 	var indices: PackedInt32Array = PackedInt32Array()
 	var seen: Dictionary[Array, int] = {}
 	for t: int in group:
@@ -229,7 +240,8 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 			var colour: Color = Color(minf(light.r * 0.5, 1.0), minf(light.g * 0.5, 1.0), minf(light.b * 0.5, 1.0), 0.0)
 			var s: float = _mesh.corner_share[i] if grounded and i < _mesh.corner_share.size() else 0.0
 			var haze: Color = _mesh.corner_haze[i]
-			var key: Array = [_mesh.corners[i], _normals[i], uv, uv2, colour, s, haze]
+			var keep: float = PlaceSunKeep.pack(_mesh.corner_keep[i]) if grounded and has_keep else 0.0
+			var key: Array = [_mesh.corners[i], _normals[i], uv, uv2, colour, s, haze, keep]
 			if not seen.has(key):
 				seen[key] = verts.size()
 				verts.append(p)
@@ -238,6 +250,7 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 				uv2s.append(uv2)
 				colours.append(colour)
 				custom.append_array(PackedFloat32Array([s, haze.r, haze.g, haze.b]))
+				keeps.append(keep)
 			indices.append(seen[key])
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -248,9 +261,12 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_COLOR] = colours
 	arrays[Mesh.ARRAY_CUSTOM0] = custom
+	if grounded:
+		arrays[Mesh.ARRAY_CUSTOM1] = keeps
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var array_mesh: ArrayMesh = ArrayMesh.new()
-	array_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, FORMAT | _flags)
+	array_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+			FORMAT | (GROUNDED_FORMAT if grounded else 0) | _flags)
 	var fault: String = read_back(array_mesh, 0, arrays)
 	if not fault.is_empty():
 		problems.append("cell %s, room %d, %s: packing flags %d leave a mesh that does not read back: %s"

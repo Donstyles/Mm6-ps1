@@ -9,7 +9,8 @@
 // an unwritten varying read by light() draws black.
 //
 // A grounded shader that takes the sun's call (spatial_env_baked and its kin) writes in vertex()
-// `v_sun = CUSTOM0.r;` (the bake's `s`), and in fragment() works out its colour with
+// `GROUND_SET_SUN(CUSTOM0, CUSTOM1);` (the bake's `s` and the corner's `sun_keep`; one that takes no
+// share of sun writes `GROUND_NO_SUN;`), and in fragment() works out its colour with
 // ground_prepare_sun(), then writes `v_tex = vt; v_lit = vl; v_base = vb;` (a function may not write a
 // varying) and `ALBEDO = to_screen(albedo);`. One that takes dynamic lights only (story 017's
 // fixtures) uses ground_prepare() and writes `v_tex`. It declares
@@ -19,10 +20,14 @@
 // A dynamic light adds its light to the colour UNDER the haze, never to the haze: v_tex is the
 // texture's share before the haze, (1 - h) of it, over what ALBEDO already is.
 //
-// The sun's branch lays a mover's shadow only on the lit share v_lit, scaled by v_sun (`s`, the
+// The sun's branch lays a mover's shadow only on the lit share v_lit, scaled by `s` (v_sun_keep.x, the
 // baked share of sun), so the shadow falls only where the bake found sun and the haze share v_base is
 // never darkened. With nothing casting (ATTENUATION 1) the branch adds exactly 1 and the surface draws
-// the plain picture. Never darker than `shadow_keep` of the light.
+// the plain picture. The shadow darkens toward the corner's own `sun_keep` (v_sun_keep.yzw, place
+// pipeline story 079; ADR-0001 Decision 6 as revised 2026-12-14), so a mover's full shadow takes the
+// shadow tone of the ground it falls on; the patch and the dynamic branch keep `shadow_keep`. Never
+// darker than the smaller of the two keeps at the point: exactly `sun_keep` at s 1, `shadow_keep` at
+// s 0 (ADR-0002 Decision 7).
 //
 // Story 018: the patch and the skirt, from the 16 by 4 `mover_feet` texture (MoverFeet's row layout:
 // row 0 feet x, y, z and the patch's half along; row 1 facing x, z, half across, strength; row 2 the
@@ -34,7 +39,8 @@
 // before the include (a mover, a see-through card) has neither: ground_feet() is not compiled.
 
 // The place's shadow tone, a share of light per channel: a global the bridge writes from the place's
-// manifest (RenderBridge, `shadow_keep`; never typed into a scene or knob).
+// manifest (RenderBridge, `shadow_keep`; never typed into a scene or knob). The shade patch's, the
+// dynamic branch's, and the sun's for a mesh written without a corner's `sun_keep`.
 global uniform vec3 shadow_keep;
 
 // The figures' feet (story 018): the texture MoverFeet writes, how many columns are in use, the two
@@ -52,16 +58,35 @@ const float DYN_GAIN = 1.0;
 const float DARKEST = 0.004;
 
 // What the shader hands light(): the texture's share of a dynamic light before the haze (v_tex), the
-// baked share of sun (v_sun, `s`, from CUSTOM0.r in vertex()) and the sun's split of the colour into
-// the share its shadow may darken (v_lit, haze taken off) and the share nothing touches (v_base).
+// baked share of sun and the corner's keep (v_sun_keep: x `s`, from CUSTOM0.r; yzw `sun_keep`, from
+// CUSTOM1.r; one vec4, so the varying count is what one float for `s` took) and the sun's split of
+// the colour into the share its shadow may darken (v_lit, haze taken off) and the share nothing
+// touches (v_base).
 varying vec3 v_tex;
-varying float v_sun;
+varying vec4 v_sun_keep;
 varying vec3 v_lit;
 varying vec3 v_base;
 // The shade patch's share of the shadow tone at this pixel (0 to 1) and the skirt's share of the full
 // shadow (0 to 1): worked out in fragment() by ground_feet().
 varying float v_patch;
 varying float v_skirt;
+
+// The corner's `sun_keep` from CUSTOM1.r: three whole numbers of 1/255 steps packed r + 256 g +
+// 65536 b in one float (the bake's PlaceSunKeep.pack; exact in float32). 0 means none was written (a
+// travelling part, a mesh made without it, a mesh with no CUSTOM1, which reads 0): `shadow_keep`.
+// Call it in vertex() only, never per pixel: the keep is interpolated across a triangle as the light
+// is. Float custom formats only: under Compatibility on 4.7.2 a byte or half one arrives incomplete.
+vec3 ground_unpack_keep(float packed) {
+	uint u = uint(packed + 0.5);
+	vec3 keep = vec3(float(u & 255u), float((u >> 8u) & 255u), float((u >> 16u) & 255u)) / 255.0;
+	return u == 0u ? shadow_keep : keep;
+}
+
+// Call from vertex() with CUSTOM0 and CUSTOM1: `s` from the bake's CUSTOM0.r and the corner's keep. A
+// macro, since the shading language lets a varying be assigned only in vertex() itself.
+#define GROUND_SET_SUN(custom0, custom1) v_sun_keep = vec4((custom0).r, ground_unpack_keep((custom1).r))
+// Call from vertex() in a shader that takes no share of sun (`s` 0: a see-through card).
+#define GROUND_NO_SUN v_sun_keep = vec4(0.0, shadow_keep)
 
 // tex: the texture (display value). bake: the vertex colour (read as light x 2, so 0.5 is no bake).
 // haze_rgb, h: the air's colour here and the share it took (env_haze). Returns the display value to
@@ -95,7 +120,7 @@ float feet_ellipse(vec2 d, vec2 axis, float half_along, float half_across) {
 }
 
 // The patch and the skirt at this pixel. `inv_view`, `view_pos` and `view_normal` are INV_VIEW_MATRIX, VERTEX and NORMAL of
-// fragment(); `sun` is v_sun. patch: (1 - sun) x the strongest patch x its height share x the up-facing
+// fragment(); `sun` is `s`, v_sun_keep.x. patch: (1 - sun) x the strongest patch x its height share x the up-facing
 // share (signed world n.y, so a ceiling takes none). skirt: the strongest skirt x its height share x
 // the up-facing share, 0 where sun is 0. Each loop reads nothing when its switch is 0, the patch's when
 // sun is 1, the skirt's when sun is 0, and stops at mover_count (at most 16 columns, 2 reads each).
@@ -142,9 +167,9 @@ void light() {
 	vec3 patch = mix(vec3(1.0), shadow_keep, v_patch);
 	if (LIGHT_IS_DIRECTIONAL) {
 		// The sun: the shadow (1 - ATTENUATION, the engine's own) and the skirt cut only where the bake
-		// found sun, and only the lit share, down to shadow_keep. Nothing casting adds exactly 1.
-		float cut = max(v_sun * (1.0 - ATTENUATION), v_sun * v_skirt);
-		DIFFUSE_LIGHT += v_base + v_lit * mix(vec3(1.0), shadow_keep, cut) * patch;
+		// found sun, and only the lit share, down to the corner's sun_keep. Nothing casting adds exactly 1.
+		float cut = max(v_sun_keep.x * (1.0 - ATTENUATION), v_sun_keep.x * v_skirt);
+		DIFFUSE_LIGHT += v_base + v_lit * mix(vec3(1.0), v_sun_keep.yzw, cut) * patch;
 	} else {
 		// Facing the light: a surface turned away takes none.
 		float facing = max(dot(NORMAL, LIGHT), 0.0);

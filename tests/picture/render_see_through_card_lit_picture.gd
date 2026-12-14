@@ -92,7 +92,7 @@ func _check_code() -> void:
 		return
 	var code: String = _source(CARD_MIX)
 	_expect(code.contains("instance uniform vec3 baked_light"), "the card's baked light is not an instance uniform")
-	_expect(code.contains("v_sun = 0.0") and code.contains("#define NO_PATCH"), "the card is not s 0 with no patch")
+	_expect(code.contains("GROUND_NO_SUN;") and code.contains("#define NO_PATCH"), "the card is not s 0 with no patch")
 	_expect(code.contains("env_ground_light.gdshaderinc") and not code.contains("DIFFUSE_LIGHT"), "the card takes its light only through the shared light()")
 
 

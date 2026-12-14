@@ -1,7 +1,7 @@
 # Story 079: A mover's shadow takes the shadow tone of the ground it falls on: `sun_keep` is baked per corner in the shader's light space, written in `CUSTOM1`, and used by the sun's cut
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`, `src/render/shaders/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -95,7 +95,7 @@ This story changes story 008's `shadow_tones` step to work `sun_keep` at every g
 **Story Type**: Logic (with a picture check)
 **Required evidence**: `tests/unit/places/place_light_test.gd` passing under `bash tests/run.sh place_light` (criteria 1 to 5); `bash tests/picture/run_picture.sh render_shadow_tone_bound` passing with fixtures (1), (2) and (3) seen failing (criteria 6 and 7); `bash tests/picture/run_picture.sh places_gate_court` passing with the seventh eye's two checks (criteria 8 and 9), the stamp and the seventh still kept in `production/qa/evidence/place-pipeline-story-079-shadow-tone-per-corner/`; `tools/ci/render_check.sh .` and `tools/ci/spine_check.sh .` exit 0.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created (2026-12-14): see Builder notes for runs and the open criterion 8
 
 ---
 
@@ -103,3 +103,84 @@ This story changes story 008's `shadow_tones` step to work `sun_keep` at every g
 
 - Depends on: `production/epics/place-pipeline/story-008-light-and-sun-share-in-vertices.md` (Complete), `production/epics/place-pipeline/story-011-cells-written-and-packed.md`, `production/epics/place-pipeline/story-014-parts-moving-and-baked.md`, `production/epics/period-rendering/story-019-never-past-the-shadow-tone.md` (Complete)
 - Unlocks: `production/epics/place-pipeline/story-018-gate-court-look-signed-off.md` (criterion 5 of the art-director's sign-off)
+
+---
+
+## Builder notes (2026-12-14)
+
+The owner auto-approves; every call below was made by the builder and is recorded here.
+
+**What was built.**
+- `tools/place/bake/sun_keep.gd` (new, `PlaceSunKeep`): the bake's `to_light()` (the sRGB curve, as `screen.gdshaderinc` has it), `channel_keep` / `corner_keep` (per channel `ceil(255 x to_light(min(sky, 1)) / to_light(min(sky + sun, 1))) / 255`, at least 1/255, 1 with no sun part) and `pack` / `unpack` (`r + 256 g + 65536 b` in whole steps; 0 when any channel is under half a step, meaning none).
+- `tools/place/bake/shadow_tones.gd`: `derive` fills `BakeMesh.corner_keep` (new) for every corner, and `shadow_keep` is the per-channel lower-middle median `sun_keep` of open ground in full sun. The report gives `sun_keep`'s range over that ground and the count of grounded corners clamped at light 1. The spread warning is gone, and so is its knob `shadow_spread_warn` (`place_light_knobs.gd`, `place_light_knobs.json`).
+- `cell_writer.gd`: grounded surfaces add `ARRAY_CUSTOM_R_FLOAT << ARRAY_FORMAT_CUSTOM1_SHIFT` (`GROUNDED_FORMAT`). The packed keep is part of the vertex de-dup key, and read-back treats `CUSTOM1` as exact. Plain surfaces carry no `CUSTOM1`.
+- `part_bake.gd`: a staying part carries its corners' keeps, a travelling part 0. `bake_mesh_data.gd` saves `keeps` so two bakes are compared on them.
+- `env_ground_light.gdshaderinc`: `varying float v_sun` became `varying vec4 v_sun_keep` (x `s`, yzw the keep), so the varying count is unchanged. New: `ground_unpack_keep()` (uint and bit operations; 0 takes `shadow_keep`), the macro `GROUND_SET_SUN(CUSTOM0, CUSTOM1)` and the object-like macro `GROUND_NO_SUN`. The cut is `mix(vec3(1.0), v_sun_keep.yzw, cut)`. The patch and the dynamic branch keep `shadow_keep`.
+- The four grounded shaders each change one line in `vertex()`, plus `ground_feet(..., v_sun_keep.x, ...)` and a header line for `CUSTOM1`. `fx_card_mix.gdshaderinc` uses `GROUND_NO_SUN;`. The two test fixture shaders that set `v_sun` and the two picture tests that grep for `v_sun = 0.0` were updated to match.
+- Picture tests:
+  - `render_shadow_tone_bound_picture.gd` gains check 6, four frames: (0.45, 0.47, 0.50) and (0.20, 0.21, 0.24) at s 1 and 0.5.
+  - It also gains fixture (3), `tests/fixtures/render/env_ground_light_cut_takes_place_keep.gdshaderinc`. Fixtures (1) and (2) were copied again from the new include.
+  - `baked_mesh.gd` gains `carry_keep()`.
+  - `places_gate_court_picture.gd` gains checks 7 and 8 and the stand-in's keep from `CUSTOM1`.
+  - `place_cells_written_picture.gd`'s rebuild now gives a grounded surface's `CUSTOM1` its format.
+
+**Decisions.**
+- `corner_keep` is worked for every corner (plain corners get 1, never written). Only grounded surfaces write it.
+- The clamp count is over grounded corners with a sun part whose full light (sky + sun, what the keep is worked from) is over 1 in a channel. Gate court has 0.
+- The cell writer writes 0 (none) when the mesh has no `corner_keep` (unit fixtures built without the tones step). A non-empty array of the wrong size is a fault.
+- `GROUND_NO_SUN` is object-like: Godot 4.7.2's shader preprocessor refused `#define GROUND_NO_SUN() ...` (the shader failed with "Unknown character '#'", seen on the first bound run).
+- The bound's frames carry the keep as the bake packs it (to the nearest step: 0.45 is carried as 115/255 = 0.451), and the line uses the carried value.
+- **Stand-in caster (still 07):**
+  - Its sun side takes the full-sun light of the nearest up-facing corner in full sun. At the shadow's edge the nearest corner is partly shaded, which would have drawn its dark side darker than the ground's tone.
+  - Its dark side keeps that light at the `sun_keep` of the corner nearest its feet, as the story says.
+  - Check 6 (still 06) now uses the ground's `sun_keep` under the shadow in place of `shadow_keep`.
+- **Patches (criterion 8):**
+  - The mover's patch is 0.5 m along its shadow and 0.2 m across its middle (the shadow is only 0.5 m wide). It is placed at the first point along the shadow, from 0.3 of its length, where every corner within 0.25 m is at `s` 1.
+  - The baked square is 0.5 m, beside the mover's patch toward the rampart. It is the first spot where every corner within 0.25 m is at `s` 0, moved along x until the figure does not hide it from the eye. The first placement was hidden behind the capsule and measured the capsule.
+
+**Seen failing first.**
+- The four new `place_light` tests failed on a stub that filled every corner with the old place-wide keep (for example flat floor red: expected 0.1176, got 0.3686).
+- The two new cell-writer tests failed before the writer wrote `CUSTOM1` ("CUSTOM1 as R float expected 4, got 0").
+- Fixture (3) fails the line at s 1 on the lighter frame: worst pixel (121, 122) red, drawn 117 against 141.7, short by 24.7.
+- Gate court check 7 failed with the patches placed (mover 7.3, 6.8, 6.1 lighter than the baked shadow, over 4). Story 018's run on the old bake and include measured the mover keeping 0.623 of sun against the baked shadow's 0.124.
+- Not seen failing: check 7's bake-line part and check 8, and the part-bake assertions in `place_parts_test.gd`. They were written with the change.
+
+**Measured (gate court, rebaked):**
+- `shadow_keep` (0.1490, 0.1725, 0.2353), the median of 25,487 open-ground corners in full sun. It was 0.635, 0.671, 0.729.
+- `sun_keep` range over open ground: 0.0275 to 0.3882 red, 0.0353 to 0.4275 green, 0.0510 to 0.5059 blue. 0 corners clamped.
+- `shade_light` (0.21, 0.231, 0.266), unchanged from ruling 13's figures.
+- Still 06: the ground in the figure's shadow is (83, 89, 98) against (170, 172, 170) beside it. In light it keeps 0.217, 0.240, 0.302, against the ground's keep of 0.149, 0.1725, 0.2353.
+- Still 07: the mover's patch is (68, 75, 84) and the rampart's baked square (61, 68, 78), so the mover's is lighter by 7.3, 6.8, 6.1 and never darker. A full cut at the mover's patch (keep 0.1294, 0.1529, 0.2118) would draw (61.1, 67.4, 77.1), the baked shadow within 1.
+- The figure's dark side is (63, 69, 82), within 5.5 of the mover's shadow. Its 1st-percentile luminance is 69. Criterion 9 is met.
+
+**Criterion 8 is not met; it is held open.** The bake and the include are right (the full-cut line above). The remaining ~7 in 255 is the engine's soft shadow (look c: `soft_high`, 2048 map, the bridge's `SUN_SHADOW_BLUR`), which does not reach full darkness in the core of a 0.5 m figure's shadow. In still 06, on open ground, the cut reaches about 0.95. The coordinator asked for a passing tree, so `places_gate_court_picture.gd` notes the within-4 part as `check 7 OPEN` while `ONE_TONE_RULING_OPEN` is true. "Never darker" and the bake's own full-cut line (within 4 of the baked shadow, never under it by more than 1) stay hard checks. Set the constant false once the lead rules.
+
+**Tests run (2026-12-14, Godot 4.7.2):**
+- `bash tests/run.sh place_light`: 20 passed.
+- `bash tests/run.sh place`: 347 passed, 35 suites.
+- `bash tests/run.sh render`: 322 passed, 33 suites.
+- `bash tests/run.sh gate_court_walk`: 5 passed.
+- `bash tests/picture/run_picture.sh`: every suite passes. The first full run failed `place_cells_written` (its rebuild lacked the `CUSTOM1` format); after the fix it passes 3 checks. `render_shadow_tone_bound` passes 80 checks, including story 019's 58. `places_gate_court` passes 42.
+- `godot --headless --path . -s res://tools/bake_all.gd`: Result OK. The one warning is no benchmark route; the spread warning is gone.
+- `tools/ci/spine_check.sh .` and `tools/ci/render_check.sh .` exit 0.
+- Stills: all seven retaken into story 018's folder with `-- --stills` (06 and 07 looked at; `evidence.md` has a "Story 079" note). Still 07 and `stamp.txt` were copied to `production/qa/evidence/place-pipeline-story-079-shadow-tone-per-corner/`.
+
+Lead rulings needed:
+- Lead ruling needed: criterion 8 (within 4 in 255). Options:
+  - (a) Accept the measured 7 in 255 as the engine shadow's share and widen the criterion for a figure-width shadow.
+  - (b) Change the shadow look (ADR-0002 Decision 11: filter or blur) so a 0.5 m shadow's core reaches full.
+  - (c) Shape the cut in Decision 7 (for example a steeper curve on `1 - ATTENUATION`) so the core reaches the keep. This stays above the line and never darker, but it is ADR-0002's to rule.
+  - (d) Measure the mover's patch narrower than 0.2 m across.
+  Then set `ONE_TONE_RULING_OPEN` false or change the figure.
+- Lead ruling needed: `shadow_keep` fell from about 0.64 to 0.15, 0.17, 0.24 on gate court. The shade patch under cover and any mesh without `CUSTOM1` now darken that far. ADR-0014's patch ruling (Decisions 7 and 9) said darker than the baked shade on purpose, but the patch is now much darker than before; the art-director should judge it at resubmission.
+- Lead ruling needed: the dynamic branch's patch still multiplies by `shadow_keep` (story text). With the new, darker place tone, a torch under a figure loses more light under the patch than before.
+
+
+## Lead rulings (2026-12-14, after build)
+
+1. Criterion 8: option (a). The bake meets it (a full cut draws the wall's baked shadow within 1 in 255); the remaining 6 to 7 in 255 in a figure-width shadow's core is the engine's soft shadow (look c). A mover's shadow narrower than 1 m may be lighter than the wall's baked shadow by up to 8 in 255, never darker; the bake's own full-cut line stays within 4. `ONE_TONE_RULING_OPEN` is false and `MOVER_SOFT_MAX` 8 is checked in `places_gate_court_picture.gd` (45 checks pass). If the art-director judges the gap visible, the look's filter (ADR-0002 Decision 11) is revisited, not the bake.
+2. The darker place tone (`shadow_keep` about 0.15 to 0.24, from about 0.64) goes to the art-director at story 018's resubmission, with the shade patch under cover.
+3. A torch losing more light under a figure (the dynamic patch on `shadow_keep`) is noted for combat presentation's light story.
+4. ADR-0002's amendment (Decision 7's bound becomes the smaller of the two keeps at the point) is owed; ADR-0014's figure floor taking the ground's keep is an ask for its next revision.
+
+Status: Complete.

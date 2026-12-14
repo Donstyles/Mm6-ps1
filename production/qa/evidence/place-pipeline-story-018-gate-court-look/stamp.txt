@@ -1,10 +1,16 @@
-Story 018 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-14T02:50:09.
+Story 018 stills (with story 079's checks 7 and 8). Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-14T03:17:08.
 haze at 10, 20, 30, 50, 100 m: 0.033, 0.081, 0.136, 0.252, 0.523 (reach 125.0, curve 1.35, most 0.93)
-shadow_keep (0.6353, 0.6706, 0.7294, 1.0), shade_light (0.21, 0.231, 0.266, 1.0), sun toward (0.612372, 0.5, 0.612372)
+shadow_keep (0.149, 0.1725, 0.2353, 1.0), shade_light (0.21, 0.231, 0.266, 1.0), sun toward (0.612372, 0.5, 0.612372)
 doorway: 3341 drawn triangles within 4 m of the passage; the rooms' haze colours differ by up to 0.0 in 255; the baked haze colour steps by at most 0.00 in 255 across an edge (bound 3.00)
 figure: the ground under its feet has s 1.00 and baked light (0.3333, 0.3373, 0.3333, 0.0) (vertex colour, light / 2)
-figure: ground in its shadow (142, 146, 150), beside it (170, 172, 170), ratio in light (0.668784, 0.700941, 0.758273), shadow_keep (0.6353, 0.6706, 0.7294, 1.0); its dark side (138, 142, 147)
-07 figure at the shadow's edge (58.00, 0.00, 41.12): paving in its shadow (130, 135, 138), in the rampart's baked shadow (60, 66, 76), in sun (162, 164, 161); in light, the mover's shadow keeps 0.623 of the sun's, the baked shadow 0.124 (red)
+figure: ground in its shadow (83, 89, 98), beside it (170, 172, 170), ratio in light (0.216894, 0.239903, 0.302285), the ground's sun_keep there (0.149, 0.1725, 0.2353, 1.0) (shadow_keep (0.149, 0.1725, 0.2353, 1.0)); its dark side (69, 75, 87)
+07 figure at the shadow's edge (58.00, 0.00, 41.12): paving in its shadow (87, 92, 98), in the rampart's baked shadow (60, 66, 76), in sun (162, 164, 161); in light, the mover's shadow keeps 0.263 of the sun's, the baked shadow 0.124 (red)
+07 the mover's patch: sun_keep (0.1294, 0.1529, 0.2118, 1.0) there, a full cut would draw (61.1, 67.4, 77.1); drawn (68, 75, 84), so the engine's soft shadow leaves 7.3, 7.1, 6.8 in 255
+07 one shadow language: the mover's full shadow (56.28, 0.00, 39.40) (68, 75, 84), the rampart's baked shadow (58.15, 0.00, 42.12) (61, 68, 78): the mover's lighter by 7.3, 6.8, 6.1 in 255
+check 7 OPEN (story 079 criterion 8, awaiting a lead ruling): the mover's shadow (68, 75, 84) is 7.3 in 255 lighter than the wall's baked shadow (61, 68, 78) in channel 0, over 4; the bake's keep would draw it within 1 (see the full-cut line above), the rest is the engine's soft shadow
+check 7 OPEN (story 079 criterion 8, awaiting a lead ruling): the mover's shadow (68, 75, 84) is 6.8 in 255 lighter than the wall's baked shadow (61, 68, 78) in channel 1, over 4; the bake's keep would draw it within 1 (see the full-cut line above), the rest is the engine's soft shadow
+check 7 OPEN (story 079 criterion 8, awaiting a lead ruling): the mover's shadow (68, 75, 84) is 6.1 in 255 lighter than the wall's baked shadow (61, 68, 78) in channel 2, over 4; the bake's keep would draw it within 1 (see the full-cut line above), the rest is the engine's soft shadow
+07 the figure's dark side (63, 69, 82) over 49 pixels, 1st-percentile luminance 69 in 255; against the mover's shadow -5.3, -5.5, -2.0 in 255
 01-arrival-eye: luminance 1st 67, 5th 76, median 170, 95th 213 in 255
 02-gate-from-inside: luminance 1st 47, 5th 142, median 173, 95th 213 in 255
 03-court-from-stair-top: luminance 1st 46, 5th 59, median 174, 95th 213 in 255

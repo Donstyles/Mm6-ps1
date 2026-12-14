@@ -13,7 +13,7 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 uniform vec3 bake_rgb = vec3(0.5);
 
 void vertex() {
-	v_sun = CUSTOM0.r;
+	GROUND_SET_SUN(CUSTOM0, CUSTOM1);
 }
 
 void fragment() {
@@ -26,7 +26,7 @@ void fragment() {
 	v_base = vb;
 	float fp;
 	float fk;
-	ground_feet(INV_VIEW_MATRIX, VERTEX, NORMAL, v_sun, fp, fk);
+	ground_feet(INV_VIEW_MATRIX, VERTEX, NORMAL, v_sun_keep.x, fp, fk);
 	v_patch = fp;
 	v_skirt = fk;
 	ALBEDO = to_screen(albedo);

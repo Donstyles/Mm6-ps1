@@ -678,7 +678,9 @@ static func haze_of(context: BakeContext, builder: PlaceBuilder) -> PlaceHazeBak
 			context.haze_blend, context.haze_blend_side, context.haze_fade_edge)
 
 
-## The two tones (Decision 6, "Two tones from the bake"; story 008): `shadow_keep` and `shade_light`.
+## The two tones (Decision 6, "Two tones from the bake"; stories 008 and 079): every corner's
+## `sun_keep` (into the mesh's `corner_keep`, for the cell and part writers' `CUSTOM1`), and the
+## place's `shadow_keep` and `shade_light`.
 class StepShadowTones:
 	extends BakeStep
 
@@ -690,7 +692,7 @@ class StepShadowTones:
 	func inputs() -> Array[StringName]:
 		return [&"builder", &"mesh", &"light"] as Array[StringName]
 
-	## Writes the two tones.
+	## Writes the two tones (and fills the mesh's `corner_keep`).
 	func outputs() -> Array[StringName]:
 		return [&"shadow_keep", &"shade_light"] as Array[StringName]
 

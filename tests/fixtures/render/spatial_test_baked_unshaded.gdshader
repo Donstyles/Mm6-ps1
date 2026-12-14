@@ -12,7 +12,7 @@ render_mode unshaded;
 uniform sampler2D albedo_tex : filter_linear_mipmap, repeat_enable, hint_default_white;
 
 void vertex() {
-	v_sun = CUSTOM0.r;
+	GROUND_SET_SUN(CUSTOM0, CUSTOM1);
 	HAZE_SET_ROOM(CUSTOM0);
 }
 

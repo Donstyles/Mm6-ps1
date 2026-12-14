@@ -10,7 +10,7 @@
 ##  1. The files: both card shaders start with their comment and read no clock; the added card is
 ##     `unshaded`, `blend_add`, `depth_draw_never`, takes no shared light, is scaled by (1 - h) and never
 ##     mixed toward the haze; the see-through card is `blend_mix`, `depth_draw_never`, takes the shared
-##     light with NO_PATCH and `v_sun` 0, and carries `fade`, `haze_colour` and `baked_light` as instance
+##     light with NO_PATCH and `s` 0 (`GROUND_NO_SUN`), and carries `fade`, `haze_colour` and `baked_light` as instance
 ##     uniforms (the 16 a shader allows). One priority value for all cards, above the glows'.
 ##  2. A smoke card, a fire card and a second smoke card on one line from the eye, in all 6 depth orders:
 ##     the centre draws within 2 in 255 of the true back-to-front blend; with water, a fall, mist and a
@@ -171,7 +171,7 @@ func _check_code() -> void:
 	_expect(RegEx.create_from_string("\\bunshaded\\b").search(mix_modes) == null, "spatial_fx_card_mix is unshaded: a see-through card is lit through the shared light")
 	_expect(mix.contains("env_ground_light.gdshaderinc"), "spatial_fx_card_mix does not take the shared light function")
 	_expect(mix.contains("#define NO_PATCH"), "spatial_fx_card_mix does not define NO_PATCH: a card has no shade patch or skirt")
-	_expect(mix.contains("v_sun = 0.0"), "spatial_fx_card_mix does not set v_sun to 0 (s 0)")
+	_expect(mix.contains("GROUND_NO_SUN;"), "spatial_fx_card_mix does not set s to 0 (GROUND_NO_SUN)")
 	_expect(mix.contains("#define HAZE_FROM_INSTANCE"), "spatial_fx_card_mix does not take its haze colour from the instance")
 	_expect(mix.contains("instance uniform vec3 baked_light"), "spatial_fx_card_mix has no `instance uniform vec3 baked_light`")
 

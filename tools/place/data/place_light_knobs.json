@@ -15,7 +15,6 @@
 		"sun_green": 0.76,
 		"sun_blue": 0.66,
 		"sun_share_edge": 0.5,
-		"shadow_spread_warn": 0.02,
 		"shadow_keep_default": 0.32,
 		"shade_light_default": 0.3,
 		"room_box_slack": 0.5,
