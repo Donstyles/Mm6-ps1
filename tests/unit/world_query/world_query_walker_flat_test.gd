@@ -165,7 +165,10 @@ func _lifts() -> PackedFloat64Array:
 	for index: int in _world.sweep_motions.size():
 		var motion: Vector3 = _world.sweep_motions[index]
 		if motion.x == 0.0 and motion.z == 0.0 and motion.y > 0.0:
-			lifts.append(_world.sweep_fractions[index] * motion.y)
+			var fraction: float = _world.sweep_fractions[index]
+			# The stop rule (ADR-0010 amendment of 2026-12-14, seventh): a blocked lift ends a skin
+			# under what blocked it, not below 0.
+			lifts.append(motion.y if fraction >= 1.0 else maxf(fraction * motion.y - SKIN, 0.0))
 	return lifts
 
 

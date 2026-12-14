@@ -12,6 +12,12 @@ const WALL_TOLERANCE: float = 0.002
 const TOLERANCE: float = 0.0001
 ## `ray_recast_offset`'s shipped value: the back-off cast's length.
 const BACK_OFF: float = 0.002
+## `skin`'s shipped value: after a wall contact the walker ends a skin off the face (ADR-0010
+## amendment of 2026-12-14, seventh), so a retry starts `SKIN + BACK_OFF` off it.
+const SKIN: float = 0.001
+## The seam retry's scripted ghost (place-pipeline story 085, lead ruling 8): its normal faces back
+## along the motion, so it stops the piece outright (a ghost at an angle is now slid along).
+const GHOST: Vector3 = Vector3(0, 0, 1)
 ## The wall plane x = 2, facing -x; the body's middle stops 0.4 m off it.
 const WALL: Plane = Plane(Vector3(-1, 0, 0), -2.0)
 ## Feet touching that wall (half a skin off, as a sweep leaves them).
@@ -86,7 +92,7 @@ func test_a_wall_met_head_on_undoes_the_piece_and_ends_the_walk() -> void:
 
 func test_a_ghost_contact_at_a_seam_is_retried_once_from_two_millimetres_back() -> void:
 	_world.add_plane(WALL)
-	var ghost: Vector3 = Vector3(-0.866, 0, 0.5).normalized()
+	var ghost: Vector3 = GHOST
 	_world.add_seam(AT_WALL + Vector3.UP * WalkerBodies.STEP_HEIGHT, ghost)
 	var state: WalkerState = WalkerBodies.on_ground(AT_WALL)
 
@@ -103,10 +109,11 @@ func test_a_ghost_contact_at_a_seam_is_retried_once_from_two_millimetres_back() 
 
 func test_a_retry_that_meets_a_ghost_again_is_never_retried() -> void:
 	_world.add_plane(WALL)
-	var ghost: Vector3 = Vector3(-0.866, 0, 0.5).normalized()
+	var ghost: Vector3 = GHOST
 	var lifted: Vector3 = AT_WALL + Vector3.UP * WalkerBodies.STEP_HEIGHT
 	_world.add_seam(lifted, ghost)
-	_world.add_seam(lifted + ghost * BACK_OFF, ghost)
+	# Where the retry now starts: a skin off the ghost, then the back-off.
+	_world.add_seam(lifted + ghost * (SKIN + BACK_OFF), ghost)
 	var state: WalkerState = WalkerBodies.on_ground(AT_WALL)
 
 	_walker.step(state, Vector3(0, 0, -1), 0.1, WorldQuery.MASK_BODY, _events)
@@ -119,10 +126,11 @@ func test_a_retry_that_meets_a_ghost_again_is_never_retried() -> void:
 
 func test_a_second_wall_inside_the_back_off_blocks_the_retry_and_the_piece_is_undone() -> void:
 	_world.add_plane(WALL)
-	var ghost: Vector3 = Vector3(-0.866, 0, 0.5).normalized()
+	var ghost: Vector3 = GHOST
 	var lifted: Vector3 = AT_WALL + Vector3.UP * WalkerBodies.STEP_HEIGHT
 	_world.add_seam(lifted, ghost)
-	# A wall facing the body 0.0015 m behind its side along the ghost's normal.
+	# A wall facing the body 0.0015 m behind its side along the ghost's normal: more than the skin
+	# the stop rule sets the body out by, inside skin + back-off.
 	var behind: Vector3 = lifted + ghost * WalkerBodies.RADIUS
 	_world.add_plane(Plane(-ghost, (-ghost).dot(behind) - 0.0015))
 	var state: WalkerState = WalkerBodies.on_ground(AT_WALL)
@@ -135,6 +143,23 @@ func test_a_second_wall_inside_the_back_off_blocks_the_retry_and_the_piece_is_un
 	assert_eq(state.feet, AT_WALL, "the piece is undone")
 	assert_eq(_walker.pieces_undone_last_step, 1)
 	assert_eq(_walker.seam_retries_last_step, 0, "a blocked back-off is no retry taken")
+
+
+func test_a_ghost_at_30_degrees_is_slid_along_with_no_retry() -> void:
+	# Story 085, lead ruling 8: the stop rule sets the body a skin out along the ghost's normal and
+	# turns the rest along it, so the piece makes progress and takes no retry. Two pieces (0.2 m),
+	# since one piece turned along the ghost's face covers only 0.075 m of z.
+	_world.add_plane(WALL)
+	var ghost: Vector3 = Vector3(-0.866, 0, 0.5).normalized()
+	_world.add_seam(AT_WALL + Vector3.UP * WalkerBodies.STEP_HEIGHT, ghost)
+	var state: WalkerState = WalkerBodies.on_ground(AT_WALL)
+
+	_walker.step(state, Vector3(0, 0, -1), 0.2, WorldQuery.MASK_BODY, _events)
+
+	assert_eq(_back_offs(), 0, "no back-off cast")
+	assert_eq(_walker.seam_retries_last_step, 0, "no retry taken")
+	assert_true(-state.feet.z > 0.09, "slid on along it, got z %f" % state.feet.z)
+	assert_eq(_walker.pieces_undone_last_step, 0)
 
 
 func test_a_piece_needing_all_three_casts_ends_outside_every_face() -> void:

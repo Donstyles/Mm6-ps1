@@ -91,6 +91,7 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 | 029 | [The size classes are read from `world_nav_classes.json` (0.125 m multiples or refused), and `class_for` picks the smallest that fits](story-029-nav-classes-read-and-class-for.md) | Logic | Complete | 3 | ADR-0010, ADR-0007, ADR-0001 |
 | 029b | [A table whose order is its index refuses the whole file on any row fault, and `Resource` records go into a typed array](story-029b-whole-file-tables-and-typed-records.md) | Logic | Complete | 3 | ADR-0007, ADR-0010 |
 | 035 | [`MoverRegistry` answers a body's feet, radius and height in one lookup, and `bodies_near` gets cheaper, with the same answers and order](story-035-a-bodys-shape-in-one-lookup.md) | Logic | Complete | 2 | ADR-0010, ADR-0013 |
+| 036 | [The stop rule for walkable contacts in the lifted sweep, the air step's wall contacts, and the up cast that starts in a stair nose](story-036-the-stop-rule-for-slope-contacts-air-walls-and-the-stair-nose-up-cast.md) | Logic | Ready (case 3 needs a lead ruling) | 2 | ADR-0010 (amendment 2026-12-14 (seventh)) |
 
 ### Stories owed (not yet written)
 

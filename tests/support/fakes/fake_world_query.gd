@@ -7,6 +7,10 @@
 ## `ground_script` scripts a `ground_at` answer where a walker test needs one. Every sweep and
 ## `ground_at` is also logged with its figures (the walker's tests read the pieces from the logs),
 ## and `add_seam` scripts a ghost contact at a coplanar seam (world queries story 017, P12).
+## Shapes may share a body (`body` on `add_plane` and `add_box`), as a baked chunk is one body; a
+## sweep or up cast that starts inside, or within `start_touch` of, any shape of a named body
+## passes every shape of that body, as Jolt's `cast_motion` does (ADR-0010 amendment of 2026-12-14,
+## seventh; place-pipeline story 085).
 class_name FakeWorldQuery
 extends WorldQuery
 
@@ -28,6 +32,8 @@ class Shape:
 	## A plane's bounds: when it has a size, the plane's face answers only inside it (in plan for
 	## sweeps and overlaps), so a ramp can end. The bounds' own sides are not faces.
 	var bounds: AABB = AABB()
+	## The body it belongs to; &"" makes it a body of its own (story 085).
+	var body: StringName = &""
 
 
 ## Whether every ray hits (Sound's script); when false, rays answer from the shapes.
@@ -59,6 +65,9 @@ var fall_out: float = -INF
 var ground_script: GroundHit = null
 ## Metres a sweep stops short of its contact (`CollisionKnobs.skin`'s starting value).
 var skin: float = 0.001
+## Metres within which a sweep's start counts as touching a shape of a named body, so the cast
+## passes that whole body (Jolt's start rule; story 085). 0: only a start inside passes it.
+var start_touch: float = 0.0
 ## Each sweep's `feet`, in the order asked.
 var sweep_starts: PackedVector3Array = PackedVector3Array()
 ## Each sweep's `motion`, in the order asked.
@@ -89,30 +98,42 @@ var _stale_normals: PackedVector3Array = PackedVector3Array()
 var _stale_parts: Array[StringName] = []
 var _seam_points: PackedVector3Array = PackedVector3Array()
 var _seam_normals: PackedVector3Array = PackedVector3Array()
+# The named bodies the sweep being asked starts inside or touching (story 085).
+var _started: Dictionary[StringName, bool] = {}
 # The nearest contact of the shape being cast; filled by the helpers below.
 var _t: float = INF
 var _normal: Vector3 = Vector3.ZERO
 
 
 ## Adds a plane, solid behind `plane.normal`, on `layer` (1 a chunk); `bounds` with a size limits
-## where its face answers (a ramp's run).
+## where its face answers (a ramp's run). `body` names the body it shares with other shapes (&"":
+## a body of its own).
+##
+## Example:
+## [codeblock]
+## fake.add_plane(Plane(Vector3.UP, 0.0), &"stone", 1, AABB(), &"chunk")
+## [/codeblock]
 func add_plane(plane: Plane, ground_kind: StringName = &"", layer: int = 1,
-		bounds: AABB = AABB()) -> void:
+		bounds: AABB = AABB(), body: StringName = &"") -> void:
 	var shape: Shape = Shape.new()
 	shape.is_plane = true
 	shape.plane = plane
 	shape.bounds = bounds
 	shape.layer = layer
 	shape.ground_kind = ground_kind
+	shape.body = body
 	_shapes.append(shape)
 
 
-## Adds an axis-aligned box on `layer` (1 a chunk, 3 a body-only wall).
-func add_box(box: AABB, ground_kind: StringName = &"", layer: int = 1) -> void:
+## Adds an axis-aligned box on `layer` (1 a chunk, 3 a body-only wall). `body` names the body it
+## shares with other shapes (&"": a body of its own).
+func add_box(box: AABB, ground_kind: StringName = &"", layer: int = 1,
+		body: StringName = &"") -> void:
 	var shape: Shape = Shape.new()
 	shape.box = box
 	shape.layer = layer
 	shape.ground_kind = ground_kind
+	shape.body = body
 	_shapes.append(shape)
 
 
@@ -205,9 +226,12 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 	if _ghost(feet, motion, out):
 		sweep_fractions.append(out.fraction)
 		return true
+	_started_bodies(feet, radius, height, mask)
 	var best: float = INF
 	for shape: Shape in _shapes:
 		if not _in_mask(shape, mask) or (shape.part_id != &"" and shape.part_id == exclude_part):
+			continue
+		if shape.body != &"" and _started.has(shape.body):
 			continue
 		_t = INF
 		if shape.is_plane:
@@ -427,6 +451,30 @@ func _cast_ray(from: Vector3, to: Vector3, mask: int, out: RayHit) -> bool:
 			out.ground_kind = shape.ground_kind
 			out.started_inside = inside
 	return out.hit
+
+
+# Fills `_started` with the named bodies in `mask` that the cylinder at `feet` is inside or within
+# `start_touch` of (Jolt's start rule; story 085).
+func _started_bodies(feet: Vector3, radius: float, height: float, mask: int) -> void:
+	_started.clear()
+	for shape: Shape in _shapes:
+		if shape.body == &"" or _started.has(shape.body) or not _in_mask(shape, mask):
+			continue
+		if _touches(feet, radius, height, shape, start_touch):
+			_started[shape.body] = true
+
+
+# True when the cylinder at `feet` is inside `shape` or within `reach` of it.
+func _touches(feet: Vector3, radius: float, height: float, shape: Shape, reach: float) -> bool:
+	if shape.is_plane:
+		var support: Vector3 = _support(feet, radius, height, shape.plane.normal)
+		return shape.plane.distance_to(support) <= reach and _in_bounds(shape, support)
+	var lo: Vector3 = shape.box.position
+	var hi: Vector3 = shape.box.end
+	if feet.y > hi.y + reach or feet.y + height < lo.y - reach:
+		return false
+	var nearest: Vector2 = Vector2(clampf(feet.x, lo.x, hi.x), clampf(feet.z, lo.z, hi.z))
+	return Vector2(feet.x, feet.z).distance_to(nearest) <= radius + reach
 
 
 func _in_mask(shape: Shape, mask: int) -> bool:

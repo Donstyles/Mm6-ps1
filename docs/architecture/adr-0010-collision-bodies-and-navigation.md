@@ -1094,3 +1094,109 @@ Where the text above was changed, the change is made in place; this list says wh
   288 + 48 + 13 + 718 + 40 + 64 = 1171 + 2 a pushing part, about 2.3 ms at 2 µs (was 872, about
   1.8 ms). The ADR-0013 row of Asks of other records and the Review record's 419 note the new figure.
   ADR-0013's figures built on 419 are revised the same day.
+
+## Amendment 2026-12-14 (seventh): a stop leaves the body a skin clear (place-pipeline story 085)
+
+Ruled by the technical director on 2026-12-14, from place-pipeline story 085's second-pass
+findings (the gate court's east wall walked through with 0 blocked pieces). Where this section and
+the text above differ, this section is the later word.
+
+**What was found.** Jolt's `cast_motion` leaves out any body the shape overlaps at its start
+(Guideline 3; `world_query_sweep_overlap_test` pins it), and a baked chunk is one body holding a
+wall and the paving under it. The safe fraction is the last clear sample of a stepped search, and
+`overlap` can still read that place as touching (seen on a leaning, warped face: up cast fraction
+0.99994, `overlap` true at the lifted place). A walker that ends a lift or a slide at the exact safe
+fraction can leave the body touching. Every later cast from there passes the whole chunk, wall and
+paving, and the body walks into the wall. Guideline 3 says only `overlap` tests overlap; the
+missing corollary is that **the walker never hands a cast a start that it left touching**.
+
+**Decision: the stop rule.** Every stop in the walk made at a cast's safe fraction ends one `skin`
+(1 mm, `world_collision_knobs.json`, value unchanged) clear of what stopped it. The body gets there
+by retracing a path a cast has already found clear, except for a bounded remainder.
+
+1. **Lift** (Decision 3 step 2a). Clear up cast: the lift is `step_height`. Blocked: the lift is
+   `max(fraction x step_height - skin, 0)`, a set-back down the up cast's own path.
+2. **Wall contact in the lifted sweep** (step 2b). This applies to each opposing contact whose
+   normal is not walkable. Name its flat normal `n` (normalised), the cast's direction `u`, and the
+   length it travelled `t = fraction x |rest|`. Let `into = -u . n`. The body is set back along the
+   cast by `back = min(skin / into, t)`. When that falls short (`back x into < skin`, so the cast
+   began within a skin of the face), the remainder `skin - back x into` is taken along `n`. The
+   set-back `u x back` is added to the rest before the rest is turned. Net: the body ends `skin`
+   off the face along `n`, and the distance along the wall is the exact-contact walker's at every
+   step length. The set-back's along-wall part is given back, and the remainder has none. A
+   contact with `into <= 0` or no flat normal gets no set-back.
+3. **Seam retry, unchanged in form.** The back-off cast of `ray_recast_offset` (2 mm) runs along
+   the last contact's flat normal from the body's end, and is taken only when it is clear its whole
+   length. One retry a piece, never retried. Because the end is now a skin off the face, the retry
+   starts `skin + ray_recast_offset` (3 mm) off it. Validation 2's "second wall within 2 mm behind"
+   is measured from the body's end, so it means within 3 mm of the contact face.
+4. **The stuck overlap is the detector; no new query.** Rule 17's stuck overlap at each step's
+   start tests the body that the step's casts start from. A residual touching start shows there as
+   STUCK, and route tests assert none.
+
+**Rejected.**
+
+- *A set-back along the flat normal alone* (the story's first patch). It moves the body sideways
+  out of the swept-clear path by up to a skin. At the 0.75 m gap, both corners are met at once and
+  the rest info names only one. The set-back put the body inside the other box, and
+  `movement_walk_test`'s 0.75 m gap test caught the party walking through. That is the story's own
+  fault in another place.
+- *A set-back along the cast without giving the length back.* Each contact loses up to a skin of
+  along-wall distance, so the end depends on how many contacts a run has:
+  `movement_step_rate_test` spread 2.4 m (ADR-0013; party-movement story 014).
+- *A start-overlap guard in `PhysicsWorldQuery.sweep` and `up_cast_fraction`* (a start that
+  overlaps answers blocked). It costs one `overlap` a cast. Open ground goes from 2 + 3 a piece to
+  2 + 5, the worst piece from 32 to about 43, and the frame bound passes 718 (TR-movement-018).
+  Worse, the flat cylinder overlaps stair noses on every stair (Decision 3, stuck test), so every
+  lift on stairs would be blocked, and a body touching a wall could never slide along it
+  (Movement rule 12). Walk-through would become stuck.
+- *One overlap at each step's end, with a pull out.* It finds the fault a step late, after the
+  body has been drawn inside the wall. A pull back to the step's start costs a whole step's travel,
+  which differs by step length (0.9 m at 0.1 s, 2 cm at 1/240 s). It also adds a fixed query a step.
+
+**Figures restated** (only the clearance is new).
+
+- Queries: unchanged. Open ground 2 + 3 a piece; worst piece 32; worst frame 718 + 2 a pushing
+  part (TR-movement-018). The stop rule is arithmetic on answers the walker already has.
+- `skin` 1 mm: the clearance after a blocked lift and after a wall contact. A body stopped by a
+  wall ends at the face, less the radius, less one skin, to within the engine's slack. P1's "at the
+  wall" bound of 3 mm stands.
+- `ray_recast_offset` 2 mm and `progress_min` 0.1 mm: unchanged. Progress is still measured from
+  the piece's start, so a set-back toward the start counts against it.
+- Validation 2's agreements: unchanged. Walls and stairs 1 mm, the 30 degree wall and the inner
+  corner 0.2 mm, ramps and slides 0.1 m. They are not loosened for this change. A failure is
+  reported with its ends at each step length.
+
+**What the tests must now pin.**
+
+- A blocked lift is `fraction x step_height - skin`, not below 0. A clear lift is `step_height`.
+- After a wall contact the body is a skin off the face along its flat normal and has the exact
+  walker's along-wall distance. A cast that began within a skin of its face is set out along the
+  normal by the remainder.
+- Jolt's start rule on `FakeWorldQuery`. Shapes may share a body, and a sweep or up cast that
+  starts inside, or within `start_touch` of, any shape of a body passes that whole body. With the
+  fake's `skin` at 0 (stopping at the exact contact, as Jolt does), a wall and its floor in one body
+  slid along at 45 degrees are never walked into; this test is seen failing on the walker before
+  this rule. A 45 degree inner corner and a gap narrower than the body, each in one body, are never
+  passed, and no step ends overlapping.
+- The seam retry's unit tests script a ghost that stops the piece outright (normal facing back
+  along the motion). A ghost at 30 degrees is now slid along with no retry.
+- P12's second wall 1.5 mm behind the body: more than a skin and within the back-off, so the retry
+  is blocked. On the real space this is pinned while some step at the wall still takes a retry. If
+  none does under the stop rule, P12 asserts and prints 0 retries, and the block is pinned on the
+  fake alone.
+- Story 085's route on the gate court bake: no STUCK event, and the face held within 0.02 m of the
+  warped face less the radius.
+
+**Not covered; a world-queries follow-up.** Three cases are in the same fault class, and none has
+been seen in play:
+
+- the rule for a walkable contact in the lifted sweep;
+- the rule for the air step's wall contacts;
+- the up cast that starts with the flat cylinder in a stair nose or a slope. That cast passes the
+  chunk, so a roof in the same chunk may be missed.
+
+**Accepted residual.** The remainder along the normal is not swept. In a passage within a skin of
+the body's width it can touch the far side. The stuck overlap shows it.
+
+**Addendum (lead, 2026-12-14, story 085 lead ruling 10).** The set-back along the cast is measured from the face, not from the safe point: Jolt's safe fraction already leaves the body a gap off the face (0.15 to 0.72 mm on a 30 degree cast started a skin off, depending on the cast's length), and setting back a whole skin on top of it spread P1's ends by 0.32 to 0.76 mm against Validation 2's 0.2 mm. The wall branch takes `gap = clamp((at - hit.point) . flat_normal - radius, 0, skin)` from the cast's own contact, sets back `(skin - gap) / into` (at most what it travelled), and takes any remainder `skin - gap - back * into` along the flat normal. No query is added, and Validation 2's figures stand.

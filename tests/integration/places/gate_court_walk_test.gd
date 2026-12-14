@@ -59,6 +59,17 @@ const FALL_TOLERANCE: float = 0.05
 ## A ray from this far above a point finds the ground under it.
 const RAY_ABOVE: float = 2.0
 const RAY_BELOW: float = 20.0
+## Story 085's slide: it starts this far short of the face by the north corner, x may pass the
+## face less the radius by `SLIDE_X_SLACK`, the corner is this far past the radius from the south
+## wall's face, the paving's relief (m), and the face rays' heights and spacing.
+const SLIDE_START_GAP: float = 0.05
+const SLIDE_X_SLACK: float = 0.02
+const SLIDE_CORNER_SLACK: float = 0.3
+const SLIDE_RELIEF: float = 0.05
+const FACE_RAY_HEIGHTS: Array[float] = [0.3, 1.0]
+const FACE_RAY_STEP: float = 0.1
+## The heights the face limit is read at: the paving to the top of a body lifted by `step_height`.
+const FACE_LIMIT_HEIGHTS: Array[float] = [0.05, 0.6, 1.2, 1.8, 2.2]
 ## The shaders a threaded load must find already held (tests/README.md, known leak traps).
 const HELD_SHADERS: Array[String] = [
 	"res://src/render/shaders/spatial_env_baked.gdshader",
@@ -240,6 +251,102 @@ func test_a_walk_off_the_walkways_inner_edge_falls_the_visible_height_within_0_0
 	var visible: float = top - below
 	assert_true(visible > 2.0, "a real drop: walkway %.3f over the court %.3f" % [top, below])
 	assert_almost_eq(fall, visible, FALL_TOLERANCE, "the fall measured against the visible height %.3f" % visible)
+
+
+# Place pipeline story 085 ----------------------------------------------------------------------
+
+## Story 085: a party held into the east wall at 45 degrees slides its whole court face (z 46 down
+## to the south corner) without passing the face less its radius, without slowing under half its
+## free z speed away from the corner, with its feet on the paving, and with no STUCK event (lead
+## ruling 7: the stop rule's detector, ADR-0010 amendment of 2026-12-14, seventh).
+func test_story_085_a_party_sliding_at_45_degrees_along_the_east_wall_holds_the_face() -> void:
+	# Arrange
+	if not await _loaded():
+		return
+	var layout: PlaceLayout = PlaceLayout.read(LAYOUT)
+	var court_sw: Vector3 = layout.anchor(&"court_sw").origin
+	var court_ne: Vector3 = layout.anchor(&"court_ne").origin
+	var face_x: float = court_ne.x
+	var walker: CylinderWalker = WalkerBodies.walker(_harness.query, null, _harness.registry)
+	var from_z: float = court_ne.z - RADIUS - SLIDE_CORNER_SLACK
+	var start: Vector3 = Vector3(face_x - RADIUS - SLIDE_START_GAP, 0.0, from_z)
+	var state: WalkerState = WalkerBodies.on_ground(Vector3(start.x, _ground_y(start + Vector3.UP * RAY_ABOVE), start.z))
+	var velocity: Vector3 = Vector3(1.0, 0.0, -1.0).normalized() * SPEED
+	var free_dz: float = absf(velocity.z) * STEP
+	var corner_z: float = court_sw.z + RADIUS + SLIDE_CORNER_SLACK
+	var overruns: PackedStringArray = PackedStringArray()
+	var slows: PackedStringArray = PackedStringArray()
+	var lifts: PackedStringArray = PackedStringArray()
+	var stucks: PackedStringArray = PackedStringArray()
+	var most_x: float = -INF
+	# Act
+	for i: int in LEG_STEPS:
+		if state.feet.z <= corner_z:
+			break
+		var before: Vector3 = state.feet
+		_events.clear()
+		walker.step(state, velocity, STEP, WorldQuery.MASK_BODY, _events)
+		for event: WalkEvent in _events:
+			if event.kind == WalkEvent.Kind.STUCK:
+				stucks.append("step %d feet %s" % [i, before])
+		most_x = maxf(most_x, state.feet.x)
+		var limit: float = _face_limit(state.feet, face_x)
+		if state.feet.x > limit + SLIDE_X_SLACK:
+			overruns.append("step %d feet %s limit %.3f" % [i, state.feet, limit])
+			if overruns.size() > 6:
+				break
+		if state.feet.x >= face_x - RADIUS - SLIDE_START_GAP and before.z - state.feet.z < free_dz * 0.5 and state.feet.z > corner_z:
+			slows.append("step %d z %.3f dz %.4f" % [i, state.feet.z, before.z - state.feet.z])
+		if absf(state.feet.y) > SLIDE_RELIEF:
+			lifts.append("step %d feet %s" % [i, state.feet])
+	# Assert
+	var holes: PackedStringArray = _face_holes(face_x, from_z, corner_z)
+	assert_true(state.feet.z <= corner_z, "reached the corner: %s (holes in the face: %s)" % [state.feet, holes])
+	assert_eq(overruns, PackedStringArray(), "x never passes the warped face less the radius by %.2f (most x %.3f; holes: %s)" % [SLIDE_X_SLACK, most_x, holes])
+	assert_eq(slows, PackedStringArray(), "z speed never under half of %.4f a step away from the corner" % free_dz)
+	assert_eq(lifts, PackedStringArray(), "the feet stay within %.2f of y 0" % SLIDE_RELIEF)
+	assert_eq(stucks, PackedStringArray(), "no STUCK event along the route")
+
+
+## The most x the party's feet at `feet` may reach against the warped east face (lead ruling 2): over
+## points of the face found by rays along +x at `FACE_LIMIT_HEIGHTS` and at z offsets within the
+## radius, the least of each point's x less the cylinder's half-chord at that offset. A ray that
+## meets nothing within 0.2 m of `face_x` gives no limit (`_face_holes` reports it).
+func _face_limit(feet: Vector3, face_x: float) -> float:
+	var space: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(_harness.world_3d.space)
+	var limit: float = INF
+	var offsets: int = int(RADIUS / FACE_RAY_STEP)
+	for k: int in range(-offsets, offsets + 1):
+		var dz: float = k * FACE_RAY_STEP
+		var chord: float = sqrt(maxf(RADIUS * RADIUS - dz * dz, 0.0))
+		for y: float in FACE_LIMIT_HEIGHTS:
+			var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+					Vector3(face_x - 2.0, y, feet.z + dz), Vector3(face_x + 3.0, y, feet.z + dz))
+			ray.hit_back_faces = true
+			var hit: Dictionary = space.intersect_ray(ray)
+			if hit.is_empty() or absf((hit["position"] as Vector3).x - face_x) > 0.2:
+				continue
+			limit = minf(limit, (hit["position"] as Vector3).x - chord)
+	return limit if limit < INF else face_x - RADIUS
+
+
+## The z spans, from `from_z` down to `to_z`, where a ray along +x at each of `FACE_RAY_HEIGHTS`
+## meets no collision within 0.2 m of `face_x`.
+func _face_holes(face_x: float, from_z: float, to_z: float) -> PackedStringArray:
+	var space: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(_harness.world_3d.space)
+	var holes: PackedStringArray = PackedStringArray()
+	for y: float in FACE_RAY_HEIGHTS:
+		var z: float = from_z
+		while z > to_z:
+			var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+					Vector3(face_x - 2.0, y, z), Vector3(face_x + 3.0, y, z))
+			ray.hit_back_faces = true
+			var hit: Dictionary = space.intersect_ray(ray)
+			var x: float = (hit["position"] as Vector3).x if not hit.is_empty() else INF
+			if absf(x - face_x) > 0.2:
+				holes.append("y %.2f z %.2f hit x %.3f" % [y, z, x])
+			z -= FACE_RAY_STEP
+	return holes
 
 
 # Criterion 5 ---------------------------------------------------------------------------------

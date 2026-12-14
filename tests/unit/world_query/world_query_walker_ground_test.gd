@@ -14,6 +14,10 @@ const STAIR_FOOT: float = 2.0
 const TREAD: float = 0.6
 const RISER: float = 0.4
 const RISERS: int = 5
+## `skin`'s shipped value (`world_collision_knobs.json`): the fake's sweep stops a skin short of
+## its contact, and the walker's stop rule sets the body a skin back (ADR-0010 amendment of
+## 2026-12-14, seventh).
+const SKIN: float = 0.001
 ## `slide_speed` and `air_control` as `WalkerBodies.party()` sets them (movement GDD).
 const SLIDE_SPEED: float = 4.0
 const AIR_CONTROL: float = 0.3
@@ -58,7 +62,7 @@ func test_a_riser_over_step_height_ends_the_walk_on_the_lower_floor() -> void:
 
 	assert_eq(_walker.pieces_undone_last_step, 1)
 	assert_almost_eq(state.feet.y, 0.0, TOLERANCE, "the feet stay on the lower floor")
-	assert_almost_eq(state.feet.x, STAIR_FOOT - WalkerBodies.RADIUS, 0.002)
+	assert_almost_eq(state.feet.x, STAIR_FOOT - WalkerBodies.RADIUS - 1.5 * SKIN, 0.5 * SKIN + TOLERANCE)
 
 
 func test_a_40_degree_ramp_is_walked_to_its_top_on_ground() -> void:

@@ -575,12 +575,18 @@ func _ground_rays_spent() -> int:
 
 
 # Decision 3 step 2a: the up cast straight up by `step_height` from the feet plus `skin`
-# (`WorldQuery.up_cast_fraction`: one motion cast, no rest info; story 026b); the lift is its safe
-# fraction of `step_height` (less under a roof).
+# (`WorldQuery.up_cast_fraction`: one motion cast, no rest info; story 026b). A clear cast lifts by
+# `step_height`. A blocked one lifts by its safe fraction of `step_height` less `skin`, not below 0:
+# the stop rule of ADR-0010's amendment of 2026-12-14 (seventh; place-pipeline story 085), so the
+# lifted body is a skin clear of the roof and its next cast does not start touching it (Jolt's
+# `cast_motion` leaves out a body the shape touches at its start).
 func _up_cast(feet: Vector3, mask: int) -> float:
 	_queries += 1
-	return _world.up_cast_fraction(feet + Vector3.UP * _knobs.skin, _body.step_height, _body.radius,
-			_body.height, mask) * _body.step_height
+	var fraction: float = _world.up_cast_fraction(feet + Vector3.UP * _knobs.skin, _body.step_height,
+			_body.radius, _body.height, mask)
+	if fraction >= 1.0:
+		return _body.step_height
+	return maxf(fraction * _body.step_height - _knobs.skin, 0.0)
 
 
 # Rule 17's stuck test: the body lifted by the step's first up cast, at the step's start, overlaps
@@ -630,6 +636,16 @@ func _lifted_sweep(lifted: Vector3, piece: Vector3, mask: int) -> Vector3:
 # turned along: the body moves the cast's safe fraction and the rest turns along the last
 # opposing contact of this sweep, or goes on unturned when there is none. Only opposing contacts
 # are kept for the seam retry.
+#
+# The stop rule (ADR-0010 amendment of 2026-12-14, seventh; place-pipeline story 085): an opposing
+# contact whose normal is not walkable leaves the body one `skin` off the face along its flat
+# normal, so no later cast starts touching it. The body is set back along the cast it just made by
+# `(skin - gap) / into` (`gap` the safe point's own distance off the face through the contact
+# point, 0 to `skin`; `into` the cast's way into the face), at most the length it travelled, and that
+# set-back is given back to the rest before the rest is turned, so the along-wall distance is the
+# exact-contact walker's at every step length. Only when the cast began within a skin of the face
+# is the remainder taken along the normal (not swept; the stuck overlap shows a touch). Walkable
+# contacts get no set-back (a world-queries follow-up).
 func _slide_sweep(from: Vector3, motion: Vector3, mask: int) -> Vector3:
 	var at: Vector3 = from
 	var rest: Vector3 = motion
@@ -651,11 +667,30 @@ func _slide_sweep(from: Vector3, motion: Vector3, mask: int) -> Vector3:
 				rest = _turn(rest, _contact_normal)
 			continue
 		exclude = &""
-		at += rest * _hit.fraction
+		var travelled: Vector3 = rest * _hit.fraction
+		at += travelled
+		var given_back: Vector3 = Vector3.ZERO
+		var flat_normal: Vector3 = Vector3(_hit.normal.x, 0.0, _hit.normal.z)
+		if _hit.normal.y < _walkable_y and flat_normal.length_squared() > 0.0:
+			flat_normal = flat_normal.normalized()
+			var way: Vector3 = rest.normalized()
+			var into: float = -way.dot(flat_normal)
+			if into > 0.0:
+				# Measured from the face (story 085 lead ruling 10): the safe point already stands
+				# `gap` off it, a gap that varies with the cast's length, so only the rest of a skin
+				# is set back and the body ends one skin off the face at every step length.
+				var gap: float = clampf((at - _hit.point).dot(flat_normal) - _body.radius, 0.0,
+						_knobs.skin)
+				var back: float = minf((_knobs.skin - gap) / into, travelled.length())
+				given_back = way * back
+				at -= given_back
+				var remainder: float = _knobs.skin - gap - back * into
+				if remainder > 0.0:
+					at += flat_normal * remainder
 		_contacted = true
 		_contact_normal = _hit.normal
 		_contact_point = _hit.point
-		rest = _turn(rest * (1.0 - _hit.fraction), _hit.normal)
+		rest = _turn(rest * (1.0 - _hit.fraction) + given_back, _hit.normal)
 	return at
 
 
