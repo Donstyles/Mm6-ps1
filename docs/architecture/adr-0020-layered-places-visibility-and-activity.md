@@ -889,6 +889,12 @@ shadow copy casting; no per-frame work for a Dormant creature's figure.
   the recompute sliced into a job of `activity_settle_max` pieces a frame touching only its working
   set; the activity step's 0.4 ms now bounds any one frame. By the technical director for story 106
   rulings 1 to 3 (Amendment 2026-12-14 (b) at the end).
+- 2026-12-14 (c): a woken Still creature gives its own Still slot to the creature it demotes (one
+  move; step 4 runs only when Still would grow); the cut's step 3 serves Still creatures before
+  Dormant ones; a new step 5 keeps a creature due down from Active waiting in Active while Still is
+  over its cap, closing amendment (b)'s Open case. Still holds at most `creatures_still_max` after
+  every cut. By the technical director for creature-behaviour story 108 ruling 1 and story 109
+  rulings 1 to 4 (Amendment 2026-12-14 (c) at the end).
 
 ## Game-designer reading (2026-12-14)
 
@@ -1102,3 +1108,61 @@ lines above differ, this amendment governs. Recorded in ADR-0013 by its amendmen
     arrays, never a dictionary per read.
 - **Decision 8, the activity step row** reads: 0.1 ms a frame, mean; **at most 0.4 ms in any one
   frame**, a job's slice included. Time, proposed, inside row 8.
+
+## Amendment 2026-12-14 (c): a woken Still creature's slot, the cut's step 3 order and step 5
+
+In effect from 2026-12-14. Written by the technical director for creature-behaviour story 108 lead
+ruling 1 and story 109 lead rulings 1 to 4, under the owner's standing approval. Where the lines
+above differ, amendment (b) included, this amendment governs. ADR-0013 is unchanged: no cut and no
+wake puts Active past `creatures_active_max` outside its named worst frame (g).
+
+- **Decision 7 with amendment (b), a woken Still creature gives its own slot** (story 108 ruling 1,
+  the reading of amendment (b)'s "demotes ... to Still, step 4 runs on the Still tier at once").
+  When a wake finds every Active slot held and the woken creature is itself Still, the two moves
+  are one: the woken creature leaves Still as the lowest-ranked quiet Active creature enters it.
+  Still does not grow, step 4 has nothing to do, Active stays within its cap and nobody is let go.
+  Step 4 runs only when Still would grow, which only a wake from Dormant (a cry) can do; for that
+  wake the reading and amendment (b)'s sequence are the same. The creature being demoted is never
+  the one step 4 lets go: when step 4 finds nobody else, it is not demoted and the woken creature
+  takes a slot past `creatures_active_max` as amendment (b) says (so with `creatures_still_max` 0
+  a wake into a full Active tier never makes a Still creature). `ActivityRules.serve_wake` reads
+  the targets `ActivityRules.target_tiers` wrote for the order it is given (step 1 reads no tier),
+  and a creature waiting for its wake is marked not quiet (story 108 ruling 3).
+- **Decision 6 step 4, step 3's order** (story 109 ruling 1). Moves up run in two passes, each in
+  rank order: first Still creatures, then Dormant ones. A creature with a body is served before
+  one without, so an Active slot that step 2 frees goes to the Still creature waiting for it, not
+  past it to a Dormant creature ranked above it while Still stays full. The Dormant creature takes
+  the next free slot, or falls to Still when Still has room, as before.
+- **Decision 6 step 4, step 5: the one coming down waits** (story 109 rulings 1 and 2). This closes
+  amendment (b)'s Open case (a Still tier over its cap holding nobody ranked out). If Still holds
+  more than `creatures_still_max` after step 4, a creature that step 2 moved down from Active into
+  Still in this cut goes back to Active, highest-ranked first, until Still holds
+  `creatures_still_max`. Its `demote_delay` clock stays due, so it comes down in the first cut with
+  room. **Nobody is taken to Dormant to make room**, drawn or not. Step 5 knows who came down by
+  the clock step 2 keeps for them (a Still creature whose target is Still has no clock otherwise);
+  every such clock is cleared before the cut returns unless its creature went back to Active. No
+  field is added to `ActivityRows`.
+- **What is guaranteed.** (1) **Still holds at most `creatures_still_max` after every cut.** Still
+  grows in a cut only by step 2's moves from Active (step 3 enters Still only into room; step 4
+  only lets go), step 5 undoes those moves, and every cut and every wake leaves Still within its
+  cap, so every cut begins within it. (2) **Active after a cut is never larger than the larger of
+  `creatures_active_max` and its size at the start of the cut.** With step 3's order, step 5 fires
+  only when Active began the cut past its cap, after a wake within (g); a cut never grows Active
+  past its cap, and only a wake's slot past the cap is held longer. With the first line above,
+  amendment (b)'s bound stands without its Open case: the registry holds at most
+  `creatures_active_max + creatures_still_max` bodies outside (g). Shown by
+  `test_every_cut_from_every_small_state_holds_still_and_takes_nobody_ranked_in_to_dormant`
+  (every start state of four drawn creatures at caps 2 and 1, ceiling 3: 192,512 cuts; Still over
+  its cap 0 times, Active past both its cap and its start 0 times, a creature not ranked out taken
+  to Dormant 0 times) and by story 108's checks through `CreatureActivity` on every frame stepped.
+  Measured alone, step 5 grew Active past its cap from a cut in 436 of those states, and step 3's
+  order left Still over its cap in 872: neither clause is enough without the other.
+- **The cost the player sees, accepted** (story 109 ruling 3). A Dormant creature ranked just above
+  a Still one waits a cut or more for Active. A creature due down from Active stays Active, quiet
+  and standing as before, while Still is over its cap. Rank order and rule 4's determinism are
+  otherwise unchanged.
+- **Turned down** (story 109 ruling 1). Another creature goes (the lowest-ranked quiet Still
+  creature not drawn, whatever its target): it takes a ranked-in creature's body out of the
+  registry and back each cut, needs a drawn flag written by `CreatureActivity`, and still needs the
+  wait when every creature is drawn. The Still creature waiting for Active goes up past
+  `creatures_active_max`: it grows Active outside (g) by a cut.
