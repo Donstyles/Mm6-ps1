@@ -81,9 +81,9 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 010 | [Natural values only rise; `edge_of`](story-010-natural-values-rise-and-edge.md) | Logic | S | 3 | Complete | 008 | ADR-0018 |
 | 011 | [Pools: change health, change mana, spend mana](story-011-pools-change-and-spend.md) | Logic | M | 3 | Complete | 002, 005 | ADR-0018, ADR-0005 |
 | 012 | [Standing and Down, bands, one change's announcement order](story-012-standing-down-and-bands.md) | Logic | M | 3 | Complete | 011 | ADR-0018, ADR-0006 |
-| 013 | ["Party down" at the end of every drawn frame](story-013-party-down-at-the-end-of-the-frame.md) | Logic | S | 3 | Ready | 012 | ADR-0004, ADR-0006, ADR-0018 |
-| 014 | [Answers after the change in hand; no clock of its own](story-014-answers-after-the-change-in-hand-and-no-clock.md) | Integration | M | 3 | Ready | 012, 013 | ADR-0006, ADR-0004, ADR-0005 |
-| 015 | [Creature bearers in every party state](story-015-creature-bearers.md) | Logic | M | 3 | Ready | 004, 008 | ADR-0018 |
+| 013 | ["Party down" at the end of every drawn frame](story-013-party-down-at-the-end-of-the-frame.md) | Logic | S | 3 | Complete | 012 | ADR-0004, ADR-0006, ADR-0018 |
+| 014 | [Answers after the change in hand; no clock of its own](story-014-answers-after-the-change-in-hand-and-no-clock.md) | Integration | M | 3 | Complete | 012, 013 | ADR-0006, ADR-0004, ADR-0005 |
+| 015 | [Creature bearers in every party state](story-015-creature-bearers.md) | Logic | M | 3 | Complete | 004, 008 | ADR-0018 |
 | 016 | [`restore_hero` and `restore_party`](story-016-restore-hero-and-restore-party.md) | Logic | S | 3 | Ready | 012, 013 | ADR-0018 |
 | 017 | [Build parts in order; the Building and No-party refusals](story-017-build-parts-and-the-building-state.md) | Logic | M | 3 | Ready | 005, 008, 011, 016 | ADR-0018, ADR-0005 |
 | 018 | [`hero_receivers()` and `party_pools()`; the `change_health(` grep](story-018-hero-receivers-and-the-pools-adapter.md) | Logic | S | 3 | Ready | 010, 011, 012 | ADR-0018, ADR-0005 |

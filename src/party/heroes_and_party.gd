@@ -20,8 +20,7 @@
 ## Callables (see `PartyBuildTask` for why).
 ## `drop_party()` and `drop_task()` go Live to No party (epic lead ruling 2), silent. A query or
 ## command naming a slot outside 0 to 3, or a hero in No party, answers the neutral value with one
-## fault. Creature bearers come with story 015; until then `add_creature_bearer` and
-## `remove_creature_bearer` are refused with a fault.
+## fault.
 ##
 ## Story 006 built one change of `apply` (rules 13 and 16; ADR-0018 Decision 3): ADD new or
 ## replace, REMOVE, REMOVE_ALL_OF_SOURCE, judged by `PartyRules.check_change`; a refusal names its
@@ -50,6 +49,19 @@
 ## `attr_natural_max`, and answers the amount really added; a raise that adds something is one
 ## change in rule 19's order (`attribute_raised`, then story 008's `stat_changed`s and any pool
 ## announcements). Only the build and this raise write the natural table (tested by a search).
+##
+## Story 013: "party down" (rule 10; States and Transitions, the party-down mark). `end_frame` is
+## the module's step in `f5_end_frame` (ADR-0004 Decision 2). A hero going Down, and building
+## ending, set a "fell this frame" flag; `end_frame` clears it and, when nobody is Standing and the
+## mark is Up, puts the mark Down and announces `party_down` in its own burst. A hero raised puts
+## the mark Up, silently. It reads no time from its `ClockView` (rule 18).
+##
+## Story 015: creature bearers (rules 12a and 19; ruling R68; ADR-0018 Decision 3 item 3).
+## `add_creature_bearer` makes one from the caller's bases (a `creature` stat not given takes its
+## row's lowest, reported), `remove_creature_bearer` drops it with its modifiers; both silent and
+## accepted in every party state. The drop and the build never touch them. For a creature only
+## `stat_changed` is announced, in every state, Building included (where the heroes' and the
+## party's changes stay silent, rule 20).
 ##
 ## Example (App, stage 9):
 ## [codeblock]
@@ -118,6 +130,13 @@ var _book: ModifierBook = ModifierBook.new()
 var _party_id: BearerId = BearerId.party()
 var _state: PartyStats.PartyState = PartyStats.PartyState.NO_PARTY
 var _pools: PartyPoolsAdapter
+# Rule 10: a hero went Down (or building ended) since the last `end_frame`.
+var _fell_this_frame: bool = false
+# The party-down mark (States and Transitions): true is Down.
+var _party_down_mark: bool = false
+# Rule 12a: each creature bearer's id as the module keeps it (a sealed copy made at add), by
+# `ModifierBook.key_of`; `stat_changed` carries this one.
+var _creature_ids: Dictionary[String, BearerId] = {}
 
 
 ## Rule 3's callings, rule 22's first party, the Tuning Knobs, the one `Deferrer` and the logger
@@ -309,6 +328,10 @@ func _change_health(slot: int, amount: int, reason: StringName, out: PoolAnswer)
 	var new: int = old + out.applied
 	out.went_down = old > 0 and new == 0
 	var raised: bool = old == 0 and new > 0
+	if out.went_down:
+		_fell_this_frame = true
+	if raised:
+		_party_down_mark = false
 	var band_before: PartyStats.Band = PartyFormulas.health_band(old, limit, _tuning.grave_pct, _tuning.hurt_pct)
 	table.set_health(slot, new)
 	var band_after: PartyStats.Band = PartyFormulas.health_band(new, limit, _tuning.grave_pct, _tuning.hurt_pct)
@@ -456,6 +479,10 @@ func _end_building() -> void:
 		table.set_health(slot, mini(table.health(slot), health_limit) if table.health_set(slot) else health_limit)
 		table.set_mana(slot, mini(table.mana(slot), mana_limit) if table.mana_set(slot) else mana_limit)
 	_state = PartyStats.PartyState.LIVE
+	# States and Transitions: the mark is Up when building ends and is checked once, at this
+	# frame's `end_frame` (Edge Cases: a save with all four at 0 gives `party_down` then).
+	_party_down_mark = false
+	_fell_this_frame = true
 	_announcing = true
 	party_ready.emit()
 	_announcing = false
@@ -501,17 +528,20 @@ func apply(changes: Array[ModifierChange], out: ChangeAnswer) -> bool:
 		if not bearers.any(func(id: BearerId) -> bool: return id.equals(own)):
 			bearers.append(own)
 	bearers.sort_custom(BearerId.before)
-	var silent: bool = _state == PartyStats.PartyState.BUILDING
-	var finals_before: Array[PackedInt64Array] = []
-	var bands_before: PackedInt64Array = PackedInt64Array()
-	if not silent:
-		finals_before = _finals_of(bearers)
-		bands_before = _bands_of(bearers)
+	# Rule 20: while Building the heroes' and the party's changes are silent; a creature's is
+	# announced in every state (rule 12a).
+	var building: bool = _state == PartyStats.PartyState.BUILDING
+	var told: Array[BearerId] = []
+	for bearer: BearerId in bearers:
+		if not building or bearer.kind == BearerId.Kind.CREATURE:
+			told.append(bearer)
+	var finals_before: Array[PackedInt64Array] = _finals_of(told)
+	var bands_before: PackedInt64Array = _bands_of(told)
 	for bearer: BearerId in bearers:
 		_book.replace_entries(bearer, scratch[ModifierBook.key_of(bearer)])
 		_mark_counted(bearer)
-	if not silent:
-		_settle(bearers, finals_before, bands_before, [])
+	if not told.is_empty():
+		_settle(told, finals_before, bands_before, [])
 	return true
 
 
@@ -553,6 +583,37 @@ func raise_natural(slot: int, attribute: StringName, amount: int, reason: String
 	return added
 
 
+## Rule 10, the step of `f5_end_frame` (ADR-0004 Decision 2; ADR-0006 Decision 7's F5): when a hero
+## went Down this frame (or building ended), the flag is cleared and the heroes still Standing are
+## counted; if none and the mark is Up, the mark goes Down and `party_down` is announced in its own
+## burst. Runs while the world is stopped too: `clocks` is not read (rule 18). In No party and
+## Building it does nothing. Called from inside a burst: one fault, nothing done. A second call in
+## one frame finds the flag clear and announces nothing.
+func end_frame(_clocks: ClockView) -> void:
+	if _announcing:
+		_logger.fault(_TAG, "end_frame refused: Heroes and party is announcing")
+		return
+	if _state != PartyStats.PartyState.LIVE or not _fell_this_frame:
+		return
+	_fell_this_frame = false
+	if _party_down_mark:
+		return
+	var table: HeroesTable = _book.heroes()
+	for slot: int in BearerId.HERO_SLOTS:
+		if table.health(slot) > 0:
+			return
+	_party_down_mark = true
+	_announcing = true
+	party_down.emit()
+	_announcing = false
+
+
+## The party-down mark (States and Transitions): true when it is Down, from the `end_frame` that
+## announced `party_down` until a hero is raised or the party is dropped. A query; any state.
+func is_party_down() -> bool:
+	return _party_down_mark
+
+
 ## How many modifiers `bearer` holds (rule 13's `max_modifiers_per_bearer` counts these). 0 and one
 ## fault when `bearer` is not a bearer now.
 func modifier_count(bearer: BearerId) -> int:
@@ -562,16 +623,69 @@ func modifier_count(bearer: BearerId) -> int:
 	return _book.entry_count(bearer)
 
 
-## Rule 12a (story 015). Not built yet: false and one fault.
-func add_creature_bearer(id: BearerId, _bases: Dictionary[StringName, float]) -> bool:
-	_logger.fault(_TAG, "add_creature_bearer %s refused: creature bearers are not built yet" % id.describe())
-	return false
+## Rule 12a (story 015; ADR-0018 Decision 3 item 3, Decision 12): makes a creature bearer for `id`
+## from `bases` (the kind's roster row plus Creature behaviour's own, in shown values), in every
+## party state; its finals are worked out when read, so at once. Each creature stat whose base is
+## `creature` takes the base given, in its step; one not given takes the row's lowest, and one
+## report (a warning) names it. A `constant` stat always takes its row's value; a base given for one
+## is not used, and one report names it. Announces nothing. Refused, false, one fault and nothing
+## made: while announcing (ADR-0006 Decision 6), a null id or one that is not a creature's
+## (`BearerId.for_creature`), an id in use, and a base naming a stat the creature catalogue lacks or
+## that is not a finite number (`PartyRules.creature_base_refusal`). Creature behaviour is the only
+## caller (Guideline 6; `tools/ci/party_call_check.sh`).
+func add_creature_bearer(id: BearerId, bases: Dictionary[StringName, float]) -> bool:
+	if _announcing:
+		_logger.fault(_TAG, "add_creature_bearer refused: Heroes and party is announcing")
+		return false
+	if id == null or id.kind != BearerId.Kind.CREATURE or id.creature < 0:
+		_logger.fault(_TAG, "add_creature_bearer refused: %s is not a creature id"
+				% (id.describe() if id != null else "null"))
+		return false
+	if _book.has_bearer(id):
+		_logger.fault(_TAG, "add_creature_bearer refused: %s is in use" % id.describe())
+		return false
+	var refusal: Array[StringName] = PartyRules.creature_base_refusal(bases, _creature_stats)
+	if not refusal.is_empty():
+		_logger.fault(_TAG, "add_creature_bearer %s refused: the base %s: %s" % [id.describe(), refusal[0], refusal[1]])
+		return false
+	var own: BearerId = BearerId.for_creature(id.creature)
+	_book.add_bearer(own)
+	_creature_ids[ModifierBook.key_of(own)] = own
+	for def: StatDef in _creature_stats.values():
+		if def.base == _CONSTANT:
+			if bases.has(def.stat_name):
+				_logger.warn(_TAG, "add_creature_bearer %s: a base for %s is not used; its base is the constant %s"
+						% [own.describe(), def.stat_name, def.base_value])
+			continue
+		if bases.has(def.stat_name):
+			_book.set_base(own, def.stat_name, StatDef.to_steps(bases[def.stat_name], def.step))
+		else:
+			_logger.warn(_TAG, "add_creature_bearer %s: no base for %s; its row's lowest %s is used"
+					% [own.describe(), def.stat_name, def.lowest])
+			_book.set_base(own, def.stat_name, def.lowest_steps)
+	return true
 
 
-## Rule 12a (story 015). Not built yet: false and one fault.
+## Rule 12a (story 015): drops the creature bearer `id` with every modifier on it, whichever source
+## added them, in every party state; announces nothing. Any later call naming it is refused.
+## Refused, false and one fault: while announcing, a null id, a hero or the party
+## (`PartyRules.NOT_A_CREATURE_BEARER`), and a creature that is not a bearer now (removed twice, or
+## never made).
 func remove_creature_bearer(id: BearerId) -> bool:
-	_logger.fault(_TAG, "remove_creature_bearer %s refused: creature bearers are not built yet" % id.describe())
-	return false
+	if _announcing:
+		_logger.fault(_TAG, "remove_creature_bearer refused: Heroes and party is announcing")
+		return false
+	if id == null:
+		_logger.fault(_TAG, "remove_creature_bearer refused: null: %s" % PartyRules.UNKNOWN_BEARER)
+		return false
+	if id.kind != BearerId.Kind.CREATURE:
+		_logger.fault(_TAG, "remove_creature_bearer refused: %s: %s" % [id.describe(), PartyRules.NOT_A_CREATURE_BEARER])
+		return false
+	if not _book.remove_bearer(id):
+		_logger.fault(_TAG, "remove_creature_bearer refused: %s is not a bearer now" % id.describe())
+		return false
+	_creature_ids.erase(ModifierBook.key_of(id))
+	return true
 
 
 # Rule 15 over `bearer`'s entries, after every change to them (story 007). A final value reads only
@@ -667,14 +781,14 @@ func _bands_of(bearers: Array[BearerId]) -> PackedInt64Array:
 	return bands
 
 
-# The module's own id for `bearer` (a hero's or the party's, made once); a creature's as given.
+# The module's own id for `bearer` (a hero's or the party's, made once; a creature's, made at add).
 func _own_id(bearer: BearerId) -> BearerId:
 	match bearer.kind:
 		BearerId.Kind.HERO:
 			return _hero_ids[bearer.slot]
 		BearerId.Kind.PARTY:
 			return _party_id
-	return bearer
+	return _creature_ids.get(ModifierBook.key_of(bearer), bearer)
 
 
 func _refused(out: ChangeAnswer, index: int, reason: StringName) -> bool:
@@ -811,6 +925,8 @@ func _drop_heroes() -> void:
 	_book.clear_entries(_party_id)
 	_book.heroes().clear()
 	_state = PartyStats.PartyState.NO_PARTY
+	_fell_this_frame = false
+	_party_down_mark = false
 
 
 func _stats_of(bearer_word: StringName) -> Dictionary[StringName, StatDef]:

@@ -85,3 +85,4 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 ## Lead note (2026-12-14, from story 010)
 
 - The "nothing lowers a natural value" check is a text search with an allow-list, `ALLOWED_WRITERS` in `tests/unit/party/party_natural_test.gd`. The save build's writer must be added to that list.
+- (from story 013) Repeat "a build ending with all four heroes at 0 marks the party down" through a real save; story 013 set the pools through the book as a stand-in.

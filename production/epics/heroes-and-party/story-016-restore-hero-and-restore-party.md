@@ -76,3 +76,8 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 - Depends on: `production/epics/heroes-and-party/story-012-standing-down-and-bands.md`, `story-013-party-down-at-the-end-of-the-frame.md`
 - Unlocks: None in this epic (system 15 when designed)
+
+## Lead note (2026-12-14, from stories 013 and 015)
+
+- Send every bearer through `PartyRules.hero_call_refusal` (story 015 ruling 2).
+- A restore that raises a hero clears the party-down mark by going through the same raise path as `_change_health`.

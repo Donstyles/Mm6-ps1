@@ -81,3 +81,8 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 - Depends on: `production/epics/heroes-and-party/story-011-pools-change-and-spend.md`, `story-012-standing-down-and-bands.md`, `story-010-natural-values-rise-and-edge.md` (`edge_of`)
 - Unlocks: `story-021-app-builds-heroes-and-party.md` (the router line, when the roster exists)
+
+## Lead note (2026-12-14, from story 015)
+
+- The hero receiver sends every bearer through `PartyRules.hero_call_refusal` (story 015 ruling 2).
+- Add Guideline 5's `change_health(` check to `tools/ci/party_call_check.sh` (made in story 015).

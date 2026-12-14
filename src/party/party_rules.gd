@@ -70,6 +70,11 @@ const BEARER_FULL: StringName = &"bearer_full"
 const NOT_HELD: StringName = &"not_held"
 ## A change naming a hero or the party while there is no party (epic lead ruling 1; story 017).
 const NO_PARTY: StringName = &"no_party"
+## Rule 12a (story 015): a call about health, mana, Down, standing or restoring given a creature
+## bearer.
+const CREATURE_BEARER: StringName = &"creature_bearer"
+## Rule 12a (story 015): `remove_creature_bearer` given a hero or the party.
+const NOT_A_CREATURE_BEARER: StringName = &"not_a_creature_bearer"
 
 ## Rule 8's refusal words for a pool command (story 011; ADR-0018 Decision 3), answered in
 ## `PoolAnswer.refused`. A slot outside 0 to 3 is `BAD_SLOT`.
@@ -238,6 +243,39 @@ static func mark_counted(entries: Array[ModifierEntry]) -> void:
 ## payment). Example: health 1, mana 66, cost 66: true; health 0, cost 0: false; cost -1: false.
 static func can_spend(health: int, mana: int, cost: int) -> bool:
 	return health > 0 and cost >= 0 and cost <= mana
+
+
+## Rule 12a (story 015): the refusal word for a call that is about heroes (change health, change
+## mana, spend mana, restore hero, the Standing or Down question) given `bearer`: `&""` for a hero,
+## `CREATURE_BEARER` for a creature, `UNKNOWN_BEARER` for the party or null. Story 018's hero
+## receiver and story 016's restore calls route a bearer through it. Example: `for_creature(5)` is
+## `creature_bearer`; `hero(0)` is `&""`.
+static func hero_call_refusal(bearer: BearerId) -> StringName:
+	if bearer == null:
+		return UNKNOWN_BEARER
+	match bearer.kind:
+		BearerId.Kind.HERO:
+			return &""
+		BearerId.Kind.CREATURE:
+			return CREATURE_BEARER
+	return UNKNOWN_BEARER
+
+
+## Rule 12a (story 015; ADR-0018 Decision 3 item 3): the first name in `bases` that `creature_stats`
+## (the creature catalogue) lacks, or whose value is not a finite number, as `[name, reason]`
+## (`UNKNOWN_STAT` or `NOT_A_NUMBER`); empty when every base is usable. Example: `{&"brawn": 3.0}`
+## against a creature catalogue of `t` alone is `[&"brawn", &"unknown_stat"]`.
+static func creature_base_refusal(bases: Dictionary[StringName, float],
+		creature_stats: Dictionary[StringName, StatDef]) -> Array[StringName]:
+	var refusal: Array[StringName] = []
+	for stat_name: StringName in bases:
+		if not creature_stats.has(stat_name):
+			refusal.assign([stat_name, UNKNOWN_STAT])
+			return refusal
+		if not is_finite(bases[stat_name]):
+			refusal.assign([stat_name, NOT_A_NUMBER])
+			return refusal
+	return refusal
 
 
 ## Rule 16 and ruling R91 (ADR-0018 Decision 3 item 1): judges `changes` in order, each against

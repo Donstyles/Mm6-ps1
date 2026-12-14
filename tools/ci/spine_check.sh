@@ -145,5 +145,8 @@ bash "$(dirname "${BASH_SOURCE[0]}")/world_query_check.sh" "$root" || bad=1
 # Render rules (ADR-0002 Validation 22, Guidelines; ADR-0017 Guidelines 1 and 2): the shader, light
 # and camera bans live in render_check.sh, same root.
 bash "$(dirname "${BASH_SOURCE[0]}")/render_check.sh" "$root" || bad=1
+# Play module call rules (ADR-0018 Guideline 6): who may call the creature bearer commands lives in
+# party_call_check.sh, same root.
+bash "$(dirname "${BASH_SOURCE[0]}")/party_call_check.sh" "$root" || bad=1
 
 exit "$bad"

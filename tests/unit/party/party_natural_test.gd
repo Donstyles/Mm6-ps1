@@ -28,6 +28,8 @@ const WRITE_CALL: String = "set_base("
 const ALLOWED_WRITERS: Array[String] = [
 	"heroes_and_party.gd:_begin_building", "heroes_and_party.gd:raise_natural",
 	"modifier_book.gd:set_base",
+	# Story 015: a creature bearer's bases are set at add (rule 12a); it has no natural values.
+	"heroes_and_party.gd:add_creature_bearer",
 ]
 
 
