@@ -3,7 +3,11 @@
 ## the `MoverRegistry`, nothing of their own) or Dormant (nothing; their record kept). Runs first
 ## in `w2_creatures`, before the path queue serves and any creature thinks (`CreatureFrame`).
 ##
-## A recompute, every `activity_interval` of world time and in the step the party's piece changed:
+## A recompute, every `activity_interval` of world time, in the step the party's piece changed (a
+## fall, a lift or a stair into another piece: a pit wakes the frame the party's feet pass in) and
+## in the step after a gate's way opened or closed (ADR-0020 Decision 7: the parts move in
+## `w4_bodies`, so a door opened in frame n wakes the creatures behind it in frame n + 1, before
+## their first think; the step compares the gates' serial once and reads no gate per creature):
 ## 1. the party's visibility row, read from `ActivityPlace` (the table, never `PieceCuller`);
 ## 2. for each size class with a living creature, a Dijkstra from the party's piece over the class's
 ##    route graph reversed (creature to party), open edges only, stopping at `route_reach_max`;
@@ -89,6 +93,7 @@ var _stamp: int = 0
 var _visited: int = 0
 var _recomputes: int = 0
 var _party_piece: int = NO_PIECE
+var _gate_serial: int = 0
 var _party_feet: Vector3 = Vector3.ZERO
 var _shot_range: float = 0.0
 var _since: float = 0.0
@@ -176,8 +181,10 @@ func set_party_shot_range(metres: float) -> void:
 
 
 ## First in `w2_creatures`. Moves Active and Still creatures in the piece index, then recomputes
-## when it is due: on the first step, every `activity_interval` of world time, and in the step the
-## party's piece changed (a point in no piece keeps the last one). Otherwise does nothing more.
+## when it is due: on the first step, every `activity_interval` of world time, in the step the
+## party's piece changed (a point in no piece keeps the last one), and in the step the gates'
+## serial differs from the last step's (a gated way opened or closed since). Otherwise does
+## nothing more: one serial read, no gate read.
 func step_activity(clocks: ClockView) -> void:
 	_ensure_index()
 	_since += clocks.world_step()
@@ -187,7 +194,10 @@ func step_activity(clocks: ClockView) -> void:
 	var moved: bool = piece != NO_PIECE and piece != _party_piece
 	if moved:
 		_party_piece = piece
-	if _recomputes > 0 and not moved \
+	var serial: int = _place.gate_serial()
+	var gates_changed: bool = serial != _gate_serial
+	_gate_serial = serial
+	if _recomputes > 0 and not moved and not gates_changed \
 			and _since + ActivityRules.TIME_EPSILON < _knobs.activity_interval:
 		return
 	_party_feet = feet

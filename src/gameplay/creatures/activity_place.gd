@@ -1,6 +1,6 @@
 ## The held place as the activity step reads it (ADR-0020 Decisions 1, 2, 6 and 7): the piece at
 ## a point, the party's visibility row, the route graph of a size class with its edges reversed,
-## and whether a gated edge is open. A narrow base (ADR-0005 Decision 3; ADR-0018): its answers
+## whether a gated edge is open and the gates' serial. A narrow base (ADR-0005 Decision 3; ADR-0018): its answers
 ## are `PieceTable`'s and `RouteGates`' (ADR-0020 Key Interfaces), which place pipeline stories
 ## 068, 021 and 069 build; until then `FakeActivityPlace` (tests/support/fakes/) is its only
 ## implementer. Play reads the table here, never `PieceCuller` (ADR-0020 Guidelines).
@@ -43,3 +43,9 @@ const NO_GATE: int = -1
 
 ## True while gate `gate`'s part says its way is open (ADR-0020 Decision 6, gated edges).
 @abstract func gate_open(gate: int) -> bool
+
+
+## `RouteGates.serial()`: a count that rises whenever any gate's way opens or closes, and never
+## otherwise (ADR-0020 Decision 7). The activity step reads it once a step and recomputes when it
+## differs from the last read. Allocates nothing.
+@abstract func gate_serial() -> int

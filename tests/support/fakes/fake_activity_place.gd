@@ -1,6 +1,8 @@
 ## Test double for `ActivityPlace` (creature behaviour story 102): a place of numbered pieces, each
 ## one or more boxes, with route edges a size class set by hand, visibility rows set by hand and
-## gates opened and closed by hand. No file, no engine call. Counts the searches it answered.
+## gates opened and closed by hand, with `RouteGates`' serial (story 103: it rises by one on every
+## open or close and never otherwise, as place pipeline story 069's `FakeRouteGates`). No file, no
+## engine call. Counts the searches, gate reads and serial reads it answered.
 ##
 ## Example:
 ## [codeblock]
@@ -15,6 +17,10 @@ extends ActivityPlace
 var edge_asks: int = 0
 ## How many times `row_of` was asked since the last `clear_counts`.
 var row_asks: int = 0
+## How many times `gate_open` was asked since the last `clear_counts`.
+var gate_asks: int = 0
+## How many times `gate_serial` was asked since the last `clear_counts`.
+var serial_asks: int = 0
 ## While `logging`, `row_of` appends "row" to it (the activity's recompute, in frame order).
 var log: Array[String] = []
 ## Off by default, so a counting test's place grows nothing.
@@ -33,6 +39,7 @@ var _edge_gate: PackedInt32Array = PackedInt32Array()
 var _rows: PackedByteArray = PackedByteArray()
 var _row_bytes: int = 0
 var _open: Dictionary[int, bool] = {}
+var _serial: int = 0
 # Edge indices arriving at each (class, piece), keyed `nav_class * piece_count + piece`.
 var _into: Dictionary[int, PackedInt32Array] = {}
 
@@ -77,15 +84,20 @@ func see(from_piece: int, to_piece: int) -> void:
 	_rows[at] = _rows[at] | (1 << (to_piece & 7))
 
 
-## Opens or closes `gate`. A gate never set is closed.
+## Opens or closes `gate`. A gate never set is closed. The serial rises by one when the gate's
+## way changes, and not when it is set to what it already was.
 func set_gate(gate: int, open: bool) -> void:
+	if _open.get(gate, false) != open:
+		_serial += 1
 	_open[gate] = open
 
 
-## Zeroes `edge_asks` and `row_asks`.
+## Zeroes `edge_asks`, `row_asks`, `gate_asks` and `serial_asks`.
 func clear_counts() -> void:
 	edge_asks = 0
 	row_asks = 0
+	gate_asks = 0
+	serial_asks = 0
 
 
 func piece_at(point: Vector3) -> int:
@@ -129,4 +141,10 @@ func edges_into(nav_class: int, piece: int, from_out: PackedInt32Array,
 
 
 func gate_open(gate: int) -> bool:
+	gate_asks += 1
 	return _open.get(gate, false)
+
+
+func gate_serial() -> int:
+	serial_asks += 1
+	return _serial
