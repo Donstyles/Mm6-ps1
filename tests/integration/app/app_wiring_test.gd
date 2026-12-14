@@ -153,7 +153,7 @@ func _boot() -> App:
 func _owners(services: Services) -> Dictionary:
 	return {&"ModeRequests": services.game_flow, &"InputActions": services.input,
 			&"Deferrer": services.deferrer, &"Text": services.text, &"OptionsView": services.settings,
-			&"WorldStructure": services.world}
+			&"WorldStructure": services.world, &"PartyStats": services.get(&"heroes")}
 
 
 func _listeners(services: Services) -> Dictionary:
@@ -325,7 +325,7 @@ func test_game_flow_teardown_removes_its_connection_and_is_safe_twice() -> void:
 
 ## Services fields whose module holds a Deferrer, and the presentation fields that never do
 ## (ADR-0006 Decisions 5 and 8 rule 1). A field not built is skipped and counted.
-const HOLDER_FIELDS: Array[StringName] = [&"game_flow", &"options_handout", &"movement"]
+const HOLDER_FIELDS: Array[StringName] = [&"game_flow", &"options_handout", &"movement", &"heroes"]
 const PRESENTATION_FIELDS: Array[StringName] = [&"kit", &"sound", &"title_owner"]
 
 

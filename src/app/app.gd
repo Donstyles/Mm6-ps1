@@ -112,9 +112,10 @@ func _boot() -> void:
 		stages.stage_3_failure(_services, self, report)
 		_services.start_up_failure.bind_choices(_try_again_pressed, _quit_pressed)
 		return
-	# Stage 8 is not built; stage 9 builds the world display (under App, after InputReader), the
-	# mover registry, InstanceSlots and Movement; stage 10 the render bridge, World structure, Sound,
-	# the kit and the options handout.
+	# Stage 8 builds Heroes and party; stage 9 the world display (under App, after InputReader), the
+	# mover registry, InstanceSlots, the closed stat catalogue and Movement; stage 10 the render
+	# bridge, World structure, Sound, the kit and the options handout.
+	stages.stage_8(_services)
 	_part_mover = stages.stage_9(_services, self)
 	stages.stage_10(_services, self, RootWindowSize.new(get_window()))
 	stages.stage_10_check_keys(_services, report)

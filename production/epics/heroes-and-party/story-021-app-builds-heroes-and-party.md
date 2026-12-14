@@ -1,7 +1,7 @@
 # Story 021: App builds Heroes and party at Boot stage 8, registers every module's stat rows and closes the catalogue at stage 9, hands it to Movement as `PartyStats` in place of `MovementStatValues`, registers `end_frame` in `f5_end_frame`, and wires `party_down` to Game flow
 
 > **Epic**: Heroes and party
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Core (`src/party/`, `src/app/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -84,3 +84,10 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Boot tes
 - Depends on: `production/epics/heroes-and-party/story-001-party-data-checked-at-boot.md`, `story-003-bases-records-and-fakes.md`, `story-004-the-stat-catalogue.md`, `story-013-party-down-at-the-end-of-the-frame.md` (the M3 half; the M2 half needs only 001, 003, 004)
 - Other epics: boot-and-composition-root (stage 8); party-movement story 015 (Complete: Movement built at stage 9).
 - Unlocks: `story-022-the-build-in-new-game-load-and-try-again.md`; the App stories of Hits, Conditions, Hero actions, the roster and Creature behaviour (they take `services.heroes`)
+
+## Lead rulings (2026-12-14, after build)
+
+1. Accepted: `MovementStatValues` stays, narrowed to `base_of`, and is no longer a `PartyStats`.
+2. Accepted: `wire_game_flow` takes H&P as a fourth optional `PartyStats` parameter; every `*_stats` file is found from `shipped_schemas()`.
+3. `teardown()` on H&P moves to story 022, which binds parts and keeps the store: H&P gains `teardown()` and an entry in `built` (after `nav_maps`, before `movement`), and `app_boot_stage_one_test`'s expected order changes with it.
+4. Story 021 is Done: 9 new tests; seen failing with the stage 8 call and the `party_down` connect each removed.

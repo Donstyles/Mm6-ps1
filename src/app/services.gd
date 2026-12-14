@@ -74,6 +74,12 @@ var mover_registry: MoverRegistry
 ## How many instance uniforms each taker may hold (stage 9; ADR-0002 Key Interfaces). Handed to
 ## Figures, the parts' owner and Combat presentation at stage 10 by their stories.
 var instance_slots: InstanceSlots
+## Heroes and party (stage 8; ADR-0005 Decision 9, ADR-0018 Key Interfaces; heroes-and-party story
+## 021): built over its sealed records with the stat catalogue open; stage 9 registers every
+## module's stat rows and closes it. Handed to Movement as its `PartyStats`; its `end_frame` is the
+## `f5_end_frame` step; Game flow hears its `party_down`. It has no `teardown()` yet, so it is not
+## in `built`. Not pre-fillable.
+var heroes: HeroesAndParty
 ## Party movement and the party view (stage 9, last of the play modules; ADR-0005 Decision 9,
 ## ADR-0017; party movement story 015). Its keeper is `movement.view_keeper()`. Not pre-fillable.
 var movement: Movement

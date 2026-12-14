@@ -80,3 +80,14 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 - Depends on: `production/epics/heroes-and-party/story-017-build-parts-and-the-building-state.md`, `story-020-the-party-built-from-a-save.md`, `story-021-app-builds-heroes-and-party.md`
 - Other epics: world-structure-and-loading (the combat room's launch list), save-and-load (load task list, writer order), hits and conditions (their build parts).
 - Unlocks: HUD's "redraw on `party_ready`" story; `story-023-bounded-work-and-the-half-millisecond.md`
+
+## Lead rulings (2026-12-14, before build)
+
+From story 021's builder notes:
+
+1. H&P gains `teardown()` here (clears bound parts, the store and the writer) and an entry in `built` after `nav_maps`, before `movement`; update `app_boot_stage_one_test`'s expected order.
+2. `PartyBuildTask.begin()` starts a DONE build again from step 1. Safe because `drop_party` always comes first in a launch list. `test_run_slice_after_done_changes_nothing` still holds.
+3. The launch list gains `drop_task()` then `build_task(false)` at its front, before `load_place`; update `app_launch_places_party_test`'s id list.
+4. Stage 9, after Movement: `heroes.bind_build_parts([] as Array[PartyBuildPart])` (Hits and Conditions are not built yet) and `heroes.register_fields(services.world_state)`. Stage 10: `services.heroes` last in `_save_writers` owners.
+5. Missing owners (the Title's new-game list, system 35; Save and load's `SaveFile` and load task, system 27; Game flow's `leave_place_task` on "Try again", ADR-0008 Decision 4) are named as gaps in the Builder notes, not built. Test the `from_save` build through App's store with H&P's writer.
+6. Save-and-load 002 (Done) already carries the `hero` kind in the snapshot, registered through the owner. When App registers `hero` here, its suite must still pass; update its header comment that says "until story 022".

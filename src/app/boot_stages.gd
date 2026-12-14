@@ -307,6 +307,39 @@ func _launch_arrival_held(services: Services, tuning: WorldTuning, report: Valid
 	return false
 
 
+## Stage 8 (ADR-0005 Decision 9; ADR-0018 Key Interfaces; heroes-and-party story 021): Heroes and
+## party over its sealed callings, first party and knobs, the Deferrer and App's logger; its stat
+## catalogue opens here and stage 9 fills and closes it. Built only if the field is null. A missing
+## knobs record is one fault and nothing is built (a refused first party or callings file stopped
+## Boot at stage 2, so this stage never runs then). No `teardown()` yet, so not in `built`.
+func stage_8(services: Services) -> void:
+	if services.heroes != null or services.data == null:
+		return
+	var tuning: PartyTuning = services.data.knobs(PartySchema.KNOBS_FILE_ID) as PartyTuning
+	if tuning == null:
+		services.logger.fault(&"app", "stage 8: the party knobs record is missing, so Heroes and party is not built")
+		return
+	var callings: Array[CallingDef] = []
+	callings.assign(services.data.records(PartySchema.CALLINGS_FILE_ID))
+	var first_party: Array[FirstHeroDef] = []
+	first_party.assign(services.data.records(PartySchema.FIRST_PARTY_FILE_ID))
+	services.heroes = HeroesAndParty.new(callings, first_party, tuning, services.deferrer,
+			services.logger)
+
+
+## The id of every `<slug>_stats` table the shipped schemas declare, Heroes and party's own first
+## (a `per_edge` base reads an attribute already registered; ADR-0018 Key Interfaces), the rest in
+## `shipped_schemas()` order. Stage 9 registers each once.
+static func stats_file_ids() -> Array[StringName]:
+	var ids: Array[StringName] = [PartySchema.STATS_FILE_ID]
+	for schema: Schema in shipped_schemas():
+		for spec: FileSpec in schema.files:
+			if spec.shape == FileSpec.Shape.TABLE and String(spec.file_id).ends_with("_stats") \
+					and not ids.has(spec.file_id):
+				ids.append(spec.file_id)
+	return ids
+
+
 ## Stage 9, the parts built at this milestone, in ADR-0005 Decision 9's order: first, when `parent`
 ## is given (App's case), the `WorldDisplay` set up from the render knobs and added under `parent`
 ## after `InputReader` (stage 6) and before Sound and the `InterfaceLayer` (stage 10; boot story 020);
@@ -317,7 +350,9 @@ func _launch_arrival_held(services: Services, tuning: WorldTuning, report: Valid
 ## field is built only if it is null, independently of the others. With no `parent` (tests that call
 ## `stage_9(services)`) no display is built, so there is no `World3D` and no world query either, and
 ## no fault is logged for them. Returns the registry's `PartMover`, which App alone holds; a
-## prefilled registry is kept and its mover left to the test (null). Stage 8 is not built yet.
+## prefilled registry is kept and its mover left to the test (null). After the slots and before
+## the play modules, every module's stat rows go into Heroes and party's catalogue, which is then
+## closed (`_close_stat_catalogue`; heroes-and-party story 021).
 ##
 ## Example (App's `_boot`):
 ## [codeblock]
@@ -332,8 +367,24 @@ func stage_9(services: Services, parent: Node = null) -> PartMover:
 	var mover: PartMover = _build_mover_registry(services)
 	_build_world_query(services)
 	_build_instance_slots(services, render_knobs)
+	_close_stat_catalogue(services)
 	_build_movement(services)
 	return mover
+
+
+# Stage 9 (ADR-0005 Decision 9; ADR-0018 Key Interfaces `register_stats`, `close_catalogue`; H&P rule
+# 12): `register_stats` once per `stats_file_ids()` file, H&P's own first, then `close_catalogue()`.
+# A file whose rows were all refused registers nothing and Boot goes on (a stat no row names answers
+# 0.0 with one fault when read). Once only: a closed catalogue is left alone. No Heroes and party
+# (stage 8 not run or faulted) is nothing to fill.
+func _close_stat_catalogue(services: Services) -> void:
+	if services.heroes == null or services.heroes.is_catalogue_closed():
+		return
+	for file_id: StringName in stats_file_ids():
+		var rows: Array[StatDef] = []
+		rows.assign(services.data.records(file_id))
+		services.heroes.register_stats(rows)
+	services.heroes.close_catalogue()
 
 
 # Stage 9, first (ADR-0005 Decision 9; ADR-0011 Decision 1): the world picture's layer, set up before
@@ -381,17 +432,22 @@ func _build_world_query(services: Services) -> void:
 	services.world_query = query
 
 
-# Stage 9, last of the play modules (ADR-0005 Decision 9; party movement story 015): Movement over
-# the `WorldQuery` (stage 9's, or a test's fake), the registry and its `BlockReporter`, Input,
-# its stat rows' values (`MovementStatValues`, the stand-in for `PartyStats`, and
-# `party_walk_speed`'s base), its knobs, the view knobs, the collision knobs, the ground kinds,
-# Game flow's `max_world_step`, the Deferrer and App's logger. No roster yet, so no `BarringView`;
-# Hits, Hero actions and Creature behaviour are not built, so `hits.bind_actors` and their
-# `bind_view` lines wait for them. Needs the registry and the world query (stage 9) and Input (stage
-# 6); with no world query (no world display, as above) Movement is not built and nothing is logged.
+# Stage 9, last of the play modules (ADR-0005 Decision 9; party movement story 015; heroes-and-party
+# story 021): Movement over the `WorldQuery` (stage 9's, or a test's fake), the registry and its
+# `BlockReporter`, Input, Heroes and party as its `PartyStats` (`party_walk_speed` read from the
+# closed catalogue), its knobs, the view knobs, the collision knobs, the ground kinds, Game flow's
+# `max_world_step`, `party_walk_speed`'s row base (`MovementStatValues.base_of`, formula 7's
+# `walk_speed_base`), the Deferrer and App's logger. No roster yet, so no `BarringView`; Hits, Hero
+# actions and Creature behaviour are not built, so `hits.bind_actors` and their `bind_view` lines
+# wait for them. Needs the registry and the world query (stage 9), Input (stage 6) and Heroes and
+# party (stage 8); with no world query (no world display, as above) Movement is not built and
+# nothing is logged; with no Heroes and party one fault.
 func _build_movement(services: Services) -> void:
 	if services.movement != null or services.mover_registry == null or services.input == null \
 			or services.world_query == null:
+		return
+	if services.heroes == null:
+		services.logger.fault(&"app", "stage 9: Heroes and party was not built, so Movement is not built")
 		return
 	var knobs: MovementKnobs = services.data.knobs(MovementSchema.TUNING_FILE_ID) as MovementKnobs
 	var view_knobs: ViewKnobs = services.data.knobs(MovementSchema.VIEW_FILE_ID) as ViewKnobs
@@ -400,13 +456,13 @@ func _build_movement(services: Services) -> void:
 	if knobs == null or view_knobs == null or collision == null or flow == null:
 		services.logger.fault(&"app", "stage 9: a movement, view, collision or flow knobs record is missing, so Movement is not built")
 		return
-	var stats: MovementStatValues = MovementStatValues.new(
+	var rows: MovementStatValues = MovementStatValues.new(
 			services.data.records(MovementSchema.STATS_FILE_ID), services.logger)
-	services.movement = Movement.new(services.clock_view, services.input, stats,
+	services.movement = Movement.new(services.clock_view, services.input, services.heroes,
 			services.world_query, services.mover_registry,
 			services.mover_registry.block_reporter(), knobs, view_knobs, collision,
 			services.data.records(&"world_ground_kinds"), flow.max_world_step,
-			stats.base_of(MovementSchema.WALK_SPEED), services.deferrer, services.logger)
+			rows.base_of(MovementSchema.WALK_SPEED), services.deferrer, services.logger)
 	_append_built(services, [services.movement])
 
 
@@ -668,7 +724,7 @@ func _build_title(services: Services) -> void:
 
 
 ## Stage 11: every connection in the game, one `wire_<module>` per listening module in the wiring
-## order (ADR-0006 Decision 4): Game flow, Input, the keeper, World structure, the options handout,
+## order (ADR-0006 Decision 4): Game flow (with Heroes and party's `party_down`), Input, the keeper, World structure, the options handout,
 ## the kit, Sound, and last the render bridge (wiring 19, World structure's `place_loaded`). Needs
 ## stages 5 and 6; with either missing nothing is wired. A listener not built is not wired.
 func stage_11(services: Services) -> void:
@@ -678,7 +734,7 @@ func stage_11(services: Services) -> void:
 		services.logger.fault(&"app", "stage 11: Game flow or Input was not built, nothing is wired")
 		return
 	var wiring: Wiring = Wiring.new()
-	wiring.wire_game_flow(services.game_flow, services.input, services.deferrer)
+	wiring.wire_game_flow(services.game_flow, services.input, services.deferrer, services.heroes)
 	wiring.wire_input(services.input, services.game_flow)
 	if services.movement != null:
 		wiring.wire_party_view_keeper(services.movement.view_keeper(), services.game_flow)
@@ -697,9 +753,10 @@ func stage_11(services: Services) -> void:
 
 ## Stage 12: the frame loop, set up with the parts it needs, then every step of a built module in
 ## ADR-0004 Decision 2's order, then `close_if_asked` (App's) as the last `f7_between` step. The
-## caller adds the node to the tree afterwards (`add_child`). Only Game flow's steps exist at
-## present; Settings' and Input's are added with their owners, and Save and load's would come before
-## `close_if_asked`. Never `timer`: it is null in play.
+## caller adds the node to the tree afterwards (`add_child`). Game flow's, Movement's, Heroes and
+## party's `end_frame` (`f5_end_frame`) and the presentation steps exist at present; Settings'
+## are added with their owner, and Save and load's would come before `close_if_asked`. Never
+## `timer`: it is null in play.
 func stage_12(services: Services, close_if_asked: Callable) -> void:
 	if services.frame_loop != null:
 		return
@@ -710,6 +767,10 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 	loop.add_step(&"f0_modes", services.game_flow.apply_pending)
 	loop.add_step(&"f0_modes", services.game_flow.step_loading)
 	loop.add_step(&"f4_stage", services.game_flow.count_stage)
+	if services.heroes != null:
+		# ADR-0004 Decision 2 (heroes-and-party story 013): "party down" is counted once a drawn
+		# frame, in `f5_end_frame`.
+		loop.add_step(&"f5_end_frame", services.heroes.end_frame)
 	if services.movement != null:
 		# ADR-0004 Decision 2: Movement's step in `w4_bodies` after the parts' owner (not built);
 		# the keeper's `step_view` last in `f4_stage`.

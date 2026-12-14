@@ -69,7 +69,6 @@ const NOT_YET_WIRED: Array = [
 	[&"hero_raised", "Conditions"],
 	[&"hero_raised", "HUD"],
 	[&"hero_raised", "Combat presentation"],
-	[&"party_down", "Game flow"],
 	[&"party_ready", "Hero actions"],
 	[&"party_ready", "Hits"],
 	[&"party_ready", "HUD"],

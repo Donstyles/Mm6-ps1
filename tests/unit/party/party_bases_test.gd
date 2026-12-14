@@ -605,30 +605,10 @@ func test_the_hits_fakes_are_fake_parties() -> void:
 	assert_true(quiet is FakeParty)
 
 
-func test_movement_stat_values_stands_in_with_neutral_answers_and_one_fault_each() -> void:
-	var sink: RecordingLogSink = RecordingLogSink.new()
-	var made: Object = MovementStatValues.new([], Log.new(sink))
-	assert_true(made is PartyStats)
-	if not made is PartyStats:
-		return
-	var values: PartyStats = made as PartyStats
-	var changes: Array[ModifierChange] = [_modifier(MIGHT, 1.0)]
-	var answer: ChangeAnswer = ChangeAnswer.new()
-	answer.accepted = true
-	var bases: Dictionary[StringName, float] = {}
+func test_movement_stat_values_is_no_party_stats_stand_in_any_more() -> void:
+	# Heroes-and-party story 021: App hands Movement Heroes and party as its `PartyStats`, so
+	# `MovementStatValues` keeps only `base_of` and is no `PartyStats`.
+	var made: Object = MovementStatValues.new([], Log.new(RecordingLogSink.new()))
 
-	assert_false(values.is_announcing())
-	assert_false(values.list_stat(BearerId.party(), MIGHT, StatListing.new()))
-	assert_eq(values.edge_of(SLOT, MIGHT), 0)
-	assert_eq(values.natural_of(SLOT, MIGHT), 0)
-	assert_eq(values.health_of(SLOT), 0)
-	assert_eq(values.mana_of(SLOT), 0)
-	assert_eq(values.band_of(SLOT), PartyStats.Band.WHOLE)
-	assert_false(values.is_down(SLOT))
-	assert_eq(values.party_state(), PartyStats.PartyState.NO_PARTY)
-	assert_false(values.hero_of(SLOT, HeroRecord.new()))
-	assert_false(values.apply(changes, answer))
-	assert_false(answer.accepted)
-	assert_false(values.add_creature_bearer(BearerId.for_creature(1), bases))
-	assert_false(values.remove_creature_bearer(BearerId.for_creature(1)))
-	assert_eq(sink.fault_count(), 13)
+	assert_false(made is PartyStats)
+	assert_true(made.has_method(&"base_of"))
