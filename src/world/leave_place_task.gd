@@ -6,12 +6,13 @@
 ##   collect, no announcement, no store call), `DONE`. Played: announces
 ##   `place_change_began(from, to)`, `PROGRESSED`; owners of things that cross with the party
 ##   answer at the drain after `step_loading`, before slice 2.
-## - Slice 2: World structure's `leave_held()`, one call with no query between: `area_left(from)`,
-##   then `free_held(TOLD)` (every RID freed, `cell_unloaded` per cell); `DONE`.
+## - Slice 2: World structure's `leave_held()`, one call with no query between (Guideline 9): the
+##   collect step's `collect()`, then `area_left(from)`, then `free_held(TOLD)` (every RID freed,
+##   then per cell `WorldState.cell_unloaded`, the last unloading the place, and `cell_unloaded`
+##   announced); `DONE`.
 ## - `abandon()`: nothing. Abandoned between slices (closing), the place stays held and teardown
 ##   frees it.
 ##
-## The collect before `area_left` and the store's `cell_unloaded` are ADR-0003's (story 014).
 ## Not thread-safe: main thread only.
 ##
 ## Usage:

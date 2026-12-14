@@ -8,7 +8,9 @@
 ## frames never sync navigation and one engine tick does (P5). Game flow's `level_changed` is
 ## connected to World structure's handler, as App's wiring will (story 013).
 ##
-## The store (`WorldState`, `RecordingCollectStep`) joins with story 014 (ADR-0003).
+## The store (story 014, ADR-0003): a real `WorldState` and a `RecordingCollectStep` sharing
+## `journal` with the test, handed to `setup`; `register_fields(store)` is called after `setup` and
+## before `add_child`, as App does at stage 10 (e).
 ##
 ## Usage:
 ## [codeblock]
@@ -50,6 +52,12 @@ var world_3d: World3D
 var tuning: WorldTuning
 var place: TestPlace
 var asker: ModeAsker = ModeAsker.new(&"harness")
+## The real store World structure tells (story 014).
+var store: WorldState
+## The collect step World structure is set up with; it appends `&"collect"` to `journal`.
+var collect_step: RecordingCollectStep
+## Shared with the collect step: a test may append its own entries to check order.
+var journal: Array[StringName] = []
 ## Standing nodes handed to `setup`.
 var figures: Node3D
 var party_view: Node3D
@@ -96,6 +104,8 @@ func _init(scene_root: Node, test_place: TestPlace, steps_per_slice: int = 1,
 	ledger = LoadedPlace.new()
 	registry = MoverRegistry.new(view, REGISTRY_GRID, logger)
 	tuning = WorldTuning.from_row({"load_steps_per_slice": steps_per_slice})
+	store = WorldState.new(logger)
+	collect_step = RecordingCollectStep.new(journal)
 
 	viewport = SubViewport.new()
 	viewport.name = "WorldViewport"
@@ -112,7 +122,9 @@ func _init(scene_root: Node, test_place: TestPlace, steps_per_slice: int = 1,
 	_world = WorldStructure.new()
 	_world.name = "PlaceRoot"
 	_world.setup(catalog, place_files, world_3d.space, nav_maps, _cells, ledger, registry.registrar(),
-			flow, asker, deferrer, tuning, figures, party_view, effects, logger, _make_sun)
+			store, collect_step, flow, asker, deferrer, tuning, figures, party_view, effects, logger,
+			_make_sun)
+	_world.register_fields(store)
 	viewport.add_child(_world)
 	flow.level_changed.connect(_world._on_level_changed)
 
@@ -125,6 +137,11 @@ func world() -> WorldStructure:
 ## The cell states World structure writes.
 func cells() -> CellStates:
 	return _cells
+
+
+## How many times World structure called the collect step (ADR-0008 Key Interfaces).
+func collect_calls() -> int:
+	return collect_step.collect_calls()
 
 
 ## The concrete load task last made by `load_task_for`, for `units_done()`.

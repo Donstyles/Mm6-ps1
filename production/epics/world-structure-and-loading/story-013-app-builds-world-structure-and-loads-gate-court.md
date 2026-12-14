@@ -88,3 +88,12 @@ The epic's aim in one run of the game: the baked `gate_court` loads behind Loadi
 - Depends on: `story-004-place-catalog.md`, `story-007-place-root-and-load-place-task.md`, `story-008-leave-place-task-and-free-held.md`, `story-010-teardown-frees-everything.md`, `story-011-arrival-placements.md`, `story-012-real-baked-place-through-threaded-files.md`
 - Depends on (other epics): place-pipeline `story-017-gate-court-baked-and-walked.md` (its bake criterion: `gate_court` in `assets/baked/`); world queries story 029 (`world_nav_classes.json`, the data list `NavMaps` and the catalog take); period-rendering `story-025-warm-up-task.md` (Complete) and `story-029-place-loaded-points-the-sun.md`; App's stage 9 `WorldDisplay` and stage 10 (b) render-bridge lines (owed to the boot epic, no story yet: period-rendering story 006 notes them)
 - Unlocks: place-pipeline `story-018-gate-court-look-signed-off.md`; period-rendering story 029's no-black-frame stills; the party-movement epic's `place_at`
+
+## Lead ruling (2026-12-14, carried from story 014)
+
+This story also lands story 014's App lines at stage 10 (e):
+- `services.world.setup(<catalog>, <files>, <space>, <nav_maps>, <cells>, <ledger>, <registrar>, services.world_state, services.save_and_load, <the remaining arguments unchanged>)`;
+- `services.world.register_fields(services.world_state)` straight after `setup` and before `add_child(services.world)`;
+- `services.save_and_load.bind_places(services.world.place_tasks())` straight after `add_child`;
+- in `tests/integration/app/app_stage_ten_save_and_load_test.gd`, `assert_false(save_and_load.places_bound(), ...)` becomes `assert_true(save_and_load.places_bound(), "bound at stage 10 (e)")`;
+- copy `production/epics/world-structure-and-loading/held/app_stage_ten_binds_places_test.gd.txt (drop the .txt)` into `tests/integration/app/` and run it.

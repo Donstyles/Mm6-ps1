@@ -2,18 +2,25 @@
 ## node under `WorldViewport`, and its loader. It holds one `Place` (with `Sun`, `Cells`, `Parts`)
 ## at a time and swaps it; it never changes the scene. Cell and part collision are server bodies,
 ## regions are server regions, all in the `LoadedPlace` ledger (Decision 6). Its two Loading tasks
-## are made by `load_place_task` and `leave_place_task` (until story 014's `WorldPlaceTasks`).
+## are made by `load_place_task` and `leave_place_task`, and handed to Save and load as the
+## `PlaceTasks` adapter `place_tasks()` (a `WorldPlaceTasks`).
 ##
-## The store (`WorldState`, `CollectStep`, `register_fields`, `game/world.place`) is ADR-0003's and
-## joins in story 014: `setup` takes ADR-0008's parameters except `store` and `collect_step`.
+## The store (ADR-0003; ADR-0008 Decisions 4, 8, 9): World structure registers kind `world` (field
+## `place`, kept) and writes `game/world.place` at each load's `DONE`; tells the store each cell
+## loaded at `DONE` and each cell unloaded when a played place is freed, after the collect and
+## `area_left`. An unplayed place, a retry and teardown reach no store call. Every other record's
+## `place` is its owner's to move.
 ##
 ## Not thread-safe: main thread only (every server call, ADR-0008 Guidelines).
 ##
 ## Usage:
 ## [codeblock]
-## world.setup(catalog, files, space, nav_maps, cells, ledger, registry.registrar(), flow, asker,
-##         deferrer, tuning, figures, party_view, effects, logger)       # Boot stage 10 (e)
+## world.setup(catalog, files, space, nav_maps, cells, ledger, registry.registrar(), world_state,
+##         save_and_load, flow, asker, deferrer, tuning, figures, party_view, effects, logger,
+##         sun_maker)                                                     # Boot stage 10 (e)
+## world.register_fields(world_state)
 ## parent.add_child(world)
+## save_and_load.bind_places(world.place_tasks())
 ## # App's wiring hands Game flow's level_changed to world._on_level_changed (an R row)
 ## flow.request_loading([], [world.load_place_task(&"gate_court")],
 ##         &"exploring", asker)
@@ -46,6 +53,12 @@ const LOG_TAG: StringName = &"world"
 ## The `sys` text key Movement's `place_at` fails with when `arrival` is false (ADR-0008 Decision 4;
 ## the failure itself is Movement's).
 const KEY_ARRIVAL_UNKNOWN: StringName = &"sys.loading.arrival_unknown"
+## World structure's game-wide record: where the party is (ADR-0008 Decision 9).
+const WORLD_RECORD: String = "game/world"
+## The kind of `WORLD_RECORD`, registered by `register_fields`.
+const WORLD_KIND: StringName = &"world"
+## The kept `StringName` field of `WORLD_RECORD` naming the place of the last load's `DONE`.
+const PLACE_FIELD: String = "place"
 
 var _catalog: PlaceCatalog
 var _files: PlaceFiles
@@ -54,6 +67,10 @@ var _nav_maps: NavMaps
 var _cells: CellStates
 var _ledger: LoadedPlace
 var _parts: PartRegistrar
+var _store: WorldState
+var _collect_step: CollectStep
+var _place_writer: FieldWriter = null
+var _place_tasks: WorldPlaceTasks = null
 var _modes: ModeRequests
 var _asker: ModeAsker
 var _deferrer: Deferrer
@@ -70,13 +87,16 @@ var _stray_progress: Array[float] = [0.0]
 ## Before `add_child`; stores references only (ADR-0005) and adds the three standing nodes
 ## (`figures`, `party_view`, `effects`, built and not in the tree) under `PlaceRoot`. `space` is
 ## the world space (`WorldViewport.find_world_3d().space`); `ledger` comes from Boot stage 7;
-## `parts` is the `MoverRegistry`'s `registrar()`. `modes`, `asker` and `deferrer` are kept for
+## `parts` is the `MoverRegistry`'s `registrar()`. `store` is the one `WorldState` (stage 7) and
+## `collect_step` is Save and load (stage 10 (a)); both are soft: with a null `store` no store
+## call is made and `load_place_task(&"")` names no place; with a null `collect_step` a played
+## place is left with no collect. Makes the `place_tasks()` adapter. `modes`, `asker` and `deferrer` are kept for
 ## the crossings in play (Decision 10, not built yet). `sun_maker`, `func() -> DirectionalLight3D`,
 ## makes each `Place`'s `Sun`: the render code is the one maker of a `DirectionalLight3D`
 ## (`tools/ci/render_check.sh`), so it is handed in; with none a `Place` has no `Sun`.
 func setup(catalog: PlaceCatalog, files: PlaceFiles, space: RID, nav_maps: NavMaps,
-		cells: CellStates, ledger: LoadedPlace, parts: PartRegistrar,
-		modes: ModeRequests, asker: ModeAsker, deferrer: Deferrer, tuning: WorldTuning,
+		cells: CellStates, ledger: LoadedPlace, parts: PartRegistrar, store: WorldState,
+		collect_step: CollectStep, modes: ModeRequests, asker: ModeAsker, deferrer: Deferrer, tuning: WorldTuning,
 		figures: Node3D, party_view: Node3D, effects: Node3D, logger: Log,
 		sun_maker: Callable = Callable()) -> void:
 	_catalog = catalog
@@ -86,19 +106,56 @@ func setup(catalog: PlaceCatalog, files: PlaceFiles, space: RID, nav_maps: NavMa
 	_cells = cells
 	_ledger = ledger
 	_parts = parts
+	_store = store
+	_collect_step = collect_step
 	_modes = modes
 	_asker = asker
 	_deferrer = deferrer
 	_tuning = tuning
 	_logger = logger if logger != null else NullLog.new()
 	_sun_maker = sun_maker
+	_place_tasks = WorldPlaceTasks.new(leave_place_task, load_place_task)
 	for node: Node3D in [figures, party_view, effects]:
 		if node != null:
 			add_child(node)
 
 
+## Registers kind `world` (field `place`: `StringName`, kept; ADR-0008 Decision 9) in `store` and
+## keeps the `FieldWriter`, World structure's only way to write `game/world.place`. App calls it
+## right after `setup`, before `add_child`, at stage 10 (e). A second call logs one fault and keeps
+## the first writer; a refused registration (the kind already registered elsewhere) leaves no
+## writer, and the store has logged its fault.
+##
+## Usage:
+## [codeblock]
+## world.setup(...)
+## world.register_fields(world_state)
+## [/codeblock]
+func register_fields(store: WorldState) -> void:
+	if _place_writer != null:
+		_logger.fault(LOG_TAG, "register_fields called again; the first writer is kept")
+		return
+	if store == null:
+		_logger.fault(LOG_TAG, "register_fields was handed no store")
+		return
+	_place_writer = store.register(WORLD_KIND, PLACE_FIELD, StateClass.KEPT, TYPE_STRING_NAME)
+
+
+## The `PlaceTasks` adapter made once in `setup` (null before it), for
+## `SaveAndLoad.bind_places`, Title's owner and App's launch. It holds only Callables of this
+## node's `leave_place_task` and `load_place_task`.
+##
+## Usage:
+## [codeblock]
+## save_and_load.bind_places(world.place_tasks())   # App, stage 10 (e)
+## [/codeblock]
+func place_tasks() -> PlaceTasks:
+	return _place_tasks
+
+
 ## A new `LoadPlaceTask` (`&"load_place"`) for `place_name`, for a Loading's `tasks`. `&""` is the
-## place the store names (story 014); until then it fails as an unknown place.
+## place the store's `game/world.place` names, read at the task's every `begin()`; when the store
+## names none the task fails `sys.loading.place_unknown`.
 func load_place_task(place_name: StringName) -> LoadingTask:
 	return LoadPlaceTask.new(self, place_name)
 
@@ -152,7 +209,9 @@ func live_rid_count() -> int:
 ## Frees the held place, if any (Decision 6): every cell `NOT_LOADED`, every body then its shape,
 ## every region, parts out through `PartRegistrar.remove_part`, scratch spaces, `Place` removed
 ## and `free()`d, the record cleared, the class maps' regions forgotten. With `TOLD`, and only for a
-## place whose load reached `DONE`, then announces `cell_unloaded` per cell. Never queries.
+## place whose load reached `DONE`, then per cell tells the store `cell_unloaded` (the last cell
+## unloads the place, ADR-0003 Decision 3) and announces `cell_unloaded`. `SILENT` makes no store
+## call (Guideline 10). Never queries.
 func free_held(mode: FreeMode) -> void:
 	if _ledger == null:
 		return
@@ -168,6 +227,8 @@ func free_held(mode: FreeMode) -> void:
 		_nav_maps.clear_regions()
 	if told:
 		for cell_id: String in cell_ids:
+			if _store != null:
+				_store.cell_unloaded(place_name, cell_id)
 			cell_unloaded.emit(place_name, cell_id)
 
 
@@ -177,11 +238,13 @@ func held_played() -> bool:
 	return _ledger != null and _ledger.played
 
 
-## `LeavePlaceTask` slice 2, in one call with no query between (Decision 8): announces
-## `area_left` for the held place, then `free_held(TOLD)` (every RID freed, `cell_unloaded` per
-## cell). Story 014 adds the collect in front.
+## `LeavePlaceTask` slice 2, in one call with no query between (Decision 8; Guideline 9): the
+## collect step's `collect()` first, then `area_left` for the held place, then `free_held(TOLD)`
+## (every RID freed, then per cell the store's `cell_unloaded` and the announcement).
 func leave_held() -> void:
 	var place_name: StringName = held_place_name()
+	if _collect_step != null:
+		_collect_step.collect()
 	area_left.emit(place_name)
 	free_held(FreeMode.TOLD)
 
@@ -326,9 +389,27 @@ func announce_change_began(from_place: StringName, to_place: StringName) -> void
 	place_change_began.emit(from_place, to_place)
 
 
-## `LoadPlaceTask`'s `DONE`: announces `cell_loaded` per cell of `manifest`, in its order, then
-## `place_loaded(place_name)`.
+## `LoadPlaceTask`'s `DONE` (Decision 4 step 4; Guideline 10: the store hears of a cell only
+## here): per cell of `manifest`, in its order, tells the store `cell_loaded` (a cell already
+## counted is a no-op there) and announces `cell_loaded`; then writes `game/world.place` through
+## World structure's writer; then announces `place_loaded(place_name)`. With a store and no writer
+## (`register_fields` not called) the write is skipped with one fault.
 func announce_loaded(place_name: StringName, manifest: PlaceManifest) -> void:
 	for cell: PlaceCell in manifest.cells:
+		if _store != null:
+			_store.cell_loaded(place_name, cell.cell_id)
 		cell_loaded.emit(place_name, cell.cell_id)
+	if _store != null:
+		if _place_writer == null:
+			_logger.fault(LOG_TAG, "game/world.place not written: register_fields was not called")
+		else:
+			_place_writer.set_field(WORLD_RECORD, WORLD_KIND, PLACE_FIELD, place_name)
 	place_loaded.emit(place_name)
+
+
+## The place the store's `game/world.place` names; `&""` with no store or no such record.
+func stored_place() -> StringName:
+	if _store == null:
+		return &""
+	var value: Variant = _store.get_field(WORLD_RECORD, PLACE_FIELD, &"")
+	return value if value is StringName else &""

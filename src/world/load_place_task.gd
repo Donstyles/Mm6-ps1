@@ -2,8 +2,9 @@
 ## behind Loading, a bounded slice a frame (ADR-0004's `LoadingTask`). Re-run by "try again".
 ##
 ## - `begin()`: polls each stray once (Decision 7); frees a place this run built
-##   (`free_held(SILENT)`: it was never played, so no `area_left` and no `cell_unloaded`); resolves
-##   the name and finds its manifest (none: the first slice fails `sys.loading.place_unknown`);
+##   (`free_held(SILENT)`: it was never played, so no `area_left`, no `cell_unloaded` and no store
+##   call); resolves the name (`&""`: the place the store's `game/world.place` names, read at each
+##   `begin()`) and finds its manifest (none: the first slice fails `sys.loading.place_unknown`);
 ##   makes the `Place` node with `Sun` (from World structure's sun maker), `Cells` and `Parts`
 ##   (not yet in the tree), one `CellJob` a
 ##   cell and one `PartJob` a part (the bake refuses a part with no files, place-pipeline story
@@ -16,7 +17,9 @@
 ##   the last part puts `Place` under `PlaceRoot`; then waits until every class map with a region of
 ##   this place has moved past its largest recorded iteration id (a class with none counts as
 ##   synced at once). Then `DONE`: the scratch space freed, every cell navigation-ready for every
-##   class, the ledger `done`, `cell_loaded` per cell and `place_loaded` announced.
+##   class, the ledger `done`, then the store is told (World structure's `announce_loaded`): per
+##   cell `WorldState.cell_loaded` and `cell_loaded` announced, `game/world.place` written, then
+##   `place_loaded` announced. The store hears of a cell only here (Guideline 10).
 ## - `PROGRESSED` when a unit was done or a fraction rose, `WORKING` when not. A failure is
 ##   `FAILED` with the first failure's key: `sys.loading.place_unknown`, `sys.loading.file_failed`,
 ##   `sys.loading.wrong_type` or `sys.loading.cell_probe_failed` (Text's `sys` group).
@@ -26,8 +29,7 @@
 ##   work, freed by the next leave or `begin()`); every other cell is freed and set `NOT_LOADED`.
 ##   After `DONE` it has nothing in hand.
 ##
-## It never reads machine time and never waits. The store side of `DONE` (`WorldState.cell_loaded`,
-## `game/world.place`) is story 014's.
+## It never reads machine time and never waits.
 ##
 ## Usage:
 ## [codeblock]
@@ -42,6 +44,9 @@ extends LoadingTask
 const KEY_PLACE_UNKNOWN: StringName = &"sys.loading.place_unknown"
 
 var _world: WorldStructure
+# The name asked for; `&""` is resolved from the store at each begin().
+var _asked_name: StringName
+# The name this run loads.
 var _place_name: StringName
 var _manifest: PlaceManifest = null
 var _place: Node3D = null
@@ -65,9 +70,11 @@ var _abandoned: bool = false
 var _cell_job_maker: Callable = Callable()
 
 
-## A task that loads `place_name` into `world`. `&""` is the place the store names (story 014).
+## A task that loads `place_name` into `world`. `&""` is the place the store's `game/world.place`
+## names, read at each `begin()`.
 func _init(world: WorldStructure, place_name: StringName) -> void:
 	_world = world
+	_asked_name = place_name
 	_place_name = place_name
 
 
@@ -82,6 +89,7 @@ func begin() -> void:
 	if _world.held_place_name() != &"" or _world.live_rid_count() > 0:
 		_world.free_held(WorldStructure.FreeMode.SILENT)
 	_reset()
+	_place_name = _asked_name if _asked_name != &"" else _world.stored_place()
 	_manifest = _world.place_catalog().manifest_of(_place_name) if _place_name != &"" else null
 	if _manifest == null:
 		_fail_key = KEY_PLACE_UNKNOWN

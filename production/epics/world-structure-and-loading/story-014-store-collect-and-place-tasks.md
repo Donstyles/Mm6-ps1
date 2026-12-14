@@ -1,13 +1,13 @@
 # Story 014: World structure tells the store: it collects before `area_left`, tells `WorldState` of each cell at `DONE` and at the free, writes `game/world.place` through its `FieldWriter`, resolves `load_place_task(&"")` from the store, and hands its tasks to Save and load through `PlaceTasks`
 
 > **Epic**: World structure and area loading
-> **Status**: Blocked (world-state stories, boot bases CollectStep and PlaceTasks, save-and-load collect slice; see Lead rulings)
+> **Status**: Complete (lead rulings 2026-12-14, after build; the App lines are carried by story 013)
 > **Layer**: Core (`src/world/`)
 > **Type**: Integration
 > **Estimate**: L
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14
 
 Unblocked 2026-12-14: ADR-0003 was accepted under the owner's standing approval (control manifest 2026-12-14.2).
 
@@ -35,10 +35,10 @@ Everything of ADR-0008 that rests on the store, kept out of stories 007 to 013: 
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a played place left through the harness with a `RecordingCollectStep` and a real `WorldState`, **THEN** exactly one collect comes before `area_left` in the same call, and afterwards the store has cleared the place's lost-on-unload fields (Validation 7, the store's part).
-- [ ] **GIVEN** a later task `FAILED` and "try again", **THEN** one collect in all, no `cell_unloaded` reached the store, and the store counts the cells once with `game/world.place` naming the place; the same after the load `DONE` and `place_at` `FAILED` on an unknown arrival, then "try again" (Validation 8).
-- [ ] **GIVEN** an owner that sets `place` in answer to `place_change_began` and one that does not, **THEN** the first keeps its lost-on-unload field across a crossing and across a crossing whose load fails once and is retried; the second loses it (Validation 9).
-- [ ] **GIVEN** `load_place_task(&"")` after the store names `gate_court`, **THEN** it loads `gate_court`; **AND** App hands `world.place_tasks()` to `save_and_load.bind_places` at stage 10 (e), and `WorldPlaceTasks` holds only Callables.
+- [x] **GIVEN** a played place left through the harness with a `RecordingCollectStep` and a real `WorldState`, **THEN** exactly one collect comes before `area_left` in the same call, and afterwards the store has cleared the place's lost-on-unload fields (Validation 7, the store's part).
+- [x] **GIVEN** a later task `FAILED` and "try again", **THEN** one collect in all, no `cell_unloaded` reached the store, and the store counts the cells once with `game/world.place` naming the place; the same after the load `DONE` and `place_at` `FAILED` on an unknown arrival, then "try again" (Validation 8).
+- [x] **GIVEN** an owner that sets `place` in answer to `place_change_began` and one that does not, **THEN** the first keeps its lost-on-unload field across a crossing and across a crossing whose load fails once and is retried; the second loses it (Validation 9).
+- [ ] **GIVEN** `load_place_task(&"")` (World structure's half done and tested; App's `bind_places` line is the lead's, held) after the store names `gate_court`, **THEN** it loads `gate_court`; **AND** App hands `world.place_tasks()` to `save_and_load.bind_places` at stage 10 (e), and `WorldPlaceTasks` holds only Callables.
 
 ---
 
@@ -72,7 +72,7 @@ Everything of ADR-0008 that rests on the store, kept out of stories 007 to 013: 
 **Story Type**: Integration
 **Required evidence**: `tests/integration/world/place_store_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/integration/world/place_store_test.gd`, 10 tests (`bash tests/run.sh place_store_test`, exit 0). App's half is held for the lead (see Completion notes).
 
 ---
 
@@ -88,3 +88,28 @@ Everything of ADR-0008 that rests on the store, kept out of stories 007 to 013: 
 
 1. The store does not exist yet. This story is Blocked until: the world-state epic's stories (`WorldState`, `FieldWriter`, `StateClass`, module `src/persistence/world_state/`) are written and built; boot story 006b adds the `@abstract` bases `CollectStep` and `PlaceTasks` with the fakes `RecordingCollectStep` and `RecordingPlaceTasks` (ADR-0005); and a save-and-load slice (`CollectStep`'s side and `bind_places`) is written ahead of system 27's GDD.
 2. No stand-in store is built in `src/world/`: tests use the real `WorldState`.
+
+## Completion notes (2026-12-14)
+
+Built after the blockers landed (world-state 001 to 011, boot 006b, save-and-load 001, place-pipeline 014). Where the story's text predates them, the code as built was followed:
+
+1. `setup` takes `store: WorldState` and `collect_step: CollectStep` after `parts`, in ADR-0008's Key Interfaces order; the earlier `sun_maker: Callable = Callable()` stays last. Both are soft (ADR-0005): with no store no store call is made and `load_place_task(&"")` names no place; with no collect step a played place is left with no collect.
+2. `PlaceTasks` is boot 006b's base in `src/world/place_tasks.gd` (not under `src/persistence/`). `WorldPlaceTasks` (`src/world/world_place_tasks.gd`) holds only the two Callables `leave_place_task` and `load_place_task`, made once in `setup`; `place_tasks()` returns it.
+3. `register_fields(store)` registers kind `world`, field `place`, `StateClass.KEPT`, `TYPE_STRING_NAME`, and keeps the writer; a second call is one fault and keeps the first. Constants `WORLD_RECORD`, `WORLD_KIND`, `PLACE_FIELD` on `WorldStructure`.
+4. `leave_held()` (slice 2): `collect()`, `area_left`, then `free_held(TOLD)`, which per cell calls `WorldState.cell_unloaded` then announces `cell_unloaded`. `SILENT` (unplayed, retry, teardown) makes no store call.
+5. `announce_loaded` (`DONE`): per cell `WorldState.cell_loaded` then the announcement; then `game/world.place` through the writer (one fault if `register_fields` was not called); then `place_loaded`.
+6. `LoadPlaceTask` keeps the asked name and resolves `&""` at every `begin()` through `WorldStructure.stored_place()` (new, for the tasks), so a task made before the store names a place still loads it, and "try again" re-reads it.
+7. Test support: `tests/harness/place_harness.gd` now builds a real `WorldState` (`store`), a `RecordingCollectStep` sharing `journal`, calls `setup` with both and `register_fields(store)` before `add_child`, and gives `collect_calls()` (ADR-0008's harness interface). New fake `tests/support/fakes/scripted_place_at_task.gd` (`ScriptedPlaceAtTask`, Movement's `place_at` stand-in) for Validation 8's second case. The "gate_court" and "b" of the tests are the in-memory test place held in the catalog under those names.
+8. Leak trap found: run alone, a suite holding the place harness and naming `WorldState` or `FieldWriter` in its own typed vars left world_state.gd, field_writer.gd, load_result.gd and log.gd in use at exit (exit 3). The suite holds them as `Object`. Worth a line in tests/README.md "Known leak traps" (not in this story's files).
+9. Consequence of Guideline 10 worth the lead's eye: an unplayed place freed by a leave (or by a later load's `begin()`) keeps its cells counted in the store, since no store call is made. On a load of a save the store is replaced and on a new game cleared, so this matters only for a future crossing out of a never-played place.
+
+Seen failing (before the code, stubs in place): 9 of 10 failed by assertion (the empty-store `place_unknown` test passed, as the old code already failed `&""`). Deliberate breaks, each restored: collect moved after `area_left` failed `test_leaving_a_played_place_collects_once_before_area_left_in_one_call_then_unloads_it_in_the_store`; a store `cell_unloaded` on every free failed the two retry tests, the retried-crossing traveller test and the unplayed test; `&""` resolved at `_init` instead of `begin()` failed `test_load_place_task_of_empty_reads_the_place_the_store_names_at_begin`.
+
+Remaining (the lead's, `src/app/`): at stage 10 (e), once story 013 builds `Services.world`, pass `services.world_state, services.save_and_load` to `setup`, call `register_fields(services.world_state)` before `add_child`, and `services.save_and_load.bind_places(services.world.place_tasks())` after it. The held App test is `app_stage_ten_binds_places_test.gd` (to go to `tests/integration/app/`); `app_stage_ten_save_and_load_test.gd`'s `assert_false(save_and_load.places_bound(), ...)` flips to true with that line.
+
+## Lead rulings (2026-12-14, after build)
+
+1. World structure's side is Complete. The App stage 10 (e) lines (pass `services.world_state` and `services.save_and_load` to `setup`, `register_fields` before `add_child`, `bind_places(services.world.place_tasks())` after it, the `places_bound()` assertion flipped) and the held test `app_stage_ten_binds_places_test.gd` move to story 013, which builds `services.world`. The held test is kept at `production/epics/world-structure-and-loading/held/` as a .txt; story 013's builder copies it into `tests/integration/app/`.
+2. The `tests/harness/place_harness.gd` edit is accepted: it is the one caller of `setup` and had to move with the signature.
+3. The new leak trap (a harness suite holding typed `WorldState` or `FieldWriter` vars) is added to `tests/README.md`.
+4. An unplayed place freed with no store call leaves its cells counted (ADR-0008 Guideline 10). Accepted: a load replaces the store and a new game clears it. A crossing out of a never-played place, if one is ever designed, carries this as its own criterion.
