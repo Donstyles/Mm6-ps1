@@ -48,6 +48,8 @@ signal cell_unloaded(place_name: StringName, cell_id: String)
 ## render bridge.
 signal place_loaded(place_name: StringName)
 
+## The node's name in the tree (ADR-0008 Decision 1: `WorldViewport` / `PlaceRoot`), set by `setup`.
+const NODE_NAME: StringName = &"PlaceRoot"
 ## The log tag of every line World structure writes.
 const LOG_TAG: StringName = &"world"
 ## The `sys` text key Movement's `place_at` fails with when `arrival` is false (ADR-0008 Decision 4;
@@ -78,13 +80,15 @@ var _tuning: WorldTuning
 var _logger: Log
 var _sun_maker: Callable
 var _torn_down: bool = false
+# Decision 10: closing began, so a pending crossing is dropped (recorded by `_on_closing_began`).
+var _closing: bool = false
 # Decision 7's stray list: path to how many requests of it an abandoned task left in flight.
 var _strays: Dictionary[String, int] = {}
 # Reused by `poll_strays`.
 var _stray_progress: Array[float] = [0.0]
 
 
-## Before `add_child`; stores references only (ADR-0005) and adds the three standing nodes
+## Before `add_child`; names the node `PlaceRoot`, stores references only (ADR-0005) and adds the three standing nodes
 ## (`figures`, `party_view`, `effects`, built and not in the tree) under `PlaceRoot`. `space` is
 ## the world space (`WorldViewport.find_world_3d().space`); `ledger` comes from Boot stage 7;
 ## `parts` is the `MoverRegistry`'s `registrar()`. `store` is the one `WorldState` (stage 7) and
@@ -115,6 +119,7 @@ func setup(catalog: PlaceCatalog, files: PlaceFiles, space: RID, nav_maps: NavMa
 	_logger = logger if logger != null else NullLog.new()
 	_sun_maker = sun_maker
 	_place_tasks = WorldPlaceTasks.new(leave_place_task, load_place_task)
+	name = NODE_NAME
 	for node: Node3D in [figures, party_view, effects]:
 		if node != null:
 			add_child(node)
@@ -253,7 +258,9 @@ func leave_held() -> void:
 ## its shape, every region, the parts, any scratch space, `Place` freed), then the class maps, then
 ## polls each stray once and takes the finished (one still in flight is left: at exit it leaves only
 ## an engine warning, P6); last, drops every connection App made to its handlers (Game flow's
-## `level_changed`). Announces nothing; leaves `live_rid_count()` at 0 (Guideline 12). Safe twice:
+## `level_changed`, `top_changed` and `closing_began`) and every connection App made from its own
+## signals (wiring 19, `place_loaded` to the render bridge), since a torn-down World structure
+## announces nothing again (world story 013). Announces nothing; leaves `live_rid_count()` at 0 (Guideline 12). Safe twice:
 ## the second call does nothing. App calls it in reverse Boot order after the last frame;
 ## `_exit_tree` is the net (ADR-0005). A freed map leaves `NavigationServer3D.get_maps()` at the
 ## server's next sync.
@@ -274,6 +281,9 @@ func teardown() -> void:
 	for incoming: Dictionary in get_incoming_connections():
 		var heard: Signal = incoming["signal"]
 		heard.disconnect(incoming["callable"])
+	for announced: Signal in [place_change_began, area_left, cell_loaded, cell_unloaded, place_loaded]:
+		for outgoing: Dictionary in announced.get_connections():
+			announced.disconnect(outgoing["callable"])
 
 
 ## Requests an abandoned task left in flight and not yet taken (Decision 7; for tests and logs).
@@ -289,6 +299,25 @@ func stray_count() -> int:
 func _on_level_changed(level: ClockView.Level) -> void:
 	if level == ClockView.Level.RUNNING and _ledger != null and _ledger.done:
 		_ledger.played = true
+
+
+## Game flow's `top_changed` (D; Decision 10): a displaced crossing is asked again by a deferred
+## call the next time the top shows its own Crossing. Crossings are not built yet (Decision 10's
+## story), so no crossing is ever pending and the answer defers nothing. Wired now because the
+## catalogue lists the row and the wire check compares every row (world story 013).
+func _on_top_changed(_top: TopState) -> void:
+	pass
+
+
+## Game flow's `closing_began` (R; Decision 10): records that closing began, so a pending crossing
+## is dropped. Only records.
+func _on_closing_began() -> void:
+	_closing = true
+
+
+## True once `closing_began` was heard (Decision 10; for tests until crossings read it).
+func closing_heard() -> bool:
+	return _closing
 
 
 func _exit_tree() -> void:

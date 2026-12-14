@@ -40,7 +40,8 @@ func test_the_bridge_is_torn_down_between_sound_and_save_and_load_with_every_nod
 	var lines: Array[String] = result["lines"]
 
 	assert_eq(result["code"], 0, "\n".join(lines))
-	assert_true(lines.has("PROBE bridge built_after=SaveAndLoad built_before=VoiceBusPool"),
+	# World structure (stage 10 (e), world story 013) now sits between the bridge and Sound's pool.
+	assert_true(lines.has("PROBE bridge built_after=SaveAndLoad built_before=WorldStructure"),
 			"\n".join(lines))
 	var before: int = lines.find(
 			"PROBE bridge_watch before_teardown pool=true held=%d lights_under_viewport=true bridge_in_tree=true viewport_in_tree=true"

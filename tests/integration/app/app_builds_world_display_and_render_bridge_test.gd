@@ -237,7 +237,8 @@ func test_the_bridge_sits_after_sound_and_before_interface_and_after_save_and_lo
 	assert_true(bridge.get_index() < _child_index(app, &"InterfaceLayer"), "before InterfaceLayer")
 	var at: int = services.built.find(bridge)
 	assert_eq(at, services.built.find(services.save_and_load) + 1, "straight after save_and_load")
-	assert_true(services.built[at + 1] is VoiceBusPool, "before Sound's pieces")
+	assert_true(services.built[at + 1] == services.world, "then World structure, stage 10 (e) (world story 013)")
+	assert_true(services.built[at + 2] is VoiceBusPool, "before Sound's pieces")
 	assert_eq(services.built.count(bridge), 1)
 
 
@@ -320,17 +321,23 @@ func test_a_resize_sizes_the_viewport_in_that_frame_and_later_frames_leave_it() 
 
 # ---- AC-4: the wiring rows --------------------------------------------------------------------
 
-func test_the_bridge_has_no_row_wired_yet_and_hears_no_catalogue_signal() -> void:
+func test_the_bridge_hears_only_world_structures_place_loaded_wired_last() -> void:
+	# World structure story 013 wires 19: `place_loaded` to `_on_place_loaded`, the bridge's one row.
 	var services: Services = _boot().services()
 	var bridge: RenderBridge = services.render_bridge
 
-	assert_true(WiringCatalogue.NOT_YET_WIRED.has([&"place_loaded", "render bridge"]),
-			"wiring 19 stays on NOT_YET_WIRED (world-structure story 013)")
-	assert_false(WireCheck.wire_methods(Wiring).has(&"wire_render_bridge"))
-	assert_false(services.wiring.has_method(&"wire_render_bridge"))
+	assert_false(WiringCatalogue.NOT_YET_WIRED.has([&"place_loaded", "render bridge"]),
+			"wiring 19 is wired (world-structure story 013)")
+	assert_true(WireCheck.wire_methods(Wiring).has(&"wire_render_bridge"))
 	assert_not_null(bridge)
-	if bridge != null:
-		assert_eq(bridge.get_incoming_connections().size(), 0, "no signal is connected to the bridge")
+	if bridge == null:
+		return
+	var incoming: Array[Dictionary] = bridge.get_incoming_connections()
+	assert_eq(incoming.size(), 1, "one signal is connected to the bridge")
+	if incoming.size() == 1:
+		assert_true((incoming[0]["signal"] as Signal).get_object() == services.world)
+		assert_eq((incoming[0]["signal"] as Signal).get_name(), &"place_loaded")
+		assert_eq((incoming[0]["callable"] as Callable).get_method(), &"_on_place_loaded")
 
 
 # ---- AC-5, in process: two Boots, each torn down ----------------------------------------------

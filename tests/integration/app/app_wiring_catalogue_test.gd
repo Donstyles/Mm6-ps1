@@ -19,7 +19,8 @@ func test_table_each_blocked_listener_carries_the_record_that_blocks_it() -> voi
 				assert_false(String(WiringCatalogue.BLOCKED[listener[0]]).is_empty())
 
 	assert_true(seen.has("Figures"))
-	assert_true(seen.has("render bridge"))
+	assert_false(WiringCatalogue.BLOCKED.has("render bridge"),
+			"ADR-0002 is Accepted: the render bridge is not blocked (world story 013)")
 	for name: String in WiringCatalogue.BLOCKED:
 		assert_true(seen.has(name), "a blocked listener is in a row: %s" % name)
 

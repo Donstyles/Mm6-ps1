@@ -1,5 +1,6 @@
 ## World structure's data (ADR-0008 Key Interfaces `WorldTuning`; ADR-0007): the knobs file
-## `assets/data/world/world_knobs.json`. Slug `world`, shared with world queries' `CollisionSchema`
+## `assets/data/world/world_knobs.json`: the slice budget, the launch place, and the bake's cell
+## and navigation cell figures. Slug `world`, shared with world queries' `CollisionSchema`
 ## (one folder, each file claimed by one schema). A value outside its range is a shipped-data
 ## fault, so the file is refused and Boot stops (ADR-0007 Decision 5's default; no `on_bad`).
 ##
@@ -26,5 +27,19 @@ func _init() -> void:
 	# 1 to start (ADR-0013 Decision 6: raised only from a benchmark file); 64 is ADR-0008's ceiling.
 	knobs.whole(&"load_steps_per_slice", 1, 64) \
 			.means("Main-thread steps a place load runs a slice at most (ADR-0008 Decision 4).") \
+			.owned_by(_OWNER)
+	knobs.ident(&"launch_place") \
+			.means("The place the launch Loading builds; refused or unknown in the catalog stops Boot (ADR-0008 Decisions 4, 11).") \
+			.owned_by(_OWNER)
+	# The bake's own figures (`tools/place/data/place_bake_knobs.json`, `place_nav_knobs.json`);
+	# `tests/integration/world/world_knobs_match_bake_test.gd` holds them equal.
+	knobs.number(&"cell_size", 8.0, 256.0, &"m") \
+			.means("Side of every cell's square, as the bake cuts places (ADR-0001; ADR-0008 Decision 5).") \
+			.owned_by(_OWNER)
+	knobs.number(&"nav_cell_size", 0.01, 1.0, &"m") \
+			.means("Navigation cell size of every class map, the bake's (ADR-0008 Decision 5).") \
+			.owned_by(_OWNER)
+	knobs.number(&"nav_cell_height", 0.01, 1.0, &"m") \
+			.means("Navigation cell height of every class map, the bake's (ADR-0008 Decision 5).") \
 			.owned_by(_OWNER)
 	knobs_file(KNOBS_FILE_ID, 1, true, knobs, WorldTuning.from_row)

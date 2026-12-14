@@ -39,6 +39,18 @@ func wire_party_view_keeper(keeper: PartyViewKeeper, modes: ModeRequests) -> voi
 	modes.mode_changed.connect(keeper._on_mode_changed)
 
 
+## 11 World structure: Game flow's three announcements it hears, in the owner's declaration order
+## (ADR-0008 Key Interfaces; Decision 4's played flag and Decision 10's crossings): `level_changed`
+## (R, records the played flag), `top_changed` (D, a displaced crossing asked again; nothing pending
+## until crossings are built) and `closing_began` (R, drops a pending crossing). World structure's
+## `teardown()` drops them.
+func wire_world_structure(world: WorldStructure, modes: ModeRequests) -> void:
+	_record(&"wire_world_structure", [world, modes])
+	modes.level_changed.connect(world._on_level_changed)
+	modes.top_changed.connect(world._on_top_changed)
+	modes.closing_began.connect(world._on_closing_began)
+
+
 ## 15 Options handout: the one listener of `options_changed` (ADR-0015 Decision 8); the handout
 ## connects itself in `listen()`.
 func wire_options_handout(handout: OptionsHandout, view: OptionsView) -> void:
@@ -66,6 +78,15 @@ func wire_sound(sound: Sound, modes: ModeRequests, input: InputActions) -> void:
 	modes.top_changed.connect(sound._on_top_changed)
 	input.focus_lost.connect(sound._on_focus_lost)
 	input.focus_regained.connect(sound._on_focus_regained)
+
+
+## 27 The render bridge, wiring 19 (ADR-0005 Decision 9 stage 11; ADR-0002 Key Interfaces): World
+## structure's `place_loaded` to `_on_place_loaded`, which only records; the bridge points the
+## place's sun in its own next `present` (period-rendering story 029). Wired last, after Sound;
+## World structure's `teardown()` drops it.
+func wire_render_bridge(bridge: RenderBridge, world: WorldStructure) -> void:
+	_record(&"wire_render_bridge", [bridge, world])
+	world.place_loaded.connect(bridge._on_place_loaded)
 
 
 ## Test seam: the arguments the named wire method was called with, in order; empty when it was

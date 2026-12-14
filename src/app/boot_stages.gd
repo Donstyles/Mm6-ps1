@@ -5,6 +5,10 @@ extends RefCounted
 
 ## Where the shipped data files live (ADR-0007 Decision 8).
 const DATA_ROOT: String = "res://assets/data"
+## Where the baked places live, one folder each holding `manifest.res` (ADR-0008 Decision 11).
+const BAKED_ROOT: String = "res://assets/baked"
+## The label of World structure's `ModeAsker` (ADR-0005 Decision 4), for its crossings (Decision 10).
+const WORLD_ASKER: StringName = &"world"
 ## The prefix of every audio bus Sound makes (ADR-0012 Decision 2).
 const SOUND_BUS_PREFIX: StringName = &"snd_"
 ## Four heroes, fixed for the run (ADR-0012 Decision 9).
@@ -200,18 +204,37 @@ func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
 	_append_built(services, [services.input])
 
 
-## Stage 7, the store lines (ADR-0005 Decision 9; ADR-0003 Decision 12; world-state story 011):
-## the one `WorldState` over App's logger, then `chance` registered before any other registration,
-## `master_seed` KEPT `TYPE_INT` in [0, `ChanceStreams.MASTER_SEED_MAX`], and
+## Stage 7 (ADR-0005 Decision 9), the store lines first (ADR-0003 Decision 12; world-state story
+## 011): the one `WorldState` over App's logger, then `chance` registered before any other
+## registration, `master_seed` KEPT `TYPE_INT` in [0, `ChanceStreams.MASTER_SEED_MAX`], and
 ## `require("game/chance", "master_seed")`. Returns the `chance` writer, which App alone holds for
 ## the new-game task (ADR-0005 Decision 4); a prefilled store is kept and nothing is registered
-## into it (null). The store has no `teardown()`, so it is not appended to `built`. `save_file`,
-## World structure's other lines and `game_flow.register_fields` follow here with their stories.
-## First, before the prefilled-store return, World structure's `LoadedPlace` ledger, made once (boot
-## story 020; ADR-0005 Decision 9): it has no `teardown()`, so it is not appended to `built`.
-func stage_7(services: Services) -> FieldWriter:
-	if services.loaded_place == null:
-		services.loaded_place = LoadedPlace.new()
+## into it (null). The store has no `teardown()`, so it is not appended to `built`. `save_file` and
+## `game_flow.register_fields` follow here with their stories.
+## Then World structure's lines (ADR-0008 Decisions 5, 6, 11; boot story 020; world story 013): the
+## `LoadedPlace` ledger, made once whatever else is missing; then, with a data catalogue, the
+## `PlaceCatalog` over the nav classes data list, `load_all(BAKED_ROOT, report)` (a refused place is a
+## `REFUSED` entry); the world knobs' `launch_place` checked against it, refused or unknown being one
+## `STOP` entry in `report` (App then stops Boot on the failure screen) and nothing more built; then
+## `CellStates` and `NavMaps` from the world knobs' cell figures, `NavMaps` appended to `built`. With
+## no `report` (tests that call the stages one by one) the catalog's entries go nowhere and a launch
+## place the catalog does not hold is one fault instead. With no data catalogue (tests) only the
+## ledger is made, and nothing is logged.
+##
+## Example (App's `_boot`):
+## [codeblock]
+## _chance_writer = stages.stage_7(_services, report)
+## if report.stops_boot():
+##     ...   # the start-up failure screen, nothing after stage 7
+## [/codeblock]
+func stage_7(services: Services, report: ValidationReport = null) -> FieldWriter:
+	var chance: FieldWriter = _build_store(services)
+	_build_world_pieces(services, report)
+	return chance
+
+
+# Stage 7, the store lines (see `stage_7`).
+func _build_store(services: Services) -> FieldWriter:
 	if services.world_state != null:
 		return null
 	services.world_state = WorldState.new(services.logger)
@@ -219,6 +242,49 @@ func stage_7(services: Services) -> FieldWriter:
 			StateClass.KEPT, TYPE_INT, [0, ChanceStreams.MASTER_SEED_MAX])
 	services.world_state.require("game/chance", "master_seed")
 	return chance
+
+
+# Stage 7, World structure's lines (see `stage_7`). Each field is built only if it is null.
+func _build_world_pieces(services: Services, report: ValidationReport) -> void:
+	if services.loaded_place == null:
+		services.loaded_place = LoadedPlace.new()
+	if services.data == null:
+		return
+	var tuning: WorldTuning = services.data.knobs(WorldSchema.KNOBS_FILE_ID) as WorldTuning
+	if tuning == null:
+		services.logger.fault(&"app", "stage 7: the world knobs record is missing, so no place catalog, cells or nav maps are built")
+		return
+	var classes: Array[NavClass] = []
+	classes.assign(services.data.records(CollisionSchema.NAV_CLASSES))
+	if services.place_catalog == null:
+		services.place_catalog = PlaceCatalog.new(classes, services.logger)
+		services.place_catalog.load_all(BAKED_ROOT,
+				report if report != null else ValidationReport.new())
+	if not _launch_place_held(services, tuning.launch_place, report):
+		return
+	if services.cells == null:
+		services.cells = CellStates.new(tuning.cell_size, classes.size())
+	if services.nav_maps == null:
+		services.nav_maps = NavMaps.new(classes, tuning.nav_cell_size, tuning.nav_cell_height)
+		_append_built(services, [services.nav_maps])
+
+
+# ADR-0008 Decision 11: a refused launch place is a `STOP`, and so is one the catalog never saw
+# (world story 013). True when the catalog holds `launch_place`; else one `STOP` entry naming it in
+# `report`, or one fault with no report, and false.
+func _launch_place_held(services: Services, launch_place: StringName, report: ValidationReport) -> bool:
+	if services.place_catalog.has_place(launch_place):
+		return true
+	var found: String = "'%s', %s" % [launch_place,
+			"refused (see its REFUSED entry)" if services.place_catalog.is_refused(launch_place)
+			else "not in %s" % BAKED_ROOT]
+	var file: String = "%s/world/%s.json" % [DATA_ROOT, WorldSchema.KNOBS_FILE_ID]
+	if report == null:
+		services.logger.fault(&"app", "stage 7: the launch place %s" % found)
+		return false
+	report.add_entry(ValidationReport.Outcome.STOP, file, "launch_place",
+			"a place the place catalog holds", found, "Boot stops: the launch place cannot be loaded")
+	return false
 
 
 ## Stage 9, the parts built at this milestone, in ADR-0005 Decision 9's order: first, when `parent`
@@ -320,7 +386,10 @@ func _build_instance_slots(services: Services, knobs: RenderKnobs) -> void:
 
 
 ## Stage 10, the parts built at this milestone, in ruling 21's order: (a) Save and load over stage
-## 7's store, then (b) the render bridge set up over its handed pieces (boot story 020), then (c) the
+## 7's store, then (b) the render bridge set up over its handed pieces (boot story 020), then (e)
+## World structure set up, registered, added under `WorldViewport` and bound to Save and load (world
+## story 013; (d) has nothing built yet, and (e) needs neither Settings, Input nor Sound, so it comes
+## before them as (b) does), then (c) the
 ## voice pool, the engine output, Sound (set up, then added under `parent`), then (f) the bridge added
 ## under `parent` and the kit under its `InterfaceLayer`, then last the `OptionsHandout` and
 ## `hand_all()`. Connects nothing (stage 11 does). (a) needs only stage 7's store and (b) only its
@@ -331,6 +400,7 @@ func stage_10(services: Services, parent: Node, window: WindowSize,
 		bus_prefix: StringName = SOUND_BUS_PREFIX) -> void:
 	_build_save_and_load(services)
 	_build_render_bridge(services, window)
+	_build_world(services)
 	if services.settings == null or services.input == null or services.game_flow == null \
 			or services.sound != null:
 		# Nothing more is built, so nothing would sit between Sound and the bridge: (f) adds it now,
@@ -427,6 +497,51 @@ func _build_render_bridge(services: Services, window: WindowSize) -> void:
 	_append_built(services, [bridge])
 
 
+# Stage 10 (e) (ADR-0005 Decision 9; ADR-0008 Key Interfaces `setup`; world stories 013 and 014's
+# lead ruling): World structure over stage 7's catalog, cells, nav maps and ledger, the threaded file
+# source, the world space of `WorldViewport`, the registry's `registrar()`, the store and Save and
+# load (its collect step), Game flow, its own `ModeAsker`, the Deferrer, the world knobs, App's
+# logger and the bridge's `make_sun`; then `register_fields(world_state)` before `add_child` under
+# `WorldViewport`; then `bind_places(world.place_tasks())`. Figures, the bridge's `PartyView` and
+# Combat presentation's `Effects` are not built yet (ADR-0014 Proposed; period-rendering story 007;
+# the combat-presentation epic), so `setup` is handed null for the three standing nodes. With no
+# world display there is no world space: nothing is built and nothing is logged (as (b)); any other
+# missing piece is one fault naming every missing one. Appended to `built` after the bridge.
+func _build_world(services: Services) -> void:
+	if services.world != null or services.world_display == null:
+		return
+	var tuning: WorldTuning = null
+	if services.data != null:
+		tuning = services.data.knobs(WorldSchema.KNOBS_FILE_ID) as WorldTuning
+	var missing: PackedStringArray = PackedStringArray()
+	if tuning == null:
+		missing.append("the world knobs")
+	for piece: Array in [[services.place_catalog, "the place catalog"], [services.cells, "the cell states"],
+			[services.nav_maps, "the nav maps"], [services.loaded_place, "the LoadedPlace ledger"],
+			[services.mover_registry, "the mover registry"]]:
+		if piece[0] == null:
+			missing.append(piece[1])
+	if not missing.is_empty():
+		services.logger.fault(&"app", "stage 10 (e): %s missing, so World structure is not built"
+				% ", ".join(missing))
+		return
+	var viewport: SubViewport = services.world_display.world_viewport()
+	var sun_maker: Callable = Callable() if services.render_bridge == null else services.render_bridge.make_sun
+	var world: WorldStructure = WorldStructure.new()
+	world.setup(services.place_catalog, ThreadedPlaceFiles.new(), viewport.find_world_3d().space,
+			services.nav_maps, services.cells, services.loaded_place,
+			services.mover_registry.registrar(), services.world_state, services.save_and_load,
+			services.game_flow, ModeAsker.new(WORLD_ASKER), services.deferrer, tuning, null, null, null,
+			services.logger, sun_maker)
+	if services.world_state != null:
+		world.register_fields(services.world_state)
+	viewport.add_child(world)
+	services.world = world
+	_append_built(services, [world])
+	if services.save_and_load != null:
+		services.save_and_load.bind_places(world.place_tasks())
+
+
 # Stage 10 (f), first: the bridge enters the tree after Sound and before the kit's `InterfaceLayer`
 # (ADR-0005 Decision 9); it was set up at (b), before this `add_child` (Decision 2). Once only.
 func _add_render_bridge(services: Services, parent: Node) -> void:
@@ -514,7 +629,9 @@ func _build_title(services: Services) -> void:
 
 
 ## Stage 11: every connection in the game, one `wire_<module>` per listening module in the wiring
-## order (ADR-0006 Decision 4). Needs stages 5 and 6; with either missing nothing is wired.
+## order (ADR-0006 Decision 4): Game flow, Input, the keeper, World structure, the options handout,
+## the kit, Sound, and last the render bridge (wiring 19, World structure's `place_loaded`). Needs
+## stages 5 and 6; with either missing nothing is wired. A listener not built is not wired.
 func stage_11(services: Services) -> void:
 	if services.wiring != null:
 		return
@@ -526,12 +643,16 @@ func stage_11(services: Services) -> void:
 	wiring.wire_input(services.input, services.game_flow)
 	if services.movement != null:
 		wiring.wire_party_view_keeper(services.movement.view_keeper(), services.game_flow)
+	if services.world != null:
+		wiring.wire_world_structure(services.world, services.game_flow)
 	if services.options_handout != null:
 		wiring.wire_options_handout(services.options_handout, services.settings)
 	if services.kit != null:
 		wiring.wire_kit(services.kit, services.game_flow, services.input)
 	if services.sound != null:
 		wiring.wire_sound(services.sound, services.game_flow, services.input)
+	if services.render_bridge != null and services.world != null:
+		wiring.wire_render_bridge(services.render_bridge, services.world)
 	services.wiring = wiring
 
 
@@ -573,11 +694,30 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 	services.frame_loop = loop
 
 
-## Stage 13: Game flow starts at Boot. The last statement of `App._ready`. No launch task is run
-## here (the new-game task rests on ADR-0003), so the list is empty.
+## Stage 13: Game flow starts at Boot, the last statement of `App._ready` (ADR-0004 Decision 4,
+## Launch; ADR-0008 Decision 4's combat-room launch row as far as this milestone can run it; world
+## story 013): the launch tasks are `world.load_place_task(launch_place)` then the bridge's
+## `warm_up_task()`, last. A missing World structure or bridge leaves its task out. The new-game
+## task, the party build, the creature task, `place_at` and `figures_task` join the list with their
+## owners' stories. With a Title row Game flow leaves Boot for Title and keeps the list for its
+## Loadings; without one it leaves Boot for Loading with it.
 func stage_13(services: Services) -> void:
-	var launch_tasks: Array[LoadingTask] = []
-	services.game_flow.start(&"boot", launch_tasks, &"exploring")
+	services.game_flow.start(&"boot", launch_tasks(services), &"exploring")
+
+
+## The launch Loading's tasks, in ADR-0008 Decision 4's order (see `stage_13`). A test seam.
+func launch_tasks(services: Services) -> Array[LoadingTask]:
+	var tasks: Array[LoadingTask] = []
+	var tuning: WorldTuning = null
+	if services.data != null:
+		tuning = services.data.knobs(WorldSchema.KNOBS_FILE_ID) as WorldTuning
+	if services.world != null and tuning != null:
+		tasks.append(services.world.load_place_task(tuning.launch_place))
+	if services.render_bridge != null:
+		var warm_up: LoadingTask = services.render_bridge.warm_up_task()
+		if warm_up != null:
+			tasks.append(warm_up)
+	return tasks
 
 
 # Appends each module that has `teardown()` and is not there yet, in the order given.

@@ -49,6 +49,17 @@ var world_state: WorldState
 ## place, never replaced. Its views are handed out: `render_view()` to the render bridge (stage 10
 ## (b)). Not pre-fillable; it has no `teardown()`, so it is not in `built` (boot story 020).
 var loaded_place: LoadedPlace
+## Every place's manifest, read from `assets/baked/` at stage 7 after the data and checked once
+## (ADR-0008 Decision 11; world story 013). Read-only after Boot; no `teardown()`, not in `built`.
+## Not pre-fillable.
+var place_catalog: PlaceCatalog
+## Per cell of the held place: query state and navigation readiness (stage 7; ADR-0008 Decision 5).
+## Made once, refilled for every place; no `teardown()`, not in `built`. Not pre-fillable.
+var cells: CellStates
+## One navigation map per size class (stage 7; ADR-0008 Decision 5), in `built` so its maps are
+## freed even when World structure is not built; World structure's teardown frees them first.
+## Not pre-fillable.
+var nav_maps: NavMaps
 ## Save and load, the collect-and-bind slice (stage 10 (a); save-and-load story 001): the
 ## `CollectStep` World structure is set up with, over `world_state` and the saving modules' writers
 ## in the fixed order. Bound to World structure's `PlaceTasks` at stage 10 (e). Not pre-fillable.
@@ -73,6 +84,10 @@ var world_display: WorldDisplay
 ## (f); ADR-0002, ADR-0017 Decision 6). Its `present` is the last `f6_present` step. Not
 ## pre-fillable.
 var render_bridge: RenderBridge
+## World structure, the `PlaceRoot` node (stage 10 (e); ADR-0008 Decision 1): set up, its fields
+## registered, then added under `WorldViewport`, then its `place_tasks()` bound to Save and load.
+## In `built` after the render bridge. Not pre-fillable.
+var world: WorldStructure
 ## Sound (stage 10 (c)), set up and added under App.
 var sound: Sound
 ## The interface's root piece (stage 10 (f)), under the `InterfaceLayer`.

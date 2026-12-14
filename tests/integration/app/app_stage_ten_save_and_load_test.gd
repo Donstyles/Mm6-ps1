@@ -76,7 +76,7 @@ func test_boot_builds_save_and_load_over_the_one_store_with_no_writers_yet() -> 
 	assert_eq((save_and_load.get("_writers") as Array).size(), 0,
 			"no saving module has a save_writer() at this milestone")
 	assert_true(save_and_load is CollectStep, "World structure's setup can take it")
-	assert_false(save_and_load.places_bound(), "bind_places is stage 10 (e), story 014's")
+	assert_true(save_and_load.places_bound(), "bound at stage 10 (e)")
 	assert_eq(sink.fault_count(), 0, "Boot logged no fault")
 
 

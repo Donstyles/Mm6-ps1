@@ -27,11 +27,12 @@ func test_prefilled_log_sink_is_kept_and_the_logger_writes_to_it() -> void:
 	prefilled.log_sink = sink
 
 	var app: App = _launch(prefilled)
+	var before: int = sink.entries.size()  # Boot's own lines (the place catalog's count, world story 013)
 	app.services().logger.info(&"test", "hello")
 
 	assert_true(app.services().log_sink == sink, "the pre-filled sink was replaced")
 	assert_not_null(app.services().logger)
-	assert_eq(sink.entries, [[Log.Level.INFO, &"test", "hello"]])
+	assert_eq(sink.entries.slice(before), [[Log.Level.INFO, &"test", "hello"]])
 
 
 func test_app_with_nothing_prefilled_builds_a_console_sink() -> void:

@@ -105,10 +105,16 @@ func _boot() -> void:
 	stages.stage_4(_services)
 	stages.stage_5(_services)
 	stages.stage_6(_services, self, make_bindings_source)
-	_chance_writer = stages.stage_7(_services)
+	_chance_writer = stages.stage_7(_services, report)
+	if report.stops_boot():
+		# ADR-0008 Decision 11: a refused or unknown launch place is a STOP (world story 013): the
+		# start-up failure screen, nothing after stage 7.
+		stages.stage_3_failure(_services, self, report)
+		_services.start_up_failure.bind_choices(_try_again_pressed, _quit_pressed)
+		return
 	# Stage 8 is not built; stage 9 builds the world display (under App, after InputReader), the
-	# mover registry, InstanceSlots and Movement; stage 10 the render bridge, Sound, the kit and the
-	# options handout.
+	# mover registry, InstanceSlots and Movement; stage 10 the render bridge, World structure, Sound,
+	# the kit and the options handout.
 	_part_mover = stages.stage_9(_services, self)
 	stages.stage_10(_services, self, RootWindowSize.new(get_window()))
 	stages.stage_10_check_keys(_services, report)
@@ -134,14 +140,19 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	if not _torn_down and _services.logger != null:
 		_services.logger.fault(&"app", "App left the tree without close_if_asked tearing down")
-	# The audio buses and the global shader values live in the engine, not the tree: take them out so
-	# a later Boot in this process finds none carrying the prefix and adds the globals with no engine
-	# error (boot story 020). Neither needs the tree, so it is safe here; both are safe twice.
+	# The audio buses, the global shader values and the navigation maps live in the engine, not the
+	# tree: take them out so a later Boot in this process finds none carrying the prefix and adds the
+	# globals with no engine error (boot story 020), and no map is left at exit (world story 013).
+	# None needs the tree, so it is safe here; each is safe twice.
 	for module: Object in _services.built:
 		if module is VoiceBusPool:
 			(module as VoiceBusPool).teardown()
 		elif is_instance_valid(module) and module is RenderBridge:
 			(module as RenderBridge).teardown()
+		elif module is NavMaps:
+			# Server maps, not tree state (world story 013): World structure's own `_exit_tree` frees
+			# them when it was built; this covers a Boot that made them and no World structure.
+			(module as NavMaps).teardown()
 
 
 ## The last step of `f7_between` (ADR-0004 Decision 8): when an exit was wished, calls `teardown()`
@@ -188,6 +199,12 @@ func _try_again() -> void:
 	teardown_modules()
 	remove_child(screen)
 	screen.free()
+	# A STOP after stage 6 (world story 013) leaves stage 6's InputReader under App; the fresh Boot
+	# makes its own, so this one goes (a stage 3 failure never made one).
+	var reader: InputReader = _services.input_reader
+	if reader != null and is_instance_valid(reader) and reader.get_parent() == self:
+		remove_child(reader)
+		reader.free()
 	var fresh: Services = Services.new()
 	for field: StringName in _prefilled:
 		fresh.set(field, _prefilled[field])

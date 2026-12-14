@@ -19,7 +19,6 @@ const BUILD: int = 5
 ## Blocked Until Accepted).
 const BLOCKED: Dictionary = {
 	"Figures": "ADR-0014 (Proposed)",
-	"render bridge": "ADR-0002 (Proposed)",
 }
 
 ## Every listener in the wiring order (ADR-0006 Decision 4; settled by Events story 008). A wire
@@ -42,12 +41,9 @@ const UNBUILT_TYPES: Array[StringName] = []
 ## `[signal, listener]` pairs not wired yet. Only shrinks, as each module's wire is added.
 const NOT_YET_WIRED: Array = [
 	[&"mode_changed", "Save and load"],
-	[&"level_changed", "World structure"],
-	[&"top_changed", "World structure"],
 	[&"top_changed", "settings notice"],
 	[&"top_changed", "data report notice"],
 	[&"asker_told", "every asking module but the kit"],
-	[&"closing_began", "World structure"],
 	[&"closing_began", "Save and load"],
 	[&"closing_began", "Settings"],
 	[&"context_changed", "kit"],
@@ -157,7 +153,6 @@ const NOT_YET_WIRED: Array = [
 	[&"area_left", "Combat presentation"],
 	[&"area_left", "Sound"],
 	[&"place_loaded", "[the parts' owner 14]"],
-	[&"place_loaded", "render bridge"],
 	[&"loaded", "Game flow"],
 	[&"sound_requested", "[Captions 42]"],
 ]

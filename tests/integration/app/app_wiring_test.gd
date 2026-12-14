@@ -152,13 +152,15 @@ func _boot() -> App:
 
 func _owners(services: Services) -> Dictionary:
 	return {&"ModeRequests": services.game_flow, &"InputActions": services.input,
-			&"Deferrer": services.deferrer, &"Text": services.text, &"OptionsView": services.settings}
+			&"Deferrer": services.deferrer, &"Text": services.text, &"OptionsView": services.settings,
+			&"WorldStructure": services.world}
 
 
 func _listeners(services: Services) -> Dictionary:
 	return {"Game flow": services.game_flow, "Input": services.input, "Settings": services.settings,
 			"options handout": services.options_handout, "kit": services.kit,
 			"Sound": services.sound, "render bridge": services.render_bridge,
+			"World structure": services.world,
 			"party view keeper": services.movement.view_keeper() if services.movement != null else null}
 
 
