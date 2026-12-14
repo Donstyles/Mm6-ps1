@@ -203,6 +203,7 @@ Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". Th
 | 076 | [The loader records each piece's mesh instance RIDs and each part picture's in `PlaceRenderView`, puts the world-layer far forms under `Place`, and builds the far world at load](story-076-loader-records-piece-rids.md) | Integration | Ready | 2 | ADR-0020 (D3, D4), ADR-0008 |
 | 077 | [In CI every baked place draws the same picture with `PieceCuller` on and off from every eye of its benchmark route and 500 seeded walkable eyes, and its worst view stays within the counts with culling on](story-077-culling-never-changes-the-picture.md) | Integration | Ready | 2 | ADR-0020 (D2, Validation 1, 2), ADR-0013 |
 | 078 | [In the non-release marking mode a key turns culling off and on, and the owner can mark what vanished at that spot](story-078-culling-key-in-marking-mode.md) | Integration | Ready | 2 | ADR-0020 (D2), ADR-0001 |
+| 079 | [A mover's shadow takes the shadow tone of the ground it falls on: `sun_keep` is baked per corner in the shader's light space, written in `CUSTOM1`, and used by the sun's cut](story-079-shadow-tone-per-corner.md) | Logic | Ready | 2 | ADR-0001 (D6, revised 2026-12-14), ADR-0002 (D7) |
 
 
 ### The first playable milestone

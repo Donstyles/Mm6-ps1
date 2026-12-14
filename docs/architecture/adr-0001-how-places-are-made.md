@@ -251,14 +251,33 @@ Measured, software GL:
    table. A border edge is therefore cut at the same point for the cells on both sides, and no
    cut leaves a vertex on another triangle's edge.
 
-   **Two tones from the bake** (ADR-0014's asks (c) and (d), ADR-0002 row 12). The bake's light
-   at a vertex is its sky part plus `s` times its sun part, so it knows both. On open ground
-   (the open air, normal y at least 0.9, `s` = 1) it takes, per channel and in the space the
-   shader multiplies (`to_light()`'s), the ratio of the light without the sun part to the light
-   with it; `shadow_keep` is the largest ratio, rounded up to the next 1/255, so a mover's full
-   shadow is never darker than the baked shadow; the report gives the spread, and a spread over
-   0.02 is a warning. `shade_light` is the median light of open ground with `s` = 0. A place
-   with no such ground takes ADR-0002's render-data default for each and the report says so.
+   **Two tones from the bake** (ADR-0014's asks (c) and (d), ADR-0002 row 12; revised
+   2026-12-14, see the revision note under Revision History). The bake's light at a vertex is
+   its sky part plus `s` times its sun part, so it knows both. The sun part is the sun's colour
+   times the corner's facing toward the sun, whether or not a sun ray reaches it (0 on a face
+   turned away). A sky ray below the horizon that hits a surface brings back `bounce_albedo` of
+   open ground's full-sun light, as part of the sky part; a mover's shadow therefore never takes
+   the bounce.
+   - **`sun_keep`, one per corner.** At every corner of a grounded triangle the bake takes, per
+     channel, `to_light(min(sky, 1)) / to_light(min(sky + sun, 1))`, the share of light a mover's
+     full shadow keeps there. It is worked in the space the shader multiplies: the baked light
+     is drawn as a display value (`tex x bake x 2`, the vertex colour holding half the light) and
+     the sun's call scales `to_light()` of it. It is rounded up to the next 1/255 and is never
+     below 1/255; a corner with no sun part takes 1. So, with a texture of 1, a mover's full
+     shadow at a corner draws that corner's own sky part, the light it would have had if the
+     bake had found no sun there: never darker than the baked shadow, and within one 1/255 step
+     of it in the shader's light space. A wall's baked shadow beside it differs only by the sky
+     the wall itself hides. `sun_keep` goes in `CUSTOM1` (below).
+   - **`shadow_keep`, one per place**: per channel, the median `sun_keep` over open ground (the
+     open air, normal y at least 0.9, `s` = 1), the lower middle on a tie. It is the place's
+     shadow tone wherever no corner's value applies: the shade patch under cover (ADR-0002
+     Decision 7), a figure's form term (ADR-0014 Decision 4), and a mesh written without
+     `CUSTOM1`. The report gives `sun_keep`'s range over open ground and counts the grounded
+     corners whose light was over 1 in a channel (clamped; there the keep is exact only for a
+     texture of 1, and a lighter texture's shadow comes out lighter, never darker).
+   - `shade_light` is the median light of open ground with `s` = 0. A place with no open ground
+     in full sun, or none in shade, takes ADR-0002's render-data default for `shadow_keep` or
+     `shade_light` and the report says so.
 
    For the picture ADR-0002 fixes:
    - Every surface names the shader that draws it, one of ADR-0002's table of grounded and plain
@@ -268,6 +287,16 @@ Measured, software GL:
      world mesh and part: `r` is `s` (0 on plain surfaces), `g`, `b`, `a` the haze colour. Vertex
      colour keeps the baked light and, in its alpha, the weight of the sun flecks; `UV2` keeps
      what the blend and sprite shaders use it for. Grounded meshes carry normals.
+   - `CUSTOM1` is R float on every grounded mesh (cells and baked parts): the corner's
+     `sun_keep` as three 1/255 steps packed into one whole number, r + 256 g + 65536 b, exact in
+     float32 and unpacked in `vertex()`. 0 means none was written, and the shader takes
+     `shadow_keep`; a travelling part writes 0, as it writes 0 for its haze colour. Plain
+     surfaces carry no `CUSTOM1`. Packed byte and half formats are not used for any custom
+     channel: on 4.7.2 under Compatibility an RGBA8 custom channel reaches the shader with its
+     first component only and an RGBA half one with its first two, while R, RGB and RGBA float
+     arrive whole (technical director's probe, 2026-12-14, llvmpipe; the same RGBA8 mesh reads
+     whole under Mobile). The same finding rules out RGBA half as a saving for `CUSTOM0` until a
+     probe shows otherwise.
    - Where `s` differs between the ends of an edge of a grounded triangle, the edge is split until
      it is no longer than `sun_share_edge` (0.5 m to start).
    - The `sprite` call is grounded (`spatial_env_sprite`): `s` on its vertices, each quad wound
@@ -551,10 +580,10 @@ Measured, software GL:
 
 | Record | Ask |
 |---|---|
-| ADR-0002 | Decision 12: own the opening-distance sharing rule, the open air resolved last by `room_at()`, its distances less `room_box_slack`; Decision 6: "every mesh the bake makes casts no shadow" means cells and baked parts; ask row 10: name ADR-0014. Its rows 12 and 13 are taken (Decisions 6 and 13) |
+| ADR-0002 | Decision 12: own the opening-distance sharing rule, the open air resolved last by `room_at()`, its distances less `room_box_slack`; Decision 6: "every mesh the bake makes casts no shadow" means cells and baked parts; ask row 10: name ADR-0014. Its rows 12 and 13 are taken (Decisions 6 and 13). Added 2026-12-14 (Decision 6 revision): Decision 7's sun call reads `sun_keep` from `CUSTOM1` and uses it in place of `shadow_keep` in the `cut` term only (0 read as `shadow_keep`); the patch and the dynamic branch keep `shadow_keep`; "never darker than the shadow tone" becomes never below the smaller of the two at the point (exactly `sun_keep` at s 1, `shadow_keep` at s 0); row 12's "within 0.02 on sunlit open ground" is met per corner; Criterion 25 gains a frame whose corners carry a `sun_keep` other than `shadow_keep` |
 | ADR-0010 | Navigation `cell_size` and `cell_height`; Decision 7: the bed under deep water is also left out of navigation (Decision 14 here); confirm that a seam between chunks never stops a sweep; confirm the sweep's normals and edge removal with back faces on; confirm the border rule with two cells joined on one map |
 | ADR-0008 | Use each cell's probe as the readiness check; say what a cell without collision is; far versions of cells and streaming. Its ask of this record (collision in chunks, `CellChunk`): met, Decision 14 |
-| ADR-0014 | None. Its asks (a) to (d) are taken: Decisions 6 and 14, `CellChunk.face_light`, `PlaceManifest.shade_light` |
+| ADR-0014 | None of its own asks are open: (a) to (d) are taken: Decisions 6 and 14, `CellChunk.face_light`, `PlaceManifest.shade_light`. Added 2026-12-14 (Decision 6 revision): Decision 4's form term should floor a figure's sun side at the `sun_keep` of the ground under its feet, not the place's `shadow_keep`, so its dark side sits near the baked shade around it. When the figure shader is built, ADR-0014 says whether it wants a per-corner `sun_keep` written beside `face_light` (12 bytes a face more); this record writes it on that ask |
 | ADR-0013 | None. Its ask is taken: Decision 7's placement checks and report |
 | Architecture § 6.6 | Run Boot's behaviour check with `backface_collision` on, the configuration the game uses; add `enable_ray_cast_face_index` to the physics settings Boot checks. § 10.3's ground kinds and room sounds are now in the manifest (Decisions 12 and 14) |
 
@@ -961,8 +990,10 @@ the baked cells with the release's files; that needs a store outside the reposit
   walls on the `wade_depth` line and no navigation over the deep part; under a deck 0.5 m above it
   the wall ends 0.01 m below the deck's lowest face, beside it 2 m above the surface; an unknown ground kind, an
   open bound and 25 creature placements each fail the bake; every `face_light` corner equals its
-  picture vertex; `shadow_keep` on a flat sunlit fixture leaves a full shadow within 0.02 of the
-  baked shadow, never darker.
+  picture vertex; at every sunlit grounded corner `sun_keep` leaves a full shadow at the corner's
+  own sky part, never darker and within 1/255 in the shader's light space, on flat and on tilted
+  open ground alike (revised 2026-12-14); on `gate_court` a mover's full shadow lands within 4 in
+  255 of a wall's baked shadow on the same paving beside it, never darker.
 
 ## Related
 - `prototypes/look-test-room/README.md` (findings 28 and 29); `prototypes/world-query-spike/` and
@@ -1050,6 +1081,37 @@ technical director's confirming look (Review record). 2026-12-13: cell collision
 (ADR-0008's ask). 2026-12-13: the two start values in Decision 13's fade follow ADR-0002 after the
 owner's look test: `haze_blend_side` 1.0 m (was 4 m) and `haze_fade_edge` 0.26 m (was 0.7 m); the
 technical director ruled it, and nothing else in this record changes.
+
+**2026-12-14, Decision 6 revised: a mover's shadow takes the shadow tone of the ground it falls
+on.** By the technical director, on the art-director's failed sign-off of place-pipeline story
+018 (criterion 5, `production/qa/evidence/place-pipeline-story-018-gate-court-look/evidence.md`)
+and that story's lead ruling 9. The owner approves all that leads to his goals (2026-12-14).
+- *What was wrong.* `shadow_keep` was one number per place, the largest open-ground ratio. On
+  `gate_court`, rolling ground tilted from a 30-degree sun gave 0.635 red, and a mover's shadow
+  on the flat court kept 0.669 of the light (measured) while the walls' baked shadows on the
+  same paving keep about 0.30 (display about 100 against 175 in sun). Two faults made that gap.
+  First, one number cannot follow ground whose sun part changes with its slope; the largest
+  keeps "never darker" true by being too light almost everywhere (the bake's spread warning,
+  0.579). Second, the ratio was taken on the baked values (story 008, ruling 2) while the shader
+  applies it to `to_light()` of them, as this Decision's text already said it should; on the
+  flat court that alone turns about 0.57 into 0.30.
+- *What changed.* `sun_keep` is worked per corner in `to_light()`'s space and written in
+  `CUSTOM1` (R float, three 1/255 steps packed); the sun's `cut` uses it. `shadow_keep` stays
+  in the manifest as the place's tone for the patch, the figure's form term and any mesh
+  without `CUSTOM1`, now the median `sun_keep` of open ground. The spread warning is gone: the
+  report gives `sun_keep`'s range and the clamped corners. The ground bounce of story 018
+  (lead ruling 1) is written into the rule. Asks of ADR-0002 (Decision 7, row 12, Criterion
+  25) and of ADR-0014 (Decision 4's floor) are added under Asks of other records.
+- *Kept.* ADR-0002's limits: Compatibility, one sun, every baked light in vertices, no engine
+  light in a cell, no second shadow pass, no texture. Cost: 4 bytes a grounded vertex and no
+  new varying (the shader packs `s` and the keep in one vec4).
+- *Built by* place-pipeline story 079
+  (`production/epics/place-pipeline/story-079-shadow-tone-per-corner.md`), which changes story
+  008's `shadow_tones` step, the cell and part writers and the shared light include, checked
+  against period-rendering story 019's bound.
+- *We will know it was right if* the seventh still of story 018 (the figure half in the
+  rampart's baked shadow, half in sun) shows the two shadows as one tone, within 4 in 255,
+  never darker, and the art-director passes criterion 5.
 
 ## Review record
 

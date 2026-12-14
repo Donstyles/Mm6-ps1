@@ -79,3 +79,7 @@ The concept's soft baked light 'darkest in recesses and where things meet the gr
 - Depends on: `production/epics/place-pipeline/story-008-light-and-sun-share-in-vertices.md`
 - Depends on: `production/epics/place-pipeline/story-041-kit-contract-and-ashlar-walls.md`
 - Unlocks: `story-062-sunken-temple-baked-and-walked.md`, `story-066-look-masonry-stairs-arches.md`
+
+## Lead note (2026-12-14, from story 079)
+
+- If this story darkens light after the bake's `shadow_tones` step, it must keep each corner's `sun_keep` (ADR-0001 Decision 6, revised 2026-12-14) consistent with the darkened light.
