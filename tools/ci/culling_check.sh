@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Place pipeline story 077: culling never changes the picture (ADR-0020 Validation 1 and 2). Runs
+# tests/picture/places/culling_same_picture.gd under xvfb with the project's renderer (Compatibility
+# on llvmpipe): every baked place drawn from its arrival eye and the seeded walkable eyes with
+# PieceCuller on and off, 0 pixels different, a planted miss caught, the worst view's counts judged.
+# Fails on a failed check, an engine ERROR line, a script or parse error, no PASS line, or a hang.
+# Missing xvfb-run is a failure, never a skip.
+#
+# Usage: bash tools/ci/culling_check.sh
+# Environment: GODOT (default `godot`), CULLING_EYES (seeded eyes a place, default the script's
+#   EYE_COUNT, 500), CULLING_TIME_LIMIT (seconds, default 1800)
+# Exit: 0 passed, 1 a check failed, 3 an engine error, 4 no xvfb-run, 124 a hang.
+set -u
+cd "$(dirname "$0")/../.."
+godot_bin="${GODOT:-godot}"
+limit="${CULLING_TIME_LIMIT:-1800}"
+script="tests/picture/places/culling_same_picture.gd"
+command -v xvfb-run >/dev/null || { echo "CULLING CHECK FAILED: xvfb-run not on the PATH"; exit 4; }
+args=()
+[ -n "${CULLING_EYES:-}" ] && args+=("--eyes=${CULLING_EYES}")
+log="$(mktemp)"
+user_root="$(mktemp -d)"
+trap 'rm -f "$log"; rm -r "$user_root"' EXIT
+XDG_DATA_HOME="$user_root" timeout "$limit" xvfb-run -a "$godot_bin" --audio-driver Dummy --fixed-fps 60 \
+  --path . -s "$script" -- "${args[@]}" >"$log" 2>&1
+code=$?
+cat "$log"
+rc=0
+if [ "$code" -eq 124 ]; then
+  echo "CULLING CHECK FAILED: $script did not end within ${limit} s"; rc=124
+elif [ "$code" -ne 0 ]; then
+  echo "CULLING CHECK FAILED: $script exited $code"; rc="$code"
+fi
+if grep -E -q "SCRIPT ERROR|Parse Error|Failed to load script|SHADER ERROR|^ERROR:|Shader uses global parameter" "$log"; then
+  echo "CULLING CHECK FAILED: the engine reported an error (see the lines above)"; rc=3
+fi
+if ! grep -q "^PICTURE PASS culling_same_picture" "$log"; then
+  echo "CULLING CHECK FAILED: no 'PICTURE PASS culling_same_picture' line"; [ "$rc" -eq 0 ] && rc=1
+fi
+[ "$rc" -eq 0 ] && echo "CULLING CHECK PASSED"
+exit "$rc"
