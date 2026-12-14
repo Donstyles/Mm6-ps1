@@ -884,6 +884,9 @@ Written 2026-12-12.
 - 2026-12-13, the review's re-grade: `extent_of`'s comment names `PictureView.picture_point` as
   the projection and says the box is this frame's; TR-feedback-018 and TR-feedback-024 have rows
   in GDD Requirements Addressed (they were answered but cited only here).
+- 2026-12-14, `technical-director`, revision while Proposed: Decision 4's form floor takes the
+  ground's `sun_keep` (`ground_keep`), carried by a `face_keep` table beside `face_light`;
+  Decision 9's patch keeps `shadow_keep` (Amendment 2026-12-14 (second) at the end).
 
 ## Amendment 2026-12-14: figures of hidden pieces and of resting creatures (ADR-0020's ask)
 
@@ -897,3 +900,34 @@ An ask, in force when both this record and ADR-0020 are Accepted.
   figure is rebuilt before the creature's first think after waking.
 - `figures_task` need build figures only for the creatures Active or Still when the place loads,
   if the choice above is to rebuild; the 24 animated and 16 with patch and skirt stay the caps.
+
+## Amendment 2026-12-14 (second): a figure's form floor takes the ground's keep
+
+A revision of this Proposed record, in force when it is Accepted. Written by the technical director
+for ADR-0001's ask (Decision 6 revised 2026-12-14, Asks of other records, row ADR-0014) and
+place-pipeline story 079 lead ruling 4, under the owner's standing approval. Where the lines above
+differ, this amendment governs.
+
+- **Decision 4, the form term.** The sun side's floor is the `sun_keep` of the ground under the
+  figure's feet, not the place's `shadow_keep`, so a figure's dark side sits near the baked shade
+  around it:
+  `a = mix(mix(vec3(1.0), ground_keep, form_depth), vec3(1.0), w)`. In sun the shade side keeps at
+  least `mix(1, ground_keep, form_depth)`, never below `ground_keep` while `form_depth` lies in 0 to
+  1. The cover term `b` is unchanged: `form_floor_cover` (0.55) is still clamped at load to at least
+  `shadow_keep`, because under cover a corner's `sun_keep` falls near black (ADR-0002 amendment
+  2026-12-14 (fourth)).
+- **Decision 2, where the keep comes from.** Yes to ADR-0001's question: the bake writes
+  `face_keep: PackedByteArray` beside `face_light` on every collision chunk, 12 bytes a face in the
+  shape's face order, per corner RGBA8 with rgb the corner's `sun_keep` in 1/255 steps (a unused,
+  255). `GroundLight.sample` interpolates it with the same barycentric weights as the light,
+  `FigureLight` eases it with the light (`figure_light_ease`), and "no light" keeps the last. A
+  figure built or jumped with no hit kept, and a flier, takes `shadow_keep`. ADR-0008's
+  `ChunkLight` gains `face_keep` (an ask of that record).
+- **To the shader**: instance uniform `ground_keep: vec3` beside `baked_light` and `sun_share`
+  (3 of the 16 a shader allows), set only when it moved by more than 1/255. It counts against
+  `instance_uniform_max`: 24 animated figures add 24.
+- **Cost**: 12 bytes a collision face, 2.4 MB for a 200,000-face place, beside `face_light`'s
+  same figure; one more interpolation per lookup.
+- **Decision 9 is unchanged**: the patch multiplies by `shadow_keep`, darker than the baked shade
+  under cover on purpose. Whether it may fall under the art bible's never-black floor of 20 is
+  ruled in ADR-0002's amendment 2026-12-14 (fourth): by light, not a clamp, measured again first.

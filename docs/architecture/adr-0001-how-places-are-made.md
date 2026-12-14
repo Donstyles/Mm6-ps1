@@ -1113,6 +1113,14 @@ and that story's lead ruling 9. The owner approves all that leads to his goals (
   rampart's baked shadow, half in sun) shows the two shadows as one tone, within 4 in 255,
   never darker, and the art-director passes criterion 5.
 
+**2026-12-14 (d), the light bake's fill and finer split, parts' frame, world tiles, bake time.** By
+the technical director. Written down as rules: the buried-corner fill and the finer sun split
+(Decision 6), world tiles (Decision 7), a part's `rest_transform` and `PlacePart.local_box`
+(Decision 8, Key Interfaces); the ground bounce confirmed as already written. New: a bake-time
+budget for the owner's loop (60 s at gate court's size, 15 minutes at ADR-0020's ceilings,
+container, proposed), light and splits reused by hash, and the report's warning where a shade
+patch under cover can fall under the never-black floor. Detail in Amendment 2026-12-14 (d).
+
 ## Review record
 
 Technical director, fourth form, 2026-12-12: CONCERNS, 6 blocking, 14 advisory.
@@ -1266,3 +1274,68 @@ present with its kind (Decision 9's failures apply to it), `PuzzleInfo` carries 
 `tools/ci/part_id_check.sh` checks the first argument of `puzzle(` as it checks `part(`. Why: a
 puzzle's variables are kept state (ADR-0003 Decision 4); an unlisted key would be set aside at
 every load.
+
+## Amendment 2026-12-14 (d): the light bake's fill and finer split, parts' frame, world tiles, bake time
+
+In effect from 2026-12-14. Written by the technical director for place-pipeline story 018 lead
+rulings 1, 12, 22 and 25, story 014 lead rulings 1, 2 and 4 (after build, ruling 4), and the bake
+time ruled with ADR-0013's amendment 2026-12-14 (b), under the owner's standing approval. Each line
+was read as inside its Decision when ruled; it is written here so the rule is not inferred. Where
+the lines above differ, this amendment governs.
+
+- **Decision 6, the ground bounce** (story 018 ruling 1). Already written into Decision 6's "Two
+  tones from the bake" by the 2026-12-14 revision: "A sky ray below the horizon that hits a
+  surface brings back `bounce_albedo` of open ground's full-sun light, as part of the sky part."
+  `bounce_albedo` 0.3 (story 018 ruling 3); 0 is story 008's bake exactly. No further change.
+- **Decision 6 step 4, buried corners** (story 018 ruling 12). A light sample is buried when the
+  ray straight up from its start first meets a face from behind (the builder triangle's own facing
+  is read; `face_index` from `TriangleMesh.intersect_segment`). "A corner whose sample starts inside
+  closed geometry takes the light and `s` of the darkest open corner next to it on the same face",
+  over triangles facing within `smooth_degrees`, in up to 6 rounds, in corner order (deterministic).
+  The darkest neighbour, not a mean: a mean drew lighter light in from farther out. A buried
+  corner's `sun_keep` is worked from its filled light as any corner's. The report counts buried
+  and filled corners. Open ground's `shade_light` no longer counts buried paving (gate court moved
+  to 0.21, 0.231, 0.266, story 018 ruling 13, before the later shade lift).
+- **Decision 6 steps 5 and 7, the finer sun split** (story 018 ruling 22). "An edge across which
+  `s` changes by more than `sun_share_step` is split until it is no longer than
+  `sun_share_least`; an edge with a buried end is not." `sun_share_step` 0.5, `sun_share_least`
+  0.0625 m, on top of the `sun_share_edge` (0.5 m) rule; `sun_share_step` 1.0 turns it off with no
+  code change. The report gives the largest change of `s` across an open edge longer than
+  `sun_share_least`. It stays on: the art-director signed story 018 with it. Gate court: 13,313
+  more vertices, 52,902 triangles drawn for the whole place against ADR-0013's 300,000 a view.
+- **Decision 7, world tiles** (story 018 ruling 25): "A builder surface may name a world tile; a
+  cell's or a part's meshes are one a room, shader and tile, and a tiled mesh takes the shared
+  material for that shader and texture." `PlaceBuilder.tile(path)` holds until changed, like
+  `ground`; an untiled mesh is exactly as before. Decision 6 step 9's "one mesh per room and
+  shader" reads "per room, shader and tile", so a piece (ADR-0020) is still hideable as one
+  group of meshes. A travelling part refuses a tile until its variant material has a texture slot
+  (story 018 ruling 27). Draw calls grow by the tiles a room uses; the report already counts them.
+- **Decision 8, a part's frame** (story 014 rulings 1 and 4). A part's `rest_transform` is a pure
+  translation to the bottom centre of its box (identity basis); its scene and its shape are written
+  relative to it. Key Interfaces' `PlacePart` row gains `local_box: AABB`, the part's box in its own
+  frame, which World structure hands `PartRegistrar.add_part` as `local_box` (ADR-0010 Decision 6
+  step 3). A pose (amendment (b)) is a transform of that frame; `rest` equals `rest_transform`.
+- **Decision 7, the report: the floor under cover** (ADR-0002 amendment 2026-12-14 (fourth)). The
+  report gives, over walkable ground with `s` 0, the darkest display value a full shade patch can
+  draw there (the corner's light times `shadow_keep` in `to_light()`'s space, times the tile's
+  mean where the triangle names one, else 1), and warns where it is under the art bible's
+  never-black floor of 20 in 255, naming the room. A warning, never a failure.
+- **Performance Implications, Bake Time: a budget for the owner's loop.** Bake time is a working
+  figure, never a player's; container figures, proposed:
+  - A place of gate court's size (about 50,000 drawn triangles) bakes within **60 s**. Today 64 s:
+    the two sun-split steps 40.6 s (`sun_split_walkable` 28.5 s, `sun_split_other` 12.1 s, about
+    3 ms a new vertex), the world-measure check about 10 s; 17 s before the finer split.
+  - The bake grows no faster than its triangles. The report gives each step's seconds and its
+    seconds per 10,000 output triangles. At today's cost a place at ADR-0020's ceilings (1,000,000
+    collision triangles, about 19 gate courts) would take about 20 minutes; the target there is
+    **15 minutes**, with the visibility bake's parallel processes (ADR-0020).
+  - **Reuse.** The light and both splits are reused when a hash of their inputs (the welded builder
+    triangles, the light knobs and the sun) is unchanged, as the visibility table is, so moving a
+    placement mark does not relight the place.
+  - `bake_limit_seconds` (180, `tools/place/data/place_run_knobs.json`) stays the watchdog; a place
+    that needs more sets its own limit (story 017 ruling 6).
+  - The finer split's cost is the first to cut: a follow-up story brings gate court's two split
+    steps to at most a quarter of 40.6 s with the seven stills unchanged within 1 in 255. Levers,
+    the builder's to choose and record: only the sun's rays at a split vertex, its sky part and
+    bounce taken from the edge's ends; a vertex's rays kept across split rounds; the split run in
+    parallel processes.

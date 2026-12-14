@@ -8,6 +8,8 @@ Accepted (2026-12-13)
 
 **Amended 2026-12-14 (one air):** every surface at one distance takes the same haze, world picture and far picture alike: the near curve to a 0.60 knee, then an even climb to min(`haze_most`, 0.92) at the haze end the bridge writes as the global `haze_end` (`far_far`, else `view_far`, else the knob), with a fog place marked by `haze_end` 0. One `haze_amount` in `env_haze.gdshaderinc`, twin `HazeFormulas.haze_amount`; it also names `HAZE_FROM_UNIFORM`. See `adr-0002-amendment-2026-12-14-one-air-haze.md`, which supersedes Decision 9's haze curve and its worked example, and the far-form curve of the 2026-12-14 (third) amendment.
 
+**Amended 2026-12-14 (fourth):** Decision 7's sun call reads each corner's `sun_keep` from `CUSTOM1` in the cut only, and "never darker" becomes never below the smaller of `sun_keep` and `shadow_keep` at the point; the shade patch under cover is held to the never-black floor by light, not by a clamp, measured again first. See Amendment 2026-12-14 (fourth) at the end.
+
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
 
@@ -2364,3 +2366,46 @@ lines above differ, this amendment governs.
 - **Distance** (Implementation Guidelines, "Distance"): "Which meshes are far ground is ADR-0001's
   and the loading ADR's to say" is answered: none inside the held place; other places are far
   forms.
+
+## Amendment 2026-12-14 (fourth): the per-corner sun keep, and the floor under cover
+
+In effect from 2026-12-14. Written by the technical director for place-pipeline story 079 lead
+ruling 4 (ADR-0001's ask, Decision 6 revised 2026-12-14) and place-pipeline story 018 lead ruling
+19, under the owner's standing approval. Where the lines above differ, this amendment governs.
+
+- **Decision 7, the sun's call reads the corner's keep.** `vertex()` unpacks `CUSTOM1.r` (R float,
+  r + 256 g + 65536 b, three 1/255 steps; ADR-0001 Decision 6) into a varying `keep`; 0 means none
+  was written and reads as `shadow_keep` (a travelling part, a mesh without `CUSTOM1`). The cut
+  becomes `DIFFUSE_LIGHT += v_base + v_lit * mix(vec3(1.0), keep, cut) * patch;`. **Only the cut
+  changes**: `patch` keeps `mix(vec3(1.0), shadow_keep, v_patch)`, and the dynamic branch keeps
+  `shadow_keep` in its patch. Why the patch keeps the place's tone: under cover a corner's sun part
+  is unblocked and large against a small sky part, so its `sun_keep` falls near black.
+- **"Never darker than the shadow tone" becomes the per-corner bound.** With `a = 1 - keep` in the
+  cut and `b = 1 - shadow_keep` in the patch, the product of the two factors is at least
+  `min(keep, shadow_keep)` at the point: exactly `keep` at s 1, `shadow_keep` at s 0. The per-light
+  bound for passes added under Compatibility is unchanged. No new varying: `s` and `keep` share
+  one vec4.
+- **Row 12's match is per corner.** A mover's full shadow on a corner draws that corner's own sky
+  part: the bake's full cut is within 1 in 255 of the baked shadow beside it (story 079, measured
+  on gate court). A mover's shadow narrower than 1 m may be lighter than the wall's baked shadow
+  by up to 8 in 255, never darker: the engine's soft shadow core (Decision 11), not the bake (story
+  079 ruling 1, `MOVER_SOFT_MAX` 8 in `places_gate_court_picture.gd`). If the art-director judges
+  that gap visible, Decision 11's filter is revisited, not the bake.
+- **Criterion 25** gains a frame whose corners carry a `sun_keep` other than `shadow_keep`: story
+  018's still 07 (a figure half in the rampart's baked shadow, half in sun) is that frame.
+- **The floor under cover** (story 018 ruling 19). The shade patch on the passage floor measured
+  about 19 in 255, under the art bible's never-black floor of 20 (Section 4, as ruled 2026-12-14 in
+  story 018 ruling 30: tones as shares of the same surface in full sun, the floor of 20 the one
+  absolute figure). Ruled:
+  - The floor binds the patch as it binds every pixel. **No clamp in the shader**: a clamp
+    flattens the patch on exactly the dark floors where it keeps a figure grounded, and passes
+    added under Compatibility would not hold it anyway (the per-light bound above). ADR-0014
+    Decisions 7 and 9 stand: under cover the patch is darker than the baked shade on purpose.
+  - The 19 was measured before story 018's shade lift (ruling 23: sky times 1.33, `shadow_keep`
+    from about 0.15 to 0.24 up to 0.26, 0.31, 0.43). Worked, not measured: the same patch now draws
+    about 24 (if the passage's light is mostly the bounce, which the lift held) to 28 (if it is sky). It is measured again, by a picture check of a figure standing in the passage
+    (1st percentile of the patch, at least 20), before anything changes.
+  - Where it is under 20, the order is the art-director's (story 018 ruling 32): the light under
+    cover first (story 037's per-place presets, or the bake's light in that room), then the tile's
+    value; never a lighter patch by hand. The bake's report warns where a full patch under cover
+    can fall under 20 (ADR-0001 amendment 2026-12-14 (d)), so the level designer meets it on paper.

@@ -884,6 +884,11 @@ shadow copy casting; no per-frame work for a Dormant creature's figure.
   (`far_forms_max`, `far_form_triangles_max`, `far_reach`) stay in
   `assets/data/world/world_visibility_knobs.json` with a `Schema`. No value changes. Recorded with
   ADR-0001's amendment 2026-12-14 (b); the rules are drafted for control manifest 2026-12-14.1.
+- 2026-12-14 (b): the tier cut's step 4 written down (Still held to `creatures_still_max`), a
+  wake's demotion taken through it, the sight-only line owed by creature-behaviour story 102, and
+  the recompute sliced into a job of `activity_settle_max` pieces a frame touching only its working
+  set; the activity step's 0.4 ms now bounds any one frame. By the technical director for story 106
+  rulings 1 to 3 (Amendment 2026-12-14 (b) at the end).
 
 ## Game-designer reading (2026-12-14)
 
@@ -1038,3 +1043,62 @@ percent a channel of the lossless one (it still averages to its palette role, Se
 block edge shows at the near read. Import settings are per file, so a texture compressed for one
 place is compressed everywhere it is used: the test shows every place that uses it. Once this
 record is Accepted, the art bible's Section 8 lines on lossless textures are brought into line.
+
+## Amendment 2026-12-14 (b): the tier cut's step 4, wakes through it, and a sliced recompute
+
+In effect from 2026-12-14. Written by the technical director for creature-behaviour story 106
+lead rulings 1 to 3 and story 102 lead ruling 2, under the owner's standing approval. Where the
+lines above differ, this amendment governs. Recorded in ADR-0013 by its amendment 2026-12-14 (b).
+
+- **Decision 6 step 4, a sight-only candidate** (story 102 ruling 2; owed since then). A quiet
+  candidate by sight alone (no route within `route_reach_max`, no act that reaches the party) takes
+  at best a Still slot: it passes over the Active slots, which stay for the next in rank
+  (`ActivityRows.still_only`). A creature that is not quiet keeps its rank's slot. This is what
+  Validation 4's grating case already says.
+- **Decision 6 step 4, the cut in four steps** (story 106 ruling 1). `ActivityRules.cut_tiers`:
+  (1) targets in rank order: a quiet creature that is no candidate is Dormant; the rest take the
+  first `creatures_active_max` Active slots, the next `creatures_still_max` Still, the rest
+  Dormant; (2) down: only a quiet creature ranked below its tier for `demote_delay`; (3) up: at
+  once, into a free slot of its target tier, else of the next tier down still above its own;
+  (4) **Still held to `creatures_still_max`**: while Still holds more than `creatures_still_max`
+  after steps 2 and 3, its lowest-ranked creature that is quiet and whose target is Dormant goes
+  Dormant at once, its `demote_delay` clock cut short, as Decision 7 makes room in Active. So the
+  registry holds at most `creatures_active_max + creatures_still_max` bodies outside named worst
+  frame (g). **Open case**, for a follow-up story: a Still tier over its cap that holds no
+  creature ranked out (only creatures whose move up failed). The rule it writes must keep Still at
+  `creatures_still_max` after every cut and must never take a creature whose piece is drawn to
+  Dormant to make room; the builder proposes it with a failing test and the lead rules.
+- **Decision 7, a wake's demotion goes through step 4** (story 106 ruling 2). When a wake finds
+  every Active slot held and demotes the lowest-ranked quiet Active creature to Still, step 4 runs
+  on the Still tier at once. If step 4 finds no Still creature to let go, the quiet Active creature
+  is not demoted; the woken creature takes a slot past `creatures_active_max` up to
+  `creatures_active_ceiling` (ADR-0013's named worst frame (g)), and at the ceiling it waits as
+  Decision 7 says. `creatures_still_max` therefore holds on every frame; only Active may pass its
+  cap, and only within (g).
+- **The recompute is sliced and touches only its working set** (story 106 ruling 3; ADR-0013
+  amendment 2026-12-14 (b)). Measured over fakes on a 128-piece, 256-placement two-floor place: a
+  recompute frame 1.83 to 2.60 ms against 0.4 ms, about one frame in 15.
+  - **A wake needs no search.** A wake (harm, a cry, a push) is served in the next
+    `w2_creatures` against the tiers the last cut left, with step 4 as above. Validation 8's timing
+    is unchanged.
+  - **Every other recompute is a job.** The interval, a change of the party's piece and a gate
+    change start a job, or restart the running one from the party's piece now. Each frame the job
+    settles at most `activity_settle_max` pieces across its classes' searches (a knob in
+    `ActivityKnobs`, set by the follow-up story from measurement so that one frame's share stays
+    inside 0.4 ms at x 1.5 on the container); in its last frame it lists the candidates, ranks and
+    cuts. The tiers of the last cut hold until then. `route_reach_max` (150 m) is unchanged.
+  - **Its latency is reported, not assumed.** For each place and class the bake's report gives the
+    most pieces any piece reaches within `route_reach_max`, and the frames a job takes at
+    `activity_settle_max`; a warning past `activity_job_frames_warn` (6, 0.1 s at 60). An
+    observation for the level designer, never a failure.
+  - **Decision 7's timings read with the job.** A gate opened in frame n wakes the creatures behind
+    it when the job begun in frame n + 1 ends; a Dormant creature has no think to miss. A drop into a
+    pit wakes its creatures when the job begun the frame the party's feet enter the pit's piece
+    ends, before the party lands for any drop the job's frames cannot cross (a 1 m fall takes about
+    27 frames at 60).
+  - **Only the working set is touched.** No pass over every placed creature: rows are stamped as
+    the search's costs already are, and feet and the quiet test are read only for Active and Still
+    creatures and the candidates the job lists. The real `ActivityCreatureView` answers from packed
+    arrays, never a dictionary per read.
+- **Decision 8, the activity step row** reads: 0.1 ms a frame, mean; **at most 0.4 ms in any one
+  frame**, a job's slice included. Time, proposed, inside row 8.

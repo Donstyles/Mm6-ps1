@@ -25,6 +25,10 @@ three numbers (true since 2026-12-13, its Decisions 9 and 13); a change its revi
 
 2026-12-13 (written, then revised the same day after the technical director's review)
 
+Revised 2026-12-14 (b): row 3's busy frame becomes named worst frame (h) at 2.0 ms, row 3 kept at
+0.5 ms; the activity step's 0.4 ms bounds any one frame of a sliced recompute; native code not
+funded; bake time referred to ADR-0001 (Amendment 2026-12-14 (b) at the end).
+
 ## Last Verified
 
 2026-12-13, Godot 4.7.2 (4.7.2.stable.official), agents' cloud container, headless only; exports
@@ -900,3 +904,51 @@ change. Changed in place:
   advise (Decision 3); the count of 718 blocks.
 - **GDD Requirements Addressed, TR-movement-018**: 718 + 2 a pushing part at worst.
 - **Review record**: the 419 and 1,439 notes keep their history and name the new figures.
+
+## Amendment 2026-12-14 (b): three container timings ruled
+
+In effect from 2026-12-14. Written by the technical director on three items routed by the leads,
+under the owner's standing approval ("I approve everything that leads to these goals",
+2026-12-14). Every figure below is the agents' cloud container (Linux, Xeon 2.30 GHz, 4 shared
+cores), never the reference class; Decision 3 holds throughout: times stay proposed and advise,
+counts block. Where the lines above differ, this amendment governs.
+
+- **Row 3, Heroes and party: the busy frame is a named worst frame (h); the row stays 0.5 ms.**
+  Source: heroes-and-party story 023 rulings 7 and 8; `production/qa/evidence/party-busy-frame.md`
+  ("Performance pass"). AC-27's frame (one modifier changed on each of 36 bearers in one frame)
+  measured 1.557 ms mean (2.209 before the performance pass, 5.986 before story 023). The analyst
+  puts GDScript's floor for that frame on this machine at about 0.7 to 0.9 ms; no GDScript change
+  reaches 0.5 ms. Ruled:
+  - Row 3 stays **0.5 ms as a mean over a scene**, which is what a row is (Decision 4). A typical
+    frame changes a handful of bearers, not 36.
+  - AC-27's frame is **named worst frame (h)**: all 36 bearers changed in one frame, allowed up to
+    4 times row 3, **2.0 ms at the class**. Container 1.557 ms is 2.34 ms at x 1.5, over (h) by
+    about 0.34 ms; the analyst's remaining GDScript steps (one pass for flat and percent totals in
+    `_work_out_steps`, `held_index` handed from `check_change` to `make_change`, an integer bearer
+    key) are worked out at about 1.3 ms container, 1.95 ms at x 1.5, inside (h). Those steps are
+    funded as a follow-up story.
+  - **Native code is not funded now.** A GDExtension modifier store is the one route to 0.5 ms for
+    this frame, but it adds a native toolchain, per-platform binaries and a second language to a
+    one-owner hobby project, to win a stress frame. It is reopened, as a new record evaluating the
+    GDExtension (ADR-0018 Key Interfaces stay the contract), only if the benchmark on the class
+    (Decision 9) shows either (h) over 2.0 ms after the GDScript follow-up, or row 3's mean over
+    0.5 ms in S2.
+  - The GDD owner is told (Decision 3): AC-27's time half compares the frame with (h)'s 2.0 ms;
+    the harness's `BUDGET_MS` names (h), not row 3.
+- **Row 8, the activity step: the design changes; no line is raised and `route_reach_max` is not
+  lowered.** Source: creature-behaviour story 106 ruling 3 (and story 102 ruling 4). With 256
+  placements on a hand-built two-floor place of 128 pieces, over fake creature views: mean 0.175 to
+  0.187 ms against 0.1 ms; 96 recompute frames at 1.83 to 1.97 ms mean, 2.35 to 2.60 ms worst,
+  against 0.4 ms. A recompute every `activity_interval` (0.25 s) lands in about one frame in 15, so
+  a 3 to 4 ms frame at x 1.5 sits in the 95th percentile Decision 2 judges: a named worst frame
+  cannot carry it (a named worst frame is never a habit), and a higher line would only hide the
+  spike. Lowering `route_reach_max` (150 m) trades away the owner's interconnected, layered places
+  to buy time and is the level designer's figure (ADR-0020 Open question 3). Ruled: the recompute
+  is sliced over frames and touches only the working set (ADR-0020 amendment 2026-12-14 (b) gives
+  the design). The 0.1 ms mean stays; **0.4 ms now bounds the activity step in any one frame**,
+  sliced or not. Both proposed. Measured again on the real creature store when it exists.
+- **Bake time is not a frame budget and is not this record's.** Source: place-pipeline story 018
+  ruling 22. The bake's time budget is ADR-0001's (its amendment 2026-12-14 (d)). This record
+  keeps only what a bake changes for the player: the 300,000 primitives a view (Decision 5);
+  gate court draws 52,902 triangles for the whole place after the finer sun split, well inside.
+- **Named worst frames gain (h)** as above. The letters (a) to (g) are unchanged.

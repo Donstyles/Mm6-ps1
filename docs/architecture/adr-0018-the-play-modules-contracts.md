@@ -13,6 +13,10 @@ Accepted
 
 2026-12-13
 
+Revised 2026-12-14 (third): `PartyRules.check_list` takes `catalogue`, `heroes_open` and a last
+`made: Callable` and returns the scratch; `HeroesAndParty.teardown()`'s contract is written
+(Amendment 2026-12-14 (third) at the end).
+
 ## Last Verified
 
 2026-12-13, against Godot 4.7.2.stable.official.ed1daf0bf, Linux, headless, in the agents' cloud
@@ -1430,3 +1434,43 @@ lines above differ, this amendment governs.
   (yaw), `tilt() -> float`, `where() -> CylinderWalker.Where`. Its six signals and
   `is_announcing()` stay ADR-0006's. Party-movement story 005 lead ruling 3.
 
+
+## Amendment 2026-12-14 (third): `check_list`'s accepted signature, `HeroesAndParty.teardown()`
+
+In effect from 2026-12-14. Written by the technical director for heroes-and-party story 008 lead
+ruling 2 (repeated in stories 009 and 010), story 023 (second pass, lead ruling 5) and story 022
+lead ruling 8, under the owner's standing approval. Key Interfaces' lines above are read with
+these; where they differ, this amendment governs.
+
+- **`PartyRules.check_list`** (Decision 3 item 1; Key Interfaces, `party_rules.gd`) reads:
+
+  ```gdscript
+  ## Rule 16, R91: judges `changes` in order, each against the state the earlier ones leave, on a
+  ## scratch copy of only the named bearers' entries; `book` is read, never written. `catalogue`
+  ## is each bearer kind's stat entries, indexed by `BearerId.Kind` (one list may name a hero, the
+  ## party and a creature); `heroes_open` is false in No party (`no_party` is judged here). Fills
+  ## `out`; accepted, returns the scratch by `ModifierBook.key_of` (each bearer's whole entry list
+  ## after the list) for the caller to swap in, empty on a refusal. Copy on write: one new
+  ## `ModifierEntry` per ADD, no other. `made`, when valid, is called once for each `ModifierEntry`
+  ## constructed (the caller's count; story 023).
+  static func check_list(book: ModifierBook, changes: Array[ModifierChange],
+      catalogue: Array[Dictionary], heroes_open: bool, tuning: PartyTuning, out: ChangeAnswer,
+      made: Callable = Callable()) -> Dictionary[String, Array]
+  ```
+
+  It replaces `check_list(book, changes, stats: Dictionary[StringName, StatDef], tuning, out) ->
+  void`. `made` defaults to `Callable()` so a pure caller passes nothing; the helpers that
+  construct entries (`PartyRules.copy_entry(entry, made)`, `copy_entries(entries, made)`,
+  `make_change(entries, change, made)`) take it as a required parameter, so a new caller chooses.
+  The count lives with `HeroesAndParty` (`entries_made()`, a test seam, as `recompute_count()`);
+  `ModifierBook` holds no count and `check_list` writes nothing to it.
+- **`HeroesAndParty.teardown() -> void`** (ADR-0005 Decision 10): lets go of the bound build parts,
+  the store kept at `register_fields` and its `FieldWriter`; drops any connection made to it (it
+  connects none); sets a torn-down flag, after which a build from a save is refused (no store) and
+  the save writer writes and logs nothing. The binding stays taken (a later `bind_build_parts` is
+  refused); the party's state is left as it is; emits nothing, logs nothing; safe to call twice.
+  App appends it to `built` at Boot stage 8, after the navigation maps and before Movement.
+- **Performance Implications, H&P.** `apply` copies on write and recomputes only the finals a
+  change names and their readers (story 023). Row 3's busy frame is ADR-0013's named worst frame
+  (h), 2.0 ms at the class (ADR-0013 amendment 2026-12-14 (b)); a native modifier store is not
+  funded, and this record's contracts above are what one would keep if it ever is.
