@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Owned By**: art-director
-> **Last Updated**: 2026-12-14 (the owner's fidelity ruling, worked into Sections 1 to 6, 8 and 9)
+> **Last Updated**: 2026-12-14 (the owner's fidelity ruling, worked into Sections 1 to 6, 8 and 9; Section 4's region-tone measure, from story 018 rulings 30 and 31)
 > **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS 2026-12-12, on this consolidated text (the two amendments worked into the sections). The art director found nothing the owner ruled lost or softened, and ruled the seven places where two sections disagreed (spring haze, colourblind backup cues, portraits, lettering shadow, the bar trough, the lattice, texture smoothing); those rulings and the stale lines found with them were applied the same day by the coordinating agent under the owner's standing instruction, and the owner has not confirmed them one by one (`production/decisions-for-the-owner.md`). The concerns that stay are open work this text records itself: no figure is proven, the environment budgets are suspended until measured, and interface pictures have no budget yet. Earlier: CONCERNS (accepted) 2026-12-08, for the text of that date.
 
 `/art-bible` writes these nine sections in this order and replaces each
@@ -970,7 +970,7 @@ A region is one season under one weather at one fixed hour.
 - **To derive a new region**, pair a season with a weather and hour no existing
   region uses. No two regions may share both haze hue and shadow tone.
 
-| Region | Season, weather, hour | Haze, near to far band | Shadow tone: the deepest shade (as seen on Lichen grey) | Leading growth |
+| Region | Season, weather, hour | Haze, near to far band | Shadow tone (as seen on Lichen grey; measured as below the table) | Leading growth |
 |---|---|---|---|---|
 | Sanctuary (season proposed) | Late summer, clear, early evening | `#E8D8A8` to `#F0E8D0`, thin | `#505860` | Deep tended green with Ochre |
 | Spring wood | Spring, clear, mid-morning | `#B0B6A7` to `#D4D7C9` (amended 2026-12-12; was `#B8D0C8` to `#D8E8E0`) | `#486058` (not ruled: the look test no longer uses it, and no figure has been taken to replace it) | Yellow-green `#88A838` |
@@ -996,11 +996,51 @@ authoring agent's reading of its fifth pass, set beside
 `references/pasted-3.jpg` and `references/pasted-11.jpg`. The owner has been
 sent the fifth pass's pictures and has not answered.
 
-A region's shadow tone is the colour its baked shading deepens toward. Shading
-is soft, as in the owner's reference images: it is deepest in recesses and where
-things meet the ground, lies in soft patches under and beside things on open
-ground, and shades open surfaces part of the way. No shadow in the world's baked
-light has a drawn edge.
+A region's shadow tone is the colour of its full cast shadow (amended
+2026-12-14; see the rules below). Shading is soft, as in the owner's reference
+images: it is deepest in recesses and where things meet the ground, lies in
+soft patches under and beside things on open ground, and shades open surfaces
+part of the way. No shadow in the world's baked light has a drawn edge. Until
+2026-12-14 this paragraph read "A region's shadow tone is the colour its baked
+shading deepens toward", and the table's column read "the deepest shade".
+
+**How a region's tone is measured** (2026-12-14, story 018 rulings 30 and 31,
+under the owner's standing approval):
+
+- **A tone is a share, not an absolute value.** "As seen on Lichen grey" means
+  the display colour a Lichen grey surface takes in that shade when the same
+  surface in the region's full sun on open ground displays as Lichen grey
+  `#98A088`. So a tone is measured per channel, in display values, as a share
+  of the same surface's value in full sun on open ground. Samples are taken
+  past the soft edges.
+- Display values follow close to a power of light, so the share barely depends
+  on the surface's own colour: it can be measured on stand-in white clay and
+  still holds on textured stone and timber. A luminance share is a fair
+  summary; the per-channel shares carry the tone's lean, so they govern.
+- Worked from the table: the Sanctuary's `#505860` is 0.53, 0.55, 0.71 of
+  sunlit (luminance about 0.555); Enclosed ground's `#283028` is about 0.26,
+  0.30, 0.29.
+- **The only absolute figure is the never-black floor**: 20 in 255 on the
+  darkest surface in a frame.
+
+**Where the tone falls:**
+
+- In open air, a region's tone is the full cast shadow on open ground.
+- Open-air recesses, wall feet and inside corners go deeper than that, through
+  kit story 049's cavity term, by about a fifth at most (about 0.45 share for
+  the Sanctuary).
+- Covered parts (Section 2, "The place owns the light") go toward the Enclosed
+  ground tone at their darkest.
+- Nothing goes under 20 in 255.
+
+**Gate court, the first lit scene, is the Sanctuary; its covered passage is
+Enclosed ground.** Its light (a clear warm sun about 30 degrees up, over cool
+sky shade) matches only the Sanctuary row. The tones were looked at against it
+on 2026-12-14, as "Recorded for this section" asked: its full cast shadow on
+open ground measured 0.512, 0.555, 0.658 of sunlit, within 0.05 per channel of
+the Sanctuary tone, and by eye that depth is right for this world
+(`production/qa/evidence/place-pipeline-story-018-gate-court-look/evidence.md`,
+art-director sign-off, answer 3).
 
 *Design test*: When a region's identity could come from recolouring surfaces or
 from its air and shadow, this says choose air and shadow.
@@ -1183,7 +1223,9 @@ rule of "Under the 1999 machine" asks.
 - **Owner's decision (2026-12-08): the world's baked light is soft, as in the
   reference images.** The shadow-tone hexes in the region table were chosen for
   flat cast shadow. They now mark the deep end of a gradient and need a look
-  against the first lit scene.
+  against the first lit scene. (Looked at 2026-12-14 against gate court, the
+  first lit scene: see "How a region's tone is measured" under "Regions". In
+  open air the tone is now the full cast shadow, and only recesses go deeper.)
 - Nine of the owner's ten world references are overcast, fogged or indoors, and
   the snow reference has a sky darker than its ground. The three regions marked
   "clear", the winter pass among them, are the art director's proposals and are
@@ -1212,6 +1254,15 @@ rule of "Under the 1999 machine" asks.
   the six environment pictures are overcast, fogged or at night and one more
   shows only haze, which adds weight to the open question of the three
   "clear" regions recorded above; nothing is changed on it here.
+- *2026-12-14 (gate court, story 018 rulings 30 and 31)*: region tones are
+  measured as a per-channel share of full sun on open ground, with 20 in 255
+  as the only absolute figure. In open air the tone is the full cast shadow;
+  recesses go up to about a fifth deeper (kit story 049); covered parts go
+  toward Enclosed ground. This closes a conflict in the art director's story
+  018 resubmission target, which asked for an open cast shadow at "half to
+  three fifths" of sunlit and for open-air recesses deeper than that yet never
+  past the Sanctuary tone, which sits at 0.55. The region table's hexes are
+  unchanged.
 
 ## 5. Character Design Direction
 
