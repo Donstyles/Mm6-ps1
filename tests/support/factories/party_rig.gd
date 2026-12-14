@@ -41,10 +41,11 @@ var clocks: ClockView = ClockView.new()
 
 
 ## Builds the module over `heroes` (empty: the GDD's first party). `extra_stats`, when given, are
-## registered after H&P's nine, before the catalogue is closed.
-func _init(heroes: Array[FirstHeroDef] = [], extra_stats: Array[StatDef] = []) -> void:
+## registered after H&P's nine, before the catalogue is closed. `parts` is handed to
+## `PartyData.files` (story 006: `callings` with a test calling, `knobs` overrides).
+func _init(heroes: Array[FirstHeroDef] = [], extra_stats: Array[StatDef] = [], parts: Dictionary = {}) -> void:
 	var logger: Log = Log.new(sink)
-	var harness: DataHarness = PartyData.load_files(PartyData.files())
+	var harness: DataHarness = PartyData.load_files(PartyData.files(parts))
 	var callings: Array[CallingDef] = []
 	callings.assign(harness.catalog.records(PartySchema.CALLINGS_FILE_ID))
 	var first: Array[FirstHeroDef] = []

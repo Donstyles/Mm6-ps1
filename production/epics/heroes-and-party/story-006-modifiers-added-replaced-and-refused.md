@@ -1,7 +1,7 @@
 # Story 006: Modifiers on the book: a source adds, replaces and takes away flat and percent modifiers, every bad modifier is refused with its reason, and `max_modifiers_per_bearer` holds
 
 > **Epic**: Heroes and party
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/party/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -34,11 +34,11 @@ Rule 13: a modifier is one bonus or penalty on one stat of one bearer, carrying 
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a Live party, **WHEN** a test source applies one ADD each of: value 0; flat 1,000; percent -101; percent 501; a stat that does not exist; the party stat `party_walk_speed` on a hero; a hero stat on the party bearer; an empty label; NaN, **THEN** each is refused, `out.failed_index` is 0, `out.reason` is the rule-13 word (`zero_value`, `out_of_limits`, `unknown_stat`, `not_on_bearer`, `no_label`, `not_a_number`), and nothing changes or is announced. (AC-15)
-- [ ] **GIVEN** a hero, **WHEN** a source adds a flat +3 Brawn and then a flat +5 Brawn with the same source system and item, **THEN** the hero holds one such modifier, of value 5, and final Brawn is natural + 5; **WHEN** the source removes all of its modifiers (REMOVE_ALL_OF_SOURCE), **THEN** final Brawn equals natural Brawn. (AC-15)
-- [ ] **GIVEN** a hero with natural Brawn 50, **WHEN** a source adds a flat +80, **THEN** final Brawn is 99 and natural Brawn is 50; **WHEN** it is replaced by a flat -80, **THEN** final Brawn is 1. (AC-04)
-- [ ] **GIVEN** a whole stat, **WHEN** a flat of +0.5 or a percent of +12.5 is added, **THEN** each is refused (`not_in_step`); **GIVEN** a hundredths stat, **WHEN** a flat of +0.25 is added, **THEN** it is accepted, and +0.255 is refused. (AC-16 last clause)
-- [ ] **GIVEN** a hero holding 128 modifiers, **WHEN** one more is added, **THEN** it is refused (`bearer_full`) and exactly one report names the bearer (a leak, Edge Cases); **WHEN** a REMOVE of a modifier that is not held is applied, **THEN** it is refused (`not_held`).
+- [x] **GIVEN** a Live party, **WHEN** a test source applies one ADD each of: value 0; flat 1,000; percent -101; percent 501; a stat that does not exist; the party stat `party_walk_speed` on a hero; a hero stat on the party bearer; an empty label; NaN, **THEN** each is refused, `out.failed_index` is 0, `out.reason` is the rule-13 word (`zero_value`, `out_of_limits`, `unknown_stat`, `not_on_bearer`, `no_label`, `not_a_number`), and nothing changes or is announced. (AC-15)
+- [x] **GIVEN** a hero, **WHEN** a source adds a flat +3 Brawn and then a flat +5 Brawn with the same source system and item, **THEN** the hero holds one such modifier, of value 5, and final Brawn is natural + 5; **WHEN** the source removes all of its modifiers (REMOVE_ALL_OF_SOURCE), **THEN** final Brawn equals natural Brawn. (AC-15)
+- [x] **GIVEN** a hero with natural Brawn 50, **WHEN** a source adds a flat +80, **THEN** final Brawn is 99 and natural Brawn is 50; **WHEN** it is replaced by a flat -80, **THEN** final Brawn is 1. (AC-04)
+- [x] **GIVEN** a whole stat, **WHEN** a flat of +0.5 or a percent of +12.5 is added, **THEN** each is refused (`not_in_step`); **GIVEN** a hundredths stat, **WHEN** a flat of +0.25 is added, **THEN** it is accepted, and +0.255 is refused. (AC-16 last clause)
+- [x] **GIVEN** a hero holding 128 modifiers, **WHEN** one more is added, **THEN** it is refused (`bearer_full`) and exactly one report names the bearer (a leak, Edge Cases); **WHEN** a REMOVE of a modifier that is not held is applied, **THEN** it is refused (`not_held`).
 
 ---
 
@@ -77,7 +77,33 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Unit tes
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/party/party_modifiers_test.gd`, must exist and pass under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/party/party_modifiers_test.gd`, 27 tests, passing (`bash tests/run.sh party_modifiers`, exit 0). `bash tests/run.sh party` 195 of 195, `movement` 251 of 251, `hits` 359 of 359, `app` 180 of 180, each exit 0; `bash tools/ci/spine_check.sh .` exit 0. Seen failing before the code existed: 23 of 27 failed, exit 3 (`Nonexistent function 'modifier_count'`; `apply` refused everything with `not_built`). Five deliberate breaks, one per criterion, each restored from a copy:
+  - AC-15 refusals: `PartyRules.value_refusal` without its NaN and infinity check: `test_each_bad_add_is_refused_at_index_0_...` (`NaN expected &"not_a_number", got &"not_in_step"`; `an infinity ... got &"out_of_limits"`).
+  - AC-15 replace: `_make` kept a held entry's old value: `test_adding_again_from_one_source_replaces_the_value` (`natural + 5 expected 19.0, got 17.0`) and the AC-04 test.
+  - AC-04: `_final_steps` without the clamp to the stat's limits: `test_a_flat_plus_80_on_natural_brawn_50_is_99_...` (`held at 99 expected 99.0, got 130.0`; `held at 1 ... got 0.0`).
+  - AC-16 last clause: the flat step check answered `&""`: the hundredths test (`+0.255 refused`) and the whole-stat test (`flat +0.5 on Brawn refused`).
+  - `max_modifiers_per_bearer`: `>` for `>=` in `check_change`: `test_the_modifier_beyond_the_most_a_bearer_holds_...` (`the 129th refused`).
+
+---
+
+## Builder notes (2026-12-14, gameplay-programmer)
+
+Built: `ModifierBook` keeps each bearer's `Array[ModifierEntry]` in the order added plus an index by (stat, kind, source system, source item) (`entries_of`, `entry_count`, `find_entry`, `add_entry`, `remove_entry`, `remove_source`, `clear_entries`; dropping a bearer drops its entries). `PartyRules` gains the reason words as `const StringName`s and `check_change`, `value_refusal`, `held_index` and `counted_total` (pure). `HeroesAndParty.apply` makes the single-change path; `_final_steps` is formula 1 over the counted flats (in steps) and percents; `modifier_count(bearer)` is a new query on the concrete class. `PartyRig` takes a third argument, `parts`, handed to `PartyData.files` (a test calling at natural Brawn 50).
+
+Decisions made under the owner's standing approval (each may be struck):
+
+1. `check_change(held, change, def, named_elsewhere, tuning) -> StringName` returns the word, as `stat_refusal` and `check_new_hero` do; `apply` fills `out`. `def` is the stat's entry for the bearer's kind, `named_elsewhere` tells `not_on_bearer` from `unknown_stat`. Story 008's `check_list` can call it over a scratch copy of `held`.
+2. Order of judgement: `unknown_bearer` (null, or not a bearer now) and `no_party` in the module; then `no_source`, stat (`unknown_stat`/`not_on_bearer`), REMOVE's `not_held`, the value (`not_a_number`, `zero_value`, `out_of_limits`, `not_in_step`: range checked as a float first, ADR-0007 D4), `no_label`, `bearer_full`.
+3. Three words beyond the story's list: `unknown_bearer` (null bearer, a creature never made, later a removed one), `no_source` (empty `source_system`: rule 17 must name the source and REMOVE_ALL needs one; `source_item` may be empty), and `announcing` (apply during a burst is refused, ADR-0006 D6).
+4. "Source" is the pair (source system, source item); REMOVE_ALL_OF_SOURCE takes every modifier of that pair on the named bearer, every stat and kind. A REMOVE_ALL of a source holding nothing is accepted (a source may clean up blindly when it ends); a REMOVE of one not held is `not_held` as the story says.
+5. A replace (ADD of a held stat, kind and source) changes value, stack key and label and keeps the entry's place in the order added (it is the same modifier; rule 15's "first added" tie keeps it). A replace on a full bearer is accepted.
+6. Only `bearer_full` is reported as a fault (Edge Cases: "refused and reported"; a leak); every other refusal is the answer alone, since a caller such as Conditions turns it into its own answer.
+7. In No party a hero or the party bearer is refused `no_party` (epic lead ruling 1 / producer decision 9); Building accepts (Edge Cases: "accepted and takes effect when building ends"), tested. Story 017 keeps its own Building tests.
+8. Until story 008: a list of more than one change is refused at index 1 with `not_built` after its first change is judged (so a bad first change still names index 0), and an accepted change announces nothing (story 008's burst). An empty list is accepted and changes nothing.
+9. `drop_party()` now also clears the party bearer's modifiers (story 005's implementation note).
+10. Story 005's AC-02 first half: the "20 modifiers per hero" part is now tested here (`test_twenty_modifiers_on_each_hero_...`); the pool and raise parts wait for stories 010 and 011.
+
+Lead ruling needed: none blocking. Decision 3's three extra words (`unknown_bearer`, `no_source`, `announcing`) should be listed in the GDD's next revision beside rule 13's.
 
 ---
 
@@ -85,3 +111,11 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Unit tes
 
 - Depends on: `production/epics/heroes-and-party/story-004-the-stat-catalogue.md`, `story-005-the-first-party-built-from-new.md`
 - Unlocks: `story-007-stack-keys-and-the-combining-rule.md`, `story-008-a-list-applied-whole-or-not-at-all.md`
+
+## Lead rulings (2026-12-14, after build)
+
+1. The builder's decisions are accepted as recorded in Builder notes.
+2. The extra reason words `unknown_bearer`, `no_source` and `announcing` are kept; the H&P GDD's next revision lists them beside rule 13's.
+3. Story 008 replaces the `not_built` stopgap for a list of more than one change, and makes an accepted change announce.
+
+Status: Complete.

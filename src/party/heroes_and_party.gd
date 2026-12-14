@@ -8,8 +8,8 @@
 ## `stat_value` works formula 1 from each stat's base. The party bearer exists in every party
 ## state (epic lead ruling 1: Movement reads `party_walk_speed` from Boot on); hero bearers exist
 ## only while a party does, so in No party every hero query answers the neutral value with one
-## fault. With no modifiers yet (story 006) a final value is its base held to its limits; a
-## `calling` base is formula 3 or 4 on the hero's final Grit or casting attribute, a `per_edge`
+## fault. A final value is formula 1 over the bearer's counted modifiers (story 006; rule 15's
+## stack keys decide which count, story 007), held to its limits; a `calling` base is formula 3 or 4 on the hero's final Grit or casting attribute, a `per_edge`
 ## base `per_edge` times formula 2 on the named attribute's final value. Finals are worked out
 ## from the store when read, so a reader never sees a stale number (rule 16).
 ##
@@ -22,6 +22,13 @@
 ## command naming a slot outside 0 to 3, or a hero in No party, answers the neutral value with one
 ## fault. Creature bearers come with story 015; until then `add_creature_bearer` and
 ## `remove_creature_bearer` are refused with a fault.
+##
+## Story 006 builds the single-change path of `apply` (rules 13 and 16; ADR-0018 Decision 3): a
+## list of one change is judged by `PartyRules.check_change` and, when accepted, made on the book
+## (ADD new or replace, REMOVE, REMOVE_ALL_OF_SOURCE); a refusal names index 0 and rule 13's word,
+## nothing changed. Only `bearer_full` is also reported (Edge Cases: a leak). The list path, the one
+## recompute and its announcements are story 008's: until then a list of more than one change is
+## refused at index 1 (`not_built`) and an accepted change announces nothing.
 ##
 ## Example (App, stage 9):
 ## [codeblock]
@@ -40,8 +47,11 @@ extends PartyStats
 const CATALOGUE_CLOSED: StringName = &"catalogue_closed"
 ## `apply`'s refusal while there is no party (story 017's word).
 const NO_PARTY: StringName = &"no_party"
-## `apply`'s refusal while there is a party, until modifiers are built (story 006).
+## `apply`'s refusal of a list of more than one change, at index 1, until the list path is built
+## (story 008).
 const NOT_BUILT: StringName = &"not_built"
+## `apply`'s refusal while Heroes and party is announcing (ADR-0006 Decision 6).
+const ANNOUNCING: StringName = &"announcing"
 ## The build's failure text key: a new hero's name is empty or longer than `hero_name_max` (rule 2).
 const KEY_BAD_NAME: StringName = &"party.build.bad_name"
 ## The build's failure text key: a hero names a calling the data does not have (rule 20; ADR-0018
@@ -140,8 +150,8 @@ func is_announcing() -> bool:
 	return _announcing
 
 
-## Formula 1 from the stat's base, held to its limits, in its step; no modifiers yet (story 006).
-## 0.0 and one fault naming the stat when `bearer` is not a bearer now or its kind has no such
+## Formula 1 from the stat's base and the bearer's counted modifiers, held to its limits, in its
+## step. 0.0 and one fault naming the stat when `bearer` is not a bearer now or its kind has no such
 ## stat (ADR-0018 Decision 3: the fault is the telling, 0.0 the neutral value).
 func stat_value(bearer: BearerId, stat_name: StringName) -> float:
 	var def: StatDef = _entry_for(bearer, stat_name, &"stat_value")
@@ -256,7 +266,7 @@ func drop_task() -> LoadingTask:
 
 
 ## States and Transitions, Live to No party: drops the four heroes, their records, pools and
-## natural values (and, from story 006, the party's and the heroes' modifiers); the party bearer
+## natural values, the party's and the heroes' modifiers; the party bearer
 ## and creature bearers stay (rule 12a). Announces nothing. Refused, false and one fault, in No
 ## party, while Building (the build owns it) and while announcing.
 func drop_party() -> bool:
@@ -328,15 +338,39 @@ func _drop_if_live() -> void:
 		_drop_heroes()
 
 
-## Rule 16. In No party every call about the heroes or the party is refused (story 017's
-## `no_party`); with a party the book takes no modifier before story 006 (`not_built`). The list
-## is refused whole at its first change. Nothing is made or announced.
-func apply(_changes: Array[ModifierChange], out: ChangeAnswer) -> bool:
+## Rules 13 and 16, one change (story 006). `out` is cleared and filled; returns `out.accepted`.
+## An empty list is accepted and changes nothing. While announcing, every list is refused at index
+## 0 (`ANNOUNCING`). The first change is judged: a null bearer or one that is not a bearer now is
+## `unknown_bearer`; a hero or the party in No party is `NO_PARTY` (epic lead ruling 1; Building is
+## accepted, Edge Cases); then `PartyRules.check_change`. A list of more than one change whose first
+## passes is refused at index 1 with `NOT_BUILT` until story 008. A refusal changes nothing and
+## announces nothing; `bearer_full` is also one fault naming the bearer (a leak). An accepted change
+## is made on the book and the bearer's entries marked counted; finals are worked out when read.
+func apply(changes: Array[ModifierChange], out: ChangeAnswer) -> bool:
 	out.clear()
-	out.accepted = false
-	out.failed_index = 0
-	out.reason = NO_PARTY if _state == PartyStats.PartyState.NO_PARTY else NOT_BUILT
-	return false
+	if changes.is_empty():
+		out.accepted = true
+		return true
+	if _announcing:
+		return _refused(out, 0, ANNOUNCING)
+	var change: ModifierChange = changes[0]
+	var reason: StringName = _judge(change)
+	if reason != &"":
+		return _refused(out, 0, reason)
+	if changes.size() > 1:
+		return _refused(out, 1, NOT_BUILT)
+	_make(change)
+	out.accepted = true
+	return true
+
+
+## How many modifiers `bearer` holds (rule 13's `max_modifiers_per_bearer` counts these). 0 and one
+## fault when `bearer` is not a bearer now.
+func modifier_count(bearer: BearerId) -> int:
+	if bearer == null or not _book.has_bearer(bearer):
+		_logger.fault(_TAG, "modifier_count: %s is not a bearer now" % (bearer.describe() if bearer != null else "null"))
+		return 0
+	return _book.entry_count(bearer)
 
 
 ## Rule 12a (story 015). Not built yet: false and one fault.
@@ -348,6 +382,72 @@ func add_creature_bearer(id: BearerId, _bases: Dictionary[StringName, float]) ->
 ## Rule 12a (story 015). Not built yet: false and one fault.
 func remove_creature_bearer(id: BearerId) -> bool:
 	_logger.fault(_TAG, "remove_creature_bearer %s refused: creature bearers are not built yet" % id.describe())
+	return false
+
+
+# Rule 13's judgement of one change against the book as it is now; `&""` when it may be made.
+func _judge(change: ModifierChange) -> StringName:
+	var bearer: BearerId = change.bearer
+	if bearer == null:
+		return PartyRules.UNKNOWN_BEARER
+	if _state == PartyStats.PartyState.NO_PARTY and bearer.kind != BearerId.Kind.CREATURE:
+		return NO_PARTY
+	if not _book.has_bearer(bearer):
+		return PartyRules.UNKNOWN_BEARER
+	var def: StatDef = catalogue_entry(bearer.kind, change.stat_name)
+	var reason: StringName = PartyRules.check_change(_book.entries_of(bearer), change, def,
+			_named_in_catalogue(change.stat_name), _tuning)
+	if reason == PartyRules.BEARER_FULL:
+		_logger.fault(_TAG, "apply refused: %s holds %d modifiers, the most a bearer holds (%s; a leak)"
+				% [bearer.describe(), _book.entry_count(bearer), reason])
+	return reason
+
+
+# Makes one judged change on the book: an ADD replaces the value, stack key and label of the
+# source's modifier of that kind on that stat, keeping its place in the order added, or adds a new
+# one last; a REMOVE takes that one away; a REMOVE_ALL_OF_SOURCE every one of the source. Then the
+# bearer's entries are marked counted.
+func _make(change: ModifierChange) -> void:
+	var bearer: BearerId = change.bearer
+	match change.op:
+		ModifierChange.Op.ADD:
+			var held: ModifierEntry = _book.find_entry(bearer, change.stat_name, change.kind,
+					change.source_system, change.source_item)
+			if held == null:
+				held = ModifierEntry.new()
+				held.stat_name = change.stat_name
+				held.kind = change.kind
+				held.source_system = change.source_system
+				held.source_item = change.source_item
+				_book.add_entry(bearer, held)
+			held.value = change.value
+			held.stack_key = change.stack_key
+			held.label = change.label
+		ModifierChange.Op.REMOVE:
+			_book.remove_entry(bearer, _book.find_entry(bearer, change.stat_name, change.kind,
+					change.source_system, change.source_item))
+		ModifierChange.Op.REMOVE_ALL_OF_SOURCE:
+			_book.remove_source(bearer, change.source_system, change.source_item)
+	_mark_counted(bearer)
+
+
+# Rule 15 over `bearer`'s entries, after every change to them (story 007). A final value reads only
+# counted entries, and finals are worked out when read, lower tiers first (a limit reads the final
+# attribute it rests on; rule 16), so no reader sees a stale number.
+func _mark_counted(bearer: BearerId) -> void:
+	PartyRules.mark_counted(_book.entries_of(bearer))
+
+
+# True when some kind of bearer has a stat named `stat_name` (rule 13: `not_on_bearer`, not
+# `unknown_stat`).
+func _named_in_catalogue(stat_name: StringName) -> bool:
+	return _hero_stats.has(stat_name) or _party_stats.has(stat_name) or _creature_stats.has(stat_name)
+
+
+func _refused(out: ChangeAnswer, index: int, reason: StringName) -> bool:
+	out.accepted = false
+	out.failed_index = index
+	out.reason = reason
 	return false
 
 
@@ -380,10 +480,13 @@ func _base_steps(bearer: BearerId, def: StatDef) -> int:
 	return _book.base_of(bearer, def.stat_name)
 
 
-# Formula 1 with no modifiers, held to the stat's limits; a limit (base `calling`) is also held to
-# `pool_limit_cap` (formulas 3 and 4).
+# Formula 1 over the bearer's counted flats (in the stat's steps) and percents, held to the stat's
+# limits; a limit (base `calling`) is also held to `pool_limit_cap` (formulas 3 and 4).
 func _final_steps(bearer: BearerId, def: StatDef) -> int:
-	var steps: int = PartyFormulas.final_in_steps(_base_steps(bearer, def), 0, 0)
+	var entries: Array[ModifierEntry] = _book.entries_of(bearer)
+	var flat: int = PartyRules.counted_total(entries, def.stat_name, ModifierChange.Kind.FLAT, def.steps_per_unit())
+	var pct: int = PartyRules.counted_total(entries, def.stat_name, ModifierChange.Kind.PERCENT, 1)
+	var steps: int = PartyFormulas.final_in_steps(_base_steps(bearer, def), flat, pct)
 	var highest: int = def.highest_steps
 	if def.base == _CALLING:
 		highest = mini(highest, _tuning.pool_limit_cap)
@@ -467,11 +570,12 @@ func _key_of(reason: StringName) -> StringName:
 	return KEY_BAD_PARTY
 
 
-# Live or Building to No party: the four hero bearers, their records and pools go; the party
-# bearer and creature bearers stay. Silent.
+# Live or Building to No party: the four hero bearers, their records, pools and modifiers go, and
+# the party's modifiers; the party bearer and creature bearers stay. Silent.
 func _drop_heroes() -> void:
 	for id: BearerId in _hero_ids:
 		_book.remove_bearer(id)
+	_book.clear_entries(_party_id)
 	_book.heroes().clear()
 	_state = PartyStats.PartyState.NO_PARTY
 

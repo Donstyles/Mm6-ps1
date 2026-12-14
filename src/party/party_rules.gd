@@ -1,7 +1,9 @@
 ## Heroes and party's rules that are not formulas (ADR-0018 Decision 1, Key Interfaces'
 ## `PartyRules`): pure static functions over sealed records and plain values. Story 004 adds the
-## catalogue's refusal rule; story 005 the new hero's rule (`check_new_hero`); `mark_counted`, `check_list` and `raise_natural` come with their
-## stories (007, 008, 010).
+## catalogue's refusal rule; story 005 the new hero's rule (`check_new_hero`); story 006 the one
+## modifier change's judgement (`check_change`, rule 13) and the counted totals formula 1 reads;
+## story 007 rule 15's `mark_counted`; `check_list` and `raise_natural` come with their stories
+## (008, 010).
 ##
 ## Example:
 ## [codeblock]
@@ -40,6 +42,36 @@ const NAME_TOO_LONG: StringName = &"name_too_long"
 ## A new hero's calling the data does not have (rule 3; rule 20).
 const UNKNOWN_CALLING: StringName = &"unknown_calling"
 
+## Rule 13's refusal words for one modifier change (story 006; ADR-0018 Decision 3), snake_case
+## ids answered in `ChangeAnswer.reason`.
+## The change names no bearer, or one that is not a bearer now.
+const UNKNOWN_BEARER: StringName = &"unknown_bearer"
+## The stat is in no kind of bearer's catalogue.
+const UNKNOWN_STAT: StringName = &"unknown_stat"
+## The stat is in the catalogue for another kind of bearer, not this one.
+const NOT_ON_BEARER: StringName = &"not_on_bearer"
+## The change names no source system (rule 13: every modifier has a source; rule 17 names it).
+const NO_SOURCE: StringName = &"no_source"
+## The value is NaN or an infinity.
+const NOT_A_NUMBER: StringName = &"not_a_number"
+## The value of an ADD is 0.
+const ZERO_VALUE: StringName = &"zero_value"
+## A flat outside `flat_limit_low` to `flat_limit_high`, or a percent outside `pct_limit_low` to
+## `pct_limit_high`.
+const OUT_OF_LIMITS: StringName = &"out_of_limits"
+## A flat not in the stat's step, or a percent that is not whole.
+const NOT_IN_STEP: StringName = &"not_in_step"
+## An ADD with no label (rule 17; ADR-0018 Guideline 7).
+const NO_LABEL: StringName = &"no_label"
+## A new modifier on a bearer already holding `max_modifiers_per_bearer` (a leak, Edge Cases).
+const BEARER_FULL: StringName = &"bearer_full"
+## A REMOVE of a modifier the bearer does not hold from that source.
+const NOT_HELD: StringName = &"not_held"
+
+# A flat value read from a float lies a few units in the last place off the written decimal (0.29 x
+# 100 is 28.999999999999996). This allowance, far below a hundredth and far above that error over
+# the limits' range, decides "in the step". Arithmetic, not a tuning value.
+const _STEP_SLACK: float = 0.000001
 const _NATURAL: StringName = &"natural"
 const _PER_EDGE: StringName = &"per_edge"
 
@@ -89,3 +121,104 @@ static func check_new_hero(hero: FirstHeroDef, callings: Dictionary[StringName, 
 	if not callings.has(hero.calling):
 		return UNKNOWN_CALLING
 	return &""
+
+
+## Rule 13 and ADR-0018 Decision 3: why the one `change` may not be made on a bearer holding
+## `held` (in the order added), or `&""` when it may. `def` is the catalogue entry of the change's
+## stat for the bearer's kind (null when there is none); `named_elsewhere` is true when another kind
+## of bearer has a stat of that name. The bearer itself is the caller's to check. In order:
+## `NO_SOURCE`; a `REMOVE_ALL_OF_SOURCE` is then accepted (holding nothing of the source is no
+## fault); `UNKNOWN_STAT` or `NOT_ON_BEARER`; a `REMOVE` is `NOT_HELD` unless that source holds that
+## kind on that stat (its value, key and label are not read); an ADD's value by `value_refusal`;
+## `NO_LABEL`; `BEARER_FULL` when the ADD is new (not a replace) and `held` is at
+## `tuning.max_modifiers_per_bearer`. Example: a flat +0.5 on Brawn is `NOT_IN_STEP`; adding the
+## same source's flat again on a full bearer replaces it and is accepted.
+static func check_change(held: Array[ModifierEntry], change: ModifierChange, def: StatDef,
+		named_elsewhere: bool, tuning: PartyTuning) -> StringName:
+	if change.source_system == &"":
+		return NO_SOURCE
+	if change.op == ModifierChange.Op.REMOVE_ALL_OF_SOURCE:
+		return &""
+	if def == null:
+		return NOT_ON_BEARER if named_elsewhere else UNKNOWN_STAT
+	var at: int = held_index(held, change.stat_name, change.kind, change.source_system, change.source_item)
+	if change.op == ModifierChange.Op.REMOVE:
+		return &"" if at >= 0 else NOT_HELD
+	var reason: StringName = value_refusal(change.kind, change.value, def, tuning)
+	if reason != &"":
+		return reason
+	if change.label == &"":
+		return NO_LABEL
+	if at < 0 and held.size() >= tuning.max_modifiers_per_bearer:
+		return BEARER_FULL
+	return &""
+
+
+## Rule 13's value domain for an ADD on the stat `def`, or `&""`: `NOT_A_NUMBER` for NaN or an
+## infinity; `ZERO_VALUE`; `OUT_OF_LIMITS` against the flat or percent knobs (the float is range
+## checked before it is converted, ADR-0007 Decision 4); `NOT_IN_STEP` for a flat not a whole
+## number of the stat's steps or a percent not whole. Example: on a hundredths stat +0.25 passes and
+## +0.255 is `NOT_IN_STEP`; a percent of 500 passes and 501 is `OUT_OF_LIMITS`.
+static func value_refusal(kind: ModifierChange.Kind, value: float, def: StatDef, tuning: PartyTuning) -> StringName:
+	if is_nan(value) or is_inf(value):
+		return NOT_A_NUMBER
+	if value == 0.0:
+		return ZERO_VALUE
+	if kind == ModifierChange.Kind.PERCENT:
+		if value < tuning.pct_limit_low or value > tuning.pct_limit_high:
+			return OUT_OF_LIMITS
+		return &"" if value == roundf(value) else NOT_IN_STEP
+	if value < tuning.flat_limit_low or value > tuning.flat_limit_high:
+		return OUT_OF_LIMITS
+	var scaled: float = value * def.steps_per_unit()
+	return &"" if absf(scaled - roundf(scaled)) <= _STEP_SLACK else NOT_IN_STEP
+
+
+## The index in `held` of the modifier on `stat_name` of `kind` from that source, or -1 (rule 13:
+## a source holds one of each kind on each stat of a bearer).
+static func held_index(held: Array[ModifierEntry], stat_name: StringName, kind: ModifierChange.Kind,
+		source_system: StringName, source_item: StringName) -> int:
+	for at: int in held.size():
+		var entry: ModifierEntry = held[at]
+		if entry.stat_name == stat_name and entry.kind == kind and entry.source_system == source_system \
+				and entry.source_item == source_item:
+			return at
+	return -1
+
+
+## Formula 1's `flat_total` (in steps, `steps_per_unit` 100 for a hundredths stat) or `pct_total`
+## (whole, `steps_per_unit` 1): the sum of the counted entries on `stat_name` of `kind`. Entries are
+## in the step already (`value_refusal`), so the rounding only removes float error. Example: counted
+## flats +0.25 and +0.29 on a hundredths stat total 54.
+static func counted_total(entries: Array[ModifierEntry], stat_name: StringName, kind: ModifierChange.Kind,
+		steps_per_unit: int) -> int:
+	var total: int = 0
+	for entry: ModifierEntry in entries:
+		if entry.counted and entry.kind == kind and entry.stat_name == stat_name:
+			total += roundi(entry.value * steps_per_unit)
+	return total
+
+
+## Rule 15, in place: a modifier with no stack key counts. Modifiers on one stat, of one kind,
+## sharing a key, are a group (a key on a flat and on a percent, or on two stats, is two groups);
+## in a group only the largest bonus and the largest penalty (most negative) count, the rest are
+## ignored; on equal values the earlier in `entries` counts (the book keeps the order added).
+## `entries` are one bearer's. Example: keyed +10% then +15%: the +15 counts, the +10 is ignored;
+## keyed flats +5 and -3: both count; keyed +4 and +4: the first counts.
+static func mark_counted(entries: Array[ModifierEntry]) -> void:
+	var best_bonus: Dictionary[String, int] = {}
+	var best_penalty: Dictionary[String, int] = {}
+	for at: int in entries.size():
+		var entry: ModifierEntry = entries[at]
+		if entry.stack_key == &"":
+			entry.counted = true
+			continue
+		entry.counted = false
+		var group: String = "%s|%d|%s" % [entry.stat_name, entry.kind, entry.stack_key]
+		var side: Dictionary[String, int] = best_bonus if entry.value > 0.0 else best_penalty
+		if not side.has(group) or absf(entry.value) > absf(entries[side[group]].value):
+			side[group] = at
+	for at: int in best_bonus.values():
+		entries[at].counted = true
+	for at: int in best_penalty.values():
+		entries[at].counted = true

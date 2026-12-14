@@ -1,7 +1,7 @@
 # Story 007: Stack keys and the combining rule: among modifiers sharing a key only the largest bonus and the largest penalty count, percents add, and the final value is the same in every order
 
 > **Epic**: Heroes and party
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/party/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -33,10 +33,10 @@ Rule 14: a final value is formula 1: counted flats added to the base, multiplied
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a hero with natural Brawn 18, a flat +3 (no key), percents +10 and +15 sharing one key, and a percent -25 (no key), **THEN** final Brawn is 19 in all 24 orders of adding the four. (AC-16)
-- [ ] **GIVEN** percents adding up to -100, **THEN** final Brawn is 1; **GIVEN** natural Brawn 5, a flat -9 and percents adding up to -250, **THEN** final Brawn is 1; **GIVEN** natural Brawn 37 and a percent -50, **THEN** final Brawn is 19. (AC-16)
-- [ ] **GIVEN** percents +10 and +15 on one stat with one key, **THEN** the counted percent total is 15; **WHEN** the +15 is removed, **THEN** it is 10 at once; **GIVEN** flats +5 and -3 sharing a key, **THEN** both count; **GIVEN** two flats +3 with no key from two sources, **THEN** the flat total is 6; **GIVEN** two flats +4 from two sources sharing a key, **THEN** the total is 4 and the first added is marked counted. (AC-17)
-- [ ] **GIVEN** a Warden at Grit 16, **WHEN** modifiers take final Grit to 1, **THEN** the health limit is 48; to 99, 440; **GIVEN** final Grit 99, **WHEN** a flat -500 is put on `max_health`, **THEN** the limit is 1; **WHEN** it is removed and a flat +900 put on, **THEN** 999. **GIVEN** a Scrivener, **WHEN** final Wits is 1, **THEN** the mana limit is 15; 99, 309; **GIVEN** a Hewer, **WHEN** a percent +50 is put on `max_mana`, **THEN** the limit is 0, and with a flat +10 added, 15. (AC-07, AC-08 boundary halves)
+- [x] **GIVEN** a hero with natural Brawn 18, a flat +3 (no key), percents +10 and +15 sharing one key, and a percent -25 (no key), **THEN** final Brawn is 19 in all 24 orders of adding the four. (AC-16)
+- [x] **GIVEN** percents adding up to -100, **THEN** final Brawn is 1; **GIVEN** natural Brawn 5, a flat -9 and percents adding up to -250, **THEN** final Brawn is 1; **GIVEN** natural Brawn 37 and a percent -50, **THEN** final Brawn is 19. (AC-16)
+- [x] **GIVEN** percents +10 and +15 on one stat with one key, **THEN** the counted percent total is 15; **WHEN** the +15 is removed, **THEN** it is 10 at once; **GIVEN** flats +5 and -3 sharing a key, **THEN** both count; **GIVEN** two flats +3 with no key from two sources, **THEN** the flat total is 6; **GIVEN** two flats +4 from two sources sharing a key, **THEN** the total is 4 and the first added is marked counted. (AC-17)
+- [x] **GIVEN** a Warden at Grit 16, **WHEN** modifiers take final Grit to 1, **THEN** the health limit is 48; to 99, 440; **GIVEN** final Grit 99, **WHEN** a flat -500 is put on `max_health`, **THEN** the limit is 1; **WHEN** it is removed and a flat +900 put on, **THEN** 999. **GIVEN** a Scrivener, **WHEN** final Wits is 1, **THEN** the mana limit is 15; 99, 309; **GIVEN** a Hewer, **WHEN** a percent +50 is put on `max_mana`, **THEN** the limit is 0, and with a flat +10 added, 15. (AC-07, AC-08 boundary halves)
 
 ---
 
@@ -73,7 +73,28 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). The 24 o
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/party/party_stack_keys_test.gd`, must exist and pass under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/party/party_stack_keys_test.gd`, 24 tests, passing (`bash tests/run.sh party_stack_keys`, exit 0). `bash tests/run.sh party` 219 of 219, `movement` 251 of 251, `hits` 359 of 359, `app` 180 of 180, each exit 0; `bash tools/ci/spine_check.sh .` exit 0. Seen failing before the code existed: the suite did not load (exit 3, `Static function "mark_counted()" not found in base "PartyRules"`). Four deliberate breaks, one per criterion, each restored from a copy:
+  - AC-16 every order: `mark_counted` let the last-added of a key count: `test_formula_1s_example_is_brawn_19_in_all_24_orders` (`order 2: ... expected 19.0, got 18.0`), plus the promote, replace and tie tests.
+  - AC-16 boundaries: `PartyFormulas.final_in_steps` without the hold at zero: `test_natural_brawn_5_a_flat_minus_9_and_percents_of_minus_250_is_1` (`expected 1.0, got 6.0`).
+  - AC-17: `>=` for `>` in `mark_counted` (a tie to the later): `test_two_equal_keyed_flats_total_4_and_the_first_added_counts` (`expected [true, false], got [false, true]`) and the penalty tie test.
+  - AC-07/AC-08: `_attribute_final` read the base, not the final attribute: the Warden (`expected 48.0, got 108.0`; `440.0, got 108.0`) and Scrivener (`15.0, got 66.0`; `309.0, got 66.0`) tests.
+
+---
+
+## Builder notes (2026-12-14, gameplay-programmer)
+
+Built: `PartyRules.mark_counted(entries)` (rule 15, pure, in place); `HeroesAndParty._mark_counted` calls it over the bearer's entries after every accepted change (story 006 marked every entry counted). `_final_steps` already read only counted entries through `PartyRules.counted_total` (story 006), so formula 1 over counted flats and percents, held at zero, rounded once and clamped, is the whole of rule 14.
+
+Decisions made under the owner's standing approval (each may be struck):
+
+1. Recompute: finals are still worked out when read, from the store, so "each single change recomputes the bearer's affected stats, lower tiers first" holds by construction: a limit's base reads its attribute's final (`_attribute_final`), a `per_edge` base reads its attribute's final edge, and both read the counted entries as they are now. Nothing is cached; caching and "recompute once per list" with its announcements are stories 008 and 023.
+2. Counting is marked in the store (`ModifierEntry.counted`) after each change, not worked out per read, so story 009's listing reads the same flags the final used.
+3. Groups are (stat, kind, stack key) within one bearer's entries; a key shared by two heroes, by a flat and a percent, or by two stats is separate groups (tested). A bonus is a value above 0, a penalty below (0 is refused by story 006).
+4. A replace keeps the entry's place in the order added (story 006 decision 5), so a replaced modifier keeps "added first" for ties; tested that replacing the counted value with a smaller one lets the other count.
+5. AC-07/AC-08's boundary halves are tested on the stat values only: pools are not cut here (story 008), so the 440 and 999 limits leave health where it was.
+6. The 24 orders reuse one rig: `drop_party()` then `build_live()` between orders (drop clears every hero modifier, story 006 decision 9), so each order starts from the same Live party.
+
+Lead ruling needed: none.
 
 ---
 
@@ -81,3 +102,11 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). The 24 o
 
 - Depends on: `production/epics/heroes-and-party/story-006-modifiers-added-replaced-and-refused.md`
 - Unlocks: `story-008-a-list-applied-whole-or-not-at-all.md`, `story-009-nothing-hidden-the-stat-listing.md`
+
+## Lead rulings (2026-12-14, after build)
+
+1. The builder's decisions are accepted as recorded in Builder notes.
+2. The extra reason words `unknown_bearer`, `no_source` and `announcing` are kept; the H&P GDD's next revision lists them beside rule 13's.
+3. Story 008 replaces the `not_built` stopgap for a list of more than one change, and makes an accepted change announce.
+
+Status: Complete.

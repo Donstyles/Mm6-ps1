@@ -74,8 +74,8 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 003 | [The bases `PartyStats`, `PartyPools`, `PartyBuildPart`, the edge records and `FakeParty`; Hits and Movement typed on `PartyStats`](story-003-bases-records-and-fakes.md) | Logic | M | 2 | Complete | none | ADR-0018, ADR-0005, ADR-0006 |
 | 004 | [The stat catalogue: `StatDef` by name and bearer, `register_stats`, tiers, `close_catalogue`](story-004-the-stat-catalogue.md) | Logic | M | 2 | Complete | 001, 002, 003 | ADR-0018, ADR-0007 |
 | 005 | [The first party built from new: No party, Building, Live, `party_ready`](story-005-the-first-party-built-from-new.md) | Logic | L | 3 | Complete | 001-004 | ADR-0018, ADR-0005, ADR-0004 |
-| 006 | [Modifiers added, replaced and refused; `max_modifiers_per_bearer`](story-006-modifiers-added-replaced-and-refused.md) | Logic | M | 3 | Ready | 004, 005 | ADR-0018 |
-| 007 | [Stack keys and the combining rule, the same in every order](story-007-stack-keys-and-the-combining-rule.md) | Logic | M | 3 | Ready | 006 | ADR-0018 |
+| 006 | [Modifiers added, replaced and refused; `max_modifiers_per_bearer`](story-006-modifiers-added-replaced-and-refused.md) | Logic | M | 3 | Complete | 004, 005 | ADR-0018 |
+| 007 | [Stack keys and the combining rule, the same in every order](story-007-stack-keys-and-the-combining-rule.md) | Logic | M | 3 | Complete | 006 | ADR-0018 |
 | 008 | [A list applied whole or not at all; recompute once; pools cut once](story-008-a-list-applied-whole-or-not-at-all.md) | Logic | M | 3 | Ready | 007, 012 | ADR-0018, ADR-0006 |
 | 009 | [Nothing hidden: `list_stat`](story-009-nothing-hidden-the-stat-listing.md) | Logic | S | 3 | Ready | 007 | ADR-0018 |
 | 010 | [Natural values only rise; `edge_of`](story-010-natural-values-rise-and-edge.md) | Logic | S | 3 | Ready | 008 | ADR-0018 |
