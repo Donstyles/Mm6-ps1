@@ -454,3 +454,141 @@ func test_with_still_max_zero_a_wake_never_makes_a_still_creature() -> void:
 	var served: bool = ActivityRules.serve_wake(rows, woken[1], 0, 1, 2, 0)
 	assert_true(served)
 	assert_eq(Array(rows.tier), [A, A], "two Active, none Still")
+
+
+# --- Story 109: Still over its cap with nobody ranked out (ADR-0020 amendment 2026-12-14 (b),
+# Decision 6 step 4, the open case) ---
+
+## A second of world time between cuts in the story 109 fixtures: under `demote_delay` (2 s), so a
+## clock runs over more than one cut.
+const SECOND: float = 1.0
+## The exhaustive cut: four creatures, caps 2 and 1, the ceiling 3, and the start states it cuts
+## (3^4 tier sets, 47 with Still within 1 and Active within 3, times 2^4 clocks, quiet and
+## candidate flags each).
+const EXHAUST_SIZE: int = 4
+const EXHAUST_ACTIVE_MAX: int = 2
+const EXHAUST_STILL_MAX: int = 1
+const EXHAUST_CEILING: int = 3
+const EXHAUST_STATES: int = 47 * 16 * 16 * 16
+
+
+func _count(rows: ActivityRows, tier: int) -> int:
+	var n: int = 0
+	for i: int in rows.size():
+		if rows.tier[i] == tier:
+			n += 1
+	return n
+
+
+func test_still_over_its_cap_with_nobody_ranked_out_is_reached_by_three_cuts_and_held() -> void:
+	# Story 109 AC 1 and 2. Four quiet route-and-sight candidates (every one drawn: in the party's
+	# row), one Active slot pair and one Still slot. X, A, B, D start Dormant.
+	var rows: ActivityRows = _rows([
+		[1, true, true, true, 1.0, 1.0, D],   # X
+		[2, true, true, true, 2.0, 1.0, D],   # A
+		[3, true, true, true, 3.0, 1.0, D],   # B
+		[4, true, true, true, 4.0, 1.0, D],   # D
+	])
+	_cut(rows, 0.0, 2, 1)
+	assert_eq(Array(rows.tier), [A, A, S, D], "cut 0: X and A Active, B Still")
+	# The party moves: B ranks first, X is ranked out to Still. B's move up fails (Active full),
+	# X's clock starts.
+	rows.route_cost[0] = 3.0
+	rows.route_cost[2] = 1.0
+	_cut(rows, SECOND, 2, 1)
+	_cut(rows, SECOND, 2, 1)
+	assert_eq(Array(rows.tier), [A, A, S, D], "cuts 1 and 2: nobody moved, X's clock at 1 s")
+	# The party moves again: D ranks first, A is ranked out to Dormant. X comes due down to Still
+	# (2 s), A's clock starts; one Active slot frees.
+	rows.route_cost[3] = 0.5
+	rows.route_cost[1] = 5.0
+	_cut(rows, SECOND, 2, 1)
+	assert_eq(Array(rows.target), [S, D, A, A], "cut 3: X to Still, A ranked out, B and D to Active")
+	assert_le(_count(rows, S), 1, "cut 3: Still held to its cap of 1")
+	assert_le(_count(rows, A), 2, "cut 3: Active not past its cap of 2")
+	assert_eq(Array(rows.tier), [S, A, A, D], "the freed Active slot goes to B, waiting in Still; D waits Dormant")
+
+
+func test_a_creature_due_down_into_a_full_still_tier_waits_in_active_when_active_is_past_its_cap() -> void:
+	# Story 109 AC 4. Active 3 past its cap of 2 (a wake's named worst frame (g), ceiling 3): W not
+	# quiet, X due down to Still, A just ranked out to Dormant. Still holds B, whose move up
+	# fails. Every creature is drawn (route and sight), so none may be taken to Dormant for room.
+	var rows: ActivityRows = _rows([
+		[1, false, true, true, 1.0, 1.0, A],   # W
+		[2, true, true, true, 2.0, 1.0, S],    # B
+		[3, true, true, true, 3.0, 1.0, A],    # X
+		[4, true, true, true, 4.0, 1.0, A],    # A
+	])
+	rows.below_time[2] = NEARLY
+	_cut(rows, REST, 2, 1)
+	assert_eq(Array(rows.target), [A, A, S, D], "the fixture: B to Active, X to Still, A ranked out")
+	assert_le(_count(rows, S), 1, "Still held to its cap of 1")
+	assert_eq(Array(rows.tier), [A, S, A, A], "X, drawn, waits in Active: nobody to Dormant")
+	assert_le(_count(rows, A), 3, "Active no larger than it began the cut")
+	assert_ge(rows.below_time[2], _knobs().demote_delay, "X stays due: it comes down when room frees")
+	# A's 2 s below pass: A goes Dormant by its own clock, B moves up, X comes down.
+	_cut(rows, NEARLY, 2, 1)
+	_cut(rows, REST, 2, 1)
+	assert_eq(Array(rows.tier), [A, A, S, D], "A out by its clock, B up, X down: Active 2, Still 1")
+
+
+func test_every_cut_from_every_small_state_holds_still_and_takes_nobody_ranked_in_to_dormant() -> void:
+	# Story 109 AC 4, exhaustive over a small place, no chance: four drawn creatures (route and
+	# sight) in rank order, every start tier with Still within its cap of 1 and Active within the
+	# ceiling of 3 (a wake's slots past the cap of 2 included), every quiet and candidate flag, and
+	# every clock either new or due. After each one cut: Still within its cap; Active no larger than
+	# the larger of its cap and what it began with; no creature taken to Dormant unless ranked out;
+	# no step-5 mark left behind.
+	var rows: ActivityRows = ActivityRows.new()
+	rows.resize(EXHAUST_SIZE)
+	var order: PackedInt32Array = PackedInt32Array()
+	var start: PackedByteArray = PackedByteArray()
+	start.resize(EXHAUST_SIZE)
+	var flags: int = 1 << EXHAUST_SIZE
+	var tier_sets: int = 1
+	for i: int in EXHAUST_SIZE:
+		tier_sets *= 3
+	var states: int = 0
+	var over_still: int = 0
+	var active_grew: int = 0
+	var taken_in: int = 0
+	var marks_left: int = 0
+	for t: int in tier_sets:
+		var digits: int = t
+		for i: int in EXHAUST_SIZE:
+			start[i] = digits % 3
+			digits /= 3
+		var active_start: int = start.count(A)
+		if start.count(S) > EXHAUST_STILL_MAX or active_start > EXHAUST_CEILING:
+			continue
+		for due: int in flags:
+			for quiet: int in flags:
+				for candidate: int in flags:
+					for i: int in EXHAUST_SIZE:
+						rows.placement[i] = i + 1
+						rows.quiet[i] = (quiet >> i) & 1
+						rows.candidate[i] = (candidate >> i) & 1
+						rows.first_band[i] = 1
+						rows.route_cost[i] = float(i + 1)
+						rows.distance[i] = 1.0
+						rows.tier[i] = start[i]
+						rows.below_time[i] = NEARLY if (due >> i) & 1 == 1 else ActivityRules.NOT_BELOW
+					ActivityRules.rank(rows, order)
+					ActivityRules.cut_tiers(rows, order, REST, EXHAUST_ACTIVE_MAX, EXHAUST_STILL_MAX,
+							_knobs())
+					states += 1
+					if _count(rows, S) > EXHAUST_STILL_MAX:
+						over_still += 1
+					if _count(rows, A) > maxi(EXHAUST_ACTIVE_MAX, active_start):
+						active_grew += 1
+					for i: int in EXHAUST_SIZE:
+						if start[i] != D and rows.tier[i] == D and rows.target[i] != D:
+							taken_in += 1
+						if rows.tier[i] == S and rows.target[i] == S \
+								and rows.below_time[i] != ActivityRules.NOT_BELOW:
+							marks_left += 1
+	assert_eq(states, EXHAUST_STATES, "every start state cut once")
+	assert_eq(over_still, 0, "cuts ending with Still over its cap")
+	assert_eq(active_grew, 0, "cuts ending with Active past both its cap and what it began with")
+	assert_eq(taken_in, 0, "creatures not ranked out taken to Dormant")
+	assert_eq(marks_left, 0, "Still creatures left with a clock")

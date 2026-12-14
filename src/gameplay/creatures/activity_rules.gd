@@ -150,11 +150,21 @@ static func rank(rows: ActivityRows, out_order: PackedInt32Array, count: int = -
 ## 1. Targets (`target_tiers`).
 ## 2. Down: a creature whose target is below its tier moves down only when it is quiet and has been
 ##    quiet and ranked below for `demote_delay`; a creature that is not quiet never moves down.
-## 3. Up: in rank order, a creature whose target is above its tier moves up at once into a free
-##    slot of its target tier, else of the next tier down that is still above its own.
+## 3. Up: a creature whose target is above its tier moves up at once into a free slot of its
+##    target tier, else of the next tier down that is still above its own. Still creatures first,
+##    in rank order, then Dormant ones, in rank order (story 109): a creature with a body is served
+##    before one without, so an Active slot freed by step 2 goes to a Still creature waiting for
+##    one, not past it to a Dormant one while Still stays full.
 ## 4. Still held to `still_max` (`hold_still`): when step 2 moved a creature down from Active into
 ##    a Still tier full of creatures ranked out and not yet due to leave, the lowest-ranked of those
 ##    goes Dormant at once (story 106: the registry holds at most `active_max + still_max` bodies).
+## 5. Still over `still_max` with nobody ranked out (story 109, ADR-0020 amendment 2026-12-14 (b),
+##    the open case): a creature step 2 moved down from Active into Still waits in Active,
+##    highest-ranked first, until Still holds `still_max`; its clock stays due, so it comes down in
+##    the first cut with room. Nobody is taken to Dormant for room. Still began the cut within
+##    `still_max` (every cut and every wake leaves it so), so step 5 always reaches it; Active ends
+##    no larger than the larger of `active_max` and what it began with, so only a wake's slot past
+##    the cap (ADR-0013's named worst frame (g)) is ever held a little longer.
 static func cut_tiers(rows: ActivityRows, order: PackedInt32Array, dt: float, active_max: int,
 		still_max: int, knobs: ActivityKnobs, count: int = -1) -> void:
 	if count < 0:
@@ -162,6 +172,7 @@ static func cut_tiers(rows: ActivityRows, order: PackedInt32Array, dt: float, ac
 	target_tiers(rows, order, active_max, still_max, count)
 	var active_count: int = 0
 	var still_count: int = 0
+	var came_down: int = 0
 	for i: int in count:
 		if rows.target[i] > rows.tier[i] and rows.quiet[i] == 1:
 			if rows.below_time[i] == NOT_BELOW:
@@ -169,32 +180,53 @@ static func cut_tiers(rows: ActivityRows, order: PackedInt32Array, dt: float, ac
 			else:
 				rows.below_time[i] += dt
 			if rows.below_time[i] + TIME_EPSILON >= knobs.demote_delay:
+				if rows.tier[i] == Tier.ACTIVE and rows.target[i] == Tier.STILL:
+					# Its clock is kept until step 5: the mark of a creature that came down from
+					# Active in this cut (a Still creature targeting Still has no clock otherwise).
+					came_down += 1
+				else:
+					rows.below_time[i] = NOT_BELOW
 				rows.tier[i] = rows.target[i]
-				rows.below_time[i] = NOT_BELOW
 		else:
 			rows.below_time[i] = NOT_BELOW
 		if rows.tier[i] == Tier.ACTIVE:
 			active_count += 1
 		elif rows.tier[i] == Tier.STILL:
 			still_count += 1
+	var from: int = Tier.STILL
+	while from <= Tier.DORMANT:
+		for at: int in count:
+			var index: int = order[at]
+			var have: int = rows.tier[index]
+			if have != from:
+				continue
+			var want: int = rows.target[index]
+			while want < have:
+				var room: bool = active_count < active_max if want == Tier.ACTIVE else still_count < still_max
+				if room:
+					if have == Tier.STILL:
+						still_count -= 1
+					if want == Tier.ACTIVE:
+						active_count += 1
+					else:
+						still_count += 1
+					rows.tier[index] = want
+					rows.below_time[index] = NOT_BELOW
+					break
+				want += 1
+		from += 1
+	still_count = hold_still(rows, order, still_max, count)
+	if came_down == 0:
+		return
 	for at: int in count:
 		var index: int = order[at]
-		var want: int = rows.target[index]
-		var have: int = rows.tier[index]
-		while want < have:
-			var room: bool = active_count < active_max if want == Tier.ACTIVE else still_count < still_max
-			if room:
-				if have == Tier.STILL:
-					still_count -= 1
-				if want == Tier.ACTIVE:
-					active_count += 1
-				else:
-					still_count += 1
-				rows.tier[index] = want
-				rows.below_time[index] = NOT_BELOW
-				break
-			want += 1
-	hold_still(rows, order, still_max, count)
+		if not _came_down(rows, index):
+			continue
+		if still_count > still_max:
+			rows.tier[index] = Tier.ACTIVE
+			still_count -= 1
+		else:
+			rows.below_time[index] = NOT_BELOW
 
 
 ## ADR-0020 Decision 6 step 4, part 1: writes `rows.target` in rank order over `order` (from
@@ -306,6 +338,13 @@ static func lowest_quiet_active(rows: ActivityRows, order: PackedInt32Array, cou
 			return index
 		at -= 1
 	return -1
+
+
+# True when row `index` came down from Active to Still in this cut's step 2 (`cut_tiers` keeps its
+# clock until step 5; any other Still creature targeting Still has none).
+static func _came_down(rows: ActivityRows, index: int) -> bool:
+	return rows.tier[index] == Tier.STILL and rows.target[index] == Tier.STILL \
+			and rows.below_time[index] != NOT_BELOW
 
 
 # True when entry `a` ranks before entry `b` (the keys of `rank`).
