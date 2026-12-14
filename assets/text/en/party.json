@@ -11,5 +11,9 @@
   "party.calling.outrider.name": {"words": "Outrider", "note": "Name of the calling outrider (rule 3: light, quick arms). A working name the writer may replace."},
   "party.calling.wayfarer.name": {"words": "Wayfarer", "note": "Name of the calling wayfarer (rule 3: a little of everything). A working name the writer may replace."},
   "party.calling.tender.name": {"words": "Tender", "note": "Name of the calling tender (rule 3: keeps the party on its feet). A working name the writer may replace."},
-  "party.calling.scrivener.name": {"words": "Scrivener", "note": "Name of the calling scrivener (rule 3: studied magic). A working name the writer may replace."}
+  "party.calling.scrivener.name": {"words": "Scrivener", "note": "Name of the calling scrivener (rule 3: studied magic). A working name the writer may replace."},
+  "party.build.bad_name": {"words": "A hero's name is empty or too long.", "note": "Shown when the first party cannot be made because a hero's name is empty or longer than the limit (heroes-and-party story 005)."},
+  "party.build.unknown_calling": {"words": "A hero's calling is not in the game's data.", "note": "Shown when the first party names a calling the game's data does not hold (heroes-and-party story 005, ADR-0018)."},
+  "party.build.bad_party": {"words": "The party does not have four heroes in four places.", "note": "Shown when the first party does not have exactly four heroes in slots 1 to 4 (heroes-and-party story 005)."},
+  "party.build.party_exists": {"words": "A party already exists.", "note": "Shown when a party is built while another is already live (heroes-and-party story 005)."}
 }}

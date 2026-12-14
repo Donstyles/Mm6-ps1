@@ -1,7 +1,7 @@
 # Story 005: The first party built from new: `build_task(false)` takes No party to Building to Live, fills four hero records from `party_first_party.json`, works out every final value, fills the pools and announces only `party_ready`
 
 > **Epic**: Heroes and party
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/party/`)
 > **Type**: Logic
 > **Estimate**: L
@@ -34,11 +34,11 @@ Rules 1, 2, 20 and 22: a party is made in a building step; from the moment it ex
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a new `HeroesAndParty` (No party) with the shipped data's rows, **WHEN** `build_task(false)` is run slice by slice to `DONE`, **THEN** `party_state()` went NO_PARTY, BUILDING, LIVE in that order; `hero_of` for slots 0 to 3 gives Aldith (Warden), Corm (Hewer), Wenna (Outrider), Tobin (Scrivener) with their portrait and voice sets; health is 108, 92, 63, 36 and mana 0, 0, 0, 66; and `party_ready` is the first and only announcement. (AC-01, AC-25, AC-07, AC-08 starting halves)
-- [ ] **GIVEN** one test first party per calling at its starting spread, **WHEN** it is built, **THEN** the health limits are 108, 92, 63, 64, 60, 36 and the mana limits 0, 0, 0, 19, 44, 66, and each pool equals its limit. (AC-07, AC-08)
-- [ ] **GIVEN** a Live party, **WHEN** any query or command names slot -1 or slot 4 (the GDD's slots 0 and 5; slots are 0 to 3 in code, ADR-0006 Decision 2), **THEN** it is refused with the neutral answer and one fault; **WHEN** `build_task` is asked, **THEN** it is refused (null and one fault: the party must be dropped first). (AC-01, AC-22 last clause)
-- [ ] **GIVEN** a new party whose second hero has a 15-character name, or an empty name, **WHEN** it is built, **THEN** the task ends `FAILED` with a failure text key naming the name rule, the report names slot 2, the state is NO_PARTY and nothing is announced. (AC-02 second half)
-- [ ] **GIVEN** a Live party, **WHEN** 100 pool changes, 20 modifiers and 5 raises are applied to each hero (once stories 006, 010 and 011 exist; until then the records are read before and after `drop_party()`), **THEN** each hero's slot, name, calling, portrait set and voice set are what they were. (AC-02 first half)
+- [x] **GIVEN** a new `HeroesAndParty` (No party) with the shipped data's rows, **WHEN** `build_task(false)` is run slice by slice to `DONE`, **THEN** `party_state()` went NO_PARTY, BUILDING, LIVE in that order; `hero_of` for slots 0 to 3 gives Aldith (Warden), Corm (Hewer), Wenna (Outrider), Tobin (Scrivener) with their portrait and voice sets; health is 108, 92, 63, 36 and mana 0, 0, 0, 66; and `party_ready` is the first and only announcement. (AC-01, AC-25, AC-07, AC-08 starting halves)
+- [x] **GIVEN** one test first party per calling at its starting spread, **WHEN** it is built, **THEN** the health limits are 108, 92, 63, 64, 60, 36 and the mana limits 0, 0, 0, 19, 44, 66, and each pool equals its limit. (AC-07, AC-08)
+- [x] **GIVEN** a Live party, **WHEN** any query or command names slot -1 or slot 4 (the GDD's slots 0 and 5; slots are 0 to 3 in code, ADR-0006 Decision 2), **THEN** it is refused with the neutral answer and one fault; **WHEN** `build_task` is asked, **THEN** it is refused (null and one fault: the party must be dropped first). (AC-01, AC-22 last clause)
+- [x] **GIVEN** a new party whose second hero has a 15-character name, or an empty name, **WHEN** it is built, **THEN** the task ends `FAILED` with a failure text key naming the name rule, the report names slot 2, the state is NO_PARTY and nothing is announced. (AC-02 second half)
+- [x] **GIVEN** a Live party, **WHEN** 100 pool changes, 20 modifiers and 5 raises are applied to each hero (once stories 006, 010 and 011 exist; until then the records are read before and after `drop_party()`), **THEN** each hero's slot, name, calling, portrait set and voice set are what they were. (AC-02 first half)
 
 ---
 
@@ -78,7 +78,28 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Every cr
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/party/party_build_new_test.gd`, must exist and pass under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/party/party_build_new_test.gd`, 32 tests, passing (`bash tests/run.sh party_build_new`, exit 0). `bash tests/run.sh party` 168 of 168, `movement` 251 of 251, `hits` 359 of 359, `app` 166 of 166, each exit 0; `tools/ci/spine_check.sh .` and `tools/ci/render_check.sh .` exit 0. Seen failing before the code existed: the suite did not load (exit 3, `PartyRig` not declared). Three deliberate breaks, each restored from a copy:
+  - `PartyRules.check_new_hero` read `length() >= hero_name_max`: `test_a_name_of_exactly_14_characters_passes` (`line 409: expected 2, got 3`; the fault `build refused: the hero in slot 2 (Cormwellington): name_too_long`).
+  - `PartyBuildTask.run_slice` returned `DONE` from step 3 without ending the task: `test_run_slice_after_done_changes_nothing` (`line 354: ... got ["end_building: not Building (state 2)"]`).
+  - `_end_building` held an unset mana pool at 0 instead of filling it: `test_the_first_party_starts_with_health_108_92_63_36_and_mana_0_0_0_66` (`line 124: expected [0, 0, 0, 66], got [0, 0, 0, 0]`), `test_each_calling_at_its_starting_spread_has_its_limits_and_full_pools` and `test_drop_then_build_goes_live_no_party_building_live_with_full_pools`.
+
+---
+
+## Completion Notes (2026-12-14, gameplay-programmer)
+
+- Built: `src/party/heroes_table.gd` (`HeroesTable`: per slot, rule 2's record and the two pools with whether each was set; held by the book as `ModifierBook.heroes()`, so the module keeps one store), `src/party/party_build_task.gd` (`PartyBuildTask`, `&"build_party"`: slice 1 step 1 `PROGRESSED`, slice 2 step 3 `DONE`; two slices with no parts bound; after `DONE` a slice changes nothing; `begin()` after `FAILED` starts again; `abandon()` in Building goes back to No party, silent), `src/party/party_drop_task.gd` (`PartyDropTask`, `&"drop_party"`: one slice, drops a Live party, `DONE` in No party with no fault, never fails), `PartyRules.check_new_hero` (`bad_slot`, `name_empty`, `name_too_long`, `unknown_calling`, in that order). `HeroesAndParty` gains `build_task`, `drop_task`, `drop_party`, and real `hero_of`, `natural_of`, `health_of`, `mana_of`, `edge_of`, `band_of`, `is_down`; `stat_value` now works `calling` bases (formulas 3 and 4, held to `pool_limit_cap`) and `per_edge` bases (formula 2 on the attribute's final value).
+- Step 1 checks the whole first party before writing anything (four heroes; each slot 1 to 4 once; each hero by `check_new_hero`); the first refusal is one fault naming the slot as the data numbers it (`the hero in slot 2 (...): name_too_long`) and the task fails with its key; the state stays No party. Step 3 works out each hero's limits, holds a set pool to its limit once, fills an unset pool, goes Live and emits `party_ready` inside `_announcing`.
+- Finals are worked out from the store when read (no cache yet), so "every final value is worked out" at step 3 holds by construction; caching and recompute-once come with stories 008 and 023.
+- Test support: `tests/support/factories/party_rig.gd` (`PartyRig`), `PartyData.hero_row`, `first_heroes` (unchecked, so a build can be handed a 15-character name the loader would refuse) and `party_of`.
+- Leak found and avoided: with the tasks typed on `HeroesAndParty` (a script cycle module <-> task), `party_shipped_data_test.gd` followed by this suite left 21 data and record scripts in use at exit (`bash tests/run.sh party` exit 3; each suite alone clean). The tasks now hold Callables to the module's private steps, and the pair is clean. tests/README.md "Known leak traps" should gain this (not edited here; outside this story's files).
+- Lead ruling needed:
+  1. Text rows for the build's failure keys, in `assets/text/en/party.json` (outside this story's files): `party.build.bad_name` ("A hero's name is empty or too long."), `party.build.unknown_calling` ("A hero's calling is not in the game's data."), `party.build.bad_party` ("The party does not have four heroes in four places."), `party.build.party_exists` ("A party already exists."). Until they exist, a failed build has no words of its own (what Text shows for a missing key was not checked here).
+  2. Two failure keys beyond the story's name key and ADR-0018's `unknown_calling`: `party.build.bad_party` (not four heroes, a slot outside 1 to 4, or a slot held twice) and `party.build.party_exists` (a task made in No party but run after another build went Live). Default taken: both kept.
+  3. `PartyBuildTask` and `PartyDropTask` take Callables to the module's private steps (`_begin_building`, `_end_building`, `_abandon_building`, `_drop_if_live`) instead of a typed `HeroesAndParty`, for the leak above. Default taken: the steps stay private, so no task-only method is public.
+  4. `build_task(true)` is refused (null and one fault) until story 020.
+  5. `edge_of`, `band_of` and `is_down` answer for a Live hero now (formulas 2 and 5, health 0) rather than faulting "no party"; stories 010 and 012 keep their own tests. `apply` with a party refuses with `not_built` (was `no_party` in every state) until story 006.
+  6. `drop_party()` is refused (false, one fault) in No party, while Building and while announcing; `PartyDropTask`'s step drops only a Live party and is silent otherwise.
+  7. No `src/app/` change is needed by this story; placing `drop_party` before `build_party` in the lists is story 022's.
 
 ---
 
@@ -86,3 +107,15 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Every cr
 
 - Depends on: `production/epics/heroes-and-party/story-001-party-data-checked-at-boot.md`, `story-002-party-formulas.md`, `story-003-bases-records-and-fakes.md`, `story-004-the-stat-catalogue.md`
 - Unlocks: stories 006 to 020
+
+## Lead rulings (2026-12-14, after build)
+
+1. The four text rows land in `assets/text/en/party.json` with the builder's suggested words.
+2. `party.build.bad_party` and `party.build.party_exists` are kept beside the story's name key and ADR-0018's `unknown_calling`. The H&P GDD's next revision lists them.
+3. The tasks take Callables to the module's private steps, not a typed `HeroesAndParty`, because of the script-cycle leak. The leak is recorded in `tests/README.md` "Known leak traps".
+4. `build_task(true)` stays refused until story 020.
+5. `edge_of`, `band_of` and `is_down` answer for a Live hero; `apply` refuses with `not_built` until story 006. Accepted.
+6. `drop_party()` is refused in No party, while Building and while announcing; the drop task does nothing outside Live. Accepted.
+7. No App change. Ordering `drop_party` before `build_party` in "Try again" and load stays with story 022.
+
+Status: Complete.

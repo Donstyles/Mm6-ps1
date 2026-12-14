@@ -101,6 +101,28 @@ static func module(logger: Log) -> HeroesAndParty:
 	return HeroesAndParty.new(callings, heroes, tuning, Deferrer.new(DEFERRED_CALLS_MAX, logger), logger)
 
 
+## One first-party row in the file's shape (rule 22), `slot` 1 to 4 as the file numbers it.
+static func hero_row(slot: int, hero_name: String, calling: String, portrait: String = "p", voice: String = "v") -> Dictionary:
+	return _hero(slot, hero_name, calling, portrait, voice)
+
+
+## `rows` sealed one by one with `FirstHeroDef.from_row`, unchecked (story 005: a build is handed
+## heroes the loader would refuse, such as a 15-character name).
+static func first_heroes(rows: Array) -> Array[FirstHeroDef]:
+	var heroes: Array[FirstHeroDef] = []
+	for row: Dictionary in rows:
+		heroes.append(FirstHeroDef.from_row(row))
+	return heroes
+
+
+## A first party of the four callings in `callings`, slots 1 to 4, each named after its calling.
+static func party_of(callings: Array[String]) -> Array[FirstHeroDef]:
+	var rows: Array = []
+	for i: int in callings.size():
+		rows.append(hero_row(i + 1, callings[i].capitalize(), callings[i]))
+	return first_heroes(rows)
+
+
 ## Heroes and party's four files. `parts` may hold `knobs` (overrides), `callings`,
 ## `first_party` and `stats` (whole row lists).
 static func files(parts: Dictionary = {}) -> Dictionary:

@@ -1,7 +1,8 @@
 ## Heroes and party's one state store (ADR-0018 Guideline 2): which bearers exist, and each one's
 ## stat bases that are not in the catalogue (a hero's natural values, a creature's bases), in
-## steps. Only `HeroesAndParty` writes it; rules read it (`PartyRules`). Modifiers come with story
-## 006. A bearer is found by its kind, slot and creature number, never by instance.
+## steps, and the heroes' records and pools (`heroes()`, story 005). Only `HeroesAndParty` writes
+## it; rules read it (`PartyRules`). Modifiers come with story 006. A bearer is found by its kind,
+## slot and creature number, never by instance.
 ##
 ## Example:
 ## [codeblock]
@@ -14,11 +15,17 @@ extends RefCounted
 
 var _bearers: Dictionary[String, BearerId] = {}
 var _bases: Dictionary[String, Dictionary] = {}
+var _heroes: HeroesTable = HeroesTable.new()
 
 
 ## The key a bearer is kept under: its kind, slot and creature number.
 static func key_of(id: BearerId) -> String:
 	return "%d:%d:%d" % [id.kind, id.slot, id.creature]
+
+
+## The heroes' records and pools (rule 2), held here so the module keeps one store.
+func heroes() -> HeroesTable:
+	return _heroes
 
 
 ## Adds `id` with no bases. False, and nothing changed, when it is there already.

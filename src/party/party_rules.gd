@@ -1,6 +1,6 @@
 ## Heroes and party's rules that are not formulas (ADR-0018 Decision 1, Key Interfaces'
 ## `PartyRules`): pure static functions over sealed records and plain values. Story 004 adds the
-## catalogue's refusal rule; `mark_counted`, `check_list` and `raise_natural` come with their
+## catalogue's refusal rule; story 005 the new hero's rule (`check_new_hero`); `mark_counted`, `check_list` and `raise_natural` come with their
 ## stories (007, 008, 010).
 ##
 ## Example:
@@ -31,6 +31,15 @@ const _TIERS: Dictionary = {
 	&"creature": {&"creature": 2, &"constant": 2},
 	&"party": {&"constant": 3},
 }
+## A new hero's slot outside 1 to 4 as the data numbers it, or a slot held twice (rule 1).
+const BAD_SLOT: StringName = &"bad_slot"
+## A new hero's name of no characters (rule 2; Edge Cases: a new party is refused).
+const NAME_EMPTY: StringName = &"name_empty"
+## A new hero's name longer than `hero_name_max` (rule 2; Edge Cases).
+const NAME_TOO_LONG: StringName = &"name_too_long"
+## A new hero's calling the data does not have (rule 3; rule 20).
+const UNKNOWN_CALLING: StringName = &"unknown_calling"
+
 const _NATURAL: StringName = &"natural"
 const _PER_EDGE: StringName = &"per_edge"
 
@@ -59,4 +68,24 @@ static func stat_refusal(def: StatDef, same_kind: Dictionary[StringName, StatDef
 			return TIER_BREACH
 		if read.base != _NATURAL:
 			return UNKNOWN_ATTRIBUTE
+	return &""
+
+
+## Rules 1, 2 and 3 and Edge Cases "The party and its records": why `hero` may not join a new party,
+## or `&""` when it may. In order: `BAD_SLOT` when its slot (1 to 4 as the data numbers it) is
+## outside 1 to `BearerId.HERO_SLOTS`; `NAME_EMPTY` for an empty name; `NAME_TOO_LONG` for a name
+## of more than `tuning.hero_name_max` characters; `UNKNOWN_CALLING` when `callings` has no row for
+## its calling. A slot held twice is the caller's to find (it reads the whole party). Two heroes
+## with one name, or four of one calling, are accepted. Example: "Cormwellington" (14) passes at
+## `hero_name_max` 14; "Cormwellington1" (15) is `NAME_TOO_LONG`.
+static func check_new_hero(hero: FirstHeroDef, callings: Dictionary[StringName, CallingDef],
+		tuning: PartyTuning) -> StringName:
+	if hero.slot < 1 or hero.slot > BearerId.HERO_SLOTS:
+		return BAD_SLOT
+	if hero.name_text.is_empty():
+		return NAME_EMPTY
+	if hero.name_text.length() > tuning.hero_name_max:
+		return NAME_TOO_LONG
+	if not callings.has(hero.calling):
+		return UNKNOWN_CALLING
 	return &""

@@ -7,9 +7,20 @@
 ##
 ## `stat_value` works formula 1 from each stat's base. The party bearer exists in every party
 ## state (epic lead ruling 1: Movement reads `party_walk_speed` from Boot on); hero bearers exist
-## only while a party does (story 005), so in No party every hero query answers the neutral value
-## with one fault. With no modifiers yet (story 006) a final value is its base held to its limits.
-## Creature bearers come with story 015; until then `add_creature_bearer` and
+## only while a party does, so in No party every hero query answers the neutral value with one
+## fault. With no modifiers yet (story 006) a final value is its base held to its limits; a
+## `calling` base is formula 3 or 4 on the hero's final Grit or casting attribute, a `per_edge`
+## base `per_edge` times formula 2 on the named attribute's final value. Finals are worked out
+## from the store when read, so a reader never sees a stale number (rule 16).
+##
+## Story 005 builds the party from new (rules 1, 2, 7, 20, 22; ADR-0018 Decision 9):
+## `build_task(false)` makes a `PartyBuildTask` whose step 1 goes No party to Building and fills
+## the four records, and whose step 3 fills each unset pool to its limit, goes Live and announces
+## `party_ready`, the one announcement of the build. The task holds the module's steps as
+## Callables (see `PartyBuildTask` for why).
+## `drop_party()` and `drop_task()` go Live to No party (epic lead ruling 2), silent. A query or
+## command naming a slot outside 0 to 3, or a hero in No party, answers the neutral value with one
+## fault. Creature bearers come with story 015; until then `add_creature_bearer` and
 ## `remove_creature_bearer` are refused with a fault.
 ##
 ## Example (App, stage 9):
@@ -19,6 +30,8 @@
 ## party.register_stats(movement_rows)
 ## party.close_catalogue()
 ## party.stat_value(BearerId.party(), &"party_walk_speed")   # 5.0
+## # Loading, new game (story 022 places the tasks):
+## var tasks: Array[LoadingTask] = [party.drop_task(), party.build_task(false)]
 ## [/codeblock]
 class_name HeroesAndParty
 extends PartyStats
@@ -27,14 +40,35 @@ extends PartyStats
 const CATALOGUE_CLOSED: StringName = &"catalogue_closed"
 ## `apply`'s refusal while there is no party (story 017's word).
 const NO_PARTY: StringName = &"no_party"
+## `apply`'s refusal while there is a party, until modifiers are built (story 006).
+const NOT_BUILT: StringName = &"not_built"
+## The build's failure text key: a new hero's name is empty or longer than `hero_name_max` (rule 2).
+const KEY_BAD_NAME: StringName = &"party.build.bad_name"
+## The build's failure text key: a hero names a calling the data does not have (rule 20; ADR-0018
+## Decision 9).
+const KEY_UNKNOWN_CALLING: StringName = &"party.build.unknown_calling"
+## The build's failure text key: not four heroes in slots 1 to 4, each once (rule 1).
+const KEY_BAD_PARTY: StringName = &"party.build.bad_party"
+## The build's failure text key: a task begun while a party exists (Edge Cases: it must be
+## dropped first).
+const KEY_PARTY_EXISTS: StringName = &"party.build.party_exists"
 
 const _TAG: StringName = &"party"
 const _HERO: StringName = &"hero"
 const _PARTY: StringName = &"party"
 const _CREATURE: StringName = &"creature"
 const _CONSTANT: StringName = &"constant"
+const _CALLING: StringName = &"calling"
+const _PER_EDGE: StringName = &"per_edge"
+# Rule 7: the two limits are these stats; formula 3 reads Grit. GDD structure, not tuning.
+const _MAX_HEALTH: StringName = &"max_health"
+const _MAX_MANA: StringName = &"max_mana"
+const _GRIT: StringName = &"grit"
 
 var _callings: Array[CallingDef] = []
+var _callings_by_id: Dictionary[StringName, CallingDef] = {}
+var _hero_ids: Array[BearerId] = []
+var _announcing: bool = false
 var _first_party: Array[FirstHeroDef] = []
 var _tuning: PartyTuning
 var _deferrer: Deferrer
@@ -58,6 +92,10 @@ func _init(callings: Array[CallingDef], first_party: Array[FirstHeroDef], tuning
 	_deferrer = deferrer
 	_logger = logger
 	_book.add_bearer(_party_id)
+	for calling: CallingDef in callings:
+		_callings_by_id[calling.id] = calling
+	for slot: int in BearerId.HERO_SLOTS:
+		_hero_ids.append(BearerId.hero(slot))
 
 
 ## Stage 9, once per module's `<slug>_stats.json` rows, Heroes and party's own first (a `per_edge`
@@ -97,9 +135,9 @@ func catalogue_size() -> int:
 	return _hero_stats.size() + _party_stats.size() + _creature_stats.size()
 
 
-## Nothing is announced yet (the announcements come with stories 008 and 012).
+## True only during one burst of emits (ADR-0006 Decision 6): today the build's `party_ready`.
 func is_announcing() -> bool:
-	return false
+	return _announcing
 
 
 ## Formula 1 from the stat's base, held to its limits, in its step; no modifiers yet (story 006).
@@ -130,62 +168,174 @@ func list_stat(bearer: BearerId, stat_name: StringName, out: StatListing) -> boo
 	return true
 
 
-## Formula 2 on the hero's final attribute (story 010). No hero yet: 0 and one fault.
-func edge_of(slot: int, _attribute: StringName) -> int:
-	_no_hero(&"edge_of", slot)
-	return 0
+## Formula 2 on the hero's final `attribute` (knobs `attr_baseline`, `attr_step`). A slot outside 0
+## to 3, no hero, or no such hero stat: 0 and one fault.
+func edge_of(slot: int, attribute: StringName) -> int:
+	if not _hero_ok(&"edge_of", slot):
+		return 0
+	var def: StatDef = _entry_for(_hero_ids[slot], attribute, &"edge_of")
+	if def == null:
+		return 0
+	return _edge(_hero_ids[slot], def)
 
 
-## The hero's natural value (story 005). No hero yet: 0 and one fault.
-func natural_of(slot: int, _attribute: StringName) -> int:
-	_no_hero(&"natural_of", slot)
-	return 0
+## The hero's natural value of `attribute` (rule 5). A slot outside 0 to 3, no hero, or no such
+## attribute: 0 and one fault.
+func natural_of(slot: int, attribute: StringName) -> int:
+	if not _hero_ok(&"natural_of", slot):
+		return 0
+	if not _book.has_base(_hero_ids[slot], attribute):
+		_logger.fault(_TAG, "natural_of %s: no such attribute for hero %d" % [attribute, slot])
+		return 0
+	return _book.base_of(_hero_ids[slot], attribute)
 
 
-## The hero's health (story 011). No hero yet: 0 and one fault.
+## The hero's health (rule 8). A slot outside 0 to 3 or no hero: 0 and one fault.
 func health_of(slot: int) -> int:
-	_no_hero(&"health_of", slot)
-	return 0
+	if not _hero_ok(&"health_of", slot):
+		return 0
+	return _book.heroes().health(slot)
 
 
-## The hero's mana (story 011). No hero yet: 0 and one fault.
+## The hero's mana (rule 8). A slot outside 0 to 3 or no hero: 0 and one fault.
 func mana_of(slot: int) -> int:
-	_no_hero(&"mana_of", slot)
-	return 0
+	if not _hero_ok(&"mana_of", slot):
+		return 0
+	return _book.heroes().mana(slot)
 
 
-## The hero's band (story 012). No hero yet: `WHOLE` and one fault.
+## Formula 5 on the hero's health and `max_health` (knobs `grave_pct`, `hurt_pct`). A slot outside
+## 0 to 3 or no hero: `WHOLE` and one fault.
 func band_of(slot: int) -> PartyStats.Band:
-	_no_hero(&"band_of", slot)
-	return PartyStats.Band.WHOLE
+	if not _hero_ok(&"band_of", slot):
+		return PartyStats.Band.WHOLE
+	var limit: int = _limit_of(slot, _MAX_HEALTH)
+	return PartyFormulas.health_band(_book.heroes().health(slot), limit, _tuning.grave_pct, _tuning.hurt_pct)
 
 
-## Health 0 (rule 9). False in No party, with one fault.
+## Health 0 (rule 9). A slot outside 0 to 3 or no hero: false and one fault.
 func is_down(slot: int) -> bool:
-	_no_hero(&"is_down", slot)
-	return false
+	if not _hero_ok(&"is_down", slot):
+		return false
+	return _book.heroes().health(slot) == 0
 
 
-## No party until a build (story 005).
+## Rule 20: No party, Building or Live.
 func party_state() -> PartyStats.PartyState:
 	return _state
 
 
-## Rule 2's record. False in No party, with one fault; `out` cleared.
+## Rule 2's record, cleared and filled into `out`. A slot outside 0 to 3 or no hero: false, `out`
+## cleared, and one fault.
 func hero_of(slot: int, out: HeroRecord) -> bool:
 	out.clear()
-	_no_hero(&"hero_of", slot)
-	return false
+	if not _hero_ok(&"hero_of", slot):
+		return false
+	return _book.heroes().copy_record(slot, out)
+
+
+## ADR-0018 Decision 9: the building step, a `PartyBuildTask` (`&"build_party"`). Refused, null and
+## one fault, while a party exists (Edge Cases: it must be dropped first), while announcing, and
+## for a build from a save until story 020.
+func build_task(from_save: bool) -> LoadingTask:
+	if _announcing:
+		_logger.fault(_TAG, "build_task refused: Heroes and party is announcing")
+		return null
+	if _state != PartyStats.PartyState.NO_PARTY:
+		_logger.fault(_TAG, "build_task refused: a party exists; it must be dropped first")
+		return null
+	if from_save:
+		_logger.fault(_TAG, "build_task refused: a build from a save is not built yet (story 020)")
+		return null
+	return PartyBuildTask.new(_begin_building, _end_building, _abandon_building, from_save)
+
+
+## Epic lead ruling 2: a `PartyDropTask` (`&"drop_party"`) that drops a Live party in one slice.
+func drop_task() -> LoadingTask:
+	return PartyDropTask.new(_drop_if_live)
+
+
+## States and Transitions, Live to No party: drops the four heroes, their records, pools and
+## natural values (and, from story 006, the party's and the heroes' modifiers); the party bearer
+## and creature bearers stay (rule 12a). Announces nothing. Refused, false and one fault, in No
+## party, while Building (the build owns it) and while announcing.
+func drop_party() -> bool:
+	if _announcing:
+		_logger.fault(_TAG, "drop_party refused: Heroes and party is announcing")
+		return false
+	if _state != PartyStats.PartyState.LIVE:
+		_logger.fault(_TAG, "drop_party refused: the party is not Live (state %d)" % _state)
+		return false
+	_drop_heroes()
+	return true
+
+
+# `PartyBuildTask`'s step 1 (rules 1, 2, 22; ADR-0018 Decision 9): checks every hero of the
+# first party before anything is written (`PartyRules.check_new_hero`; four heroes, each slot
+# once), then goes No party to Building and fills the four records and their natural values
+# (the calling's spread), pools unset. Answers `&""`, or the failure text key with one fault
+# naming the hero's slot (1 to 4, as the data numbers it) and the reason, the state left in No
+# party; nothing is announced. A party that exists already is `KEY_PARTY_EXISTS`, unchanged.
+func _begin_building(_from_save: bool) -> StringName:
+	if _state != PartyStats.PartyState.NO_PARTY:
+		_logger.fault(_TAG, "build refused: a party exists; it must be dropped first")
+		return KEY_PARTY_EXISTS
+	var refusal: StringName = _first_party_refusal()
+	if refusal != &"":
+		return refusal
+	_state = PartyStats.PartyState.BUILDING
+	var table: HeroesTable = _book.heroes()
+	for hero: FirstHeroDef in _first_party:
+		var slot: int = hero.slot - 1
+		var id: BearerId = _hero_ids[slot]
+		_book.add_bearer(id)
+		table.put(slot, hero.name_text, hero.calling, hero.portrait_set, hero.voice_set)
+		var spread: Dictionary[StringName, int] = _callings_by_id[hero.calling].spread
+		for attribute: StringName in spread:
+			_book.set_base(id, attribute, spread[attribute])
+	return &""
+
+
+# `PartyBuildTask`'s step 3 (rule 20; ADR-0018 Decision 9): each hero's limits worked out,
+# each pool held to its limit once and an unset pool filled to it, Live, and `party_ready` in
+# one burst. Nothing else is announced. Does nothing, with one fault, unless Building.
+func _end_building() -> void:
+	if _state != PartyStats.PartyState.BUILDING:
+		_logger.fault(_TAG, "end_building: not Building (state %d)" % _state)
+		return
+	var table: HeroesTable = _book.heroes()
+	for slot: int in BearerId.HERO_SLOTS:
+		var health_limit: int = _limit_of(slot, _MAX_HEALTH)
+		var mana_limit: int = _limit_of(slot, _MAX_MANA)
+		table.set_health(slot, mini(table.health(slot), health_limit) if table.health_set(slot) else health_limit)
+		table.set_mana(slot, mini(table.mana(slot), mana_limit) if table.mana_set(slot) else mana_limit)
+	_state = PartyStats.PartyState.LIVE
+	_announcing = true
+	party_ready.emit()
+	_announcing = false
+
+
+# `PartyBuildTask`'s step when it is abandoned in Building: back to No party, the heroes dropped,
+# nothing announced. Does nothing unless Building.
+func _abandon_building() -> void:
+	if _state == PartyStats.PartyState.BUILDING:
+		_drop_heroes()
+
+
+# `PartyDropTask`'s step: a Live party is dropped, silent; otherwise nothing.
+func _drop_if_live() -> void:
+	if _state == PartyStats.PartyState.LIVE and not _announcing:
+		_drop_heroes()
 
 
 ## Rule 16. In No party every call about the heroes or the party is refused (story 017's
-## `no_party`), and the book takes no modifier before story 006: the list is refused whole at its
-## first change. Nothing is made or announced.
+## `no_party`); with a party the book takes no modifier before story 006 (`not_built`). The list
+## is refused whole at its first change. Nothing is made or announced.
 func apply(_changes: Array[ModifierChange], out: ChangeAnswer) -> bool:
 	out.clear()
 	out.accepted = false
 	out.failed_index = 0
-	out.reason = NO_PARTY
+	out.reason = NO_PARTY if _state == PartyStats.PartyState.NO_PARTY else NOT_BUILT
 	return false
 
 
@@ -213,21 +363,117 @@ func _entry_for(bearer: BearerId, stat_name: StringName, method: StringName) -> 
 	return def
 
 
-# A `constant` base is the catalogue's; every other is the book's for that bearer.
+# A `constant` base is the catalogue's; `per_edge` is `per_edge` times formula 2 on the named
+# attribute's final value; `calling` is formula 3 or 4 on the hero's calling; every other is the
+# book's for that bearer. A base reads only lower tiers (rule 12), so this ends.
 func _base_steps(bearer: BearerId, def: StatDef) -> int:
-	if def.base == _CONSTANT:
-		return def.base_steps
+	match def.base:
+		_CONSTANT:
+			return def.base_steps
+		_PER_EDGE:
+			var attribute: StatDef = catalogue_entry(bearer.kind, def.attribute)
+			if attribute == null:
+				return 0
+			return def.per_edge_steps * _edge(bearer, attribute)
+		_CALLING:
+			return _calling_base(bearer, def.stat_name)
 	return _book.base_of(bearer, def.stat_name)
 
 
-# Formula 1 with no modifiers, held to the stat's limits.
+# Formula 1 with no modifiers, held to the stat's limits; a limit (base `calling`) is also held to
+# `pool_limit_cap` (formulas 3 and 4).
 func _final_steps(bearer: BearerId, def: StatDef) -> int:
 	var steps: int = PartyFormulas.final_in_steps(_base_steps(bearer, def), 0, 0)
-	return clampi(steps, def.lowest_steps, def.highest_steps)
+	var highest: int = def.highest_steps
+	if def.base == _CALLING:
+		highest = mini(highest, _tuning.pool_limit_cap)
+	return clampi(steps, def.lowest_steps, highest)
 
 
-func _no_hero(method: StringName, slot: int) -> void:
-	_logger.fault(_TAG, "%s: no hero in slot %d while there is no party" % [method, slot])
+# Formula 2 on `attribute`'s final value for `bearer`.
+func _edge(bearer: BearerId, attribute: StatDef) -> int:
+	var final_value: int = _final_steps(bearer, attribute) / attribute.steps_per_unit()
+	return PartyFormulas.edge(final_value, _tuning.attr_baseline, _tuning.attr_step)
+
+
+# Formula 3 for `max_health`, formula 4 for `max_mana`, on the hero's calling and final Grit or
+# casting attribute; 0 for any other stat or a hero with no calling.
+func _calling_base(bearer: BearerId, stat_name: StringName) -> int:
+	var calling: CallingDef = _callings_by_id.get(_book.heroes().calling_of(bearer.slot), null)
+	if calling == null:
+		return 0
+	if stat_name == _MAX_HEALTH:
+		return PartyFormulas.max_health_base(calling.base_health, _attribute_final(bearer, _GRIT),
+				calling.health_per_grit)
+	if stat_name == _MAX_MANA:
+		var casting: int = _attribute_final(bearer, calling.casting) if calling.casts() else 0
+		return PartyFormulas.max_mana_base(calling.base_mana, casting, calling.mana_per_point, calling.casts())
+	return 0
+
+
+# The final value of a hero attribute, whole; 0 when the catalogue has no such stat.
+func _attribute_final(bearer: BearerId, attribute: StringName) -> int:
+	var def: StatDef = catalogue_entry(bearer.kind, attribute)
+	if def == null:
+		return 0
+	return _final_steps(bearer, def) / def.steps_per_unit()
+
+
+# The final value of the hero's `max_health` or `max_mana`, whole; 0 without the catalogue row.
+func _limit_of(slot: int, stat_name: StringName) -> int:
+	var def: StatDef = catalogue_entry(BearerId.Kind.HERO, stat_name)
+	if def == null:
+		return 0
+	return _final_steps(_hero_ids[slot], def) / def.steps_per_unit()
+
+
+# True when `slot` holds a hero now; else one fault naming the call and the slot.
+func _hero_ok(method: StringName, slot: int) -> bool:
+	if not HeroesTable.is_slot(slot):
+		_logger.fault(_TAG, "%s: slot %d is not a hero slot (0 to 3)" % [method, slot])
+		return false
+	if not _book.heroes().has_hero(slot):
+		_logger.fault(_TAG, "%s: no hero in slot %d while there is no party" % [method, slot])
+		return false
+	return true
+
+
+# Step 1's check of the whole first party, before anything is written: the failure text key with
+# one fault naming the slot (1 to 4) and the reason, or `&""`.
+func _first_party_refusal() -> StringName:
+	if _first_party.size() != BearerId.HERO_SLOTS:
+		_logger.fault(_TAG, "build refused: the first party has %d heroes, not %d"
+				% [_first_party.size(), BearerId.HERO_SLOTS])
+		return KEY_BAD_PARTY
+	var taken: Array[int] = []
+	for hero: FirstHeroDef in _first_party:
+		var reason: StringName = PartyRules.check_new_hero(hero, _callings_by_id, _tuning)
+		if reason == &"" and taken.has(hero.slot):
+			reason = PartyRules.BAD_SLOT
+		if reason != &"":
+			_logger.fault(_TAG, "build refused: the hero in slot %d (%s): %s"
+					% [hero.slot, hero.name_text, reason])
+			return _key_of(reason)
+		taken.append(hero.slot)
+	return &""
+
+
+func _key_of(reason: StringName) -> StringName:
+	match reason:
+		PartyRules.NAME_EMPTY, PartyRules.NAME_TOO_LONG:
+			return KEY_BAD_NAME
+		PartyRules.UNKNOWN_CALLING:
+			return KEY_UNKNOWN_CALLING
+	return KEY_BAD_PARTY
+
+
+# Live or Building to No party: the four hero bearers, their records and pools go; the party
+# bearer and creature bearers stay. Silent.
+func _drop_heroes() -> void:
+	for id: BearerId in _hero_ids:
+		_book.remove_bearer(id)
+	_book.heroes().clear()
+	_state = PartyStats.PartyState.NO_PARTY
 
 
 func _stats_of(bearer_word: StringName) -> Dictionary[StringName, StatDef]:
