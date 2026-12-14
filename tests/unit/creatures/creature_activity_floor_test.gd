@@ -10,6 +10,9 @@
 ## `FakeActivityCreatures`, `RecordingActivityPaths` and a real registry.
 extends "res://tests/support/test_case.gd"
 
+## `activity_settle_max` (story 107) at `place_pieces_max`: more pieces than any fixture here
+## reaches, so a recompute job settles whole and cuts in the frame it starts.
+const SETTLE_WHOLE: int = CreaturesSchema.PLACE_PIECES_MAX
 ## One frame of world time at 60 fps.
 const STEP: float = 1.0 / 60.0
 ## The knobs' `floor_gap` (2.5 m) and AC-93's stricter one.
@@ -111,6 +114,7 @@ func _knobs(floor_gap: float = FLOOR_GAP) -> ActivityKnobs:
 		"route_reach_max": 150.0,
 		"demote_delay": 2.0,
 		"floor_gap": floor_gap,
+		"activity_settle_max": SETTLE_WHOLE,
 	})
 
 

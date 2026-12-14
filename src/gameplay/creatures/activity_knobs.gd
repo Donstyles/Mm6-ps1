@@ -39,6 +39,13 @@ var floor_gap: float:
 	set(value):
 		if _write_ok(&"floor_gap"):
 			floor_gap = value
+## Most pieces a recompute job settles in one frame, across its classes' searches (ADR-0020
+## amendment 2026-12-14 (b); story 107): a whole number above 0, set from measurement so that one
+## frame's share of the activity step stays inside 0.4 ms at x 1.5 on the container.
+var activity_settle_max: int:
+	set(value):
+		if _write_ok(&"activity_settle_max"):
+			activity_settle_max = value
 
 var _sealed: bool = false:
 	set(value):
@@ -56,6 +63,7 @@ static func from_row(row: Dictionary) -> ActivityKnobs:
 	record.route_reach_max = row["route_reach_max"]
 	record.demote_delay = row["demote_delay"]
 	record.floor_gap = row["floor_gap"]
+	record.activity_settle_max = row["activity_settle_max"]
 	record._sealed = true
 	return record
 

@@ -1,13 +1,19 @@
 ## Creature behaviour story 103: waking by a gate and by a drop (ADR-0020 Decision 7; Validation 5).
 ## A gated part's way opening or closing raises `RouteGates.serial()` (read through
-## `ActivityPlace.gate_serial`); the activity step compares it once a step and recomputes the step
-## after a change, so a door opened in frame n's `w4_bodies` wakes the creatures behind it in
-## frame n + 1's `w2_creatures`, before their first think. A fall that takes the party's feet into
-## a pit's piece recomputes in that frame, so the pit is awake before the party lands.
+## `ActivityPlace.gate_serial`); the activity step compares it once a step and starts a recompute
+## job the step after a change, so a door opened in frame n's `w4_bodies` wakes the creatures behind
+## it when the job begun in frame n + 1's `w2_creatures` ends: that frame when the job settles whole,
+## before their first think. A fall that takes the party's feet into a pit's piece starts a job in
+## that frame, so the pit is awake when it ends, before the party lands. Story 107 (ADR-0020
+## amendment 2026-12-14 (b)): the same timings with the job sliced (`activity_settle_max` 1 to 3),
+## and a 1 m drop, about 27 frames at 60, outlasting the job.
 ## Creature-behaviour rules 3, 4 and 13. Every fixture is built here from named figures over
 ## `FakeActivityPlace`, `FakeActivityCreatures`, `RecordingActivityPaths` and a real registry.
 extends "res://tests/support/test_case.gd"
 
+## `activity_settle_max` (story 107) at `place_pieces_max`: more pieces than any fixture here
+## reaches, so a recompute job settles whole and cuts in the frame it starts.
+const SETTLE_WHOLE: int = CreaturesSchema.PLACE_PIECES_MAX
 ## ADR-0013's caps, `creatures_active_max` and `creatures_still_max` (ADR-0020 Decision 5).
 const ACTIVE_MAX: int = 24
 const STILL_MAX: int = 24
@@ -40,6 +46,19 @@ const PIT_FEET: Array[Vector3] = [Vector3(0.0, 0.0, 0.0), Vector3(2.0, 0.0, 0.0)
 		Vector3(0.0, 0.0, 2.0)]
 const FALL_PER_FRAME: float = 0.25
 const STAND_FRAMES: int = 1
+## Story 107's sliced values: `activity_settle_max` 1 and 3.
+const SLICES: Array[int] = [1, 3]
+## Story 107's drop: the party walks off a rim 1 m over the pit's floor and falls under `GRAVITY`
+## (about 27 frames at 60); the pit's piece opens on a tunnel of `DROP_TUNNEL` pieces, 10 m each,
+## so a sliced job from the pit runs several frames.
+const DROP: float = 1.0
+const GRAVITY: float = 9.8
+const DROP_TUNNEL: int = 8
+const DROP_TUNNEL_EDGE: float = 10.0
+const DROP_RIM_STAND: Vector3 = Vector3(0.0, 1.0, 0.0)
+const DROP_OVER_PIT: Vector3 = Vector3(6.0, 1.0, 0.0)
+const DROP_PIT_FEET: Array[Vector3] = [Vector3(10.0, 0.0, 0.0), Vector3(12.0, 0.0, 0.0),
+		Vector3(10.0, 0.0, 2.0)]
 ## A fixture kind: its size class, `sense_reach` (20 m, so 28 m with `activity_margin`), body.
 const KIND_CLASS: int = 0
 const REACH: float = 20.0
@@ -64,13 +83,14 @@ var _activity: CreatureActivity
 var _log: Array[String] = []
 
 
-func _knobs() -> ActivityKnobs:
+func _knobs(settle: int = SETTLE_WHOLE) -> ActivityKnobs:
 	return ActivityKnobs.from_row({
 		"activity_interval": 0.25,
 		"activity_margin": 8.0,
 		"route_reach_max": 150.0,
 		"demote_delay": 2.0,
 		"floor_gap": 2.5,
+		"activity_settle_max": settle,
 	})
 
 
@@ -94,7 +114,8 @@ func _pit_place() -> FakeActivityPlace:
 	return place
 
 
-func _build(place: FakeActivityPlace, party_feet: Vector3 = PARTY_FEET) -> void:
+func _build(place: FakeActivityPlace, party_feet: Vector3 = PARTY_FEET,
+		settle: int = SETTLE_WHOLE) -> void:
 	_clocks = ClockView.new()
 	_writer = ClockWriter.new(_clocks)
 	_place = place
@@ -103,7 +124,7 @@ func _build(place: FakeActivityPlace, party_feet: Vector3 = PARTY_FEET) -> void:
 	_registry = MoverRegistry.new(_clocks, 4.0)
 	_party = FixedPartyBodyView.new()
 	_party.feet_value = party_feet
-	_activity = CreatureActivity.new(_knobs(), ACTIVE_MAX, STILL_MAX, _place, _party, _creatures,
+	_activity = CreatureActivity.new(_knobs(settle), ACTIVE_MAX, STILL_MAX, _place, _party, _creatures,
 			_paths, _registry)
 	_activity.set_party_shot_range(SHOT_RANGE)
 
@@ -306,6 +327,100 @@ func test_a_party_falling_into_a_pit_wakes_it_the_frame_its_feet_pass_in_before_
 	assert_true(landed_at > crossed_at, "before the party lands")
 	for id: BearerId in pit:
 		assert_true(_in_ring(id), "each joined the ring")
+
+
+# --- Story 107: the same timings with the job sliced ---------------------------------------------
+
+func test_sliced_a_gate_opened_in_frame_n_wakes_the_creature_behind_it_when_the_job_begun_in_n_plus_1_ends() -> void:
+	for settle: int in SLICES:
+		_build(_gated_place(), PARTY_FEET, settle)
+		var below: BearerId = _add(1, BELOW_FEET)
+		_add(2, SIDE_FEET)
+		while _activity.cut_count() == 0 or _activity.is_job_running():
+			_step()
+		var shut: int = _activity.tier_of(below)
+
+		_place.set_gate(GATE, true)
+		var jobs: int = _activity.job_count()
+		var cuts: int = _activity.cut_count()
+		_step()
+		var started: bool = _activity.job_count() == jobs + 1
+		var frames: int = 1
+		var dormant_until_cut: bool = true
+		while _activity.cut_count() == cuts and frames < INTERVAL_FRAMES:
+			if _activity.tier_of(below) != D:
+				dormant_until_cut = false
+			_step()
+			frames += 1
+
+		assert_eq(shut, D, "settle %d, frame n: the door shut, Dormant" % settle)
+		assert_true(started, "settle %d: frame n + 1 began a job" % settle)
+		assert_eq(frames, _activity.last_job_frames(), "settle %d: it ended %d frames later" % [
+				settle, frames])
+		assert_true(settle > 1 or frames > 1, "settle 1: the job ran more than one frame")
+		assert_true(dormant_until_cut, "settle %d: Dormant until the job's cut" % settle)
+		assert_eq(_activity.tier_of(below), A, "settle %d: Active when the job ends" % settle)
+		assert_almost_eq(_activity.route_cost_of(below), STAIR, 0.001, "settle %d: by the stair" % settle)
+
+
+# The 1 m drop's place: the rim, the pit's piece beside and under its edge, and the tunnel off
+# the pit; nothing joins the rim to the pit and nothing sees down.
+func _drop_place() -> FakeActivityPlace:
+	var place: FakeActivityPlace = FakeActivityPlace.new(2 + DROP_TUNNEL)
+	place.add_box(RIM, AABB(Vector3(-5.0, 0.5, -5.0), Vector3(10.0, 4.0, 10.0)))
+	place.add_box(PIT, AABB(Vector3(5.0, -1.0, -5.0), Vector3(10.0, 6.0, 10.0)))
+	for index: int in DROP_TUNNEL:
+		var x: float = 20.0 + float(index) * DROP_TUNNEL_EDGE
+		place.add_box(2 + index, AABB(Vector3(x - 5.0, -1.0, -5.0), Vector3(10.0, 4.0, 10.0)))
+		place.join(KIND_CLASS, PIT if index == 0 else 1 + index, 2 + index, DROP_TUNNEL_EDGE)
+	return place
+
+
+func test_sliced_a_1_m_drop_into_a_pit_wakes_it_when_the_job_begun_as_the_feet_pass_in_ends_before_landing() -> void:
+	for settle: int in SLICES:
+		_build(_drop_place(), DROP_RIM_STAND, settle)
+		var pit: Array[BearerId] = []
+		for index: int in DROP_PIT_FEET.size():
+			pit.append(_add(index + 1, DROP_PIT_FEET[index]))
+		_step(STAND_FRAMES)
+		var on_the_rim: Array[int] = _tiers(pit)
+
+		var jobs: int = _activity.job_count()
+		var cuts: int = _activity.cut_count()
+		_party.feet_value = DROP_OVER_PIT
+		_step()
+		var entered: bool = _place.piece_at(DROP_OVER_PIT) == PIT
+		var started: bool = _activity.job_count() == jobs + 1
+		var frame: int = 0
+		var woke_at: int = -1
+		var job_frames: int = 0
+		var landed_at: int = -1
+		var asleep_before_cut: bool = true
+		while landed_at < 0:
+			if woke_at < 0 and _activity.cut_count() > cuts:
+				woke_at = frame
+				job_frames = _activity.last_job_frames()
+			elif woke_at < 0 and _tiers(pit) != on_the_rim:
+				asleep_before_cut = false
+			if woke_at < 0:
+				on_the_rim = _tiers(pit)
+			frame += 1
+			var fallen: float = 0.5 * GRAVITY * pow(float(frame) * STEP, 2.0)
+			var feet: Vector3 = DROP_OVER_PIT - Vector3(0.0, minf(fallen, DROP), 0.0)
+			_party.feet_value = feet
+			_step()
+			if fallen >= DROP:
+				landed_at = frame
+
+		assert_eq(on_the_rim, [D, D, D] as Array[int], "settle %d: Dormant until the cut" % settle)
+		assert_true(entered, "settle %d: the feet passed into the pit's piece" % settle)
+		assert_true(started, "settle %d: that frame began a job" % settle)
+		assert_true(asleep_before_cut, "settle %d: no tier changed before the cut" % settle)
+		assert_eq(woke_at + 1, job_frames, "settle %d: woken as the job ended" % settle)
+		assert_true(settle > 1 or woke_at > 0, "settle 1: the job ran more than one frame")
+		assert_true(woke_at < landed_at, "settle %d: awake at frame %d, before landing at %d" % [
+				settle, woke_at, landed_at])
+		assert_eq(_tiers(pit), [A, A, A] as Array[int], "settle %d: Active" % settle)
 
 
 func _tiers(ids: Array[BearerId]) -> Array[int]:

@@ -5,6 +5,9 @@
 ## A Still or Dormant creature never counts time, thinks, moves, probes or asks for a path.
 extends "res://tests/support/test_case.gd"
 
+## `activity_settle_max` (story 107) at `place_pieces_max`: more pieces than any fixture here
+## reaches, so a recompute job settles whole and cuts in the frame it starts.
+const SETTLE_WHOLE: int = CreaturesSchema.PLACE_PIECES_MAX
 ## ADR-0013's caps, shrunk to one each so three creatures make one of every tier.
 const ACTIVE_MAX: int = 1
 const STILL_MAX: int = 1
@@ -49,7 +52,7 @@ func before_each() -> void:
 	party.feet_value = PARTY_FEET
 	var knobs: ActivityKnobs = ActivityKnobs.from_row({
 		"activity_interval": 0.25, "activity_margin": 8.0, "route_reach_max": 150.0,
-		"demote_delay": 2.0, "floor_gap": 2.5,
+		"demote_delay": 2.0, "floor_gap": 2.5, "activity_settle_max": SETTLE_WHOLE,
 	})
 	_activity = CreatureActivity.new(knobs, ACTIVE_MAX, STILL_MAX, _place, party, creatures,
 			_paths, MoverRegistry.new(_clocks, 4.0))

@@ -5,6 +5,7 @@
 		"activity_margin": 8.0,
 		"route_reach_max": 150.0,
 		"demote_delay": 2.0,
-		"floor_gap": 2.5
+		"floor_gap": 2.5,
+		"activity_settle_max": 48
 	}
 }

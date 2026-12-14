@@ -3,35 +3,47 @@
 ## the `MoverRegistry`, nothing of their own) or Dormant (nothing; their record kept). Runs first
 ## in `w2_creatures`, before the path queue serves and any creature thinks (`CreatureFrame`).
 ##
-## A recompute, every `activity_interval` of world time, in the step the party's piece changed (a
-## fall, a lift or a stair into another piece: a pit wakes the frame the party's feet pass in) and
-## in the step after a gate's way opened or closed (ADR-0020 Decision 7: the parts move in
-## `w4_bodies`, so a door opened in frame n wakes the creatures behind it in frame n + 1, before
-## their first think; the step compares the gates' serial once and reads no gate per creature):
-## 1. the party's visibility row, read from `ActivityPlace` (the table, never `PieceCuller`);
-## 2. for each size class with a living creature, a Dijkstra from the party's piece over the class's
-##    route graph reversed (creature to party), open edges only, stopping at `route_reach_max`;
-## 3. the candidates, listed by the piece-to-creatures index in the pieces each search reached and
-##    the pieces of the party's row, each tested by `ActivityRules.is_candidate`;
-## 4. `ActivityRules.rank` and `ActivityRules.cut_tiers` over the working set: every Active and
-##    Still creature and every candidate (a quiet Dormant creature that is no candidate stays
-##    Dormant and takes no slot, so it is left out);
-## 5. the changes applied in rank order: from Dormant, the body set in the registry at its kept
+## The recompute is a job over frames (ADR-0020 amendment 2026-12-14 (b); story 107). A job starts
+## on the first step, every `activity_interval` of world time from the last start, in the step the
+## party's piece changed (a fall, a lift or a stair into another piece) and in the step after a
+## gate's way opened or closed (the parts move in `w4_bodies`; the step compares the gates' serial
+## once and reads no gate per creature). Any of these while a job runs restarts it from the party's
+## piece now, unless the job has run for `activity_interval` since it first started: then the new
+## job is owed and starts in the step after the cut, so a job restarted every frame still ends.
+## Each frame the job settles at most `activity_settle_max` pieces across its classes' searches:
+## 1. for each size class with a living creature, in class order, a Dijkstra from the party's piece
+##    over the class's route graph reversed (creature to party), open edges only, stopping at
+##    `route_reach_max` (`ActivitySearch`, gates read as they stand in the frame each piece settles);
+## and in its last frame (the first, when the searches fit one slice):
+## 2. the party's visibility row, read from `ActivityPlace` (the table, never `PieceCuller`), and
+##    the candidates, listed by the piece-to-creatures index in the pieces the searches settled and
+##    the pieces of the row, each tested by `ActivityRules.is_candidate`;
+## 3. `ActivityRules.rank`, the wakes and `ActivityRules.cut_tiers` over the working set: every
+##    Active and Still creature, every candidate and every creature waiting for its wake. The
+##    demote clock counts the world time since the last cut;
+## 4. the changes applied in rank order: from Dormant, the body set in the registry at its kept
 ##    place; into Active, the ring joined just behind the cursor; out of Active, the ring left and
 ##    the path queue told to forget; into Dormant, the body taken out of the registry.
-## Across a floor (story 105): `route_cost_of` is formula 1's route for hearing, and
-## `cry_across_floor` is the cry's own search, bounded by `cry_range`, once a crier per `cry_rest`.
-## Waking (story 104; ADR-0020 Decision 7): `ask_wake` (harm, a cry, a push) only records a request
-## and asks a recompute in the next step. There each request, in the order asked and before the
-## tier cut, takes a free Active slot under `creatures_active_max`; else the place of the
-## lowest-ranked quiet Active creature, which moves down to Still at once when step 4 leaves the
-## Still tier room for it (story 108: a woken Still creature gives up its own slot, else the
-## lowest-ranked quiet Still creature ranked out goes Dormant at once; `creatures_still_max` holds
-## on every frame); else, when no Active creature is quiet or nobody can be let go, a slot past
-## the cap up to `creatures_active_ceiling`; else it waits, and every request behind it, until a
-## slot frees (a recompute after an Active creature is taken out, or the interval's). A request
-## waiting ranks as a creature that is not quiet. `creatures_within` is the cry's listing (GDD
-## rule 11), any tier.
+## Until the cut every creature keeps the tier of the last one. Only the working set is touched: no
+## pass over every placed creature. Rows are stamped with the listing that wrote them, as the
+## searches' costs are with their round; feet are read only for Active and Still creatures (each
+## step, kept for the listing) and a Dormant creature's kept place is the feet it had when it went
+## Dormant; the quiet test is read only for Active and Still creatures, and the act's reach only for
+## candidates by sight.
+## Across a floor (story 105): `route_cost_of` is formula 1's route for hearing, as the last cut
+## left it, and `cry_across_floor` is the cry's own search, bounded by `cry_range`, once a crier
+## per `cry_rest`, never touching the job's.
+## Waking (stories 104 and 108; ADR-0020 Decision 7): `ask_wake` (harm, a cry, a push) only records
+## a request. The next step serves it with no search, against the tiers and the figures the last
+## cut left (in the cut itself when a job ends in that step): each request, in the order asked,
+## takes a free Active slot under `creatures_active_max`; else the place of the lowest-ranked quiet
+## Active creature, which moves down to Still at once when step 4 leaves the Still tier room for it
+## (a woken Still creature gives up its own slot, else the lowest-ranked quiet Still creature ranked
+## out goes Dormant at once; `creatures_still_max` holds on every frame); else, when no Active
+## creature is quiet or nobody can be let go, a slot past the cap up to `creatures_active_ceiling`;
+## else it waits, and every request behind it, until a slot frees (the step after an Active creature
+## is taken out, or a cut). A request waiting ranks as a creature that is not quiet.
+## `creatures_within` is the cry's listing (GDD rule 11).
 ## Never writes a creature's record. Allocates nothing per frame once every array has held its
 ## largest size (ADR-0020 Guidelines); a tier change moves a registry body, which may.
 ## Design: design/gdd/creature-behaviour.md rules 3, 4 and 40.
@@ -58,6 +70,10 @@ const _NO_ENTRY: int = -1
 const _NEVER: float = -INF
 const _ACTIVE: int = ActivityRules.Tier.ACTIVE
 const _DORMANT: int = ActivityRules.Tier.DORMANT
+# A search settled to its end in one call (the cry's): more pieces than any place holds.
+const _ALL_PIECES: int = 1 << 30
+# `_listed` of a creature no listing has tested.
+const _NEVER_LISTED: int = -1
 
 var _knobs: ActivityKnobs
 var _active_max: int
@@ -81,34 +97,56 @@ var _living: PackedByteArray = PackedByteArray()
 var _piece: PackedInt32Array = PackedInt32Array()
 var _next_in_piece: PackedInt32Array = PackedInt32Array()
 var _prev_in_piece: PackedInt32Array = PackedInt32Array()
+# Each creature's feet as last read: every step for an Active or Still one (`track_pieces`); for a
+# Dormant one, its kept place, read when it was added or last had a body.
+var _feet: PackedVector3Array = PackedVector3Array()
+# The listing that last tested each creature (`_listings`), `_NEVER_LISTED` before any: its row's
+# candidate figures are that listing's, and valid while it is the last.
 var _listed: PackedInt32Array = PackedInt32Array()
-# Every creature's row, by entry: its tier, delay clock and last recompute's figures.
+# Every creature's row, by entry: its tier, delay clock and last listing's figures.
 var _rows: ActivityRows = ActivityRows.new()
-# The working set of a recompute (the Active and Still creatures and the candidates), copied from
-# `_rows` so the rank sorts tens of rows, not every creature of the place; `_work_entry` maps back.
+# The working set of a cut or a wake (the Active and Still creatures, the last listing's candidates
+# and the creatures waiting for a wake), copied from `_rows` so the rank sorts tens of rows, not
+# every creature of the place; `_work_entry` maps back, `_work_mark` keeps an entry from being
+# copied twice (it holds `_work_serial` once copied).
 var _work: ActivityRows = ActivityRows.new()
 var _work_entry: PackedInt32Array = PackedInt32Array()
+var _work_mark: PackedInt32Array = PackedInt32Array()
+var _work_serial: int = 0
 var _order: PackedInt32Array = PackedInt32Array()
+# The Active and Still creatures (`_bodied_count` at the front), and each entry's place in it.
+var _bodied: PackedInt32Array = PackedInt32Array()
+var _bodied_at: PackedInt32Array = PackedInt32Array()
+var _bodied_count: int = 0
+# The last listing's candidates (`_candidate_count` at the front), in the order listed.
+var _candidates: PackedInt32Array = PackedInt32Array()
+var _candidate_count: int = 0
 
 # The piece index: the first entry in each piece, -1 for none; sized to the place's pieces.
 var _piece_total: int = -1
 var _head: PackedInt32Array = PackedInt32Array()
 var _row: PackedByteArray = PackedByteArray()
 
-# The searches: per size class, the living creatures; per class and piece (at
-# `nav_class * _piece_total + piece`), the path cost and the recompute that wrote it. One flat
-# array each, so a write never copies a shared array.
+# Per size class, the living creatures.
 var _class_living: PackedInt32Array = PackedInt32Array()
-var _cost: PackedFloat32Array = PackedFloat32Array()
-var _cost_stamp: PackedInt32Array = PackedInt32Array()
-var _heap_piece: PackedInt32Array = PackedInt32Array()
-var _heap_cost: PackedFloat32Array = PackedFloat32Array()
-var _heap_count: int = 0
-var _edge_from: PackedInt32Array = PackedInt32Array()
-var _edge_cost: PackedFloat32Array = PackedFloat32Array()
-var _edge_gate: PackedInt32Array = PackedInt32Array()
+# The job's searches, and the cry's (story 105), each with its own heap and costs.
+var _job_search: ActivitySearch
+var _cry_search: ActivitySearch
+# The job (story 107): whether one runs, the piece it started from, the class being searched and
+# whether its search has begun, the frames it has run, the world time since it first started
+# (restarts keep it), and whether a job is owed for the step after the cut.
+var _job_running: bool = false
+var _job_start: int = NO_PIECE
+var _job_class: int = 0
+var _job_begun: bool = false
+var _job_frames: int = 0
+var _job_age: float = 0.0
+var _job_owed: bool = false
+var _jobs: int = 0
+var _last_job_frames: int = 0
+var _listings: int = 0
+var _cuts: int = 0
 
-var _stamp: int = 0
 var _visited: int = 0
 # The cry across a floor (story 105): each crier's world time of its last cry, `_NEVER` before
 # its first; the searches made and the pieces the last cry's searches settled.
@@ -117,7 +155,7 @@ var _cry_searches: int = 0
 var _cry_visited: int = 0
 # The wakes (story 104): the requests in the order asked (`_wake_count` of them, at the front of
 # `_wake_queue`, sized to the entries), 1 in `_waking` for an entry waiting, its last reason, and
-# each entry's row in the working set (valid for the entries of the recompute under way).
+# each entry's row in the working set (valid for the entries of the cut or wake under way).
 var _wake_queue: PackedInt32Array = PackedInt32Array()
 var _wake_count: int = 0
 var _waking: PackedByteArray = PackedByteArray()
@@ -129,7 +167,10 @@ var _party_piece: int = NO_PIECE
 var _gate_serial: int = 0
 var _party_feet: Vector3 = Vector3.ZERO
 var _shot_range: float = 0.0
-var _since: float = 0.0
+# World time since the last job started (the interval's clock) and since the last cut (the
+# `demote_delay` clock's step).
+var _since_start: float = 0.0
+var _since_cut: float = 0.0
 
 
 ## `knobs`: the sealed `ActivityKnobs`. `active_max` and `still_max`: ADR-0013's
@@ -150,12 +191,14 @@ func _init(knobs: ActivityKnobs, active_max: int, still_max: int, place: Activit
 	_creatures = creatures
 	_paths = paths
 	_registry = registry
+	_job_search = ActivitySearch.new(place)
+	_cry_search = ActivitySearch.new(place)
 
 
 ## Adds a creature made at a place's load (ADR-0018 Decision 12): Dormant, with no body, until a
-## recompute ranks it. `placement` is its placement number (the last tie-break, rule 4),
-## `nav_class` its size class's route graph, `sense_reach` its kind's (`ActivityRules.sense_reach`),
-## `radius` and `height` its body's. A creature already added is left as it is.
+## cut ranks it. `placement` is its placement number (the last tie-break, rule 4), `nav_class` its
+## size class's route graph, `sense_reach` its kind's (`ActivityRules.sense_reach`), `radius` and
+## `height` its body's. A creature already added is left as it is.
 func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: float, radius: float,
 		height: float) -> void:
 	if _entry_of.has(id.creature):
@@ -171,7 +214,8 @@ func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: flo
 	_piece.append(NO_PIECE)
 	_next_in_piece.append(_NO_ENTRY)
 	_prev_in_piece.append(_NO_ENTRY)
-	_listed.append(0)
+	_feet.append(_creatures.feet_of(id))
+	_listed.append(_NEVER_LISTED)
 	_cry_at.append(_NEVER)
 	_wake_queue.append(_NO_ENTRY)
 	_waking.append(0)
@@ -179,6 +223,10 @@ func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: flo
 	_work_row.append(_NO_ENTRY)
 	_work.resize(entry + 1)
 	_work_entry.append(_NO_ENTRY)
+	_work_mark.append(0)
+	_bodied.append(_NO_ENTRY)
+	_bodied_at.append(_NO_ENTRY)
+	_candidates.append(_NO_ENTRY)
 	_rows.resize(entry + 1)
 	_rows.placement[entry] = placement
 	_rows.tier[entry] = _DORMANT
@@ -189,16 +237,16 @@ func add_creature(id: BearerId, placement: int, nav_class: int, sense_reach: flo
 	_order.resize(entry + 1)
 	if _class_living.size() <= nav_class:
 		_class_living.resize(nav_class + 1)
-		_size_costs()
+		_size_searches()
 	_class_living[nav_class] += 1
 	if _piece_total > 0:
-		_link(entry, _place.piece_at(_creatures.feet_of(id)))
+		_link(entry, _place.piece_at(_feet[entry]))
 
 
 ## Takes a creature out for good (killed, or its place left): out of the ring, forgotten by the
 ## path queue, its body out of the registry and its entry out of the piece index; a wake it waited
 ## for goes with it. An Active creature taken out while a wake waits frees a slot: the next step
-## recomputes. `tier_of` answers Dormant for it afterwards.
+## serves the wakes. A job under way goes on without it. `tier_of` answers Dormant for it afterwards.
 func remove_creature(id: BearerId) -> void:
 	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
 	if entry == _NO_ENTRY or _living[entry] == 0:
@@ -212,6 +260,7 @@ func remove_creature(id: BearerId) -> void:
 			_wake_due = true
 	if tier != _DORMANT:
 		_registry.remove_body(id)
+		_unbody(entry)
 	_unlink(entry)
 	_living[entry] = 0
 	_rows.tier[entry] = _DORMANT
@@ -226,15 +275,19 @@ func set_party_shot_range(metres: float) -> void:
 	_shot_range = metres
 
 
-## First in `w2_creatures`. Moves Active and Still creatures in the piece index, then recomputes
-## when it is due: on the first step, every `activity_interval` of world time, in the step the
-## party's piece changed (a point in no piece keeps the last one), in the step the gates'
-## serial differs from the last step's (a gated way opened or closed since), and in the step after
-## a wake was asked (`ask_wake`) or an Active creature was taken out while a wake waits. Otherwise
-## does nothing more: one serial read, no gate read.
+## First in `w2_creatures`. Moves Active and Still creatures in the piece index; starts a job (or
+## restarts the running one) on the first step, every `activity_interval` of world time from the
+## last start, in the step the party's piece changed (a point in no piece keeps the last one) and
+## in the step the gates' serial differs from the last step's; runs one slice of the job, cutting
+## in its last frame; and, in a step with no cut, serves the wakes asked since the last step with
+## no search. Otherwise does nothing more: one serial read, no gate read.
 func step_activity(clocks: ClockView) -> void:
 	_ensure_index()
-	_since += clocks.world_step()
+	var world_step: float = clocks.world_step()
+	_since_start += world_step
+	_since_cut += world_step
+	if _job_running:
+		_job_age += world_step
 	track_pieces()
 	var feet: Vector3 = _party.feet()
 	var piece: int = _place.piece_at(feet)
@@ -244,25 +297,29 @@ func step_activity(clocks: ClockView) -> void:
 	var serial: int = _place.gate_serial()
 	var gates_changed: bool = serial != _gate_serial
 	_gate_serial = serial
-	if _recomputes > 0 and not moved and not gates_changed and not _wake_due \
-			and _since + ActivityRules.TIME_EPSILON < _knobs.activity_interval:
-		return
+	if _jobs == 0 or moved or gates_changed or (_job_owed and not _job_running) \
+			or _since_start + ActivityRules.TIME_EPSILON >= _knobs.activity_interval:
+		_ask_job()
+	var cut: bool = false
+	if _job_running:
+		cut = _run_slice(feet)
+	if _wake_due and not cut and _wake_count > 0:
+		_serve_alone()
 	_wake_due = false
-	_party_feet = feet
-	_recompute(_since)
-	_since = 0.0
 
 
 ## Moves every Active and Still creature whose feet entered another piece to that piece in the
-## index. `CreatureFrame` calls it after the moves in `w4_bodies`, so a creature that walked into
-## a piece is listed there in that frame; `step_activity` calls it too.
+## index, and keeps its feet for the listing. `CreatureFrame` calls it after the moves in
+## `w4_bodies`, so a creature that walked into a piece is listed there in that frame;
+## `step_activity` calls it too. Reads no Dormant creature.
 func track_pieces() -> void:
 	if _piece_total <= 0:
 		return
-	for entry: int in _ids.size():
-		if _living[entry] == 0 or _rows.tier[entry] == _DORMANT:
-			continue
-		var piece: int = _place.piece_at(_creatures.feet_of(_ids[entry]))
+	for at: int in _bodied_count:
+		var entry: int = _bodied[at]
+		var feet: Vector3 = _creatures.feet_of(_ids[entry])
+		_feet[entry] = feet
+		var piece: int = _place.piece_at(feet)
 		if piece != NO_PIECE and piece != _piece[entry]:
 			_unlink(entry)
 			_link(entry, piece)
@@ -270,7 +327,7 @@ func track_pieces() -> void:
 
 ## ADR-0020 Decision 7: wakes creature `id` before its next think. Records only, from any phase
 ## (a handler records, ADR-0006): the request, in the order asked, and `reason` (`WAKE_HARM`,
-## `WAKE_CRY` or `WAKE_PUSH`); the next step recomputes and serves it (the class's comment). The
+## `WAKE_CRY` or `WAKE_PUSH`); the next step serves it with no search (the class's comment). The
 ## caller has already written what the wake means to the record (harm makes the creature Hunting in
 ## the frame of the harm, rule 10), which the step never reads back nor rewrites. Nothing for a
 ## creature never added, taken out or already Active; a creature already waiting keeps its place
@@ -367,14 +424,16 @@ func creatures_in_piece(piece: int, out: Array[BearerId]) -> void:
 		entry = _next_in_piece[entry]
 
 
-## Creature `id`'s metres of path to the party's piece at the last recompute, or
-## `ActivityRules.NO_ROUTE`. Formula 1's `route_cost` for hearing across a floor
-## (`ActivityRules.heard_across_floor`): `hear_range` is under `route_reach_max`, so the step's
-## search already holds it (ADR-0020 Decision 6), refreshed before any think in a frame whose gates
-## or party piece changed.
+## Creature `id`'s metres of path to the party's piece at the last cut, or
+## `ActivityRules.NO_ROUTE` (no route within `route_reach_max`, or not listed by the last cut).
+## Formula 1's `route_cost` for hearing across a floor (`ActivityRules.heard_across_floor`):
+## `hear_range` is under `route_reach_max`, so the job's search already holds it (ADR-0020
+## Decision 6), refreshed when the job begun after the gates or the party's piece changed ends.
 func route_cost_of(id: BearerId) -> float:
 	var entry: int = _entry_of.get(id.creature, _NO_ENTRY)
-	return ActivityRules.NO_ROUTE if entry == _NO_ENTRY else _rows.route_cost[entry]
+	if entry == _NO_ENTRY or _listed[entry] != _listings:
+		return ActivityRules.NO_ROUTE
+	return _rows.route_cost[entry]
 
 
 ## GDD rule 11 across a floor (ADR-0020 Decision 7): writes into `out_reached` (cleared first)
@@ -382,12 +441,13 @@ func route_cost_of(id: BearerId) -> float:
 ## open edges only, is within `cry_range` of path (`ActivityRules.cry_reaches_across_floor`).
 ## `members` are the crier's pack members the caller (the cry, the core's senses) found across a
 ## floor from it: the line between their eye points cut and `ActivityRules.is_across_floor`.
-## One search a size class among `members`, from the crier's piece, bounded by `cry_range`; at most
-## one cry a crier per `cry_rest` (GDD rule 11's knob, read from data by the caller) of world time:
-## a call within `cry_rest` of the crier's last makes no search and reaches nobody (rule 11: a
-## creature does not cry again for `cry_rest`). A member not reached is left in its tier; waking
-## one reached is `ask_wake`'s, on the same terms as harm (story 104). Nobody is reached from a
-## crier taken out, never added or in no piece. Allocates nothing past `out_reached`'s appends.
+## One search a size class among `members`, from the crier's piece, bounded by `cry_range`, with
+## its own heap and costs (a job under way is untouched); at most one cry a crier per `cry_rest`
+## (GDD rule 11's knob, read from data by the caller) of world time: a call within `cry_rest` of
+## the crier's last makes no search and reaches nobody (rule 11: a creature does not cry again for
+## `cry_rest`). A member not reached is left in its tier; waking one reached is `ask_wake`'s, on
+## the same terms as harm (story 104). Nobody is reached from a crier taken out, never added or in
+## no piece. Allocates nothing past `out_reached`'s appends.
 func cry_across_floor(clocks: ClockView, crier: BearerId, members: Array[BearerId],
 		cry_range: float, cry_rest: float, out_reached: Array[BearerId]) -> void:
 	out_reached.clear()
@@ -402,22 +462,19 @@ func cry_across_floor(clocks: ClockView, crier: BearerId, members: Array[BearerI
 	var start: int = _piece[crier_entry]
 	if start == NO_PIECE or _piece_total <= 0:
 		return
+	_cry_search.new_round()
 	for nav_class: int in _class_living.size():
 		var searched: bool = false
-		var base: int = nav_class * _piece_total
 		for member: BearerId in members:
 			var entry: int = _entry_of.get(member.creature, _NO_ENTRY)
 			if entry == _NO_ENTRY or _living[entry] == 0 or _nav_class[entry] != nav_class:
 				continue
 			if not searched:
-				_stamp += 1
 				_cry_searches += 1
-				_cry_visited += _dijkstra(nav_class, start, cry_range, false)
+				_cry_search.begin(nav_class, start, cry_range)
+				_cry_visited += _cry_search.settle(_ALL_PIECES)
 				searched = true
-			var piece: int = _piece[entry]
-			var cost: float = ActivityRules.NO_ROUTE
-			if piece != NO_PIECE and _cost_stamp[base + piece] == _stamp:
-				cost = _cost[base + piece]
+			var cost: float = _cry_search.cost_of(nav_class, _piece[entry])
 			if ActivityRules.cry_reaches_across_floor(cost, cry_range):
 				out_reached.append(member)
 
@@ -433,27 +490,56 @@ func cry_pieces_visited() -> int:
 	return _cry_visited
 
 
-## Pieces the last recompute's searches settled, all classes together (ADR-0020 Decision 6 step 1:
-## tens of pieces, never past `route_reach_max`).
+## Pieces the last finished job's searches settled, all classes together (ADR-0020 Decision 6 step
+## 1: tens of pieces, never past `route_reach_max`). A wake leaves it as it is.
 func pieces_visited() -> int:
 	return _visited
 
 
-## Recomputes since this step was made. Tests and the work counts (story 106).
+## Pieces the running job (or, between jobs, the last one) has settled so far, all classes
+## together. Tests and the work counts.
+func job_pieces_settled() -> int:
+	return _job_search.settled_count()
+
+
+## Times the tiers were worked out since this step was made: each job's cut, and each step that
+## served wakes with no search. Tests and the work counts (story 106).
 func recompute_count() -> int:
 	return _recomputes
 
 
-# Sizes the searches' cost arrays to the classes and the pieces; every cost is stale after it.
-func _size_costs() -> void:
-	var size: int = _class_living.size() * maxi(_piece_total, 0)
-	_cost.resize(size)
-	_cost_stamp.resize(size)
-	_cost_stamp.fill(0)
+## Jobs' cuts since this step was made (story 107).
+func cut_count() -> int:
+	return _cuts
 
 
-# Sizes the index and the searches' arrays to the held place's pieces and relists every creature;
-# nothing when the count is unchanged.
+## Jobs started or restarted since this step was made (story 107).
+func job_count() -> int:
+	return _jobs
+
+
+## True while a job runs: it has settled part of its searches and not yet cut.
+func is_job_running() -> bool:
+	return _job_running
+
+
+## The frames the last finished job ran, its first and its last included (story 107; place
+## pipeline story 081 reports the same figure from the bake).
+func last_job_frames() -> int:
+	return _last_job_frames
+
+
+# Sizes the searches to the classes and the pieces; every cost is stale after a piece change.
+func _size_searches() -> void:
+	var pieces: int = maxi(_piece_total, 0)
+	_job_search.size_to(_class_living.size(), pieces)
+	_cry_search.size_to(_class_living.size(), pieces)
+
+
+# Sizes the index and the searches' arrays to the held place's pieces and relists every creature
+# at its kept feet (no read: an Active or Still one's are this step's, a Dormant one's its kept
+# place); nothing when the count is unchanged. A job under way is dropped (its costs are stale) and
+# owed.
 func _ensure_index() -> void:
 	var total: int = _place.piece_count()
 	if total == _piece_total:
@@ -461,61 +547,108 @@ func _ensure_index() -> void:
 	_piece_total = total
 	_head.resize(total)
 	_head.fill(_NO_ENTRY)
-	_size_costs()
+	_size_searches()
 	var row_bytes: int = (total + 7) / 8
 	_row.resize(row_bytes)
 	_party_piece = NO_PIECE
+	if _job_running:
+		_job_running = false
+		_job_owed = true
 	for entry: int in _ids.size():
 		_piece[entry] = NO_PIECE
 		_next_in_piece[entry] = _NO_ENTRY
 		_prev_in_piece[entry] = _NO_ENTRY
 		if _living[entry] == 1:
-			_link(entry, _place.piece_at(_creatures.feet_of(_ids[entry])))
+			_link(entry, _place.piece_at(_feet[entry]))
 
 
-func _recompute(since_last: float) -> void:
-	_recomputes += 1
-	_stamp += 1
-	_visited = 0
-	var count: int = _ids.size()
-	for entry: int in count:
-		_rows.candidate[entry] = 0
-		_rows.first_band[entry] = 0
-		_rows.still_only[entry] = 0
-		_rows.route_cost[entry] = ActivityRules.NO_ROUTE
-		_rows.distance[entry] = INF
-		_rows.quiet[entry] = 1
-		if _living[entry] == 0:
-			continue
-		var id: BearerId = _ids[entry]
-		if _piece[entry] == NO_PIECE:
-			_link(entry, _place.piece_at(_creatures.feet_of(id)))
-		if _rows.tier[entry] != _DORMANT:
-			_rows.distance[entry] = _creatures.feet_of(id).distance_to(_party_feet)
-			var quiet: bool = ActivityRules.is_quiet(_creatures.is_unaware(id),
-					_creatures.is_hand_free(id), _creatures.is_on_ground(id), _paths.is_waiting(id),
-					_creatures.has_running_mark(id))
-			_rows.quiet[entry] = 1 if quiet else 0
-	if _party_piece != NO_PIECE:
-		_place.row_of(_party_piece, _row)
-		for nav_class: int in _class_living.size():
-			if _class_living[nav_class] > 0:
-				_search(nav_class)
+# Starts a job from the party's piece now, or restarts the running one; a job that has run for
+# `activity_interval` since it first started is not restarted: the next is owed for after its cut.
+func _ask_job() -> void:
+	if _job_running and _job_age + ActivityRules.TIME_EPSILON >= _knobs.activity_interval:
+		_job_owed = true
+		return
+	if not _job_running:
+		_job_age = 0.0
+	_job_running = true
+	_job_owed = false
+	_jobs += 1
+	_since_start = 0.0
+	_job_start = _party_piece
+	_job_class = 0
+	_job_begun = false
+	_job_frames = 0
+	_job_search.new_round()
+
+
+# One frame of the job: settles at most `activity_settle_max` pieces across the classes' searches,
+# in class order, a class with no living creature skipped; when every search has ended, lists,
+# ranks, serves the wakes and cuts (`_finish_job`) and returns true.
+func _run_slice(party_feet: Vector3) -> bool:
+	_job_frames += 1
+	if _job_start != NO_PIECE:
+		var budget: int = maxi(_knobs.activity_settle_max, 1)
+		var classes: int = _class_living.size()
+		while _job_class < classes:
+			if not _job_begun:
+				if _class_living[_job_class] == 0:
+					_job_class += 1
+					continue
+				_job_search.begin(_job_class, _job_start, _knobs.route_reach_max)
+				_job_begun = true
+			if budget > 0:
+				budget -= _job_search.settle(budget)
+			if not _job_search.is_done():
+				return false
+			_job_class += 1
+			_job_begun = false
+	_party_feet = party_feet
+	_finish_job()
+	return true
+
+
+# The job's last frame: the listing (Decision 6 step 2), then the cut over the working set.
+func _finish_job() -> void:
+	_job_running = false
+	_last_job_frames = _job_frames
+	_visited = _job_search.settled_count()
+	_listings += 1
+	_candidate_count = 0
+	if _job_start != NO_PIECE:
+		_place.row_of(_job_start, _row)
+		for index: int in _visited:
+			var nav_class: int = _job_search.settled_class_at(index)
+			var piece: int = _job_search.settled_piece_at(index)
+			_list_piece(piece, nav_class, _job_search.cost_of(nav_class, piece))
 		_list_row()
+	_cuts += 1
+	_work_out_tiers(true)
+	_since_cut = 0.0
+
+
+# A step with wakes and no cut: the wakes served against the last cut's tiers and figures, with no
+# search and no listing (ADR-0020 amendment 2026-12-14 (b), "A wake needs no search").
+func _serve_alone() -> void:
+	_work_out_tiers(false)
+
+
+# The working set (the last listing's candidates, the Active and Still creatures, the creatures
+# waiting for a wake), ranked; the wakes served; with `cut`, the tier cut, its clock the world time
+# since the last cut; then the changes applied in rank order.
+func _work_out_tiers(cut: bool) -> void:
+	_recomputes += 1
+	_work_serial += 1
 	var work: int = 0
-	for entry: int in count:
-		if _living[entry] == 0 or (_rows.tier[entry] == _DORMANT and _rows.candidate[entry] == 0
-				and _waking[entry] == 0):
-			continue
-		_copy_row(_rows, entry, _work, work)
-		if _waking[entry] == 1:
-			_work.quiet[work] = 0
-		_work_entry[work] = entry
-		_work_row[entry] = work
-		work += 1
+	for at: int in _candidate_count:
+		work = _add_work(_candidates[at], work)
+	for at: int in _bodied_count:
+		work = _add_work(_bodied[at], work)
+	for at: int in _wake_count:
+		work = _add_work(_wake_queue[at], work)
 	ActivityRules.rank(_work, _order, work)
 	_serve_wakes(work)
-	ActivityRules.cut_tiers(_work, _order, since_last, _active_max, _still_max, _knobs, work)
+	if cut:
+		ActivityRules.cut_tiers(_work, _order, _since_cut, _active_max, _still_max, _knobs, work)
 	for at: int in work:
 		var row: int = _order[at]
 		var entry: int = _work_entry[row]
@@ -528,7 +661,8 @@ func _recompute(since_last: float) -> void:
 			continue
 		var id: BearerId = _ids[entry]
 		if was == _DORMANT:
-			_registry.set_body(id, _creatures.feet_of(id), _radius[entry], _height[entry])
+			_registry.set_body(id, _feet[entry], _radius[entry], _height[entry])
+			_body(entry)
 		if now == _ACTIVE:
 			_ring.join(entry)
 		if was == _ACTIVE:
@@ -536,6 +670,58 @@ func _recompute(since_last: float) -> void:
 			_paths.forget(id)
 		if now == _DORMANT:
 			_registry.remove_body(id)
+			_unbody(entry)
+
+
+# Copies `entry`'s row into the working set at `work` and returns the next free row; nothing for an
+# entry already copied or taken out. A creature the last listing did not test takes no candidate
+# figures (no route, its straight distance from its kept feet). The quiet test is read for a
+# creature with a body; a Dormant one is quiet; one waiting for its wake ranks as not quiet.
+func _add_work(entry: int, work: int) -> int:
+	if _work_mark[entry] == _work_serial or _living[entry] == 0:
+		return work
+	_work_mark[entry] = _work_serial
+	if _listed[entry] != _listings:
+		_rows.candidate[entry] = 0
+		_rows.first_band[entry] = 0
+		_rows.still_only[entry] = 0
+		_rows.route_cost[entry] = ActivityRules.NO_ROUTE
+		_rows.distance[entry] = _feet[entry].distance_to(_party_feet)
+	_rows.quiet[entry] = 1
+	if _rows.tier[entry] != _DORMANT:
+		var id: BearerId = _ids[entry]
+		var quiet: bool = ActivityRules.is_quiet(_creatures.is_unaware(id),
+				_creatures.is_hand_free(id), _creatures.is_on_ground(id), _paths.is_waiting(id),
+				_creatures.has_running_mark(id))
+		_rows.quiet[entry] = 1 if quiet else 0
+	_copy_row(_rows, entry, _work, work)
+	if _waking[entry] == 1:
+		_work.quiet[work] = 0
+	_work_entry[work] = entry
+	_work_row[entry] = work
+	return work + 1
+
+
+# Adds `entry` to the creatures with a body.
+func _body(entry: int) -> void:
+	if _bodied_at[entry] != _NO_ENTRY:
+		return
+	_bodied[_bodied_count] = entry
+	_bodied_at[entry] = _bodied_count
+	_bodied_count += 1
+
+
+# Takes `entry` out of the creatures with a body (the last one takes its place).
+func _unbody(entry: int) -> void:
+	var at: int = _bodied_at[entry]
+	if at == _NO_ENTRY:
+		return
+	_bodied_count -= 1
+	var last: int = _bodied[_bodied_count]
+	_bodied[at] = last
+	_bodied_at[last] = at
+	_bodied[_bodied_count] = _NO_ENTRY
+	_bodied_at[entry] = _NO_ENTRY
 
 
 # ADR-0020 Decision 7 with amendment 2026-12-14 (b), before the tier cut: the targets of the
@@ -543,7 +729,7 @@ func _recompute(since_last: float) -> void:
 # in the order asked, each through `ActivityRules.serve_wake`: a free Active slot; else the place of
 # the lowest-ranked quiet Active creature, moved down to Still only when step 4 (`hold_still`)
 # leaves the Still tier room for it; else past the cap up to the ceiling. The first that finds none
-# waits, and the rest behind it. Writes only the working set's tiers; the recompute applies them.
+# waits, and the rest behind it. Writes only the working set's tiers; the caller applies them.
 func _serve_wakes(work: int) -> void:
 	if _wake_count == 0:
 		return
@@ -590,49 +776,6 @@ static func _copy_row(source: ActivityRows, from: int, target: ActivityRows, to:
 	target.below_time[to] = source.below_time[from]
 
 
-# Decision 6 step 1: Dijkstra from the party's piece over `nav_class`'s reversed graph, open edges
-# only, no piece past `route_reach_max`; each piece settled lists its creatures of the class.
-func _search(nav_class: int) -> void:
-	_visited += _dijkstra(nav_class, _party_piece, _knobs.route_reach_max, true)
-
-
-# Dijkstra from `start` over `nav_class`'s graph reversed (toward `start`), open edges only, no
-# piece past `bound` metres of path; writes `_cost` under `_stamp` and returns the pieces settled.
-# With `listing`, each piece settled lists its creatures of the class (the activity step's search);
-# without, it only writes the costs (the cry's search).
-func _dijkstra(nav_class: int, start: int, bound: float, listing: bool) -> int:
-	var base: int = nav_class * _piece_total
-	var settled: int = 0
-	_heap_count = 0
-	_cost[base + start] = 0.0
-	_cost_stamp[base + start] = _stamp
-	_push(start, 0.0)
-	while _heap_count > 0:
-		var piece: int = _heap_piece[0]
-		var cost: float = _heap_cost[0]
-		_pop()
-		if cost > _cost[base + piece]:
-			continue
-		settled += 1
-		if listing:
-			_list_piece(piece, nav_class, cost)
-		var edges: int = _place.edges_into(nav_class, piece, _edge_from, _edge_cost, _edge_gate)
-		for index: int in edges:
-			var gate: int = _edge_gate[index]
-			if gate != ActivityPlace.NO_GATE and not _place.gate_open(gate):
-				continue
-			var next: int = _edge_from[index]
-			var next_cost: float = cost + _edge_cost[index]
-			if next < 0 or next >= _piece_total or next_cost > bound:
-				continue
-			if _cost_stamp[base + next] == _stamp and next_cost >= _cost[base + next]:
-				continue
-			_cost[base + next] = next_cost
-			_cost_stamp[base + next] = _stamp
-			_push(next, next_cost)
-	return settled
-
-
 # Tests each living creature of `nav_class` listed in `piece`, with `route_cost` metres of path.
 func _list_piece(piece: int, nav_class: int, route_cost: float) -> void:
 	var entry: int = _head[piece]
@@ -660,27 +803,33 @@ func _list_row() -> void:
 				entry = _next_in_piece[entry]
 
 
-# Decision 6's three conditions for one creature, once a recompute.
+# Decision 6's three conditions for one creature, once a listing, from its kept feet: writes its
+# row's candidate figures under the listing's stamp, and lists it when it is a candidate. The act's
+# reach is read only for a candidate by sight alone.
 func _test(entry: int, route_cost: float) -> void:
-	if _listed[entry] == _stamp:
+	if _listed[entry] == _listings:
 		return
-	_listed[entry] = _stamp
-	var id: BearerId = _ids[entry]
+	_listed[entry] = _listings
 	var reach: float = _reach[entry]
-	var distance: float = _creatures.feet_of(id).distance_to(_party_feet)
+	var distance: float = _feet[entry].distance_to(_party_feet)
 	var in_row: bool = _seen(_piece[entry])
 	var candidate: bool = ActivityRules.is_candidate(distance, reach, route_cost, in_row,
 			_shot_range, _knobs)
 	_rows.distance[entry] = distance
 	_rows.route_cost[entry] = route_cost
+	_rows.candidate[entry] = 0
+	_rows.first_band[entry] = 0
+	_rows.still_only[entry] = 0
 	if not candidate:
 		return
 	var route: bool = ActivityRules.has_route(route_cost, _knobs)
 	var sight: bool = ActivityRules.has_sight(distance, reach, in_row, _shot_range)
-	var reaches: bool = sight and not route and _creatures.act_reaches_party(id)
+	var reaches: bool = sight and not route and _creatures.act_reaches_party(_ids[entry])
 	_rows.candidate[entry] = 1
 	_rows.first_band[entry] = 1 if ActivityRules.in_first_band(route, sight, reaches) else 0
 	_rows.still_only[entry] = 1 if not route and not reaches else 0
+	_candidates[_candidate_count] = entry
+	_candidate_count += 1
 
 
 # True when `piece` is in the party's row.
@@ -719,50 +868,3 @@ func _unlink(entry: int) -> void:
 	_piece[entry] = NO_PIECE
 	_prev_in_piece[entry] = _NO_ENTRY
 	_next_in_piece[entry] = _NO_ENTRY
-
-
-# The search's min-heap on cost (ties by piece, so the same on every run); grows only.
-func _push(piece: int, cost: float) -> void:
-	if _heap_count == _heap_piece.size():
-		_heap_piece.resize(_heap_count + 16)
-		_heap_cost.resize(_heap_count + 16)
-	var at: int = _heap_count
-	_heap_count += 1
-	while at > 0:
-		var parent: int = (at - 1) >> 1
-		if not _lighter(piece, cost, _heap_piece[parent], _heap_cost[parent]):
-			break
-		_heap_piece[at] = _heap_piece[parent]
-		_heap_cost[at] = _heap_cost[parent]
-		at = parent
-	_heap_piece[at] = piece
-	_heap_cost[at] = cost
-
-
-func _pop() -> void:
-	_heap_count -= 1
-	if _heap_count == 0:
-		return
-	var piece: int = _heap_piece[_heap_count]
-	var cost: float = _heap_cost[_heap_count]
-	var at: int = 0
-	while true:
-		var child: int = 2 * at + 1
-		if child >= _heap_count:
-			break
-		if child + 1 < _heap_count and _lighter(_heap_piece[child + 1], _heap_cost[child + 1],
-				_heap_piece[child], _heap_cost[child]):
-			child += 1
-		if not _lighter(_heap_piece[child], _heap_cost[child], piece, cost):
-			break
-		_heap_piece[at] = _heap_piece[child]
-		_heap_cost[at] = _heap_cost[child]
-		at = child
-	_heap_piece[at] = piece
-	_heap_cost[at] = cost
-
-
-static func _lighter(piece_a: int, cost_a: float, piece_b: int, cost_b: float) -> bool:
-	if cost_a != cost_b:
-		return cost_a < cost_b
-	return piece_a < piece_b

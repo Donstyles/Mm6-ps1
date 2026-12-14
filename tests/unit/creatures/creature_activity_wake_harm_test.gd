@@ -11,6 +11,9 @@
 ## `MoverRegistry`.
 extends "res://tests/support/test_case.gd"
 
+## `activity_settle_max` (story 107) at `place_pieces_max`: more pieces than any fixture here
+## reaches, so a recompute job settles whole and cuts in the frame it starts.
+const SETTLE_WHOLE: int = CreaturesSchema.PLACE_PIECES_MAX
 ## ADR-0013's caps as amended by ADR-0020 Decision 5: `creatures_active_max`,
 ## `creatures_still_max` and `creatures_active_ceiling`.
 const ACTIVE_MAX: int = 24
@@ -93,6 +96,7 @@ func _knobs() -> ActivityKnobs:
 		"route_reach_max": 150.0,
 		"demote_delay": 2.0,
 		"floor_gap": 2.5,
+		"activity_settle_max": SETTLE_WHOLE,
 	})
 
 

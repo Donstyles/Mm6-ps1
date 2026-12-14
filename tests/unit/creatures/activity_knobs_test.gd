@@ -10,6 +10,8 @@ const PATH: String = DataFixtures.ROOT + "/creatures/creatures_activity_knobs.js
 const FLOW_PATH: String = DataFixtures.ROOT + "/flow/flow_tuning.json"
 ## A `max_world_step` inside Game flow's range (0.05 to 0.2 s) and above the floor of 0.1.
 const WORLD_STEP: float = 0.15
+## `activity_settle_max` as shipped: story 107's measurement (its Builder notes, the PERF line).
+const SHIPPED_SETTLE: int = 48
 
 
 func _values(overrides: Dictionary = {}) -> Dictionary:
@@ -19,6 +21,7 @@ func _values(overrides: Dictionary = {}) -> Dictionary:
 		"route_reach_max": 150.0,
 		"demote_delay": 2.0,
 		"floor_gap": 2.5,
+		"activity_settle_max": 32,
 	}
 	values.merge(overrides, true)
 	return values
@@ -27,6 +30,25 @@ func _values(overrides: Dictionary = {}) -> Dictionary:
 func _run(overrides: Dictionary = {}) -> DataHarness:
 	var schemas: Array[Schema] = [CreaturesSchema.new()]
 	return DataHarness.run({PATH: DataHarness.knobs_text(_values(overrides))}, schemas)
+
+
+# The file with `field` left out.
+func _run_without(field: String) -> DataHarness:
+	var values: Dictionary = _values()
+	values.erase(field)
+	var schemas: Array[Schema] = [CreaturesSchema.new()]
+	return DataHarness.run({PATH: DataHarness.knobs_text(values)}, schemas)
+
+
+# Report entries that stop Boot or refuse the file and name `field`.
+func _stops_naming(harness: DataHarness, field: String) -> int:
+	var count: int = 0
+	for outcome: ValidationReport.Outcome in [ValidationReport.Outcome.STOP,
+			ValidationReport.Outcome.REFUSED]:
+		for entry: ReportEntry in harness.entries_of(outcome):
+			if entry.key_path.contains(field) or entry.as_line().contains(field):
+				count += 1
+	return count
 
 
 func _record(harness: DataHarness) -> ActivityKnobs:
@@ -115,3 +137,45 @@ func test_a_word_in_a_number_knob_refuses_the_file() -> void:
 	# Assert
 	assert_true(harness.report.stops_boot(), "a required knobs file refused stops Boot")
 	assert_null(_record(harness), "no record from a refused file")
+
+
+# --- activity_settle_max (story 107) ------------------------------------------------------------
+
+func test_the_shipped_file_holds_the_measured_settle_max() -> void:
+	# Arrange
+	var catalog: DataCatalog = DataCatalog.new(ResDataSource.new(), Log.new(RecordingLogSink.new()), false)
+	# Act
+	var report: ValidationReport = catalog.load_all(DataFixtures.ROOT,
+			[CreaturesSchema.new()] as Array[Schema])
+	var knobs: ActivityKnobs = catalog.knobs(StringName(FILE_ID)) as ActivityKnobs
+	# Assert: other modules' files are unclaimed here and only warned about
+	for outcome: ValidationReport.Outcome in [ValidationReport.Outcome.STOP,
+			ValidationReport.Outcome.REFUSED, ValidationReport.Outcome.CLAMPED]:
+		assert_eq(report.count_of(outcome), 0, str(report.as_lines()))
+	if assert_not_null(knobs, "the shipped activity knobs load"):
+		assert_eq(knobs.activity_settle_max, SHIPPED_SETTLE,
+				"the value story 107's measurement set")
+
+
+func test_a_settle_max_of_0_a_fraction_or_missing_stops_boot_naming_the_field() -> void:
+	var field: String = "activity_settle_max"
+	for value: Variant in [0, 1.5, null]:
+		# Act
+		var harness: DataHarness = _run_without(field) if value == null else _run({field: value})
+		# Assert
+		var what: String = "missing" if value == null else str(value)
+		assert_true(harness.report.stops_boot(), "%s stops Boot: %s" % [what, harness.report.as_lines()])
+		assert_true(_stops_naming(harness, field) > 0,
+				"%s named in the report: %s" % [what, harness.report.as_lines()])
+		assert_null(_record(harness), "%s: no record" % what)
+
+
+func test_a_settle_max_of_1_and_of_place_pieces_max_load_clean() -> void:
+	for value: int in [1, CreaturesSchema.PLACE_PIECES_MAX]:
+		# Act
+		var harness: DataHarness = _run({"activity_settle_max": value})
+		var knobs: ActivityKnobs = _record(harness)
+		# Assert
+		assert_eq(harness.report.entries().size(), 0, "%d: %s" % [value, harness.report.as_lines()])
+		if assert_not_null(knobs, "%d gives a record" % value):
+			assert_eq(knobs.activity_settle_max, value)

@@ -12,11 +12,28 @@
 ## 2026-12-14, Decision 13), bounded at one ray a candidate. The walk is checked to have filled
 ## both caps and to have met the floor below asleep, Still and Active, so it tests the caps.
 ## With 256 placements the activity step is timed by `FrameTimer` (a mark before `step_w2`, and
-## one as the path queue's serve begins, which `CreatureFrame` calls right after the step) and its mean and recompute-frame
-## figures are written as a `PERF creature_activity:` log line against the proposed 0.1 and 0.4 ms:
-## ADVISORY, no time is asserted (ADR-0013 Decision 3).
+## one as the path queue's serve begins, which `CreatureFrame` calls right after the step), every
+## frame of every recompute job included (story 107: the recompute is a job of at most
+## `activity_settle_max` pieces a frame, cut in its last frame). Its mean, worst frame, worst slice
+## (a job's frame that does not cut) and worst cut frame are written as a `PERF creature_activity:`
+## log line against the proposed 0.1 ms mean and 0.4 ms in any one frame (ADR-0013 amendment
+## 2026-12-14 (b), row 8), with the figure x 1.5. ADVISORY: no time is asserted (ADR-0013
+## Decision 3); counts block. The sweep of `activity_settle_max` is not a test (story 107 lead
+## ruling 7): `tools/perf/creature_settle_sweep.gd` loads this suite and calls `timed_walk` once a
+## value.
 extends "res://tests/support/test_case.gd"
 
+## `activity_settle_max` (story 107) at `place_pieces_max`: more pieces than any fixture here
+## reaches, so a recompute job settles whole and cuts in the frame it starts.
+const SETTLE_WHOLE: int = CreaturesSchema.PLACE_PIECES_MAX
+## `activity_settle_max` as shipped in `creatures_activity_knobs.json` (story 107's measurement,
+## its Builder notes); `activity_knobs_test` holds the file to it.
+const SETTLE_SHIPPED: int = 48
+## ADR-0013 Decision 2's margin from the container to the reference machine.
+const MARGIN: float = 1.5
+## The slice frames' percentile written beside their worst: one frame in a hundred on the shared
+## container is a scheduler spike at any `activity_settle_max` (story 107's Builder notes).
+const SLICE_PERCENTILE: float = 0.99
 ## ADR-0020 Decision 8's counts: `creatures_active_max`, `creatures_still_max`.
 const ACTIVE_MAX: int = 24
 const STILL_MAX: int = 24
@@ -47,7 +64,7 @@ const WALK_ROOMS: Array[Vector2i] = [Vector2i(3, 4), Vector2i(3, 0), Vector2i(0,
 const GATE_LEG: int = 3
 ## The timing: frames run first and not kept (the first recompute grows every array).
 const WARM_UP_FRAMES: int = 15
-## ADR-0020 Decision 8's proposed times, ms: the step's mean, a recompute frame's.
+## ADR-0013 row 8's proposed times, ms: the step's mean, and any one frame's, a slice included.
 const MEAN_BUDGET_MS: float = 0.1
 const RECOMPUTE_BUDGET_MS: float = 0.4
 const USEC_PER_MS: float = 1000.0
@@ -167,18 +184,19 @@ func test_on_two_floors_the_floor_below_sleeps_in_reach_is_still_and_wakes_by_th
 # ---- ADR-0020 Decision 8's times, 256 placements (advisory) -------------------------------------
 
 func test_with_256_placements_the_activity_step_time_is_recorded_against_the_proposed_times_as_advisory() -> void:
-	_build(PLACED_MAX)
-	var timer: FrameTimer = FrameTimer.new()
-	_paths.timer = timer
-
-	var timing: Dictionary = _walk(timer)
+	var timing: Dictionary = timed_walk(SETTLE_SHIPPED)
 
 	Log.new(ConsoleLogSink.new()).info(PERF_TAG, _perf_line(timing))
 	assert_eq(int(timing["frames"]), _frames_run - WARM_UP_FRAMES, "frames timed")
 	assert_gt_zero(int(timing["recompute_frames"]), "recompute frames timed")
+	assert_gt_zero(int(timing["slice_frames"]), "slice frames timed: the job was sliced")
 	assert_eq(_active_over_cap, 0, "frames with more than %d Active at 256" % ACTIVE_MAX)
 	assert_eq(_bodies_over_cap, 0, "frames with more than %d bodies at 256" % READ_RAYS_MAX)
 	assert_eq(_thinks_over_bound, 0, "frames thinking past the bound at 256 (%s)" % _first_bad)
+	assert_eq(_read_over_cap, 0, "frames whose read had more than %d candidates at 256" % READ_RAYS_MAX)
+	assert_eq(_asks_not_active + _served_not_active + _work_not_active, 0,
+			"path requests, time, thinks or moves for a creature not Active at 256")
+	assert_true(_most_still <= STILL_MAX, "Still at most %d at 256" % STILL_MAX)
 
 
 # ---- helpers ------------------------------------------------------------------------------------
@@ -187,7 +205,24 @@ func assert_gt_zero(value: int, what: String) -> bool:
 	return assert_true(value > 0, "%s: expected more than 0, got %d" % [what, value])
 
 
-func _build(placements: int) -> void:
+## Builds the 256-placement place with `activity_settle_max` at `settle_max`, walks it with every
+## activity step timed, and returns the timing (`_walk`'s keys, usec) with two more: `figures`, the
+## run's figures as the PERF lines write them, and `counts_broken`, the frames with more than 24
+## Active, more than 48 bodies or thinks past the ring's bound. The PERF test above and
+## `tools/perf/creature_settle_sweep.gd` (story 107 lead ruling 7) both call it.
+func timed_walk(settle_max: int) -> Dictionary:
+	_reset_counts()
+	_ids.clear()
+	_build(PLACED_MAX, settle_max)
+	var timer: FrameTimer = FrameTimer.new()
+	_paths.timer = timer
+	var timing: Dictionary = _walk(timer)
+	timing["figures"] = _figures(timing)
+	timing["counts_broken"] = _active_over_cap + _bodies_over_cap + _thinks_over_bound
+	return timing
+
+
+func _build(placements: int, settle_max: int = SETTLE_WHOLE) -> void:
 	_clocks = ClockView.new()
 	_writer = ClockWriter.new(_clocks)
 	_place = TwoFloorPlace.new(placements)
@@ -202,6 +237,7 @@ func _build(placements: int) -> void:
 		"route_reach_max": 150.0,
 		"demote_delay": 2.0,
 		"floor_gap": 2.5,
+		"activity_settle_max": settle_max,
 	})
 	_activity = CreatureActivity.new(_knobs, ACTIVE_MAX, STILL_MAX, _place, _party, _creatures,
 			_paths, _registry)
@@ -228,13 +264,18 @@ func _walk(timer: FrameTimer) -> Dictionary:
 	var recompute_usec: int = 0
 	var recompute_worst: int = 0
 	var recompute_frames: int = 0
+	var slice_usec: int = 0
+	var slice_worst: int = 0
+	var slice_frames: int = 0
+	var slice_times: PackedInt32Array = PackedInt32Array()
+	var worst: int = 0
 	var timed: int = 0
 	_frames_run = 0
 	for frame: int in total_frames:
 		_paths.clear_frame()
 		_work.clear_frame()
 		_writer.write(STEP, STEP, STEP, 1.0, ClockView.Level.RUNNING, true)
-		var recomputes: int = _activity.recompute_count()
+		var cuts: int = _activity.cut_count()
 		if timer != null:
 			timer.mark(STEP_MARK)
 		_frame.step_w2(_clocks)
@@ -243,10 +284,16 @@ func _walk(timer: FrameTimer) -> Dictionary:
 					- timer.mark_usec(STEP_MARK)
 			timed += 1
 			step_usec += usec
-			if _activity.recompute_count() != recomputes:
+			worst = maxi(worst, usec)
+			if _activity.cut_count() != cuts:
 				recompute_frames += 1
 				recompute_usec += usec
 				recompute_worst = maxi(recompute_worst, usec)
+			elif _activity.is_job_running():
+				slice_frames += 1
+				slice_usec += usec
+				slice_worst = maxi(slice_worst, usec)
+				slice_times.append(usec)
 		_frame.step_w4(_clocks)
 		_check_frame(frame, gate_open)
 		_frames_run += 1
@@ -261,6 +308,12 @@ func _walk(timer: FrameTimer) -> Dictionary:
 		"recompute_frames": recompute_frames,
 		"recompute_usec": recompute_usec,
 		"recompute_worst": recompute_worst,
+		"slice_frames": slice_frames,
+		"slice_usec": slice_usec,
+		"slice_worst": slice_worst,
+		"worst": worst,
+		"slice_p99": _percentile(slice_times, SLICE_PERCENTILE),
+		"job_frames": _activity.last_job_frames(),
 	}
 
 
@@ -361,16 +414,57 @@ static func _room_point(room: Vector2i) -> Vector3:
 
 
 func _perf_line(timing: Dictionary) -> String:
-	var frames: int = int(timing["frames"])
-	var recompute_frames: int = int(timing["recompute_frames"])
-	if frames == 0 or recompute_frames == 0:
+	if int(timing["frames"]) == 0 or int(timing["recompute_frames"]) == 0:
 		return "%s NOT MEASURED: nothing timed" % PERF_PREFIX
+	return "%s %d placements, %d pieces, activity_settle_max %d; %s; machine: %s, %s, %d cores (container); ADVISORY: proposed times, awaiting the reference machine" % [
+			PERF_PREFIX, _place.placement_count(), _place.piece_count(), _knobs.activity_settle_max,
+			_figures(timing), OS.get_name(), OS.get_processor_name(), OS.get_processor_count()]
+
+
+# One run's figures: the mean against 0.1 ms, the worst frame against 0.4 ms (x 1.5 beside each),
+# the slice and cut frames, and the last job's frames.
+func _figures(timing: Dictionary) -> String:
+	var frames: int = int(timing["frames"])
+	var cut_frames: int = int(timing["recompute_frames"])
+	var slice_frames: int = int(timing["slice_frames"])
+	if frames == 0:
+		return "NOT MEASURED: nothing timed"
 	var mean_ms: float = float(timing["step_usec"]) / float(frames) / USEC_PER_MS
-	var recompute_ms: float = float(timing["recompute_usec"]) / float(recompute_frames) / USEC_PER_MS
-	var worst_ms: float = float(timing["recompute_worst"]) / USEC_PER_MS
-	return ("%s %d placements, %d pieces; frames %d, mean %.4f ms against %.1f ms: %s; recompute frames %d, mean %.4f ms, worst %.4f ms against %.1f ms: %s; machine: %s, %s, %d cores (container); ADVISORY: proposed times, awaiting the reference machine" % [
-			PERF_PREFIX, _place.placement_count(), _place.piece_count(), frames, mean_ms,
-			MEAN_BUDGET_MS, "UNDER" if mean_ms <= MEAN_BUDGET_MS else "OVER (advisory)",
-			recompute_frames, recompute_ms, worst_ms, RECOMPUTE_BUDGET_MS,
-			"UNDER" if worst_ms <= RECOMPUTE_BUDGET_MS else "OVER (advisory)",
-			OS.get_name(), OS.get_processor_name(), OS.get_processor_count()])
+	var worst_ms: float = float(timing["worst"]) / USEC_PER_MS
+	var cut_mean: float = 0.0 if cut_frames == 0 \
+			else float(timing["recompute_usec"]) / float(cut_frames) / USEC_PER_MS
+	var slice_mean: float = 0.0 if slice_frames == 0 \
+			else float(timing["slice_usec"]) / float(slice_frames) / USEC_PER_MS
+	return "frames %d, mean %.4f ms (x %.1f %.4f) against %.1f ms: %s; worst frame %.4f ms (x %.1f %.4f) against %.1f ms: %s; cut frames %d, mean %.4f, worst %.4f ms; slice frames %d, mean %.4f, 99th percentile %.4f, worst %.4f ms; last job %d frames" % [
+			frames, mean_ms, MARGIN, mean_ms * MARGIN, MEAN_BUDGET_MS,
+			"UNDER" if mean_ms * MARGIN <= MEAN_BUDGET_MS else "OVER (advisory)",
+			worst_ms, MARGIN, worst_ms * MARGIN, RECOMPUTE_BUDGET_MS,
+			"UNDER" if worst_ms * MARGIN <= RECOMPUTE_BUDGET_MS else "OVER (advisory)",
+			cut_frames, cut_mean, float(timing["recompute_worst"]) / USEC_PER_MS,
+			slice_frames, slice_mean, float(timing["slice_p99"]) / USEC_PER_MS,
+			float(timing["slice_worst"]) / USEC_PER_MS,
+			int(timing["job_frames"])]
+
+
+# The `fraction` percentile of `times` (0 when empty), nearest rank.
+static func _percentile(times: PackedInt32Array, fraction: float) -> int:
+	if times.is_empty():
+		return 0
+	var sorted: PackedInt32Array = times.duplicate()
+	sorted.sort()
+	var rank: int = clampi(ceili(fraction * float(sorted.size())) - 1, 0, sorted.size() - 1)
+	return sorted[rank]
+
+
+# Zeroes what a walk saw, for a test that walks more than once.
+func _reset_counts() -> void:
+	_thinks_over_bound = 0
+	_ring_over_cap = 0
+	_active_over_cap = 0
+	_bodies_over_cap = 0
+	_bodies_not_tiers = 0
+	_read_over_cap = 0
+	_work_not_active = 0
+	_asks_not_active = 0
+	_served_not_active = 0
+	_first_bad = ""

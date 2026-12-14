@@ -1,7 +1,7 @@
 ## Test double for `ActivityCreatureView` (creature behaviour story 102): each creature's record
 ## (place, facing, mind, meter, hand, health, the time of its last harm) and the parts of the quiet
 ## test, set by hand. A new creature stands quiet: Unaware, hand Free, on the ground, no mark.
-## Counts the reads it answered.
+## Counts the reads it answered; with `count_by_id`, each creature's too (`reads_of`, story 107).
 ##
 ## Example:
 ## [codeblock]
@@ -17,6 +17,11 @@ const NOT_HARMED: float = -1.0
 
 ## How many reads of any kind were answered since the last `clear_counts`.
 var reads: int = 0
+## When true, each read is counted against its creature as well (`reads_of`). Off by default, so a
+## timed run does not pay for the count.
+var count_by_id: bool = false
+
+var _reads_of: Dictionary[int, int] = {}
 
 var _records: Dictionary[int, Dictionary] = {}
 
@@ -73,36 +78,49 @@ func record_of(id: BearerId) -> Dictionary:
 	return _records[id.creature].duplicate()
 
 
-## Zeroes `reads`.
+## Reads of any kind answered for creature `id` since the last `clear_counts`, counted while
+## `count_by_id` is true.
+func reads_of(id: BearerId) -> int:
+	return _reads_of.get(id.creature, 0)
+
+
+## Zeroes `reads` and every creature's `reads_of`.
 func clear_counts() -> void:
 	reads = 0
+	_reads_of.clear()
+
+
+func _count(id: BearerId) -> void:
+	reads += 1
+	if count_by_id:
+		_reads_of[id.creature] = _reads_of.get(id.creature, 0) + 1
 
 
 func feet_of(id: BearerId) -> Vector3:
-	reads += 1
+	_count(id)
 	return _records[id.creature]["feet"]
 
 
 func is_unaware(id: BearerId) -> bool:
-	reads += 1
+	_count(id)
 	return _records[id.creature]["mind"] == &"unaware"
 
 
 func is_hand_free(id: BearerId) -> bool:
-	reads += 1
+	_count(id)
 	return _records[id.creature]["hand"] == &"free"
 
 
 func is_on_ground(id: BearerId) -> bool:
-	reads += 1
+	_count(id)
 	return _records[id.creature]["on_ground"]
 
 
 func has_running_mark(id: BearerId) -> bool:
-	reads += 1
+	_count(id)
 	return _records[id.creature]["mark"]
 
 
 func act_reaches_party(id: BearerId) -> bool:
-	reads += 1
+	_count(id)
 	return _records[id.creature]["reaches"]
