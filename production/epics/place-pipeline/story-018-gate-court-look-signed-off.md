@@ -118,3 +118,13 @@ Lead rulings needed:
 4. `sun_yaw` 135 in the layout is accepted; it meets period-rendering story 016 ruling 2.
 5. The shadow-lightness question (still 06) and the thin contact line and corner seams go to the art-director's sign-off. A failed sign-off names the kit story to fix, as the story says.
 6. The lead looked at stills 01 and 03: clay surfaces, the gatehouse lit on its south face and shaded on the front, soft-edged wall shadows across the court, the haze much lighter than story 017's first frame.
+
+## Lead rulings (2026-12-14, after the art-director's sign-off)
+
+The art-director did not sign (see `evidence.md`): criteria 1, 3 and 5 fail; 2 passes; 4 passes only because both rooms share one haze.
+
+7. This story takes, before the stills are retaken: the dashed wall-foot line (still 05); a `FOOT_ROW` for the parapet's foot on the walkway (still 04); a vertical wobble on the parapet top that leaves the walkway level; the gatehouse bend faded without straight creases, its cracks (specks and dots) closed, and a second shorter wave added.
+8. A seventh still is added: the figure half in the rampart's baked shadow and half in sun, on the same paving.
+9. The mover's shadow tone is ADR-0001 Decision 6's rule. The technical director revises it and writes the place-pipeline story that changes story 008's `shadow_tones` step; this story's criterion 5 waits on that story.
+10. Soft corner and wall-foot darkening goes to kit story 049, and corner seams to kit story 041; a foot row for every piece goes into 041's contract and into 044 for the rampart. These do not block this story's other criteria.
+11. The shared-haze ruling for a covered passage (story 017 ruling 4) is looked at again when story 037 lands.
