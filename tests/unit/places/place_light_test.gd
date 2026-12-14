@@ -22,6 +22,12 @@ const SHADER: StringName = &"spatial_env_baked"
 const SLOPE_DEGREES: float = 20.0
 const SLOPE_RUN: float = 8.0
 const SLOPE_SUN_PITCH: float = 30.0
+## Story 018 (second rework): a kerb 0.8 m high near the floor's west end, whose shadow's soft edge is
+## about 0.1 m wide, and the split's step and least edge.
+const KERB_LO: Vector3 = Vector3(34.3, 0, -10)
+const KERB_HI: Vector3 = Vector3(35.3, 0.8, 10)
+const SHARE_STEP: float = 0.5
+const SHARE_LEAST: float = 0.0625
 
 
 # --- the sun's direction ------------------------------------------------------------------------
@@ -134,6 +140,50 @@ func test_splitting_the_other_grounded_edges_leaves_none_across_a_change_over_th
 
 	assert_le(PlaceSunSplit.longest_change_edge(mesh, builder.triangles(), PlaceSunSplit.ANY), 0.5 + 1e-6,
 			"no grounded edge across a change is over 0.5 m")
+
+
+func test_a_narrow_soft_edge_is_split_finer_until_no_edge_over_the_least_jumps_more_than_the_step() -> void:
+	# Arrange: a kerb 0.8 m high on 1 m tiles; its shadow's soft edge (about 0.2 m) is far narrower
+	# than sun_share_edge, so at 0.5 m an edge jumps from sun to shade: the vault's staircase (story 018).
+	var builder: PlaceBuilder = _shaded_place(1.0, false)
+	builder.box(SHADER, KERB_LO, KERB_HI, true, 0.0)
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var light: PlaceLightBake = _light(builder, _knobs())
+	light.bake(mesh, builder.triangles())
+	PlaceSunSplit.split(mesh, builder.triangles(), light, 0.5, true)
+	var coarse: float = PlaceSunSplit.largest_jump(mesh, builder.triangles(), PlaceSunSplit.WALKABLE, SHARE_LEAST, light)
+	assert_true(coarse > SHARE_STEP, "at 0.5 m an edge jumps %.2f of s across the kerb's narrow edge" % coarse)
+	var shortest_before: float = _shortest_edge(mesh)
+
+	# Act
+	var added: int = PlaceSunSplit.split(mesh, builder.triangles(), light, 0.5, true, SHARE_STEP, SHARE_LEAST)
+
+	# Assert
+	var jump: float = PlaceSunSplit.largest_jump(mesh, builder.triangles(), PlaceSunSplit.WALKABLE, SHARE_LEAST, light)
+	assert_true(added > 0, "vertices were added (%d)" % added)
+	assert_le(jump, SHARE_STEP + 1e-6, "no walkable edge over %.4f m jumps more than %.2f of s (%.2f)" % [SHARE_LEAST, SHARE_STEP, jump])
+	assert_ge(_shortest_edge(mesh), minf(shortest_before, SHARE_LEAST * 0.5) - 1e-6,
+			"no edge is cut below half the least")
+	assert_le(PlaceSunSplit.longest_change_edge(mesh, builder.triangles(), PlaceSunSplit.WALKABLE), 0.5 + 1e-6,
+			"the 0.5 m rule still holds")
+	assert_eq(_open_edges_inside(mesh, builder), 0, "no vertex left on another triangle's edge")
+
+
+func test_a_wide_soft_edge_is_not_split_past_sun_share_edge_by_the_step() -> void:
+	# Arrange: the 40 m wall's shadow edge is metres wide, so no 0.5 m edge jumps more than the step.
+	var builder: PlaceBuilder = _shaded_place(2.0, true)
+	var plain: BakeMesh = _cut(builder, CELL)
+	var stepped: BakeMesh = _cut(builder, CELL)
+	_light(builder, _knobs()).bake(plain, builder.triangles())
+	var light: PlaceLightBake = _light(builder, _knobs())
+	light.bake(stepped, builder.triangles())
+
+	# Act
+	PlaceSunSplit.split(plain, builder.triangles(), _light(builder, _knobs()), 0.5, true)
+	PlaceSunSplit.split(stepped, builder.triangles(), light, 0.5, true, SHARE_STEP, SHARE_LEAST)
+
+	# Assert
+	assert_eq(stepped.positions.size(), plain.positions.size(), "a wide soft edge adds no vertex for the step")
 
 
 # --- no step at a cell border -------------------------------------------------------------------
@@ -448,7 +498,7 @@ func _knobs_row() -> Dictionary:
 	return {"light_ray_length": 90.0, "ray_lift": 0.06, "sun_rays": 10, "sun_spread_degrees": 5.0,
 			"sky_rays": 20, "smooth_degrees": 50.0, "sky_red": 0.30, "sky_green": 0.33, "sky_blue": 0.38,
 			"bounce_albedo": 0.0, "sun_red": 0.80, "sun_green": 0.76, "sun_blue": 0.66, "sun_share_edge": 0.5,
-			"shadow_keep_default": 0.32, "shade_light_default": 0.3,
+			"sun_share_step": 0.5, "sun_share_least": 0.0625, "shadow_keep_default": 0.32, "shade_light_default": 0.3,
 			"room_box_slack": 0.5, "room_nudge": 0.05}
 
 
@@ -529,6 +579,14 @@ func _floor_shares(mesh: BakeMesh, builder: PlaceBuilder, span: Vector2) -> Pack
 		if p.y == 0.0 and p.x >= span.x and p.x <= span.y and absf(p.z) < 5.0:
 			out.append(mesh.corner_share[i])
 	return out
+
+
+func _shortest_edge(mesh: BakeMesh) -> float:
+	var shortest: float = INF
+	for t: int in mesh.triangle_count():
+		for k: int in 3:
+			shortest = minf(shortest, mesh.corner(t, k).distance_to(mesh.corner(t, (k + 1) % 3)))
+	return shortest
 
 
 func _area(mesh: BakeMesh) -> float:

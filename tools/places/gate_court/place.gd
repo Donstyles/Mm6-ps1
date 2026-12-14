@@ -81,8 +81,10 @@ const GATE_WAVE_RISE: float = 2.0
 ## foot row stays at its height above the ground.
 const FOOT_FADE: float = 1.0
 ## How far the gatehouse's court face stands into the court past the curtain walls' inner face, in
-## metres: more than the gatehouse's and the walls' warps differ by, so the walls' ends stay hidden.
-const GATE_PROUD: float = 0.3
+## metres: wider than the gatehouse's and the walls' warps together (`warp_reach` 0.34 m each), so
+## the return reads as one shaded face from foot to top, never a blot that comes and goes (story 018,
+## second rework; it was 0.3 m, under one warp).
+const GATE_PROUD: float = 1.0
 ## How far the curtain walls either side of the gatehouse run on into it, in metres.
 const WALL_INTO_GATE: float = 1.0
 ## The rampart's sideways warp, and how far past the stair's ends it reaches full strength.
@@ -252,14 +254,16 @@ func _road_distance(p: Vector3) -> float:
 
 # The court's paving: level at y 0, in squares of `FACE_STEP`, run in under the curtain walls and
 # the gatehouse but not under the passage (and its room's `ROOM_SIDE` either side), whose floor
-# is its own.
+# is its own. It takes a contact row `CONTACT` out from the curtain walls' face and from the
+# gatehouse's proud court face.
 func _paving() -> void:
 	var lo: Vector2 = Vector2(_court_lo.x - UNDER_WALL, _court_lo.z - UNDER_WALL)
 	var hi: Vector2 = Vector2(_court_hi.x + UNDER_WALL, _court_hi.z + UNDER_WALL)
 	var p0: float = _mouth.z - _passage_half - ROOM_SIDE
 	var p1: float = _mouth.z + _passage_half + ROOM_SIDE
 	var xs: PackedFloat64Array = _breaks(lo.x, hi.x, [_court_lo.x, _gate_hi.x, _court_lo.x + CONTACT,
-			_court_hi.x - CONTACT], FACE_STEP, [_outside(_court_lo.x, 1.0), _outside(_court_hi.x, -1.0)])
+			_gate_hi.x + CONTACT, _court_hi.x - CONTACT], FACE_STEP, [_outside(_court_lo.x, 1.0),
+			_outside(_gate_hi.x, 1.0), _outside(_court_hi.x, -1.0)])
 	var zs: PackedFloat64Array = _breaks(lo.y, hi.y, [_gate_lo.z, _gate_hi.z, p0, p1, _court_lo.z + CONTACT,
 			_court_hi.z - CONTACT], FACE_STEP, [_outside(_court_lo.z, 1.0), _outside(_court_hi.z, -1.0)])
 	for i: int in xs.size() - 1:

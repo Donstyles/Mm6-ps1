@@ -167,6 +167,15 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 	_fill_buried(mesh, triangles, buried)
 
 
+## Returns true when any sample worked at vertex `v` started buried (inside closed masonry or under the
+## ground): never seen, so the sun split's finer step leaves its edges alone.
+func vertex_buried(v: int) -> bool:
+	for sample: Array in _cache.get(v, []):
+		if sample[4]:
+			return true
+	return false
+
+
 ## Returns true when a sample started at `origin` is buried: the ray straight up from it first meets
 ## a face from behind (inside closed masonry, or under the ground).
 func is_buried(origin: Vector3) -> bool:

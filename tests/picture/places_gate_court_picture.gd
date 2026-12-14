@@ -42,6 +42,11 @@
 ##  8. The figure's dark side (story 079, criterion 9): in still 07 the capsule's side away from the
 ##     sun, as seen, is within `DARK_SIDE_MAX` in 255 of the mover's shadow patch in every channel, and
 ##     its 1st-percentile luminance is at least `DARK_FLOOR`.
+##  9. The shade's depth (story 018, second rework): in still 07 a `PATCH_ALONG` m square of the
+##     rampart's full baked shadow (check 7's) draws between `SHADE_SHARE` of the display luminance
+##     of a square of sunlit paving across the edge from it (every corner round it at `s` 1, clear of
+##     the figure and its shadow). Every still's 1st-percentile luminance is noted against that
+##     sunlit paving, for the region's deepest shade (art bible Section 4).
 ##
 ## The figure is a stand-in (ADR-0014's figure shader, `spatial_char_mover`, is not built): a capsule
 ## 1.8 m tall and 0.5 m across drawn with `spatial_env_baked`, casting the engine's shadow, its `s` 0
@@ -115,6 +120,9 @@ const ONE_TONE_MAX: float = 4.0
 ## stays within ONE_TONE_MAX. The switch below stays for a later look change; it is now false.
 const ONE_TONE_RULING_OPEN: bool = false
 const MOVER_SOFT_MAX: float = 8.0
+## Check 9 (story 018, second rework): a full baked shadow on open paving draws between these shares of
+## the sunlit paving's display luminance (the art-director's "about half to three fifths").
+const SHADE_SHARE: Vector2 = Vector2(0.50, 0.62)
 const DARK_SIDE_MAX: float = 6.0
 ## A point of the capsule counts as its dark side when its facing to the sun is under this, and as
 ## seen when its facing to the eye is over `SEEN_FACING`.
@@ -136,6 +144,8 @@ var _notes: PackedStringArray = PackedStringArray()
 ## Every up-facing vertex of the cells' `spatial_env_baked` meshes, read once: position, vertex
 ## colour (light / 2), `s`, haze colour and unpacked `sun_keep` (alpha 0 where none was written).
 var _ground: Array[Dictionary] = []
+## Still 07's sunlit paving's luminance in 255 (check 9), against which every still's darkest shade is noted.
+var _sun_luma: float = 0.0
 
 
 func _initialize() -> void:
@@ -524,7 +534,8 @@ func _check_stills() -> void:
 		if image == null or image.is_empty():
 			continue
 		var levels: PackedInt32Array = _luminance_percentiles(image, [1, 5, 50, 95])
-		_note("%s: luminance 1st %d, 5th %d, median %d, 95th %d in 255" % [key, levels[0], levels[1], levels[2], levels[3]])
+		_note("%s: luminance 1st %d, 5th %d, median %d, 95th %d in 255; 1st over still 07's sunlit paving %.3f" % [key, levels[0],
+				levels[1], levels[2], levels[3], levels[0] / maxf(_sun_luma, 1.0)])
 		_expect(levels[3] - levels[1] >= SPREAD_MIN, "%s is flat: 5th to 95th percentile luminance spans %d in 255, under %d"
 				% [key, levels[3] - levels[1], SPREAD_MIN])
 		_expect(levels[0] >= DARK_FLOOR, "%s has black in it: its 1st-percentile luminance is %d in 255, under %d"
@@ -703,11 +714,16 @@ func _check_one_tone(feet: Vector3, from: Vector3, to: Vector3) -> void:
 	if baked == Vector3.INF:
 		return
 	baked.y = _ground_y(baked)
+	var sunlit: Vector3 = _sunlit_square(baked, into, feet, from)
 	var camera: Camera3D = _projector(from, to)
 	var m: Color = _patch_mean(image, camera, mover, away, Vector2(PATCH_ALONG, MOVER_CORE))
 	var b: Color = _patch_mean(image, camera, baked, into, Vector2(PATCH_ALONG, PATCH_ALONG))
+	var lit_patch: Color = Color(0, 0, 0)
+	if sunlit != Vector3.INF:
+		lit_patch = _patch_mean(image, camera, sunlit, into, Vector2(PATCH_ALONG, PATCH_ALONG))
 	var dark: Dictionary = _dark_side(image, camera, feet, from)
 	camera.get_parent().free()
+	_check_shade_share(b, lit_patch, sunlit, baked)
 	var gap: Vector3 = (_rgb(m) - _rgb(b)) * 255.0
 	# What a full cut draws there (texture 1, no haze): the ground's full light kept at its sun_keep.
 	var under: Dictionary = _ground_sample(mover, true)
@@ -738,6 +754,48 @@ func _check_one_tone(feet: Vector3, from: Vector3, to: Vector3) -> void:
 	for c: int in 3:
 		_expect(absf(side_gap[c]) <= DARK_SIDE_MAX, "check 8: the figure's dark side %s is %.1f in 255 off the mover's shadow %s in channel %d, over %.0f" % [_hex(side), side_gap[c], _hex(m), c, DARK_SIDE_MAX])
 	_expect(int(dark.get("low", 0)) >= DARK_FLOOR, "check 8: the figure's dark side is black: 1st-percentile luminance %d in 255" % dark.get("low", 0))
+
+
+# A `PATCH_ALONG` m square of sunlit paving across the baked shadow's edge from `baked` (into the sun,
+# opposite `into`), every corner round it at `s` 1, clear of the figure and of its shadow as the eye
+# sees it. `Vector3.INF` if none within `CLEAR_REACH`.
+func _sunlit_square(baked: Vector3, into: Vector3, feet: Vector3, from: Vector3) -> Vector3:
+	var toward: Vector3 = _manifest.sun_direction.normalized()
+	var away: Vector3 = -Vector3(toward.x, 0.0, toward.z).normalized()
+	var length: float = FIGURE_HEIGHT * Vector2(toward.x, toward.z).length() / maxf(toward.y, 0.05)
+	var step: float = 0.0
+	while step <= CLEAR_REACH * 2.0:
+		var at: Vector3 = Vector3(baked.x, 0.0, feet.z) - into * (PATCH_ALONG * 0.5 + step)
+		var range_s: Vector2 = _s_range(at, into, Vector2(PATCH_ALONG * 0.5, PATCH_ALONG * 0.5), PATCH_MARGIN)
+		var rel: Vector3 = at - feet
+		var along: float = rel.dot(away)
+		var off: float = absf(rel.dot(Vector3.UP.cross(away).normalized()))
+		var in_shadow: bool = along > -PATCH_ALONG and along < length + PATCH_ALONG and off < FIGURE_RADIUS + PATCH_ALONG
+		if range_s.x >= 0.99 and not in_shadow and not _hidden_by_figure(at, feet, from):
+			at.y = _ground_y(at)
+			return at
+		step += CLEAR_STEP
+	return Vector3.INF
+
+
+# Check 9 (story 018, second rework; the art-director's resubmission sign-off): the rampart's full
+# baked shadow on the court's open paving draws at `SHADE_SHARE` of the sunlit paving beside it, in
+# display luminance: lifted, never inky, and still a shadow.
+func _check_shade_share(baked: Color, lit: Color, sunlit: Vector3, at: Vector3) -> void:
+	_expect(sunlit != Vector3.INF, "check 9: no square of sunlit paving at s 1 found across the baked shadow's edge from %s" % at)
+	if sunlit == Vector3.INF:
+		return
+	var share: float = _luma(baked) / maxf(_luma(lit), 0.0001)
+	_sun_luma = _luma(lit) * 255.0
+	_note("07 the shade's depth: the rampart's baked shadow %s (luminance %.1f) against sunlit paving %s (%.1f) at (%.2f, %.2f, %.2f): %.3f of it; per channel %.3f, %.3f, %.3f (wanted %.2f to %.2f)"
+			% [_hex(baked), _luma(baked) * 255.0, _hex(lit), _luma(lit) * 255.0, sunlit.x, sunlit.y, sunlit.z, share,
+			baked.r / maxf(lit.r, 0.0001), baked.g / maxf(lit.g, 0.0001), baked.b / maxf(lit.b, 0.0001), SHADE_SHARE.x, SHADE_SHARE.y])
+	_expect(share >= SHADE_SHARE.x and share <= SHADE_SHARE.y, "check 9: the rampart's baked shadow on open paving draws %.3f of the sunlit paving's luminance, outside %.2f to %.2f"
+			% [share, SHADE_SHARE.x, SHADE_SHARE.y])
+
+
+static func _luma(c: Color) -> float:
+	return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 
 
 # True when the figure standing at `feet` hides any corner of the `PATCH_ALONG` m square at `at` from

@@ -721,13 +721,16 @@ static func split_by_share(context: BakeContext, walkable: bool) -> void:
 	if builder == null or mesh == null or light == null:
 		return
 	var edge: float = context.light_knobs.sun_share_edge
-	var added: int = PlaceSunSplit.split(mesh, builder.triangles(), light, edge, walkable)
+	var step: float = context.light_knobs.sun_share_step
+	var least: float = context.light_knobs.sun_share_least
+	var added: int = PlaceSunSplit.split(mesh, builder.triangles(), light, edge, walkable, step, least)
 	var which: int = PlaceSunSplit.WALKABLE if walkable else PlaceSunSplit.ANY
 	var longest: float = PlaceSunSplit.longest_change_edge(mesh, builder.triangles(), which)
+	var jump: float = PlaceSunSplit.largest_jump(mesh, builder.triangles(), which, least, light)
 	var label: String = "walkable" if walkable else "grounded"
 	if added < 0:
 		context.report.fail("sun split: %d rounds left a %s edge across a change of s of %.3f m, over sun_share_edge %s m"
 				% [PlaceSunSplit.MAX_ROUNDS, label, longest, edge])
 		return
-	context.report.note("sun split (%s): %d vertices added; longest %s edge across a change of s %.3f m (sun_share_edge %s m)"
-			% [label, added, label, longest, edge])
+	context.report.note("sun split (%s): %d vertices added; longest %s edge across a change of s %.3f m (sun_share_edge %s m); largest change of s across an open edge over %s m %.3f (sun_share_step %s)"
+			% [label, added, label, longest, edge, least, jump, step])

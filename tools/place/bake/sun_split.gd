@@ -2,6 +2,15 @@
 ## none is longer than `sun_share_edge`, on walkable ground first (normal y above 0.5), and later
 ## on every other grounded surface; light and `s` are baked at the new vertices.
 ##
+## **A narrow soft edge** (story 018, second rework). Where the thing casting the shadow is near (an
+## arch ring over its vault, a parapet over its walkway), the sun's soft edge is far narrower than
+## `sun_share_edge`, so one edge jumps from sun to shade and the interpolated light draws the
+## lattice's triangles: a staircase. So an edge across which `s` changes by more than
+## `sun_share_step` is split on until it is no longer than `sun_share_least`. A wide soft edge (open
+## ground, a far wall) changes `s` gently and is left at `sun_share_edge`. An edge with a buried end
+## (ground run in under a wall, never seen; `PlaceLightBake.vertex_buried`) is left to the first
+## rule alone.
+##
 ## **How an edge is split.** Each round marks every target edge across a change and longer than
 ## the figure, then, for shape, the longest edge of every triangle with a marked edge, until no
 ## more are marked (longest-edge bisection). Each marked edge is split once, for every triangle
@@ -37,11 +46,32 @@ static func longest_change_edge(mesh: BakeMesh, triangles: Array[BuilderTriangle
 	return longest
 
 
+## Returns the largest change of `s` across an edge longer than `least` of a `which` triangle, leaving
+## out edges with a buried end when `light` is given; 0 when there is none.
+static func largest_jump(mesh: BakeMesh, triangles: Array[BuilderTriangle], which: int, least: float,
+		light: PlaceLightBake = null) -> float:
+	var largest: float = 0.0
+	for t: int in mesh.triangle_count():
+		if not _target(triangles[mesh.sources[t]], which == WALKABLE):
+			continue
+		for k: int in 3:
+			var change: float = absf(mesh.corner_share[t * 3 + k] - mesh.corner_share[t * 3 + (k + 1) % 3])
+			if change <= largest or mesh.corner(t, k).distance_to(mesh.corner(t, (k + 1) % 3)) <= least:
+				continue
+			if light != null and (light.vertex_buried(mesh.corners[t * 3 + k])
+					or light.vertex_buried(mesh.corners[t * 3 + (k + 1) % 3])):
+				continue
+			largest = change
+	return largest
+
+
 ## Splits every edge of a target triangle (walkable when `walkable`, else every grounded one)
-## across which `s` changes until none is longer than `edge`, baking `light` at the new vertices.
+## across which `s` changes until none is longer than `edge`, and every edge across which `s` changes
+## by more than `step` until none is longer than `least`, baking `light` at the new vertices. The
+## defaults (`step` 1, so never) are story 008's split alone.
 ## Returns how many vertices it added; -1 when it stopped at `MAX_ROUNDS` with edges left.
 static func split(mesh: BakeMesh, triangles: Array[BuilderTriangle], light: PlaceLightBake, edge: float,
-		walkable: bool) -> int:
+		walkable: bool, step: float = 1.0, least: float = 0.0) -> int:
 	var added: int = 0
 	for round_number: int in MAX_ROUNDS:
 		var marked: Dictionary[Vector2i, int] = {}
@@ -51,8 +81,11 @@ static func split(mesh: BakeMesh, triangles: Array[BuilderTriangle], light: Plac
 			for k: int in 3:
 				var i: int = mesh.corners[t * 3 + k]
 				var j: int = mesh.corners[t * 3 + (k + 1) % 3]
-				if mesh.corner_share[t * 3 + k] != mesh.corner_share[t * 3 + (k + 1) % 3] \
-						and mesh.positions[i].distance_to(mesh.positions[j]) > edge:
+				var change: float = absf(mesh.corner_share[t * 3 + k] - mesh.corner_share[t * 3 + (k + 1) % 3])
+				var length: float = mesh.positions[i].distance_to(mesh.positions[j])
+				var steep: bool = change > step and length > least and not light.vertex_buried(i) \
+						and not light.vertex_buried(j)
+				if (change > 0.0 and length > edge) or steep:
 					marked[_key(i, j)] = -1
 		if marked.is_empty():
 			return added

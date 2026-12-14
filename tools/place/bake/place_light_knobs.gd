@@ -4,7 +4,7 @@
 ##
 ## The file is `{"schema": 1, "knobs": {<every field below>: <number>}}`; every field is required.
 ## `sun_rays` and `sky_rays` are whole numbers of at least 1; every other figure is 0 or more, and
-## `light_ray_length` and `sun_share_edge` are above 0.
+## `light_ray_length`, `sun_share_edge` and `sun_share_least` are above 0.
 ##
 ## Example: `var knobs := PlaceLightKnobs.read_file(PlaceLightKnobs.FILE, problems)`.
 class_name PlaceLightKnobs
@@ -17,7 +17,7 @@ const SCHEMA: int = 1
 ## The fields that count rays, whole numbers of at least 1.
 const WHOLE: Array[StringName] = [&"sun_rays", &"sky_rays"]
 ## The fields that must be above 0.
-const ABOVE_ZERO: Array[StringName] = [&"light_ray_length", &"sun_share_edge"]
+const ABOVE_ZERO: Array[StringName] = [&"light_ray_length", &"sun_share_edge", &"sun_share_least"]
 
 ## The longest ray, in metres (ADR-0001 Decision 6: 90 m in the prototype), across cells.
 var light_ray_length: float = 0.0
@@ -48,6 +48,11 @@ var sun_green: float = 0.0
 var sun_blue: float = 0.0
 ## The longest edge across which `s` changes, in metres (ADR-0001 Decision 6: 0.5 m to start).
 var sun_share_edge: float = 0.0
+## The most `s` may change across one edge before the split cuts it finer (story 018, second rework):
+## a narrow soft edge (a near caster) is drawn over several edges, never in the lattice's steps.
+var sun_share_step: float = 0.0
+## The shortest edge the finer split cuts to, in metres.
+var sun_share_least: float = 0.0
 ## `shadow_keep` of a place with no open ground in full sun (story 008, ruling 1).
 var shadow_keep_default: float = 0.0
 ## `shade_light` of a place with no open ground in shade (story 008, ruling 1).
@@ -62,7 +67,7 @@ var room_nudge: float = 0.0
 static func fields() -> Array[StringName]:
 	return [&"light_ray_length", &"ray_lift", &"sun_rays", &"sun_spread_degrees", &"sky_rays",
 			&"smooth_degrees", &"sky_red", &"sky_green", &"sky_blue", &"bounce_albedo", &"sun_red", &"sun_green",
-			&"sun_blue", &"sun_share_edge", &"shadow_keep_default",
+			&"sun_blue", &"sun_share_edge", &"sun_share_step", &"sun_share_least", &"shadow_keep_default",
 			&"shade_light_default", &"room_box_slack", &"room_nudge"] as Array[StringName]
 
 
