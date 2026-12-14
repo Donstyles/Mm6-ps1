@@ -1,7 +1,7 @@
 # Story 020: App builds the world display at stage 9 and the render bridge at stage 10 (b), hands the bridge the party view keeper as `PartyViewSource`, and runs its `present` last in `f6_present`
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: M (1.5 to 2.5 days; expected 2)
@@ -193,7 +193,7 @@ QL-STORY-READY: the producer applied the QA lens (2026-12-14). The qa-lead agent
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_builds_world_display_and_render_bridge_test.gd` and the extended `app_clean_end_test.gd` passing under `bash tests/run.sh app`; `tools/ci/spine_check.sh .` and `tools/ci/render_check.sh` exit 0. The change is player-observable: a full-window layer is added under the title, and the viewport is now sized to the window. So the two windowed screenshots in `production/qa/evidence/boot-story-020-world-display-and-render-bridge/` are required too. A parse check is not a run.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created (2026-12-14; see Builder notes)
 
 ---
 
@@ -215,3 +215,38 @@ QL-STORY-READY: the producer applied the QA lens (2026-12-14). The qa-lead agent
 5. **The bridge's (b) is placed before stage 10's Settings, Input and Game flow guard.** It needs none of them. This keeps ADR-0005's (a) to (f) order, and a run that is missing those still gets a picture.
 6. **`WorldDisplay` and `LoadedPlace` are not in `built`.** Neither has `teardown()`. The display is freed with App's tree and the ledger with the record (`WeakRef`s prove both, AC-5).
 7. **Type Integration, with a screenshot criterion.** The story is App lines across stages 7 to 12. AC-6 is there because the change is player-observable (CLAUDE.md, "a parse check is not a run").
+
+---
+
+## Builder notes (2026-12-14, engine-programmer, under the owner's standing leave)
+
+**Built.** `src/app/services.gd` (fields `loaded_place`, `world_display`, `render_bridge`); `src/app/boot_stages.gd` (stage 7 ledger before the prefilled-store return; `stage_9(services, parent = null)` with one render-knobs read and `_build_world_display`; `NO_FX_LIGHTS`; `_build_render_bridge` at (b) straight after `_build_save_and_load`; `_add_render_bridge` at (f) before the kit; the stage 12 step after `sound.present`); `src/app/app.gd` (`stage_9(_services, self)`, and decision 3 below). Tests: new `tests/integration/app/app_builds_world_display_and_render_bridge_test.gd` (13 tests); `app_closing_probe.gd` and `app_clean_end_test.gd` (AC-5); `app_wiring_test.gd` and `app_boot_stage_one_test.gd` (the lines the story names); new `world_display_shot.gd` / `.tscn` (AC-6).
+
+**Decisions.**
+1. **No display, no bridge, no fault.** `_build_render_bridge` returns silently when `world_display` is null. Without that, the existing `app_stage_ten_save_and_load_test` (which calls `stage_10` with no data catalogue and asserts 0 faults) crashed on `services.data.knobs`, and every stage-by-stage test would gain a stage 10 (b) fault. A null display means stage 9 ran with no parent (the test call sites, the same rule as AC-1's second case) or its render knobs were missing, which stage 9 has already faulted. Any other missing piece (render knobs, view knobs, Movement, the ledger) is one fault naming all the missing pieces: `stage 10 (b): <pieces> missing, so the render bridge is not built`.
+2. **(f) also runs on stage 10's early return.** If Settings, Input or Game flow is missing, or Sound is already built, stage 10 returns before the kit. The bridge is a Node and has been set up by then, so `_add_render_bridge` adds it before that return. Otherwise it would be left outside the tree as an orphan. On the normal path it is added after Sound and before `InterfaceLayer`. `_add_render_bridge` adds it only once (`get_parent() == null`).
+3. **App's `_exit_tree` also tears down the `RenderBridge` (deviation: an App line the Implementation Notes do not name; lead ruling 1 below).** The first `bash tests/run.sh app` run with the story's lines printed 686 `ERROR: Condition "global_shader_variables.has(p_name)" is true.` lines and failed. Many existing Boot tests (`app_boot_stage_one_test`, `app_wiring_test`, the title suites, ...) free App without `teardown_modules()`, so the global shader values stayed in the engine and the next Boot's `setup` added them again. `_exit_tree` already takes the `VoiceBusPool`'s buses out for the same reason (engine state, not tree state), so the bridge joins that loop. Its `teardown()` needs no tree and is safe twice. On a `close_if_asked` close it has already run, and the second call returns at once (`_set_up` false), so AC-5's "runs once" holds for the real work.
+4. **AC-5's order is proved by watchers.** The probe puts a `BridgeWatch` on each side of the bridge in `built`. Each prints the bridge's pool, its held shaders, whether `Lights` is under `WorldViewport` and whether the nodes are in the tree. It also prints the bridge's neighbours in `built` (`SaveAndLoad` before, `VoiceBusPool` after). The teardown order follows from the `built` order, and the existing probe asserts the kit's and Sound's places.
+5. **AC-2's "missing piece" case runs the stages one by one**, with every schema but Movement's. `movement_view` is a required file, so dropping it from the data stops Boot at stage 2 and stage 10 never runs. The case asserts one `stage 10 (b)` fault naming Movement, a null bridge, and no `RenderBridge.present` label in stage 12.
+6. **AC-6's shot closes through the real path.** It sends the window's close request, so `close_if_asked` tears down and quits. A first version called `teardown_modules()` from the scene itself, and FrameLoop then ran one more frame on torn-down modules (`InputSystem.read_input` on null, bridge clock writes to removed globals). That was a fault in the shot script, not in App. The "next frame" size is printed at `RenderingServer.frame_pre_draw`, which comes after that frame's `f6_present`. `process_frame` comes before it and printed the old 960 by 540.
+
+**Seen failing.** Before the App lines, the app run failed (no display, no bridge). Before decision 3, it failed with 686 `ERROR:` lines. Each break below was made on purpose and then restored (diff clean): (a) the bridge's step placed before `sound.present` fails `test_the_bridges_present_is_the_last_f6_present_step_once_after_sound`; (b) no `_append_built` for the bridge fails `test_the_bridge_is_torn_down_between_sound_and_save_and_load_with_every_node_in_the_tree`; (c) the display moved after the kit fails `test_boot_puts_the_world_display_after_input_reader_and_before_sound_bridge_and_interface` (before Sound, before the bridge, before InterfaceLayer).
+
+**AC-6 run** (`production/qa/evidence/boot-story-020-world-display-and-render-bridge/`, `run-log.txt` has the lines; command `xvfb-run -a -s "-screen 0 1920x1200x24" godot --path . --windowed --resolution 1280x720 --audio-driver Dummy res://tests/integration/app/world_display_shot.tscn -- --shot-dir=<dir>`, exit 0, no `ERROR:` line):
+- `renderer=gl_compatibility` (llvmpipe); App's children: `InputReader, WorldDisplay, Sound, RenderBridge, InterfaceLayer, FrameLoop`; Boot 154.3 ms (inside the 3 s target and the 10 s ceiling, `setup`'s shader loads included).
+- `01-title-over-world-1280x720.png` (read back): the title sheet (The Folded Kingdom; New game and Load struck through, Quit, "Comes with the first place") on the kit's brown ground. That ground covers the whole 1280 by 720 window, so the world picture (960 by 540, drawn across 1280 by 720) is under it and cannot be seen. All four corners are `5c3e24`. No bar or black band.
+- After the resize, the next frame printed `WorldViewport` 720 by 540.
+- `02-resized-1440x1080.png` (read back): the same title. The kit's brown ground now covers the top 1440 by 810 (16:9 at the window's width). Below it, the world picture's clear colour (`4d4d4d`, grey) runs to the bottom, left and right edges. `WorldPicture`'s rect is 1440 by 1080. No black band anywhere. No camera exists until period-rendering story 007, so the world picture is only its clear colour.
+
+**Lead rulings wanted.**
+1. Confirm decision 3: the `RenderBridge` line in `App._exit_tree`, beside `VoiceBusPool`. The other way is a `teardown_modules()` in the `after_each` of every suite that boots App, across app/ and title/.
+2. For the interface owner, not this story: at 4:3 the kit's title ground covers only the top 16:9 band (shot 02). Is that the sheet frame's intended placement? It is the kit's layout, not the world picture's.
+
+## Lead rulings (2026-12-14, after build)
+
+1. The `App._exit_tree` call to `RenderBridge.teardown()`, beside the `VoiceBusPool` line, is accepted. The bridge's teardown is safe twice, and adding `teardown_modules()` to every Boot suite's `after_each` would spread one rule across many files.
+2. The builder's decisions 1, 2, 4 and 5 are accepted as recorded in Builder notes.
+3. Shot 02 shows the title kit's ground covering only the top 16:9 band at 4:3, with the world's grey clear colour below. That is an interface defect, not this story's: the title's ground must fill the window at any aspect. The interface epic takes it as its next story.
+4. The lead looked at shot 02: title sheet on the brown ground, grey world clear colour below, no black band. Matches the builder's description.
+
+Status: Complete.

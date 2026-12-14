@@ -158,7 +158,7 @@ func _owners(services: Services) -> Dictionary:
 func _listeners(services: Services) -> Dictionary:
 	return {"Game flow": services.game_flow, "Input": services.input, "Settings": services.settings,
 			"options handout": services.options_handout, "kit": services.kit,
-			"Sound": services.sound,
+			"Sound": services.sound, "render bridge": services.render_bridge,
 			"party view keeper": services.movement.view_keeper() if services.movement != null else null}
 
 

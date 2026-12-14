@@ -106,9 +106,10 @@ func _boot() -> void:
 	stages.stage_5(_services)
 	stages.stage_6(_services, self, make_bindings_source)
 	_chance_writer = stages.stage_7(_services)
-	# Stage 8 is not built; stage 9 builds the mover registry, stage 10 Sound, the kit and the
+	# Stage 8 is not built; stage 9 builds the world display (under App, after InputReader), the
+	# mover registry, InstanceSlots and Movement; stage 10 the render bridge, Sound, the kit and the
 	# options handout.
-	_part_mover = stages.stage_9(_services)
+	_part_mover = stages.stage_9(_services, self)
 	stages.stage_10(_services, self, RootWindowSize.new(get_window()))
 	stages.stage_10_check_keys(_services, report)
 	stages.stage_11(_services)
@@ -133,11 +134,14 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	if not _torn_down and _services.logger != null:
 		_services.logger.fault(&"app", "App left the tree without close_if_asked tearing down")
-	# The audio buses live in the engine, not the tree: take them out so a later Boot in this process
-	# finds none carrying the prefix. Needs no tree, so it is safe here.
+	# The audio buses and the global shader values live in the engine, not the tree: take them out so
+	# a later Boot in this process finds none carrying the prefix and adds the globals with no engine
+	# error (boot story 020). Neither needs the tree, so it is safe here; both are safe twice.
 	for module: Object in _services.built:
 		if module is VoiceBusPool:
 			(module as VoiceBusPool).teardown()
+		elif is_instance_valid(module) and module is RenderBridge:
+			(module as RenderBridge).teardown()
 
 
 ## The last step of `f7_between` (ADR-0004 Decision 8): when an exit was wished, calls `teardown()`

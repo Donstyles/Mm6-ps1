@@ -45,6 +45,10 @@ var input: InputSystem
 ## field and never replaced: a new game `clear()`s it in place. Pre-fillable. Its `chance` writer is
 ## App's alone and has no field here (ADR-0005 Decision 4).
 var world_state: WorldState
+## World structure's ledger of the held place (stage 7; ADR-0008 Decision 6): made once, refilled in
+## place, never replaced. Its views are handed out: `render_view()` to the render bridge (stage 10
+## (b)). Not pre-fillable; it has no `teardown()`, so it is not in `built` (boot story 020).
+var loaded_place: LoadedPlace
 ## Save and load, the collect-and-bind slice (stage 10 (a); save-and-load story 001): the
 ## `CollectStep` World structure is set up with, over `world_state` and the saving modules' writers
 ## in the fixed order. Bound to World structure's `PlaceTasks` at stage 10 (e). Not pre-fillable.
@@ -61,6 +65,14 @@ var instance_slots: InstanceSlots
 ## Party movement and the party view (stage 9, last of the play modules; ADR-0005 Decision 9,
 ## ADR-0017; party movement story 015). Its keeper is `movement.view_keeper()`. Not pre-fillable.
 var movement: Movement
+## The world picture's layer, `WorldViewport` and `WorldPicture` (stage 9, added under App after
+## `InputReader`; ADR-0002 Decision 8, ADR-0011 Decision 1). Freed with App's tree, so not in
+## `built`. Not pre-fillable.
+var world_display: WorldDisplay
+## The one writer of the camera, sun, lights and shader globals (stage 10 (b), added under App at
+## (f); ADR-0002, ADR-0017 Decision 6). Its `present` is the last `f6_present` step. Not
+## pre-fillable.
+var render_bridge: RenderBridge
 ## Sound (stage 10 (c)), set up and added under App.
 var sound: Sound
 ## The interface's root piece (stage 10 (f)), under the `InterfaceLayer`.

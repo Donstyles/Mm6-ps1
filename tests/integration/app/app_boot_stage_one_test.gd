@@ -50,7 +50,7 @@ func test_every_built_module_with_teardown_is_in_built_in_order() -> void:
 	var in_order: Array[Object] = [
 		services.log_sink, services.logger, services.app_exit, services.clock_view,
 		services.clock_writer, services.chance, services.deferrer, services.game_flow, services.input,
-		services.movement, services.save_and_load,
+		services.movement, services.save_and_load, services.render_bridge,
 	]
 	var expected: Array[Object] = []
 	for module: Object in in_order:

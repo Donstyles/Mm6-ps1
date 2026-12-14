@@ -21,6 +21,10 @@ const NOT_YET_BUILT: Dictionary[StringName, String] = {
 	&"hud": "hud",
 	&"combat_presentation": "combat-presentation",
 }
+## Combat presentation's `fx_lights_max`, handed to the render bridge as a value while
+## `combat_presentation` is on `NOT_YET_BUILT` and its knobs record does not exist (period-rendering
+## story 012, ruling 9). Deleted by the story that builds Combat presentation, which hands its knob.
+const NO_FX_LIGHTS: int = 0
 
 ## The owners a stand-in was handed for, set by `stage_10` (a test seam).
 var stand_ins_handed: Array[StringName] = []
@@ -202,8 +206,12 @@ func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
 ## `require("game/chance", "master_seed")`. Returns the `chance` writer, which App alone holds for
 ## the new-game task (ADR-0005 Decision 4); a prefilled store is kept and nothing is registered
 ## into it (null). The store has no `teardown()`, so it is not appended to `built`. `save_file`,
-## World structure's lines and `game_flow.register_fields` follow here with their stories.
+## World structure's other lines and `game_flow.register_fields` follow here with their stories.
+## First, before the prefilled-store return, World structure's `LoadedPlace` ledger, made once (boot
+## story 020; ADR-0005 Decision 9): it has no `teardown()`, so it is not appended to `built`.
 func stage_7(services: Services) -> FieldWriter:
+	if services.loaded_place == null:
+		services.loaded_place = LoadedPlace.new()
 	if services.world_state != null:
 		return null
 	services.world_state = WorldState.new(services.logger)
@@ -213,19 +221,43 @@ func stage_7(services: Services) -> FieldWriter:
 	return chance
 
 
-## Stage 9, the parts built at this milestone, in ADR-0005 Decision 9's order: the `MoverRegistry`
-## on the collision knobs' grid, with App's logger (ADR-0010 Decision 8 and its 2026-12-13 second
-## amendment), then `InstanceSlots` from the render knobs (ADR-0002; period-rendering story 011).
-## Each field is built only if it is null, independently of the other. Returns the registry's
-## `PartMover`, which App alone holds; a prefilled registry is kept and its mover left to the test
-## (null). Stage 7 holds the store lines only and stage 8 is not built yet (world structure and
-## loading, party movement and view), so this runs after stage 7. The world display, world viewport and `PhysicsWorldQuery` of this
-## stage are owed to the boot epic and world queries story 014.
-func stage_9(services: Services) -> PartMover:
+## Stage 9, the parts built at this milestone, in ADR-0005 Decision 9's order: first, when `parent`
+## is given (App's case), the `WorldDisplay` set up from the render knobs and added under `parent`
+## after `InputReader` (stage 6) and before Sound and the `InterfaceLayer` (stage 10; boot story 020);
+## then the `MoverRegistry` on the collision knobs' grid, with App's logger (ADR-0010 Decision 8 and
+## its 2026-12-13 second amendment); then `InstanceSlots` from the render knobs (ADR-0002;
+## period-rendering story 011); then Movement. The render knobs are read once for the display and the
+## slots, so a missing record is one fault. Each field is built only if it is null, independently of
+## the others. With no `parent` (tests that call `stage_9(services)`) no display is built and no fault
+## is logged for it. Returns the registry's `PartMover`, which App alone holds; a prefilled registry
+## is kept and its mover left to the test (null). Stage 8 is not built yet. `PhysicsWorldQuery` over
+## the display's `find_world_3d()` is world queries story 014's.
+##
+## Example (App's `_boot`):
+## [codeblock]
+## _part_mover = stages.stage_9(_services, self)
+## [/codeblock]
+func stage_9(services: Services, parent: Node = null) -> PartMover:
+	var render_knobs: RenderKnobs = services.data.knobs(&"render_knobs") as RenderKnobs
+	if render_knobs == null:
+		services.logger.fault(&"app", "stage 9: the render knobs record is missing")
+	if parent != null and render_knobs != null:
+		_build_world_display(services, parent, render_knobs)
 	var mover: PartMover = _build_mover_registry(services)
-	_build_instance_slots(services)
+	_build_instance_slots(services, render_knobs)
 	_build_movement(services)
 	return mover
+
+
+# Stage 9, first (ADR-0005 Decision 9; ADR-0011 Decision 1): the world picture's layer, set up before
+# `add_child`. It has no `teardown()` and is freed with App, so it is in no `built` entry.
+func _build_world_display(services: Services, parent: Node, knobs: RenderKnobs) -> void:
+	if services.world_display != null:
+		return
+	var display: WorldDisplay = WorldDisplay.new()
+	display.setup(knobs)
+	parent.add_child(display)
+	services.world_display = display
 
 
 # Stage 9: the registry and its one `PartMover` (null when prefilled or the knobs are missing).
@@ -278,34 +310,37 @@ func _world_query(services: Services) -> WorldQuery:
 	return _world_stand_in
 
 
-# Stage 9: `InstanceSlots` on the render knobs' total and shares, with App's logger.
-func _build_instance_slots(services: Services) -> void:
-	if services.instance_slots != null:
-		return
-	var knobs: RenderKnobs = services.data.knobs(&"render_knobs") as RenderKnobs
-	if knobs == null:
-		services.logger.fault(&"app", "stage 9: the render knobs record is missing")
+# Stage 9: `InstanceSlots` on the render knobs' total and shares, with App's logger. `knobs` is
+# stage 9's one read of the record; when it is missing `stage_9` has logged the fault already.
+func _build_instance_slots(services: Services, knobs: RenderKnobs) -> void:
+	if services.instance_slots != null or knobs == null:
 		return
 	services.instance_slots = InstanceSlots.new(knobs.instance_uniform_max,
 			knobs.instance_slot_shares, services.logger)
 
 
 ## Stage 10, the parts built at this milestone, in ruling 21's order: (a) Save and load over stage
-## 7's store, then (c) the voice pool, the engine output, Sound (set up, then added under `parent`),
-## then (f) the kit under its `InterfaceLayer`, then last the `OptionsHandout` and `hand_all()`.
-## Connects nothing (stage 11 does). (a) needs only stage 7's store; the rest needs stages 2 to 6,
-## and with Settings, Input or Game flow missing none of it is built. `window` is App's
-## `WindowSize` adapter; `bus_prefix` is the game's `SOUND_BUS_PREFIX`, a test's own otherwise.
+## 7's store, then (b) the render bridge set up over its handed pieces (boot story 020), then (c) the
+## voice pool, the engine output, Sound (set up, then added under `parent`), then (f) the bridge added
+## under `parent` and the kit under its `InterfaceLayer`, then last the `OptionsHandout` and
+## `hand_all()`. Connects nothing (stage 11 does). (a) needs only stage 7's store and (b) only its
+## own pieces; the rest needs stages 2 to 6, and with Settings, Input or Game flow missing none of it
+## is built. `window` is App's `WindowSize` adapter, read by the bridge and the kit alike;
+## `bus_prefix` is the game's `SOUND_BUS_PREFIX`, a test's own otherwise.
 func stage_10(services: Services, parent: Node, window: WindowSize,
 		bus_prefix: StringName = SOUND_BUS_PREFIX) -> void:
 	_build_save_and_load(services)
-	if services.settings == null or services.input == null or services.game_flow == null:
-		return
-	if services.sound != null:
+	_build_render_bridge(services, window)
+	if services.settings == null or services.input == null or services.game_flow == null \
+			or services.sound != null:
+		# Nothing more is built, so nothing would sit between Sound and the bridge: (f) adds it now,
+		# so a set-up bridge is never left outside the tree (it is a Node, freed with App).
+		_add_render_bridge(services, parent)
 		return
 	_build_sound(services, parent, bus_prefix)
 	if services.movement != null and services.sound != null:
 		services.movement.bind_sound(services.sound.requests())
+	_add_render_bridge(services, parent)
 	_build_kit(services, parent, window)
 	_build_title(services)
 	if services.sound == null or services.kit == null:
@@ -355,6 +390,48 @@ func _save_writers(services: Services) -> Array[SaveWriter]:
 		if owner != null and owner.has_method(&"save_writer"):
 			writers.append(owner.call(&"save_writer") as SaveWriter)
 	return writers
+
+
+# Stage 10 (b) (ADR-0005 Decision 9; ADR-0002 Key Interfaces and its 2026-12-14 amendment): the
+# bridge over the render knobs, the keeper as `PartyViewSource`, the view knobs, the ledger's render
+# view, the display's viewport and picture, `NO_FX_LIGHTS` and App's logger, made with App's
+# `WindowSize` so it finds a resize the way the kit does; set up here, added at (f). Built only once
+# and only with every piece; a missing piece is one fault naming it. With no world display (stage 9
+# run with no parent, as the tests that call the stages one by one do, or its render knobs missing,
+# which stage 9 has faulted already) there is no picture to draw into: nothing is built and nothing
+# more is logged.
+func _build_render_bridge(services: Services, window: WindowSize) -> void:
+	if services.render_bridge != null or services.world_display == null:
+		return
+	var knobs: RenderKnobs = services.data.knobs(&"render_knobs") as RenderKnobs
+	var view_knobs: ViewKnobs = services.data.knobs(MovementSchema.VIEW_FILE_ID) as ViewKnobs
+	var missing: PackedStringArray = PackedStringArray()
+	if knobs == null:
+		missing.append("the render knobs")
+	if view_knobs == null:
+		missing.append("the view knobs")
+	if services.movement == null:
+		missing.append("Movement")
+	if services.loaded_place == null:
+		missing.append("the LoadedPlace ledger")
+	if not missing.is_empty():
+		services.logger.fault(&"app", "stage 10 (b): %s missing, so the render bridge is not built"
+				% ", ".join(missing))
+		return
+	var keeper: PartyViewSource = services.movement.view_keeper()
+	var bridge: RenderBridge = RenderBridge.new(null, window)
+	bridge.setup(knobs, keeper, view_knobs, services.loaded_place.render_view(),
+			services.world_display.world_viewport(), services.world_display.world_picture(),
+			NO_FX_LIGHTS, services.logger)
+	services.render_bridge = bridge
+	_append_built(services, [bridge])
+
+
+# Stage 10 (f), first: the bridge enters the tree after Sound and before the kit's `InterfaceLayer`
+# (ADR-0005 Decision 9); it was set up at (b), before this `add_child` (Decision 2). Once only.
+func _add_render_bridge(services: Services, parent: Node) -> void:
+	if services.render_bridge != null and services.render_bridge.get_parent() == null:
+		parent.add_child(services.render_bridge)
 
 
 # Stage 10 (c): the pool, the output, the take loader, the listener over the keeper, then `sound`.
@@ -488,6 +565,10 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 		loop.add_step(&"f6_present", services.movement.present_sounds)
 	if services.sound != null:
 		loop.add_step(&"f6_present", services.sound.present)
+	if services.render_bridge != null:
+		# ADR-0004 Decision 2: the render bridge is the last presentation step, after Sound. Its
+		# `present` is also the resize hearing (period-rendering story 006, lead ruling 1).
+		loop.add_step(&"f6_present", services.render_bridge.present)
 	loop.add_step(&"f7_between", close_if_asked)
 	services.frame_loop = loop
 

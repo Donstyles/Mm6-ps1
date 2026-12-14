@@ -26,6 +26,27 @@ class Marker:
 	func teardown() -> void:
 		print("PROBE teardown %s in_tree=%s" % [label, in_tree.call()])
 
+## A built module placed beside the render bridge in `built` that prints the bridge's state when it
+## is torn down (boot story 020): the one after the bridge in `built` runs just before the bridge's
+## teardown, the one before it just after.
+class BridgeWatch:
+	extends RefCounted
+	var label: String
+	var bridge: RenderBridge
+	var viewport: SubViewport
+	func _init(name_in: String, bridge_in: RenderBridge, viewport_in: SubViewport) -> void:
+		label = name_in
+		bridge = bridge_in
+		viewport = viewport_in
+	func teardown() -> void:
+		var lights_under: bool = false
+		for child: Node in viewport.get_children():
+			if child.name == &"Lights":
+				lights_under = true
+		print("PROBE bridge_watch %s pool=%s held=%d lights_under_viewport=%s bridge_in_tree=%s viewport_in_tree=%s"
+				% [label, bridge.light_pool() != null, bridge.held_shaders().size(), lights_under,
+				bridge.is_inside_tree(), viewport.is_inside_tree()])
+
 var _app: App
 var _services: Services
 var _sink: PrintingSink
@@ -66,6 +87,7 @@ func _ready() -> void:
 	_last = Marker.new("last", tree_check)
 	_services.built.insert(0, _first)
 	_services.built.append(_last)
+	_watch_bridge()
 	_take_weak_refs()
 
 
@@ -91,6 +113,29 @@ func _exit_tree() -> void:
 	print("PROBE orphans before=%d after=%d" % [_orphans_before,
 			int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))])
 	print("PROBE buses before=%d after=%d" % [_buses_before, AudioServer.bus_count])
+
+
+# Boot story 020: one `BridgeWatch` on each side of the render bridge in `built`, and a line naming
+# the bridge's neighbours there (which modules are torn down just before and just after it).
+func _watch_bridge() -> void:
+	var bridge: RenderBridge = _services.render_bridge
+	if bridge == null:
+		print("PROBE bridge none")
+		return
+	var at: int = _services.built.find(bridge)
+	var before_name: String = _class_of(_services.built[at - 1])
+	var after_name: String = _class_of(_services.built[at + 1])
+	print("PROBE bridge built_after=%s built_before=%s" % [before_name, after_name])
+	var viewport: SubViewport = _services.world_display.world_viewport()
+	_services.built.insert(at + 1, BridgeWatch.new("before_teardown", bridge, viewport))
+	_services.built.insert(at, BridgeWatch.new("after_teardown", bridge, viewport))
+
+
+static func _class_of(module: Object) -> String:
+	var script: Script = module.get_script() as Script
+	if script != null and not String(script.get_global_name()).is_empty():
+		return String(script.get_global_name())
+	return module.get_class()
 
 
 # A WeakRef to every object field of Services and to every entry of `built`.
