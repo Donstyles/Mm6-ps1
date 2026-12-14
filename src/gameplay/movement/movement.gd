@@ -405,6 +405,20 @@ func where() -> CylinderWalker.Where:
 	return _state.body.where
 
 
+## Pieces of the last `w4_bodies` step's walk the walker undid (a wall met with no progress), read
+## from `CylinderWalker.pieces_undone_last_step`; 0 before any walk. A test and run reading, never
+## an event: ADR-0010 Validation 20's "0 blocked pieces on walkable paths" on a baked place
+## (movement story 017, lead ruling 3). A held step does not walk, so it leaves the last walk's count.
+##
+## Example:
+## [codeblock]
+## movement.step(clocks)
+## blocked += movement.blocked_pieces_last_step()
+## [/codeblock]
+func blocked_pieces_last_step() -> int:
+	return _walker.pieces_undone_last_step
+
+
 # ADR-0010 Decision 3 step 5 and ADR-0006: everything the move announces, in the order it happened
 # along the move, as one burst once the state is final (every query above already answers the new
 # state): Movement's own notes made before the walk (and between steps), the walker's events with
