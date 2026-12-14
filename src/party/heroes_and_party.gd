@@ -164,6 +164,11 @@ const _NATURAL: StringName = &"natural"
 const _MAX_HEALTH: StringName = &"max_health"
 const _MAX_MANA: StringName = &"max_mana"
 const _GRIT: StringName = &"grit"
+# Story 023: a hero's four pool figures around a cut, in `_cuts`: health before and after, mana
+# before and after.
+const _CUT_FIELDS: int = 4
+# Story 023: the told buffers' first size, grown by doubling.
+const _TOLD_FIRST_SIZE: int = 32
 
 var _callings: Array[CallingDef] = []
 var _callings_by_id: Dictionary[StringName, CallingDef] = {}
@@ -202,6 +207,29 @@ var _writer: FieldWriter = null
 var _save_writer: PartySaveWriter
 # Story 022: set by `teardown()`; the save writer then writes nothing and logs nothing.
 var _torn_down: bool = false
+# Story 023: the catalogue by `BearerId.Kind`: its `StatDef`s in catalogue order, each stat's index
+# there, and for each stat the indices of every stat that reads it, directly or through another
+# (ascending); rebuilt by `register_stats`. `_top_tier` is the highest tier in it.
+var _defs_by_kind: Array[Array] = [[], [], []]
+var _index_by_kind: Array[Dictionary] = [{}, {}, {}]
+var _readers_by_kind: Array[Array] = [[], [], []]
+var _top_tier: int = 0
+# Story 023: kept buffers, reused by every `apply` and raise (ADR-0013 Decision 8 (a)): the
+# bearers a list names and those told, each told stat (bearer index, stat index, before, after),
+# and per hero slot the band before and after and the pools before and after a cut.
+var _named: Array[BearerId] = []
+var _told: Array[BearerId] = []
+var _t_at: PackedInt32Array = PackedInt32Array()
+var _t_stat: PackedInt32Array = PackedInt32Array()
+var _t_before: PackedInt64Array = PackedInt64Array()
+var _t_after: PackedInt64Array = PackedInt64Array()
+var _t_count: int = 0
+var _bands_before: PackedInt64Array = PackedInt64Array()
+var _bands_after: PackedInt64Array = PackedInt64Array()
+var _cuts: PackedInt64Array = PackedInt64Array()
+# Story 023's test seam: every `ModifierEntry` the module has made, counted where the rules make it
+# (`PartyRules.make_change` and `copy_entry` call `_count_entry_made`).
+var _entries_made: int = 0
 
 
 ## Rule 3's callings, rule 22's first party, the Tuning Knobs, the one `Deferrer` and the logger
@@ -221,6 +249,9 @@ func _init(callings: Array[CallingDef], first_party: Array[FirstHeroDef], tuning
 	_pools = PartyPoolsAdapter.new(_change_health, _change_mana, _spend_mana, logger)
 	_receivers = HeroReceiversAdapter.new(_change_health, _harmable, edge_of, logger)
 	_save_writer = PartySaveWriter.new(_write_heroes, logger)
+	_bands_before.resize(BearerId.HERO_SLOTS)
+	_bands_after.resize(BearerId.HERO_SLOTS)
+	_cuts.resize(BearerId.HERO_SLOTS * _CUT_FIELDS)
 
 
 ## Stage 9, once per module's `<slug>_stats.json` rows, Heroes and party's own first (a `per_edge`
@@ -228,12 +259,17 @@ func _init(callings: Array[CallingDef], first_party: Array[FirstHeroDef], tuning
 ## (`PartyRules.stat_refusal`; `CATALOGUE_CLOSED` after closing); a refusal is one fault naming
 ## the stat, its bearer kind and the reason.
 func register_stats(rows: Array[StatDef]) -> void:
+	var taken: int = 0
 	for def: StatDef in rows:
 		var reason: StringName = CATALOGUE_CLOSED if _closed else PartyRules.stat_refusal(def, _stats_of(def.bearer))
 		if reason != &"":
 			_logger.fault(_TAG, "stat %s for %s bearers refused: %s" % [def.stat_name, def.bearer, reason])
 			continue
 		_stats_of(def.bearer)[def.stat_name] = def
+		taken += 1
+	if taken > 0:
+		_build_tables()
+		_book.stale_all()
 
 
 ## Stage 9, after the last `register_stats`: the catalogue is closed (rule 12). A second call is
@@ -297,7 +333,7 @@ func list_stat(bearer: BearerId, stat_name: StringName, out: StatListing) -> boo
 	out.final_value = def.value_of(_final_steps(bearer, def))
 	for entry: ModifierEntry in _book.entries_of(bearer):
 		if entry.stat_name == stat_name:
-			out.entries.append(PartyRules.copy_entry(entry))
+			out.entries.append(PartyRules.copy_entry(entry, _count_entry_made))
 	return true
 
 
@@ -777,6 +813,10 @@ func _end_building() -> void:
 	if _state != PartyStats.PartyState.BUILDING:
 		_logger.fault(_TAG, "end_building: not Building (state %d)" % _state)
 		return
+	# Rule 16: when building ends every final value is worked out (story 023: so each is fresh).
+	_work_out_all(_party_id)
+	for id: BearerId in _hero_ids:
+		_work_out_all(id)
 	var table: HeroesTable = _book.heroes()
 	for slot: int in BearerId.HERO_SLOTS:
 		var health_limit: int = _limit_of(slot, _MAX_HEALTH)
@@ -820,33 +860,38 @@ func apply(changes: Array[ModifierChange], out: ChangeAnswer) -> bool:
 		_logger.fault(_TAG, "apply refused: Heroes and party is announcing")
 		return _refused(out, 0, ANNOUNCING)
 	var scratch: Dictionary[String, Array] = PartyRules.check_list(_book, changes, _catalogue,
-			_state != PartyStats.PartyState.NO_PARTY, _tuning, out)
+			_state != PartyStats.PartyState.NO_PARTY, _tuning, out, _count_entry_made)
 	if not out.accepted:
 		if out.reason == PartyRules.BEARER_FULL:
 			_logger.fault(_TAG, "apply refused at %d: %s already holds %d modifiers, the most a bearer holds (%s; a leak)"
 					% [out.failed_index, changes[out.failed_index].bearer.describe(),
 					_book.entry_count(changes[out.failed_index].bearer), out.reason])
 		return false
-	var bearers: Array[BearerId] = []
+	_named.clear()
 	for change: ModifierChange in changes:
 		var own: BearerId = _own_id(change.bearer)
-		if not bearers.any(func(id: BearerId) -> bool: return id.equals(own)):
-			bearers.append(own)
-	bearers.sort_custom(BearerId.before)
+		if not _holds(_named, own):
+			_named.append(own)
+	_named.sort_custom(BearerId.before)
 	# Rule 20: while Building the heroes' and the party's changes are silent; a creature's is
 	# announced in every state (rule 12a).
-	var building: bool = _state == PartyStats.PartyState.BUILDING
-	var told: Array[BearerId] = []
-	for bearer: BearerId in bearers:
-		if not building or bearer.kind == BearerId.Kind.CREATURE:
-			told.append(bearer)
-	var finals_before: Array[PackedInt64Array] = _finals_of(told)
-	var bands_before: PackedInt64Array = _bands_of(told)
-	for bearer: BearerId in bearers:
+	_told.clear()
+	for bearer: BearerId in _named:
+		if _is_told(bearer):
+			_told.append(bearer)
+	# Story 023: only the stats the list names (and those that read them) are worked out again.
+	# Each told one is made fresh first, so its kept value is the value before; then each is
+	# marked (told, or stale while silent), all before the swap, which a REMOVE_ALL_OF_SOURCE reads.
+	_take_bands(_told)
+	for change: ModifierChange in changes:
+		_touch_change(change, false)
+	for change: ModifierChange in changes:
+		_touch_change(change, true)
+	for bearer: BearerId in _named:
 		_book.replace_entries(bearer, scratch[ModifierBook.key_of(bearer)])
 		_mark_counted(bearer)
-	if not told.is_empty():
-		_settle(told, finals_before, bands_before, [])
+	if not _told.is_empty():
+		_settle(_told)
 	return true
 
 
@@ -877,14 +922,18 @@ func raise_natural(slot: int, attribute: StringName, amount: int, reason: String
 	var added: int = PartyRules.raise_natural(old, amount, _tuning.attr_natural_max)
 	if added == 0:
 		return 0
+	var at: int = _index_of(id.kind, attribute)
 	if _state == PartyStats.PartyState.BUILDING:
+		_mark_closure(id, at, BearerFinals.STALE)
 		_book.set_base(id, attribute, old + added)
 		return added
-	var bearers: Array[BearerId] = [id]
-	var finals_before: Array[PackedInt64Array] = _finals_of(bearers)
-	var bands_before: PackedInt64Array = _bands_of(bearers)
+	_told.clear()
+	_told.append(id)
+	_take_bands(_told)
+	_ready_closure(id, at)
+	_mark_closure(id, at, BearerFinals.TOLD)
 	_book.set_base(id, attribute, old + added)
-	_settle(bearers, finals_before, bands_before, [slot, attribute, old, old + added, reason])
+	_settle(_told, slot, attribute, old, old + added, reason)
 	return added
 
 
@@ -926,6 +975,19 @@ func teardown() -> void:
 	_store = null
 	_writer = null
 	_torn_down = true
+
+
+## Test seam (story 023; GDD AC-27): how many final values the store has worked out since the
+## module was made (`ModifierBook.recompute_count`). A reader takes the difference.
+func recompute_count() -> int:
+	return _book.recompute_count()
+
+
+## Test seam (story 023): how many `ModifierEntry` objects the module has made since it was made,
+## counted where each is made (`PartyRules.make_change`'s new entry and `PartyRules.copy_entry`,
+## through `_count_entry_made`): one per ADD a list makes, one per entry `list_stat` hands out.
+func entries_made() -> int:
+	return _entries_made
 
 
 ## The party-down mark (States and Transitions): true when it is Down, from the `end_frame` that
@@ -983,6 +1045,7 @@ func add_creature_bearer(id: BearerId, bases: Dictionary[StringName, float]) -> 
 			_logger.warn(_TAG, "add_creature_bearer %s: no base for %s; its row's lowest %s is used"
 					% [own.describe(), def.stat_name, def.lowest])
 			_book.set_base(own, def.stat_name, def.lowest_steps)
+	_work_out_all(own)
 	return true
 
 
@@ -1008,6 +1071,11 @@ func remove_creature_bearer(id: BearerId) -> bool:
 	return true
 
 
+# Story 023's test seam: one `ModifierEntry` made (handed to `PartyRules` as `made`).
+func _count_entry_made() -> void:
+	_entries_made += 1
+
+
 # Rule 15 over `bearer`'s entries, after every change to them (story 007). A final value reads only
 # counted entries, and finals are worked out when read, lower tiers first (a limit reads the final
 # attribute it rests on; rule 16), so no reader sees a stale number.
@@ -1017,88 +1085,221 @@ func _mark_counted(bearer: BearerId) -> void:
 
 # Story 008: the finals after a change, worked out once lower tiers first (a limit reads its
 # attribute's final), then the state made final and one burst (ADR-0006 Decision 6; rule 19's
-# order). `bearers` are in bearer order; `finals_before` and `bands_before` were taken before the
-# change by `_finals_of` and `_bands_of`. Each hero's pool above its limit now is cut to it (a
-# Down hero's 0 never is; a limit is never below 1, so a cut never puts a hero Down). `raised`,
-# when not empty, is `attribute_raised`'s arguments (story 010), announced first. Then
-# `stat_changed` for every stat whose final ended different (lowest tier first, then bearer
-# order, then catalogue order), then per hero by slot: `health_changed` and `mana_changed` for a
-# cut (reason `REASON_LIMIT`), `band_changed` when formula 5's band moved.
-func _settle(bearers: Array[BearerId], finals_before: Array[PackedInt64Array], bands_before: PackedInt64Array,
-		raised: Array) -> void:
-	var finals_after: Array[PackedInt64Array] = _finals_of(bearers)
-	var cuts: Array[PackedInt64Array] = []
+# order). `bearers` are in bearer order; each stat the change touched is marked `TOLD` on its
+# bearer's finals, its kept value the value before (`_touch_change`, `_mark_closure`), and the
+# heroes' bands before are in `_bands_before` (`_take_bands`). Story 023: only those stats are
+# worked out, each once (TR-party-011; AC-27), into kept buffers, so the recompute makes no Array.
+# Each hero's pool above its limit now is cut to it (a Down hero's 0 never is; a limit is never
+# below 1, so a cut never puts a hero Down). `raised_slot` 0 or more: `attribute_raised` with the
+# four after it is announced first (story 010). Then `stat_changed` for every stat whose final
+# ended different (lowest tier first, then bearer order, then catalogue order), then per hero by
+# slot: `health_changed` and `mana_changed` for a cut (reason `REASON_LIMIT`), `band_changed` when
+# formula 5's band moved.
+func _settle(bearers: Array[BearerId], raised_slot: int = -1, raised: StringName = &"", raised_old: int = 0,
+		raised_new: int = 0, raised_reason: StringName = &"") -> void:
+	_t_count = 0
+	for at: int in bearers.size():
+		var finals: BearerFinals = _book.finals_of(bearers[at])
+		if finals == null:
+			continue
+		for order: int in finals.size():
+			if finals.mark_of(order) == BearerFinals.TOLD:
+				_push_told(at, order, finals.value(order))
+	for i: int in _t_count:
+		var bearer: BearerId = bearers[_t_at[i]]
+		var def: StatDef = _defs_by_kind[bearer.kind][_t_stat[i]]
+		_t_after[i] = _final_steps(bearer, def)
 	var table: HeroesTable = _book.heroes()
 	for bearer: BearerId in bearers:
 		if bearer.kind != BearerId.Kind.HERO:
-			cuts.append(PackedInt64Array())
 			continue
-		var health: int = table.health(bearer.slot)
-		var mana: int = table.mana(bearer.slot)
-		var health_now: int = mini(health, _limit_of(bearer.slot, _MAX_HEALTH))
-		var mana_now: int = mini(mana, _limit_of(bearer.slot, _MAX_MANA))
-		table.set_health(bearer.slot, health_now)
-		table.set_mana(bearer.slot, mana_now)
-		cuts.append(PackedInt64Array([health, health_now, mana, mana_now]))
-	var bands_after: PackedInt64Array = _bands_of(bearers)
-	var told: Array[Array] = []
-	for at: int in bearers.size():
-		var defs: Array = _stats_of(_word_of(bearers[at].kind)).values()
-		for order: int in defs.size():
-			if finals_before[at][order] != finals_after[at][order]:
-				told.append([defs[order].tier, at, order])
-	told.sort_custom(_told_before)
+		var slot: int = bearer.slot
+		var cut: int = slot * _CUT_FIELDS
+		var health: int = table.health(slot)
+		var mana: int = table.mana(slot)
+		var health_limit: int = _limit_of(slot, _MAX_HEALTH)
+		var health_now: int = mini(health, health_limit)
+		var mana_now: int = mini(mana, _limit_of(slot, _MAX_MANA))
+		table.set_health(slot, health_now)
+		table.set_mana(slot, mana_now)
+		_cuts[cut] = health
+		_cuts[cut + 1] = health_now
+		_cuts[cut + 2] = mana
+		_cuts[cut + 3] = mana_now
+		_bands_after[slot] = PartyFormulas.health_band(health_now, health_limit, _tuning.grave_pct, _tuning.hurt_pct)
 	_announcing = true
-	if not raised.is_empty():
-		attribute_raised.emit(raised[0], raised[1], raised[2], raised[3], raised[4])
-	for one: Array in told:
-		var at: int = one[1]
-		var def: StatDef = _stats_of(_word_of(bearers[at].kind)).values()[one[2]]
-		stat_changed.emit(bearers[at], def.stat_name, def.value_of(finals_before[at][one[2]]),
-				def.value_of(finals_after[at][one[2]]))
-	for at: int in bearers.size():
-		if bearers[at].kind != BearerId.Kind.HERO:
+	if raised_slot >= 0:
+		attribute_raised.emit(raised_slot, raised, raised_old, raised_new, raised_reason)
+	for tier: int in _top_tier + 1:
+		for i: int in _t_count:
+			if _t_before[i] == _t_after[i]:
+				continue
+			var bearer: BearerId = bearers[_t_at[i]]
+			var def: StatDef = _defs_by_kind[bearer.kind][_t_stat[i]]
+			if def.tier == tier:
+				stat_changed.emit(bearer, def.stat_name, def.value_of(_t_before[i]), def.value_of(_t_after[i]))
+	for bearer: BearerId in bearers:
+		if bearer.kind != BearerId.Kind.HERO:
 			continue
-		var slot: int = bearers[at].slot
-		var cut: PackedInt64Array = cuts[at]
-		if cut[1] != cut[0]:
-			health_changed.emit(slot, cut[0], cut[1], cut[1] - cut[0], REASON_LIMIT)
-		if cut[3] != cut[2]:
-			mana_changed.emit(slot, cut[2], cut[3], cut[3] - cut[2], REASON_LIMIT)
-		if bands_after[at] != bands_before[at]:
-			band_changed.emit(slot, bands_before[at], bands_after[at])
+		var slot: int = bearer.slot
+		var cut: int = slot * _CUT_FIELDS
+		if _cuts[cut + 1] != _cuts[cut]:
+			health_changed.emit(slot, _cuts[cut], _cuts[cut + 1], _cuts[cut + 1] - _cuts[cut], REASON_LIMIT)
+		if _cuts[cut + 3] != _cuts[cut + 2]:
+			mana_changed.emit(slot, _cuts[cut + 2], _cuts[cut + 3], _cuts[cut + 3] - _cuts[cut + 2], REASON_LIMIT)
+		if _bands_after[slot] != _bands_before[slot]:
+			band_changed.emit(slot, _bands_before[slot], _bands_after[slot])
 	_announcing = false
 
 
-# `_settle`'s order of the stats it tells: tier, then bearer, then catalogue order (each unique).
-static func _told_before(a: Array, b: Array) -> bool:
-	for i: int in 3:
-		if a[i] != b[i]:
-			return a[i] < b[i]
+# Appends one told stat to the kept buffers, growing them when full (rarely: a list that touches
+# more stats than any before it).
+func _push_told(at: int, order: int, before: int) -> void:
+	if _t_count >= _t_at.size():
+		var grown: int = maxi(_TOLD_FIRST_SIZE, _t_at.size() * 2)
+		_t_at.resize(grown)
+		_t_stat.resize(grown)
+		_t_before.resize(grown)
+		_t_after.resize(grown)
+	_t_at[_t_count] = at
+	_t_stat[_t_count] = order
+	_t_before[_t_count] = before
+	_t_after[_t_count] = before
+	_t_count += 1
+
+
+# Each told hero's band now (formula 5 on health and limit), into `_bands_before` by slot.
+func _take_bands(bearers: Array[BearerId]) -> void:
+	for bearer: BearerId in bearers:
+		if bearer.kind == BearerId.Kind.HERO:
+			_bands_before[bearer.slot] = PartyFormulas.health_band(_book.heroes().health(bearer.slot),
+					_limit_of(bearer.slot, _MAX_HEALTH), _tuning.grave_pct, _tuning.hurt_pct)
+
+
+# Story 023: the stats `change` touches on its bearer: the stat it names, or for a
+# REMOVE_ALL_OF_SOURCE the stat of each of the source's modifiers the book holds now (before the
+# swap); a stack key groups only within one stat (rule 15), so counting moves nowhere else. With
+# `mark` false, each touched stat and its readers are made fresh, so their kept values are the
+# values before (only on a told bearer); with `mark` true they are marked `TOLD` on a told bearer,
+# `STALE` on a silent one.
+func _touch_change(change: ModifierChange, mark: bool) -> void:
+	var own: BearerId = _own_id(change.bearer)
+	var told: bool = _is_told(own)
+	if not mark and not told:
+		return
+	if change.op != ModifierChange.Op.REMOVE_ALL_OF_SOURCE:
+		_touch_stat(own, _index_of(own.kind, change.stat_name), mark, told)
+		return
+	for entry: ModifierEntry in _book.entries_of(own):
+		if entry.source_system == change.source_system and entry.source_item == change.source_item:
+			_touch_stat(own, _index_of(own.kind, entry.stat_name), mark, told)
+
+
+func _touch_stat(bearer: BearerId, at: int, mark: bool, told: bool) -> void:
+	if not mark:
+		_ready_closure(bearer, at)
+	else:
+		_mark_closure(bearer, at, BearerFinals.TOLD if told else BearerFinals.STALE)
+
+
+# Story 023: makes the stat at `at` on `bearer`, and every stat that reads it, fresh (worked out
+# only when stale), so each kept value is the value before a change.
+func _ready_closure(bearer: BearerId, at: int) -> void:
+	if at < 0:
+		return
+	var defs: Array = _defs_by_kind[bearer.kind]
+	_final_steps(bearer, defs[at])
+	for reader: int in _readers_by_kind[bearer.kind][at]:
+		_final_steps(bearer, defs[reader])
+
+
+# Story 023: marks the stat at `at` on `bearer`, and every stat that reads it, with `mark`
+# (`BearerFinals.TOLD` or `STALE`); its kept value stays.
+func _mark_closure(bearer: BearerId, at: int, mark: int) -> void:
+	var finals: BearerFinals = _book.finals_of(bearer)
+	if finals == null or at < 0:
+		return
+	finals.fit(_defs_by_kind[bearer.kind].size())
+	finals.set_mark(at, mark)
+	for reader: int in _readers_by_kind[bearer.kind][at]:
+		finals.set_mark(reader, mark)
+
+
+# Rule 20: while Building the heroes' and the party's changes are silent; a creature's are told in
+# every state (rule 12a).
+func _is_told(bearer: BearerId) -> bool:
+	return _state != PartyStats.PartyState.BUILDING or bearer.kind == BearerId.Kind.CREATURE
+
+
+# True when `list` holds a bearer equal to `id`.
+static func _holds(list: Array[BearerId], id: BearerId) -> bool:
+	for held: BearerId in list:
+		if held.equals(id):
+			return true
 	return false
 
 
-# Each bearer's finals in steps, one per stat of its kind in catalogue order.
-func _finals_of(bearers: Array[BearerId]) -> Array[PackedInt64Array]:
-	var taken: Array[PackedInt64Array] = []
-	for bearer: BearerId in bearers:
-		var row: PackedInt64Array = PackedInt64Array()
-		for def: StatDef in _stats_of(_word_of(bearer.kind)).values():
-			row.append(_final_steps(bearer, def))
-		taken.append(row)
-	return taken
+# The index of `stat_name` in the catalogue of bearers of `kind`; -1 when there is none.
+func _index_of(kind: BearerId.Kind, stat_name: StringName) -> int:
+	return _index_by_kind[kind].get(stat_name, -1)
 
 
-# Each bearer's band now (formula 5 on health and limit); -1 for a bearer that is not a hero.
-func _bands_of(bearers: Array[BearerId]) -> PackedInt64Array:
-	var bands: PackedInt64Array = PackedInt64Array()
-	for bearer: BearerId in bearers:
-		if bearer.kind != BearerId.Kind.HERO:
-			bands.append(-1)
-			continue
-		bands.append(PartyFormulas.health_band(_book.heroes().health(bearer.slot), _limit_of(bearer.slot, _MAX_HEALTH),
-				_tuning.grave_pct, _tuning.hurt_pct))
-	return bands
+# Story 023: rebuilds `_defs_by_kind`, `_index_by_kind`, `_readers_by_kind` and `_top_tier` from
+# the catalogue. A stat reads (rule 12, a base reads only lower tiers): a `per_edge` base, its
+# attribute; `max_health`'s calling base, Grit (formula 3); `max_mana`'s, every calling's casting
+# attribute (formula 4; a hero of another calling reads none of them, so this may work out a limit
+# that does not move, never miss one that does). Each stat's readers are taken through every step.
+func _build_tables() -> void:
+	_top_tier = 0
+	for kind: int in _catalogue.size():
+		var defs: Array[StatDef] = []
+		defs.assign(_catalogue[kind].values())
+		var index: Dictionary[StringName, int] = {}
+		for at: int in defs.size():
+			index[defs[at].stat_name] = at
+			_top_tier = maxi(_top_tier, defs[at].tier)
+		var direct: Array[PackedInt32Array] = []
+		direct.resize(defs.size())
+		for at: int in defs.size():
+			for read: StringName in _reads_of(kind, defs[at]):
+				if index.has(read):
+					direct[index[read]].append(at)
+		var readers: Array[PackedInt32Array] = []
+		for at: int in defs.size():
+			var found: Array[int] = []
+			var waiting: Array[int] = [at]
+			while not waiting.is_empty():
+				for reader: int in direct[waiting.pop_back()]:
+					if not found.has(reader):
+						found.append(reader)
+						waiting.append(reader)
+			found.sort()
+			readers.append(PackedInt32Array(found))
+		_defs_by_kind[kind] = defs
+		_index_by_kind[kind] = index
+		_readers_by_kind[kind] = readers
+
+
+# The stats of the same bearer kind whose finals `def`'s base reads.
+func _reads_of(kind: int, def: StatDef) -> Array[StringName]:
+	var reads: Array[StringName] = []
+	if def.base == _PER_EDGE:
+		reads.append(def.attribute)
+	elif def.base == _CALLING and kind == BearerId.Kind.HERO:
+		if def.stat_name == _MAX_HEALTH:
+			reads.append(_GRIT)
+		elif def.stat_name == _MAX_MANA:
+			for calling: CallingDef in _callings:
+				if calling.casts() and not reads.has(calling.casting):
+					reads.append(calling.casting)
+	return reads
+
+
+# Story 023 and rule 16: works out every final of `bearer` now (when building ends, and when a
+# creature bearer is made), so each is fresh.
+func _work_out_all(bearer: BearerId) -> void:
+	for def: StatDef in _defs_by_kind[bearer.kind]:
+		_final_steps(bearer, def)
 
 
 # The module's own id for `bearer` (a hero's or the party's, made once; a creature's, made at add).
@@ -1147,9 +1348,25 @@ func _base_steps(bearer: BearerId, def: StatDef) -> int:
 	return _book.base_of(bearer, def.stat_name)
 
 
-# Formula 1 over the bearer's counted flats (in the stat's steps) and percents, held to the stat's
-# limits; a limit (base `calling`) is also held to `pool_limit_cap` (formulas 3 and 4).
+# The final of `def` on `bearer` in steps (rule 16; story 023): the store's kept value while it is
+# fresh, else worked out (`_work_out_steps`) and kept. A bearer that is not one now, or a stat not in
+# its kind's catalogue, is worked out and not kept.
 func _final_steps(bearer: BearerId, def: StatDef) -> int:
+	var finals: BearerFinals = _book.finals_of(bearer)
+	var at: int = _index_of(bearer.kind, def.stat_name)
+	if finals == null or at < 0:
+		return _work_out_steps(bearer, def)
+	finals.fit(_defs_by_kind[bearer.kind].size())
+	if not finals.is_fresh(at):
+		finals.keep(at, _work_out_steps(bearer, def))
+	return finals.value(at)
+
+
+# Formula 1 over the bearer's counted flats (in the stat's steps) and percents, held to the stat's
+# limits; a limit (base `calling`) is also held to `pool_limit_cap` (formulas 3 and 4). Each call is
+# one final worked out (`ModifierBook.count_recompute`, story 023).
+func _work_out_steps(bearer: BearerId, def: StatDef) -> int:
+	_book.count_recompute()
 	var entries: Array[ModifierEntry] = _book.entries_of(bearer)
 	var flat: int = PartyRules.counted_total(entries, def.stat_name, ModifierChange.Kind.FLAT, def.steps_per_unit())
 	var pct: int = PartyRules.counted_total(entries, def.stat_name, ModifierChange.Kind.PERCENT, 1)
@@ -1243,6 +1460,7 @@ func _drop_heroes() -> void:
 	for id: BearerId in _hero_ids:
 		_book.remove_bearer(id)
 	_book.clear_entries(_party_id)
+	_book.finals_of(_party_id).stale_all()
 	_book.heroes().clear()
 	_state = PartyStats.PartyState.NO_PARTY
 	_fell_this_frame = false

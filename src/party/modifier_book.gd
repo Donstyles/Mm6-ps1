@@ -9,6 +9,10 @@
 ## source item) to the entry, for replace and remove (rule 13: one source holds one modifier of
 ## each kind on each stat of each bearer). Dropping a bearer drops its modifiers.
 ##
+## Story 023: each bearer's final values as last worked out (`BearerFinals`, made with the bearer,
+## dropped with it), and the count of final values worked out (`recompute_count`, a test seam as
+## `CreatureActivity.recompute_count` is; GDD AC-27).
+##
 ## Example:
 ## [codeblock]
 ## var book: ModifierBook = ModifierBook.new()
@@ -25,6 +29,9 @@ var _heroes: HeroesTable = HeroesTable.new()
 var _entries: Dictionary[String, Array] = {}
 # Per bearer key: Dictionary[String, ModifierEntry] by `entry_key`.
 var _index: Dictionary[String, Dictionary] = {}
+# Per bearer key: its finals as last worked out (story 023).
+var _finals: Dictionary[String, BearerFinals] = {}
+var _recomputes: int = 0
 
 
 ## The key a bearer is kept under: its kind, slot and creature number.
@@ -53,6 +60,7 @@ func add_bearer(id: BearerId) -> bool:
 	var none: Array[ModifierEntry] = []
 	_entries[key] = none
 	_index[key] = {}
+	_finals[key] = BearerFinals.new()
 	return true
 
 
@@ -65,6 +73,7 @@ func remove_bearer(id: BearerId) -> bool:
 	_bases.erase(key)
 	_entries.erase(key)
 	_index.erase(key)
+	_finals.erase(key)
 	return true
 
 
@@ -174,18 +183,57 @@ func remove_source(id: BearerId, source_system: StringName, source_item: StringN
 
 
 ## Story 008: puts `entries` (a list's scratch, `PartyRules.check_list`) in place of `id`'s
-## modifiers, in their order, and rebuilds the index. The caller hands over the array and keeps no
-## hold on it. False, nothing changed, when `id` is not a bearer.
+## modifiers, in their order, and brings the index up to date. The caller hands over the array and
+## keeps no hold on it. False, nothing changed, when `id` is not a bearer.
+##
+## Story 023: the index is updated, not rebuilt. A scratch keeps the old entries that survive in
+## their order, puts a replacement where its old one was and appends the rest, so one walk down
+## both lists finds each change: the same entry is kept; an old and a new with the same stat, kind
+## and source is a replacement; any other old entry was taken off; what is left of the new list was
+## added. Only a changed entry's key is made. Should the index then not hold one key per entry (a
+## list built some other way), it is rebuilt whole.
 func replace_entries(id: BearerId, entries: Array[ModifierEntry]) -> bool:
 	var key: String = key_of(id)
 	if not _entries.has(key):
 		return false
-	var index: Dictionary = {}
-	for entry: ModifierEntry in entries:
-		index[entry_key(entry.stat_name, entry.kind, entry.source_system, entry.source_item)] = entry
+	var old: Array = _entries[key]
+	var index: Dictionary = _index[key]
+	var at_old: int = 0
+	var at_new: int = 0
+	while at_old < old.size() and at_new < entries.size():
+		var was: ModifierEntry = old[at_old]
+		var now: ModifierEntry = entries[at_new]
+		if was == now:
+			at_new += 1
+		elif _same_key(was, now):
+			index[_key_of_entry(now)] = now
+			at_new += 1
+		else:
+			index.erase(_key_of_entry(was))
+		at_old += 1
+	while at_old < old.size():
+		index.erase(_key_of_entry(old[at_old]))
+		at_old += 1
+	while at_new < entries.size():
+		index[_key_of_entry(entries[at_new])] = entries[at_new]
+		at_new += 1
 	_entries[key] = entries
-	_index[key] = index
+	if index.size() != entries.size():
+		index.clear()
+		for entry: ModifierEntry in entries:
+			index[_key_of_entry(entry)] = entry
 	return true
+
+
+# `entry_key` of `entry`.
+static func _key_of_entry(entry: ModifierEntry) -> String:
+	return entry_key(entry.stat_name, entry.kind, entry.source_system, entry.source_item)
+
+
+# True when `a` and `b` are the same modifier by rule 13 (stat, kind, source system and item).
+static func _same_key(a: ModifierEntry, b: ModifierEntry) -> bool:
+	return a.stat_name == b.stat_name and a.kind == b.kind and a.source_system == b.source_system \
+			and a.source_item == b.source_item
 
 
 ## Takes every modifier off `id`, which stays a bearer.
@@ -195,3 +243,26 @@ func clear_entries(id: BearerId) -> void:
 		return
 	(_entries[key] as Array).clear()
 	(_index[key] as Dictionary).clear()
+
+
+## Story 023: `id`'s finals as last worked out, the book's own, for the owner to read and mark;
+## null when `id` is not a bearer.
+func finals_of(id: BearerId) -> BearerFinals:
+	return _finals.get(key_of(id), null)
+
+
+## Marks every final of every bearer stale (the catalogue grew, story 023).
+func stale_all() -> void:
+	for finals: BearerFinals in _finals.values():
+		finals.stale_all()
+
+
+## Counts one final value worked out (formula 1 run once for one stat of one bearer).
+func count_recompute() -> void:
+	_recomputes += 1
+
+
+## Test seam (story 023; GDD AC-27): how many final values were worked out since the book was
+## made. A reader takes the difference across the calls it watches.
+func recompute_count() -> int:
+	return _recomputes

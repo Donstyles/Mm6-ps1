@@ -218,16 +218,22 @@ static func counted_total(entries: Array[ModifierEntry], stat_name: StringName, 
 ## in a group only the largest bonus and the largest penalty (most negative) count, the rest are
 ## ignored; on equal values the earlier in `entries` counts (the book keeps the order added).
 ## `entries` are one bearer's. Example: keyed +10% then +15%: the +15 counts, the +10 is ignored;
-## keyed flats +5 and -3: both count; keyed +4 and +4: the first counts.
+## keyed flats +5 and -3: both count; keyed +4 and +4: the first counts. Story 023: when no entry
+## has a stack key every entry counts and no group is made (no dictionary).
 static func mark_counted(entries: Array[ModifierEntry]) -> void:
+	var keyed: bool = false
+	for entry: ModifierEntry in entries:
+		entry.counted = entry.stack_key == &""
+		if not entry.counted:
+			keyed = true
+	if not keyed:
+		return
 	var best_bonus: Dictionary[String, int] = {}
 	var best_penalty: Dictionary[String, int] = {}
 	for at: int in entries.size():
 		var entry: ModifierEntry = entries[at]
 		if entry.stack_key == &"":
-			entry.counted = true
 			continue
-		entry.counted = false
 		var group: String = "%s|%d|%s" % [entry.stat_name, entry.kind, entry.stack_key]
 		var side: Dictionary[String, int] = best_bonus if entry.value > 0.0 else best_penalty
 		if not side.has(group) or absf(entry.value) > absf(entries[side[group]].value):
@@ -286,12 +292,15 @@ static func creature_base_refusal(bases: Dictionary[StringName, float],
 ## a bearer not in `book`, is `UNKNOWN_BEARER`; a hero or the party while not `heroes_open` is
 ## `NO_PARTY`; then `check_change` over the scratch entries. At the first refusal `out` names its
 ## index and word and the answer is empty. Accepted (`out.accepted`): the scratch, by
-## `ModifierBook.key_of`, each value the bearer's whole `Array[ModifierEntry]` after the list
-## (copies: the book's entries are untouched), for the caller to swap in. An empty list is accepted
-## with an empty scratch. Example: at `max_modifiers_per_bearer`, REMOVE then ADD is accepted; ADD
+## `ModifierBook.key_of`, each value the bearer's whole `Array[ModifierEntry]` after the list, for
+## the caller to swap in. The scratch is copied on write (story 023): a new list holding the book's
+## own entries, and an entry a change writes is replaced by a copy (`make_change`), so the book's
+## entries are untouched and a list makes one new `ModifierEntry` per ADD and no other. `made`, when
+## valid, is called once for each `ModifierEntry` made (`make_change`, `copy_entry`; the caller's
+## count, story 023's test seam). An empty list is accepted with an empty scratch. Example: at `max_modifiers_per_bearer`, REMOVE then ADD is accepted; ADD
 ## then REMOVE is `BEARER_FULL` at index 0.
 static func check_list(book: ModifierBook, changes: Array[ModifierChange], catalogue: Array[Dictionary],
-		heroes_open: bool, tuning: PartyTuning, out: ChangeAnswer) -> Dictionary[String, Array]:
+		heroes_open: bool, tuning: PartyTuning, out: ChangeAnswer, made: Callable = Callable()) -> Dictionary[String, Array]:
 	out.clear()
 	var scratch: Dictionary[String, Array] = {}
 	for at: int in changes.size():
@@ -300,13 +309,15 @@ static func check_list(book: ModifierBook, changes: Array[ModifierChange], catal
 		if reason == &"":
 			var key: String = ModifierBook.key_of(change.bearer)
 			if not scratch.has(key):
-				scratch[key] = copy_entries(book.entries_of(change.bearer))
+				var held_now: Array[ModifierEntry] = []
+				held_now.assign(book.entries_of(change.bearer))
+				scratch[key] = held_now
 			var held: Array[ModifierEntry] = scratch[key]
 			var stats: Dictionary = catalogue[change.bearer.kind]
 			reason = check_change(held, change, stats.get(change.stat_name, null), _named_in(catalogue,
 					change.stat_name), tuning)
 			if reason == &"":
-				make_change(held, change)
+				make_change(held, change, made)
 		if reason != &"":
 			out.failed_index = at
 			out.reason = reason
@@ -317,18 +328,23 @@ static func check_list(book: ModifierBook, changes: Array[ModifierChange], catal
 
 
 ## Makes one change that `check_change` accepted on `entries` (one bearer's, in the order added),
-## in place: an ADD replaces the value, stack key and label of the source's modifier of that kind
-## on that stat, keeping its place, or appends a new one; a REMOVE takes that one away; a
+## in place: an ADD puts a copy of the source's modifier of that kind on that stat in its place,
+## with the new value, stack key and label (the held entry may be the book's own, which is never
+## written; story 023), or appends a new one; either way one new `ModifierEntry`, reported to
+## `made` when it is valid (story 023's count). A REMOVE takes that one away; a
 ## REMOVE_ALL_OF_SOURCE every one of the source. Counting is not marked (`mark_counted`).
-static func make_change(entries: Array[ModifierEntry], change: ModifierChange) -> void:
+static func make_change(entries: Array[ModifierEntry], change: ModifierChange, made: Callable) -> void:
 	match change.op:
 		ModifierChange.Op.ADD:
 			var at: int = held_index(entries, change.stat_name, change.kind, change.source_system, change.source_item)
 			var held: ModifierEntry
 			if at >= 0:
-				held = entries[at]
+				held = copy_entry(entries[at], made)
+				entries[at] = held
 			else:
 				held = ModifierEntry.new()
+				if made.is_valid():
+					made.call()
 				held.stat_name = change.stat_name
 				held.kind = change.kind
 				held.source_system = change.source_system
@@ -347,18 +363,22 @@ static func make_change(entries: Array[ModifierEntry], change: ModifierChange) -
 					entries.remove_at(at)
 
 
-## A copy of `entries`, each a new `ModifierEntry` with the same fields (rule 17's listing and the
-## scratch of `check_list` never hand out or write the book's own).
-static func copy_entries(entries: Array[ModifierEntry]) -> Array[ModifierEntry]:
+## A copy of `entries`, each a new `ModifierEntry` with the same fields (rule 17's listing never
+## hands out the book's own), each reported to `made` (`copy_entry`).
+static func copy_entries(entries: Array[ModifierEntry], made: Callable) -> Array[ModifierEntry]:
 	var copies: Array[ModifierEntry] = []
 	for entry: ModifierEntry in entries:
-		copies.append(copy_entry(entry))
+		copies.append(copy_entry(entry, made))
 	return copies
 
 
-## A new `ModifierEntry` with `entry`'s fields.
-static func copy_entry(entry: ModifierEntry) -> ModifierEntry:
+## A new `ModifierEntry` with `entry`'s fields. `made`, when valid, is called once for it: story
+## 023's test seam counts every `ModifierEntry` Heroes and party makes where it is made, so the
+## parameter is required (pass `Callable()` only where nothing counts).
+static func copy_entry(entry: ModifierEntry, made: Callable) -> ModifierEntry:
 	var copy: ModifierEntry = ModifierEntry.new()
+	if made.is_valid():
+		made.call()
 	copy.stat_name = entry.stat_name
 	copy.kind = entry.kind
 	copy.value = entry.value

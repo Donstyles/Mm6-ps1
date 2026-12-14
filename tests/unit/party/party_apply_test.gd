@@ -466,3 +466,89 @@ func test_check_list_judges_on_copies_and_leaves_the_book_untouched() -> void:
 	# Assert
 	_assert_refused(answer, 0, &"no_party", "no party")
 	assert_true(refused.is_empty())
+
+
+# ---- story 023: entries made, counted where made; the index kept up to date ------------------
+
+var _made: int = 0
+
+
+func _count_made() -> void:
+	_made += 1
+
+
+func _book_with(hero: BearerId, rows: Array) -> ModifierBook:
+	var book: ModifierBook = ModifierBook.new()
+	book.add_bearer(hero)
+	for row: Array in rows:
+		var entry: ModifierEntry = ModifierEntry.new()
+		entry.stat_name = row[0]
+		entry.value = row[1]
+		entry.source_system = GEAR
+		entry.source_item = row[2]
+		entry.label = LABEL
+		book.add_entry(hero, entry)
+	return book
+
+
+func _hero_catalogue() -> Array[Dictionary]:
+	var hero_stats: Dictionary[StringName, StatDef] = {}
+	for def: StatDef in PartyData.party_stat_defs():
+		hero_stats[def.stat_name] = def
+	var none: Dictionary[StringName, StatDef] = {}
+	var catalogue: Array[Dictionary] = [none, hero_stats, none]
+	return catalogue
+
+
+func _tuning() -> PartyTuning:
+	return PartyData.load_files(PartyData.files()).catalog.knobs(PartySchema.KNOBS_FILE_ID) as PartyTuning
+
+
+func test_check_list_reports_one_entry_made_per_add_and_none_for_a_remove() -> void:
+	# Arrange: the hero holds the +2 ring; the list replaces it, adds the +3 ring, then removes the +2.
+	var hero: BearerId = _hero(PartyRig.ALDITH)
+	var book: ModifierBook = _book_with(hero, [[GRIT, 2.0, RING_2]])
+	var changes: Array[ModifierChange] = [
+		_change(ADD, hero, GRIT, 5.0, RING_2),
+		_change(ADD, hero, GRIT, 3.0, RING_3),
+		_change(REMOVE, hero, GRIT, 0.0, RING_2),
+	]
+	var answer: ChangeAnswer = ChangeAnswer.new()
+	_made = 0
+	# Act
+	PartyRules.check_list(book, changes, _hero_catalogue(), true, _tuning(), answer, _count_made)
+	# Assert: the replacing copy and the new entry; the book's own entry is shared, not copied.
+	_assert_accepted(answer, "the list")
+	assert_eq(_made, 2, "one ModifierEntry per ADD, reported where it is made")
+
+
+func test_replace_entries_keeps_the_index_for_kept_replaced_removed_and_added_entries() -> void:
+	# Arrange: +2 and +3 rings on Grit and a ring on Brawn. The list removes the +2, replaces the
+	# +3, takes the Brawn ring off and puts it back (appended) and adds a new ring on Wits.
+	var hero: BearerId = _hero(PartyRig.ALDITH)
+	var brawn_ring: StringName = &"ring_brawn"
+	var wits_ring: StringName = &"ring_wits"
+	var book: ModifierBook = _book_with(hero, [[GRIT, 2.0, RING_2], [GRIT, 3.0, RING_3],
+			[BRAWN, 1.0, brawn_ring]])
+	var changes: Array[ModifierChange] = [
+		_change(REMOVE, hero, GRIT, 0.0, RING_2),
+		_change(ADD, hero, GRIT, 4.0, RING_3),
+		_change(REMOVE, hero, BRAWN, 0.0, brawn_ring),
+		_change(ADD, hero, BRAWN, 2.0, brawn_ring),
+		_change(ADD, hero, WITS, 1.0, wits_ring),
+	]
+	var answer: ChangeAnswer = ChangeAnswer.new()
+	var scratch: Dictionary[String, Array] = PartyRules.check_list(book, changes, _hero_catalogue(), true,
+			_tuning(), answer)
+	_assert_accepted(answer, "the list")
+	var after: Array[ModifierEntry] = []
+	after.assign(scratch[ModifierBook.key_of(hero)])
+	# Act
+	book.replace_entries(hero, after)
+	# Assert: every entry after the list is found by its key, and the removed one is not.
+	assert_eq(book.entry_count(hero), 3)
+	assert_eq(book.find_entry(hero, GRIT, FLAT, GEAR, RING_2), null, "the removed +2 is gone")
+	var found: Array = [book.find_entry(hero, GRIT, FLAT, GEAR, RING_3),
+			book.find_entry(hero, BRAWN, FLAT, GEAR, brawn_ring), book.find_entry(hero, WITS, FLAT, GEAR, wits_ring)]
+	assert_eq(found, [after[0], after[1], after[2]], "each kept, replaced or added entry, by its key")
+	assert_eq([after[0].value, after[1].value, after[2].value], [4.0, 2.0, 1.0])
