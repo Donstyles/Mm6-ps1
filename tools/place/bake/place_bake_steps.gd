@@ -234,8 +234,9 @@ class StepLight:
 		var light: PlaceLightBake = PlaceLightBake.new(sun, context.light_knobs)
 		light.set_scene(builder.triangles(), builder.parts())
 		light.bake(mesh, builder.triangles())
-		context.report.note("light: sun yaw %s, pitch %s, toward %s; %d samples, %d rays of %s m"
-				% [yaw, pitch, sun, light.samples, light.rays, context.light_knobs.light_ray_length])
+		context.report.note("light: sun yaw %s, pitch %s, toward %s; %d samples, %d rays of %s m; %d corners buried, %d took their open neighbours' light"
+				% [yaw, pitch, sun, light.samples, light.rays, context.light_knobs.light_ray_length,
+				light.buried_corners, light.filled_corners])
 		context.write(&"light", light)
 		context.write(&"sun_direction", sun)
 

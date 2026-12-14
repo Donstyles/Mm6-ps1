@@ -428,9 +428,13 @@ func tube_path(shader: StringName, points: PackedVector3Array, radii: PackedFloa
 ## function of distance along the wall: noise keyed by `seed_for(wall_name)`, stretched so its
 ## height spread is exactly `wall_top_wobble`, so no top is dead level and one name and place seed
 ## always give the same wall. Each corner is moved sideways by `warp` at `warp_amount`, so the
-## wall's line is never dead straight while its top heights stay as drawn.
+## wall's line is never dead straight while its top heights stay as drawn. `foot_row` above 0 puts a
+## row of vertices that high above the line and the rows above it evenly up to the top (story 018),
+## so the light baked at the wall's foot is sampled in the open, never only below the ground.
+## `top_wobble` at or above 0 replaces `wall_top_wobble` as the top's height spread for this wall.
 func wall(shader: StringName, wall_name: StringName, a: Vector3, b: Vector3, height: float,
-		thick: float, solid: bool = true, warp_amount: float = 1.0) -> int:
+		thick: float, solid: bool = true, warp_amount: float = 1.0, foot_row: float = 0.0,
+		top_wobble: float = -1.0) -> int:
 	_begin(&"wall")
 	if not _shader_ok(shader):
 		return 0
@@ -442,9 +446,12 @@ func wall(shader: StringName, wall_name: StringName, a: Vector3, b: Vector3, hei
 	var forward: Vector3 = flat.normalized()
 	var side: Vector3 = forward.cross(Vector3.UP) * (thick * 0.5)
 	var columns: int = maxi(1, ceili(along.length() / _knobs.row_step))
-	var tops: PackedFloat64Array = _wall_tops(wall_name, along.length(), columns, height)
-	var rows: int = maxi(1, ceili((height + _knobs.wall_top_wobble * 0.5 + _knobs.wall_foot_sink)
-			/ _knobs.row_step))
+	var wobble: float = top_wobble if top_wobble >= 0.0 else _knobs.wall_top_wobble
+	var tops: PackedFloat64Array = _wall_tops(wall_name, along.length(), columns, height, wobble)
+	var foot: float = foot_row if foot_row > 0.0 and foot_row < height - wobble * 0.5 else -_knobs.wall_foot_sink
+	var rows: int = maxi(1, ceili((height + wobble * 0.5 - foot) / _knobs.row_step))
+	if foot > -_knobs.wall_foot_sink:
+		rows += 1
 	var plus: Array[PackedVector3Array] = []
 	var minus: Array[PackedVector3Array] = []
 	for i: int in columns + 1:
@@ -452,7 +459,7 @@ func wall(shader: StringName, wall_name: StringName, a: Vector3, b: Vector3, hei
 		var column_plus: PackedVector3Array = PackedVector3Array()
 		var column_minus: PackedVector3Array = PackedVector3Array()
 		for j: int in rows + 1:
-			var up: Vector3 = Vector3.UP * lerpf(-_knobs.wall_foot_sink, tops[i], float(j) / rows)
+			var up: Vector3 = Vector3.UP * _wall_row(j, rows, foot, tops[i])
 			column_plus.append(_warp_flat(on_line + side + up, warp_amount))
 			column_minus.append(_warp_flat(on_line - side + up, warp_amount))
 		plus.append(column_plus)
@@ -697,10 +704,23 @@ func _warp_flat(point: Vector3, amount: float) -> Vector3:
 	return Vector3(moved.x, point.y, moved.z)
 
 
+# The height above a wall's line of row `j` of `rows` under a top at `top`: evenly from the sunk
+# foot when `foot` is the sink itself; else row 0 at the sink, row 1 at `foot` and the rest evenly
+# from `foot` to the top.
+func _wall_row(j: int, rows: int, foot: float, top: float) -> float:
+	var sink: float = -_knobs.wall_foot_sink
+	if foot <= sink:
+		return lerpf(sink, top, float(j) / rows)
+	if j == 0:
+		return sink
+	return lerpf(foot, top, float(j - 1) / (rows - 1))
+
+
 # The heights of a wall's top above its line at each of `columns + 1` columns: noise of distance
-# along it, keyed by `seed_for(wall_name)`, stretched to a spread of exactly `wall_top_wobble`
-# about `height`. A wall whose samples all agree takes a steady slope of that spread instead.
-func _wall_tops(wall_name: StringName, length: float, columns: int, height: float) -> PackedFloat64Array:
+# along it, keyed by `seed_for(wall_name)`, stretched to a spread of exactly `wobble` about
+# `height`. A wall whose samples all agree takes a steady slope of that spread instead.
+func _wall_tops(wall_name: StringName, length: float, columns: int, height: float,
+		wobble: float) -> PackedFloat64Array:
 	var noise: FastNoiseLite = _noise(seed_for(wall_name), _knobs.warp_frequency)
 	var raw: PackedFloat64Array = PackedFloat64Array()
 	for i: int in columns + 1:
@@ -717,7 +737,7 @@ func _wall_tops(wall_name: StringName, length: float, columns: int, height: floa
 		high = 1.0
 	var tops: PackedFloat64Array = PackedFloat64Array()
 	for value: float in raw:
-		tops.append(height + _knobs.wall_top_wobble * ((value - low) / (high - low) - 0.5))
+		tops.append(height + wobble * ((value - low) / (high - low) - 0.5))
 	return tops
 
 

@@ -23,12 +23,29 @@
 ## near black; a floor facing up has no ray below the horizon and is unchanged. `bounce_albedo` 0
 ## is story 008's bake exactly.
 ##
+## **Buried corners** (story 018). A sample whose ray straight up from its start first meets a face
+## from behind starts inside closed masonry or under the ground: a wall's sunk foot, paving run in
+## under a wall. Nothing there is ever seen, but its black light was drawn up into the seen face or
+## ground beside it by the triangles that cross the wall's foot, and the sun splits cut those
+## triangles into a row of dark ticks. So a buried corner takes the light and `s` of the darkest
+## open corner next to it along its triangles' edges (sky plus sun times `s`, summed over the
+## channels; the lower corner on a tie), over triangles facing within `smooth_degrees` of its own,
+## in up to `FILL_ROUNDS` rounds (a corner filled in one round counts as open in the next). The
+## darkest neighbour is the one nearest the masonry that buried it, so the ground and the face keep
+## the shade they have where they meet, and which side of a warped face a vertex fell on does not
+## show. A mean of the neighbours drew lighter light in from farther out, a stripe per column.
+## A buried corner with no open neighbour (a wall's end sealed against another piece, a sunk
+## bottom) keeps its own light. The fill reads only the mesh, in corner order, so it is
+## deterministic and a cell border changes nothing.
+##
 ## Example: `var light := PlaceLightBake.new(sun, knobs); light.set_scene(tris, parts); light.bake(mesh, tris)`.
 class_name PlaceLightBake
 extends RefCounted
 
 ## The golden angle, in radians, that spreads the fixed ray patterns.
 const GOLDEN_ANGLE: float = PI * (3.0 - sqrt(5.0))
+## The most rounds a buried corner's light is filled in from its open neighbours.
+const FILL_ROUNDS: int = 6
 
 ## The unit direction toward the sun.
 var sun: Vector3 = Vector3.UP
@@ -38,12 +55,17 @@ var knobs: PlaceLightKnobs = null
 var samples: int = 0
 ## For the report: rays cast.
 var rays: int = 0
+## For the report: corners found buried, and how many of them took their neighbours' light.
+var buried_corners: int = 0
+var filled_corners: int = 0
 
 var _scene: TriangleMesh = null
 var _sky_local: PackedVector3Array = PackedVector3Array()
 var _sun_rays: PackedVector3Array = PackedVector3Array()
-## Per vertex id: the samples worked there, each `[normal, sky, sun, s]`.
+## Per vertex id: the samples worked there, each `[normal, sky, sun, s, buried]`.
 var _cache: Dictionary[int, Array] = {}
+## Per face of `_scene`, in its order: the builder triangle's facing.
+var _scene_facing: PackedVector3Array = PackedVector3Array()
 
 
 ## Makes a bake for the sun toward `sun_direction` (unit) with `light_knobs`.
@@ -94,9 +116,11 @@ static func shades(triangle: BuilderTriangle, parts: Array[PlacePart]) -> bool:
 ## Builds the scene the rays are cast against from `triangles`, leaving out what `shades` refuses.
 func set_scene(triangles: Array[BuilderTriangle], parts: Array[PlacePart]) -> void:
 	var faces: PackedVector3Array = PackedVector3Array()
+	_scene_facing = PackedVector3Array()
 	for t: BuilderTriangle in triangles:
 		if shades(t, parts):
 			faces.append_array([t.a, t.b, t.c])
+			_scene_facing.append(t.facing())
 	_scene = null
 	_cache.clear()
 	if faces.is_empty():
@@ -124,6 +148,8 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 	mesh.corner_sky.resize(count)
 	mesh.corner_sun.resize(count)
 	var black: Color = Color(0, 0, 0, 1)
+	var buried: PackedByteArray = PackedByteArray()
+	buried.resize(count)
 	for i: int in count:
 		var tri: BuilderTriangle = triangles[mesh.sources[i / 3]]
 		if not PlaceShaderTable.is_grounded(tri.shader):
@@ -137,6 +163,74 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 		mesh.corner_sky[i] = sample[1]
 		mesh.corner_sun[i] = sample[2]
 		mesh.corner_share[i] = sample[3]
+		buried[i] = 1 if sample[4] else 0
+	_fill_buried(mesh, triangles, buried)
+
+
+## Returns true when a sample started at `origin` is buried: the ray straight up from it first meets
+## a face from behind (inside closed masonry, or under the ground).
+func is_buried(origin: Vector3) -> bool:
+	rays += 1
+	if _scene == null:
+		return false
+	var hit: Dictionary = _scene.intersect_segment(origin, origin + Vector3.UP * knobs.light_ray_length)
+	if hit.is_empty():
+		return false
+	var face: int = int(hit.get("face_index", -1))
+	return face >= 0 and face < _scene_facing.size() and _scene_facing[face].y > 0.0
+
+
+# Gives every buried corner (`buried[i]` 1) of a grounded triangle the light and `s` of the darkest
+# open corner next to it, as the class notes say.
+func _fill_buried(mesh: BakeMesh, triangles: Array[BuilderTriangle], buried: PackedByteArray) -> void:
+	var at_vertex: Dictionary[int, PackedInt32Array] = {}
+	var pending: PackedInt32Array = PackedInt32Array()
+	for i: int in mesh.corners.size():
+		var v: int = mesh.corners[i]
+		if not at_vertex.has(v):
+			at_vertex[v] = PackedInt32Array()
+		at_vertex[v].append(i)
+		if buried[i] == 1:
+			pending.append(i)
+	buried_corners = pending.size()
+	filled_corners = 0
+	var limit: float = cos(deg_to_rad(knobs.smooth_degrees))
+	for _round: int in FILL_ROUNDS:
+		var filled: Dictionary[int, Array] = {}
+		var left: PackedInt32Array = PackedInt32Array()
+		for i: int in pending:
+			var v: int = mesh.corners[i]
+			var own: Vector3 = triangles[mesh.sources[i / 3]].facing()
+			var best: int = -1
+			var best_light: float = INF
+			for c: int in at_vertex[v]:
+				var t: int = c / 3
+				var other: BuilderTriangle = triangles[mesh.sources[t]]
+				if not PlaceShaderTable.is_grounded(other.shader) or other.facing().dot(own) < limit:
+					continue
+				for k: int in 3:
+					var j: int = t * 3 + k
+					if mesh.corners[j] == v or buried[j] == 1:
+						continue
+					var light: float = _brightness(mesh.corner_sky[j]) + _brightness(mesh.corner_sun[j]) * mesh.corner_share[j]
+					if light < best_light or (light == best_light and j < best):
+						best = j
+						best_light = light
+			if best < 0:
+				left.append(i)
+				continue
+			filled[i] = [mesh.corner_sky[best], mesh.corner_sun[best], mesh.corner_share[best]]
+		if filled.is_empty():
+			return
+		for i: int in filled:
+			mesh.corner_sky[i] = filled[i][0]
+			mesh.corner_sun[i] = filled[i][1]
+			mesh.corner_share[i] = filled[i][2]
+			buried[i] = 0
+		filled_corners += filled.size()
+		pending = left
+		if pending.is_empty():
+			return
 
 
 ## Returns, for each vertex id of `mesh`, the builder triangles using it, ascending, once each.
@@ -170,7 +264,7 @@ func normal_at(triangles: Array[BuilderTriangle], at_vertex: PackedInt32Array, s
 	return own if sum.length_squared() == 0.0 else sum.normalized()
 
 
-# The sample at vertex `v` (position `p`) for normal `n`: `[n, sky, sun, s]`, worked once.
+# The sample at vertex `v` (position `p`) for normal `n`: `[n, sky, sun, s, buried]`, worked once.
 func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 	if not _cache.has(v):
 		_cache[v] = []
@@ -207,7 +301,7 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 		s = float(lit) / float(knobs.sun_rays)
 		var colour: Color = knobs.sun_colour()
 		sun_part = Color(colour.r * facing_sun, colour.g * facing_sun, colour.b * facing_sun, 1.0)
-	var sample: Array = [n, sky_part, sun_part, s]
+	var sample: Array = [n, sky_part, sun_part, s, is_buried(origin)]
 	(_cache[v] as Array).append(sample)
 	return sample
 
@@ -218,3 +312,8 @@ static func _frame(n: Vector3) -> Basis:
 	var x: Vector3 = helper.cross(n).normalized()
 	var z: Vector3 = n.cross(x).normalized()
 	return Basis(x, n, z)
+
+
+# The sum of a colour's three channels.
+static func _brightness(c: Color) -> float:
+	return c.r + c.g + c.b

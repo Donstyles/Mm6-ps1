@@ -76,6 +76,7 @@ Stills of the first real place at five eye positions (arrival, the gate from ins
 ## Dependencies
 
 - Depends on: `production/epics/place-pipeline/story-017-gate-court-baked-and-walked.md`
+- Depends on (the art-director's criterion 5, a mover's shadow in the region's shadow tone; lead ruling 9): `production/epics/place-pipeline/story-079-shadow-tone-per-corner.md`, which builds ADR-0001 Decision 6 as revised 2026-12-14 (`sun_keep` per corner). The seventh still is retaken after it lands.
 - Unlocks: none (a later epic's stories use it)
 
 ## Builder notes (2026-12-14)
@@ -128,3 +129,39 @@ The art-director did not sign (see `evidence.md`): criteria 1, 3 and 5 fail; 2 p
 9. The mover's shadow tone is ADR-0001 Decision 6's rule. The technical director revises it and writes the place-pipeline story that changes story 008's `shadow_tones` step; this story's criterion 5 waits on that story.
 10. Soft corner and wall-foot darkening goes to kit story 049, and corner seams to kit story 041; a foot row for every piece goes into 041's contract and into 044 for the rampart. These do not block this story's other criteria.
 11. The shared-haze ruling for a covered passage (story 017 ruling 4) is looked at again when story 037 lands.
+
+## Builder notes (rework, 2026-12-14)
+
+The owner auto-approves; every call below was made by the builder under lead rulings 7 and 8 and is recorded here. The mover's shadow tone, `shadow_keep` and the shadow tones step were not touched (ADR-0001 Decision 6 revised; story 079).
+
+**Why the wall-foot line broke into ticks (05).** A light sample that starts inside closed masonry or under the ground (a wall's sunk foot row, paving run in under a wall) took black light. The triangles that cross a wall's foot interpolated that black into the seen face and paving, and the sun splits (step 7, every grounded surface) bisected those quads along their diagonals, giving a vertex at about -0.12 m in the middle of each 0.5 m column. At ground level the brightness therefore dipped once per column: a V-shaped tick. The same buried black under the parapet, with the parapet's first row falling anywhere from just under the walkway to 0.13 m up, made the blotches in 04.
+
+**Fixes.**
+- `tools/place/bake/light_bake.gd`: a sample is buried when the ray straight up from its start first meets a face from behind (`TriangleMesh.intersect_segment`'s `face_index`, probed on 4.7.2: the returned `normal` faces the ray, so the builder triangle's own facing is read instead). A buried corner takes the light and `s` of the darkest open corner next to it along its triangles' edges, over triangles facing within `smooth_degrees`, in up to 6 rounds. A mean of the neighbours was tried first: it drew lighter light in from farther out, one stripe per column, at the parapet's foot. The darkest neighbour is the one nearest the masonry. Deterministic: it reads only the mesh, in corner order. The light step's report line now counts buried and filled corners (gate court: 12,411 buried, 9,701 filled).
+- `tools/place/builder/place_builder.gd`: `wall()` takes `foot_row` (a row that high above the line, the rest even to the top) and `top_wobble` (replaces `wall_top_wobble` for that wall). Both default to the old behaviour, so no shared figure changed.
+- `tools/places/gate_court/place.gd`: the curtain walls and the parapet take `FOOT_ROW` 0.12. The parapet's top spreads over `PARAPET_WOBBLE` 0.35, and the walkway floor stays level (now sampled at `WALK_STEP` 0.5). The gatehouse is rebuilt as one shared lattice per face (`_gatehouse`, `_arch_strip`, `_even`), with even 1 m columns above the crown (the narrow arch columns left a tone seam), so no part of a face meets another at a T-junction: the creases and specks of 02 are gone. The bend now fades over `BEND_CLEAR` from the passage room's section box (from the vault, bent spandrel cells entered the passage room and the room check refused the bake). A second wave (`GATE_WAVE` 0.6 at `GATE_WAVE_SCALE` 3, `GATE_WAVE_RISE` 2) is added. The vertical bend grows only from `FOOT_ROW` over `FOOT_FADE` 1 m. The court face stands `GATE_PROUD` 0.3 m into the court, and the two west walls run `WALL_INTO_GATE` 1 m on into the gatehouse. The dots in 05 were the walls' black end faces seen through an open, coplanar joint, and a closed step was the only joint that the two different warps cannot open. The paving now runs in under the gatehouse except under the passage and its room's side margins. The window follows the court face.
+- `tests/picture/places_gate_court_picture.gd`: still 07 (lead ruling 8). The figure stands on the rampart's baked shadow edge, found from the cells' `s` along a line `SHADOW_LINE_AT` 0.35 across the court, and is seen from 5 m along the edge and 3 m into the sun. Its tones are noted, not checked (story 079 owns the check).
+
+**Seen failing first.** The new light test (`test_ground_run_in_under_a_closed_block_takes_its_open_neighbours_light_never_black`) failed with the fill call switched off (ground under the block black) and passes with it. The two new builder tests (`foot_row`, `top_wobble`) were written with the new parameters, so the only failure seen before the change was a parse failure, which is weak evidence.
+
+**Tests run (2026-12-14, Godot 4.7.2):** `bash tests/picture/run_picture.sh places_gate_court`: PICTURE PASS, 29 checks. `bash tests/run.sh place`: 336 passed, 0 failed. `bash tests/run.sh gate_court_walk`: 5 passed. `bash tools/ci/spine_check.sh .` and `bash tools/ci/render_check.sh .` exit 0. `godot --headless --path . -s res://tools/bake_all.gd`: Result OK, with the two known warnings (the shadow ratio's spread, now 0.5395; no benchmark route). All seven stills were retaken from this state and looked at. `evidence.md`'s builder part was rewritten; the art-director's first sign-off is kept as written, and a blank "art-director sign-off (resubmission)" section was added.
+
+**Files**: changed `tools/place/bake/light_bake.gd`, `tools/place/bake/place_bake_steps.gd` (report line), `tools/place/builder/place_builder.gd`, `tools/places/gate_court/place.gd`, `tests/picture/places_gate_court_picture.gd`, `tests/unit/places/place_light_test.gd`, `tests/unit/places/place_builder_shapes_test.gd`, the six stills, `stamp.txt`, `evidence.md`; new `07-figure-at-shadow-edge-960x540.png`. The layout was not edited.
+
+**Left, as seen in the stills.** The walkway's open edge is still a ruled level line (04; the walkway must stay level for the walk; the rampart is kit story 044's). A faint shading tone change follows the edge of the gatehouse's flat zone right of the arch (02); it is not geometry. The proud step's return reads as a narrow dark recess (02, 03, 05, 07). Fine streaks in the baked shadows' fall-off (03, 04) are criterion 2's advisory, `sun_rays`. The walls now meet the ground with no dark line at all, so the deepening there is wholly story 049's.
+
+Lead rulings needed:
+- Lead ruling needed: the buried-corner fill changes the light bake for every place (gate court and the fixtures today). It is still sun and sky light baked in vertices (ADR-0001 Decision 6); read here as inside the ADR. If the lead reads it as a change, the line is: "A corner whose sample starts inside closed geometry takes the light and `s` of the darkest open corner next to it on the same face."
+- Lead ruling needed: the fill moved `shade_light` (0.195, 0.2145, 0.247 to 0.21, 0.231, 0.266), because the black buried paving under the walls no longer counts as open ground in shade. `shadow_keep` is unchanged, as it must be: by the mediant, a filled corner's ratio never exceeds its neighbours'. The tones step itself was not touched. Story 079 should take this as its starting figure.
+- Lead ruling needed: the gatehouse's court face now stands 0.3 m proud of the curtain walls, a change of form made to close the joint. The art-director judges it in 02, 03, 05 and 07.
+- Lead ruling needed: the walkway's open edge (criterion 3(a)) is left level, for kit story 044 or a later gate court pass.
+
+
+## Lead rulings (2026-12-14, after the rework)
+
+12. The buried-corner fill is inside ADR-0001 Decision 6 (light baked into vertices, deterministic); the next ADR-0001 revision adds the builder's amendment line from the rework notes.
+13. `shade_light` 0.21, 0.231, 0.266 is accepted; story 079 starts from these figures.
+14. The gatehouse's court face standing 0.3 m proud is accepted as a change of form; the art-director judges it at resubmission.
+15. The walkway's open edge stays level for the walk; kit story 044 or a later gate court pass takes its wear.
+16. Resubmission to the art-director waits on story 079, so all five criteria are judged on one set of stills. Still 07 already shows the gap 079 closes (mover's shadow keeps 0.623 of sun, the baked shadow 0.124).
+17. The lead looked at still 02: one continuous bent gatehouse face, no creases or specks, clean wall feet. The shaded vault inside the arch shows a stepped edge; the art-director should judge it.

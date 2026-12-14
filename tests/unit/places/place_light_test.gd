@@ -293,6 +293,40 @@ func test_a_wall_turned_from_the_sun_takes_the_grounds_bounce_and_open_ground_is
 			% [least_gain, bounce.bounce_light().g])
 
 
+func test_ground_run_in_under_a_closed_block_takes_its_open_neighbours_light_never_black() -> void:
+	# Story 018 rework: paving run in under a wall sampled black inside it, and the triangles that
+	# cross the wall's foot drew that black out into the seen paving as a row of dark ticks.
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"outside", [AABB(Vector3(-5, -5, -25), Vector3(50, 30, 50))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.ground(&"stone")
+	builder.box(SHADER, Vector3(10.5, -0.5, -3.5), Vector3(12.5, 3, 3.5), true, 0.0)
+	for i: int in 20:
+		for k: int in 10:
+			var x: float = i * 1.0
+			var z: float = -5.0 + k * 1.0
+			builder.quad(SHADER, Vector3(x, 0, z), Vector3(x + 1, 0, z), Vector3(x + 1, 0, z + 1), Vector3(x, 0, z + 1),
+					Vector3.UP)
+	var mesh: BakeMesh = _cut(builder, CELL)
+	var light: PlaceLightBake = _light(builder, _knobs())
+
+	light.bake(mesh, builder.triangles())
+
+	var under: int = 0
+	for i: int in mesh.corners.size():
+		var p: Vector3 = mesh.positions[mesh.corners[i]]
+		if builder.triangles()[mesh.sources[i / 3]].facing().y < 0.9 or p.y != 0.0:
+			continue
+		if p.x > 10.6 and p.x < 12.4 and absf(p.z) < 3.0:
+			under += 1
+			assert_true(mesh.corner_sky[i].g > 0.0, "the ground under the block at %s is not black" % p)
+	assert_true(under > 0, "ground corners under the block: %d" % under)
+	assert_true(light.buried_corners > 0 and light.filled_corners > 0,
+			"buried %d, filled %d" % [light.buried_corners, light.filled_corners])
+	assert_true(light.is_buried(Vector3(11.5, 0.06, 0)), "inside the block is buried")
+	assert_false(light.is_buried(Vector3(5, 0.06, 0)), "open ground is not")
+
+
 # --- the figures --------------------------------------------------------------------------------
 
 func test_the_shipped_light_knobs_read_and_a_bad_one_fails_by_name() -> void:

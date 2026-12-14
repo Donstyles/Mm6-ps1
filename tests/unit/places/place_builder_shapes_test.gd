@@ -136,6 +136,36 @@ func test_a_short_wall_still_has_a_wobbling_top() -> void:
 	assert_ge(_top_spread(builder.triangles()), PlaceBuilderFixtures.knobs().wall_top_wobble - 1e-5)
 
 
+func test_a_wall_with_a_foot_row_has_one_row_at_it_and_none_between_it_and_its_sunk_foot() -> void:
+	# Story 018 rework: a wall whose first row above the ground fell anywhere from just under it to
+	# 0.13 m up drew its sunk foot's black into the seen face; with `foot_row` it has a row there.
+	var builder: PlaceBuilder = _builder()
+	var foot_row: float = 0.12
+	var sink: float = PlaceBuilderFixtures.knobs().wall_foot_sink
+
+	builder.wall(&"spatial_env_baked", &"east_wall", WALL_FROM, WALL_TO, WALL_HEIGHT, WALL_THICK, true, 1.0, foot_row)
+
+	var at_row: int = 0
+	var between: int = 0
+	for t: BuilderTriangle in builder.triangles():
+		for y: float in [t.a.y, t.b.y, t.c.y]:
+			if absf(y - foot_row) < 1e-5:
+				at_row += 1
+			elif y > -sink + 1e-5 and y < foot_row - 1e-5:
+				between += 1
+	assert_true(at_row > 0, "corners on the foot row: %d" % at_row)
+	assert_eq(between, 0, "corners between the sunk foot and the foot row")
+
+
+func test_a_walls_top_wobble_given_replaces_the_shipped_spread() -> void:
+	var builder: PlaceBuilder = _builder()
+	var wobble: float = 0.35
+
+	builder.wall(&"spatial_env_baked", &"parapet", WALL_FROM, WALL_TO, 1.1, 0.5, true, 1.0, 0.12, wobble)
+
+	assert_almost_eq(_top_spread(builder.triangles()), wobble, 1e-4, "the top's spread is the wobble given")
+
+
 # --- cards and sprites -----------------------------------------------------------------------
 
 func test_a_sprite_is_wound_with_its_front_face_to_the_eye() -> void:

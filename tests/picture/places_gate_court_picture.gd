@@ -1,6 +1,7 @@
 ## Place pipeline story 018's picture test: `gate_court`, baked by a second engine process as the
 ## owner bakes it, drawn through the production shaders at 960 by 540 from five eyes and one figure
-## view, with the manifest's haze, `shadow_keep` and sun, and the bridge's own shadow look.
+## view and one figure at a baked shadow's edge, with the manifest's haze, `shadow_keep` and sun, and
+## the bridge's own shadow look.
 ##
 ## The eyes are worked from the layout's own marks and knobs (`PlaceLayout`), never typed here, so a
 ## mark the owner moves moves the still with it:
@@ -10,7 +11,12 @@
 ##   04 the walkway: on the rampart's walk near its west end, looking east along it and down over
 ##      the court below;
 ##   05 the doorway: the portcullis lifted, from the court through the passage to the road beyond;
-##   06 the figure: a figure-sized caster on the court in sun, side-on to the sun.
+##   06 the figure: a figure-sized caster on the court in sun, side-on to the sun;
+##   07 the figure at the shadow's edge: the same caster standing on the edge of the rampart's baked
+##      shadow on the court (found in the bake's `s` along a line `SHADOW_LINE_AT` across the court),
+##      half in it and half in sun, so its own shadow and the baked shadow lie side by side on the
+##      same paving (story 018 lead ruling 8). Measured and noted, not checked: the tone of a mover's
+##      shadow is story 079's.
 ##
 ## Checks (under Compatibility; under Mobile or Forward+ only that the views draw):
 ##  1. Every still draws: 960 by 540, not blank.
@@ -70,6 +76,12 @@ const FIGURE_RADIUS: float = 0.25
 const FIGURE_AT: Vector2 = Vector2(0.55, 0.45)
 const FIGURE_CAMERA: float = 6.0
 const SHADOW_DEPTH_MIN: float = 0.15
+## Still 07: the share of the court's width where the line across the court toward the rampart is
+## read, how far the eye stands from the figure (along the edge, and back from it into the sun), and
+## the step the edge is looked for in, in metres.
+const SHADOW_LINE_AT: float = 0.35
+const EDGE_CAMERA: Vector2 = Vector2(5.0, 3.0)
+const EDGE_STEP: float = 0.25
 const KEEP_SLACK: float = 0.04
 ## The portcullis is lifted this far above its rest for still 05: its spring plus its head and a
 ## clearance, read from the layout's knobs (`passage_spring`) plus `GATE_LIFT_EXTRA`.
@@ -224,12 +236,80 @@ func _take_stills() -> void:
 	_stills["06-figure-caster"] = await _draw(fig_eye, at + Vector3.UP * 0.6 - sun_flat * 1.2, false, 0.0, at)
 	_check_figure(at, fig_eye, at + Vector3.UP * 0.6 - sun_flat * 1.2)
 
+	var edge: Vector3 = _shadow_edge(lo.x + (hi.x - lo.x) * SHADOW_LINE_AT, lo.z + (hi.z - lo.z) * 0.5, hi.z)
+	if edge == Vector3.INF:
+		_expect(false, "no edge of the rampart's baked shadow was found on the court for still 07")
+		return
+	edge.y = _ground_y(edge)
+	var edge_eye: Vector3 = edge + Vector3(EDGE_CAMERA.x, EYE_HEIGHT, -EDGE_CAMERA.y)
+	var edge_to: Vector3 = edge + Vector3(-1.0, 0.5, 0.0)
+	_stills["07-figure-at-shadow-edge"] = await _draw(edge_eye, edge_to, false, 0.0, edge)
+	_note_edge(edge, edge_eye, edge_to)
+
 
 func _arrival() -> Transform3D:
 	for placement: PlacementInfo in _manifest.placements:
 		if placement.arrival:
 			return placement.transform
 	return Transform3D.IDENTITY
+
+
+# Where the rampart's baked shadow begins on the court along the line x = `x` from `z_sun` (in sun)
+# toward `z_wall` (the rampart's foot): the middle of the first `EDGE_STEP` band whose up-facing
+# grounded vertices have a mean `s` under 0.5, read from the cells as drawn. `Vector3.INF` if none.
+func _shadow_edge(x: float, z_sun: float, z_wall: float) -> Vector3:
+	var bands: int = ceili((z_wall - z_sun) / EDGE_STEP)
+	var sums: PackedFloat64Array = PackedFloat64Array()
+	var counts: PackedInt32Array = PackedInt32Array()
+	sums.resize(bands)
+	counts.resize(bands)
+	for cell: PlaceCell in _manifest.cells:
+		var scene: PackedScene = ResourceLoader.load(cell.scene_path) as PackedScene
+		if scene == null:
+			continue
+		var node: Node = scene.instantiate()
+		for child: Node in node.get_children():
+			var mi: MeshInstance3D = child as MeshInstance3D
+			if mi == null or mi.get_meta(&"shader", &"") != &"spatial_env_baked":
+				continue
+			var arrays: Array = mi.mesh.surface_get_arrays(0)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var custom: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+			for i: int in verts.size():
+				if normals[i].y < 0.9 or absf(verts[i].x - x) > EDGE_STEP * 2.0 or absf(verts[i].y) > 0.05:
+					continue
+				var band: int = floori((verts[i].z - z_sun) / EDGE_STEP)
+				if band >= 0 and band < bands:
+					sums[band] += custom[i * 4]
+					counts[band] += 1
+		node.free()
+	for band: int in bands:
+		if counts[band] > 0 and sums[band] / counts[band] < 0.5:
+			return Vector3(x, 0.0, z_sun + (band + 0.5) * EDGE_STEP)
+	return Vector3.INF
+
+
+# Notes still 07's measured tones: the paving in the figure's shadow (on sunlit paving), in the
+# rampart's baked shadow beside the figure, and in sun, as drawn.
+func _note_edge(feet: Vector3, from: Vector3, to: Vector3) -> void:
+	var image: Image = _stills.get("07-figure-at-shadow-edge")
+	if image == null:
+		_expect(false, "still 07 did not draw")
+		return
+	var camera: Camera3D = _projector(from, to)
+	var toward: Vector3 = _manifest.sun_direction.normalized()
+	var flat_toward: Vector3 = Vector3(toward.x, 0.0, toward.z).normalized()
+	var length: float = FIGURE_HEIGHT * Vector2(toward.x, toward.z).length() / maxf(toward.y, 0.05)
+	var mover: Vector3 = feet - flat_toward * (length * 0.5) + Vector3.UP * 0.02
+	var baked: Vector3 = feet + Vector3(0.0, 0.02, 1.5)
+	var sun: Vector3 = mover + Vector3.UP.cross(flat_toward).normalized() * 1.2
+	var a: Color = _mean_at(image, camera, mover)
+	var b: Color = _mean_at(image, camera, baked)
+	var c: Color = _mean_at(image, camera, sun)
+	camera.get_parent().free()
+	_note("07 figure at the shadow's edge (%.2f, %.2f, %.2f): paving in its shadow %s, in the rampart's baked shadow %s, in sun %s; in light, the mover's shadow keeps %.3f of the sun's, the baked shadow %.3f (red)"
+			% [feet.x, feet.y, feet.z, _hex(a), _hex(b), _hex(c), _lratio(a.r, c.r), _lratio(b.r, c.r)])
 
 
 # The baked ground's height under `at`, from the cells' grounded meshes (the nearest up-facing vertex).
