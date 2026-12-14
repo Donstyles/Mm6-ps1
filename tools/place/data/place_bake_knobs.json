@@ -3,6 +3,8 @@
 	"knobs": {
 		"cell_size": 64,
 		"collision_chunk_max": 2500,
-		"place_collision_triangles_max": 1000000
+		"place_collision_triangles_max": 1000000,
+		"cold_bake_budget_seconds": 60,
+		"cold_bake_warn_percent": 80
 	}
 }

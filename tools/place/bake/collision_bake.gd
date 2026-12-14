@@ -299,8 +299,10 @@ static func _samples(a: Vector3, b: Vector3, c: Vector3) -> PackedVector3Array:
 
 
 func _add_chunk(mesh: BakeMesh, cell: Vector2i, group: PackedInt32Array, unknown: Dictionary[String, bool]) -> void:
-	var rank: Dictionary[int, int] = {}
-	var order: Array[int] = []
+	# Faces by ground kind rank, then mesh order: `group` is in mesh order, so each rank's
+	# triangles are taken in turn, in the group's order.
+	var rank: PackedInt32Array = PackedInt32Array()
+	var ranks: Dictionary[int, bool] = {}
 	for t: int in group:
 		var tri: BuilderTriangle = _triangles[mesh.sources[t]]
 		var at: int = _kinds.find(tri.ground_kind)
@@ -309,9 +311,15 @@ func _add_chunk(mesh: BakeMesh, cell: Vector2i, group: PackedInt32Array, unknown
 			if not unknown.has(tri.call_label()):
 				unknown[tri.call_label()] = true
 				errors.append("collision: %s: ground kind '%s' is not in world_ground_kinds.json" % [tri.call_label(), tri.ground_kind])
-		rank[t] = at
-		order.append(t)
-	order.sort_custom(func(p: int, q: int) -> bool: return rank[p] < rank[q] or (rank[p] == rank[q] and p < q))
+		rank.append(at)
+		ranks[at] = true
+	var kept: Array[int] = ranks.keys()
+	kept.sort()
+	var order: PackedInt32Array = PackedInt32Array()
+	for at: int in kept:
+		for n: int in group.size():
+			if rank[n] == at:
+				order.append(group[n])
 	var chunk: CellChunk = CellChunk.new()
 	var faces: PackedVector3Array = PackedVector3Array()
 	var triangles: PackedInt32Array = PackedInt32Array()
@@ -347,24 +355,27 @@ static func _halve(mesh: BakeMesh, list: PackedInt32Array, cap: int, depth: int,
 		out.append(kept)
 		return
 	var axis: int = Vector3.AXIS_X if depth % 2 == 0 else Vector3.AXIS_Z
-	var middle: Dictionary[int, float] = {}
-	var ids: Dictionary[int, Vector3i] = {}
-	var order: Array[int] = []
-	for t: int in list:
-		middle[t] = mesh.middle(t)[axis]
-		var corners: Array[int] = [mesh.corners[t * 3], mesh.corners[t * 3 + 1], mesh.corners[t * 3 + 2]]
-		corners.sort()
-		ids[t] = Vector3i(corners[0], corners[1], corners[2])
-		order.append(t)
-	order.sort_custom(func(p: int, q: int) -> bool:
-		if middle[p] != middle[q]:
-			return middle[p] < middle[q]
-		if ids[p] != ids[q]:
-			return ids[p] < ids[q]
-		return p < q)
+	# Each triangle's sort key is [its middle on the axis, its three vertex ids ascending, its
+	# index]: a native sort of these arrays compares them element by element, in that order.
+	var corners: PackedInt32Array = mesh.corners
+	var keys: Array[Array] = []
+	keys.resize(list.size())
+	for n: int in list.size():
+		var t: int = list[n]
+		var c0: int = corners[t * 3]
+		var c1: int = corners[t * 3 + 1]
+		var c2: int = corners[t * 3 + 2]
+		var low: int = mini(c0, mini(c1, c2))
+		var high: int = maxi(c0, maxi(c1, c2))
+		keys[n] = [mesh.middle(t)[axis], low, c0 + c1 + c2 - low - high, high, t]
+	keys.sort()
+	var order: PackedInt32Array = PackedInt32Array()
+	order.resize(keys.size())
+	for n: int in keys.size():
+		order[n] = keys[n][4]
 	var half: int = order.size() / 2
-	_halve(mesh, PackedInt32Array(order.slice(0, half)), cap, depth + 1, out)
-	_halve(mesh, PackedInt32Array(order.slice(half)), cap, depth + 1, out)
+	_halve(mesh, order.slice(0, half), cap, depth + 1, out)
+	_halve(mesh, order.slice(half), cap, depth + 1, out)
 
 
 func _body(space: RID, shape: RID, layer: int) -> RID:

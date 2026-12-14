@@ -22,7 +22,7 @@ const WALKABLE_Y: float = 0.5
 ## An upright walked face reads drawn faces whose facing is within this of its own (cos 60 degrees).
 const FACING_MIN: float = 0.5
 ## The side of the plan grid the drawn triangles are filed in, metres.
-const GRID: float = 1.0
+const GRID: float = 0.25
 ## Inside a triangle in plan within this share of its area (a corner on a shared edge).
 const INSIDE_SLACK: float = 1e-5
 ## The most fault lines written for one call; the rest are counted.
@@ -47,21 +47,33 @@ static func fill(mesh: BakeMesh, triangles: Array[BuilderTriangle], reach: float
 	mesh.corner_share.resize(count)
 	mesh.corner_sky.resize(count)
 	mesh.corner_sun.resize(count)
+	var normals: PackedVector3Array = PackedVector3Array()
+	normals.resize(mesh.triangle_count())
+	for t: int in mesh.triangle_count():
+		normals[t] = _normal(mesh, t)
 	var grid: Dictionary[Vector2i, PackedInt32Array] = _file_drawn(mesh, triangles, reach + face_back)
+	var walk_grid: Dictionary[Vector2i, PackedInt32Array] = {}
+	for key: Vector2i in grid:
+		var kept: PackedInt32Array = PackedInt32Array()
+		for t: int in grid[key]:
+			if normals[t].y > WALKABLE_Y:
+				kept.append(t)
+		walk_grid[key] = kept
 	var faults: Dictionary[String, int] = {}
 	var filled: int = 0
 	for t: int in walked:
 		var source: BuilderTriangle = triangles[mesh.sources[t]]
-		var own: Vector3 = _normal(mesh, t)
+		var own: Vector3 = normals[t]
 		var walkable: bool = own.y > WALKABLE_Y
 		for k: int in 3:
 			var i: int = t * 3 + k
 			var p: Vector3 = mesh.corner(t, k)
-			var found: Array = _on_vertical(mesh, grid, p, reach) if walkable else _nearest_facing(mesh, grid, p, own, reach + face_back)
+			var found: Array = _on_vertical(mesh, walk_grid, p, reach) if walkable \
+					else _nearest_facing(mesh, grid, normals, p, own, reach + face_back)
 			if found.is_empty() and walkable:
 				# A walked tread's front edge stands on the riser's foot line, up to `face_back` in front
 				# of the drawn tread's worn front: it takes the nearest drawn walkable face's light.
-				found = _nearest_facing(mesh, grid, p, Vector3.UP, reach + face_back)
+				found = _nearest_facing(mesh, grid, normals, p, Vector3.UP, reach + face_back)
 			if found.is_empty():
 				var label: String = source.call_label()
 				faults[label] = faults.get(label, 0) + 1
@@ -113,17 +125,21 @@ static func _file_drawn(mesh: BakeMesh, triangles: Array[BuilderTriangle], grow:
 
 
 # The drawn walkable triangle on `p`'s vertical nearest it in height within `reach`, and its corner
-# weights at `p`: [triangle, Vector3 weights], or [] for none.
-static func _on_vertical(mesh: BakeMesh, grid: Dictionary[Vector2i, PackedInt32Array], p: Vector3, reach: float) -> Array:
+# weights at `p`: [triangle, Vector3 weights], or [] for none. `walk_grid` holds only the drawn
+# walkable triangles, in mesh order.
+static func _on_vertical(mesh: BakeMesh, walk_grid: Dictionary[Vector2i, PackedInt32Array], p: Vector3, reach: float) -> Array:
 	var best: Array = []
 	var best_dy: float = INF
-	for t: int in grid.get(Vector2i(floori(p.x / GRID), floori(p.z / GRID)), PackedInt32Array()):
-		if _normal(mesh, t).y <= WALKABLE_Y:
-			continue
-		var w: Vector3 = _plan_weights(mesh.corner(t, 0), mesh.corner(t, 1), mesh.corner(t, 2), p)
+	var positions: PackedVector3Array = mesh.positions
+	var corners: PackedInt32Array = mesh.corners
+	for t: int in walk_grid.get(Vector2i(floori(p.x / GRID), floori(p.z / GRID)), PackedInt32Array()):
+		var a: Vector3 = positions[corners[t * 3]]
+		var b: Vector3 = positions[corners[t * 3 + 1]]
+		var c: Vector3 = positions[corners[t * 3 + 2]]
+		var w: Vector3 = _plan_weights(a, b, c, p)
 		if w.x < -INSIDE_SLACK or w.y < -INSIDE_SLACK or w.z < -INSIDE_SLACK:
 			continue
-		var y: float = mesh.corner(t, 0).y * w.x + mesh.corner(t, 1).y * w.y + mesh.corner(t, 2).y * w.z
+		var y: float = a.y * w.x + b.y * w.y + c.y * w.z
 		var dy: float = absf(y - p.y)
 		if dy <= reach and dy < best_dy:
 			best_dy = dy
@@ -133,16 +149,18 @@ static func _on_vertical(mesh: BakeMesh, grid: Dictionary[Vector2i, PackedInt32A
 
 # The drawn triangle facing within `FACING_MIN` of `own` nearest `p` within `reach`, and its corner
 # weights at the nearest point: [triangle, Vector3 weights], or [] for none.
-static func _nearest_facing(mesh: BakeMesh, grid: Dictionary[Vector2i, PackedInt32Array], p: Vector3, own: Vector3,
-		reach: float) -> Array:
+static func _nearest_facing(mesh: BakeMesh, grid: Dictionary[Vector2i, PackedInt32Array], normals: PackedVector3Array,
+		p: Vector3, own: Vector3, reach: float) -> Array:
 	var best: Array = []
 	var best_d: float = INF
+	var positions: PackedVector3Array = mesh.positions
+	var corners: PackedInt32Array = mesh.corners
 	for t: int in grid.get(Vector2i(floori(p.x / GRID), floori(p.z / GRID)), PackedInt32Array()):
-		if _normal(mesh, t).dot(own) < FACING_MIN:
+		if normals[t].dot(own) < FACING_MIN:
 			continue
-		var a: Vector3 = mesh.corner(t, 0)
-		var b: Vector3 = mesh.corner(t, 1)
-		var c: Vector3 = mesh.corner(t, 2)
+		var a: Vector3 = positions[corners[t * 3]]
+		var b: Vector3 = positions[corners[t * 3 + 1]]
+		var c: Vector3 = positions[corners[t * 3 + 2]]
 		var q: Vector3 = _closest_on_triangle(a, b, c, p)
 		var d: float = p.distance_to(q)
 		if d <= reach and d < best_d:

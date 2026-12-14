@@ -111,6 +111,9 @@ var _lookups: Dictionary[NavigationMesh, MeshLookup] = {}
 const LOOKUP_SQUARE: float = 4.0
 ## A triangle's plan rectangle is grown this much, so the barycentric test's own slack stays inside.
 const LOOKUP_SLACK: float = 0.001
+## The side of `under_solid`'s index squares, in metres (any side gives the same answer; a small
+## one reads fewer triangles).
+const SOLID_SQUARE: float = 0.5
 
 
 ## One navigation mesh's polygons, their outlines and mean heights read once and indexed in plan,
@@ -150,6 +153,11 @@ class MeshLookup:
 
 ## The colliding builder triangles indexed in plan, for `under_solid`'s search.
 var _solids: PlaceFlatIndex = null
+# Per builder triangle, for `under_solid`: its plan corners, its corners' heights, and 1 when it is
+# usable (not flat in plan) and faces up (bit 2).
+var _solid_plan: PackedVector2Array = PackedVector2Array()
+var _solid_y: PackedFloat64Array = PackedFloat64Array()
+var _solid_flags: PackedByteArray = PackedByteArray()
 
 
 ## Takes the navigation bake whose `cell_size` and `cell_height` the rule-25 mesh uses.
@@ -672,26 +680,38 @@ func _lookup_at(mesh: NavigationMesh, point: Vector3) -> int:
 ## The index is built on the first call from `triangles`; pass the same list every time.
 func under_solid(triangles: Array[BuilderTriangle], point: Vector3) -> bool:
 	if _solids == null:
-		_solids = PlaceFlatIndex.new(LOOKUP_SQUARE)
+		_solids = PlaceFlatIndex.new(SOLID_SQUARE)
+		_solid_plan.resize(triangles.size() * 3)
+		_solid_y.resize(triangles.size() * 3)
+		_solid_flags.resize(triangles.size())
 		for i: int in triangles.size():
 			var tri: BuilderTriangle = triangles[i]
 			if PlaceCollisionBake.collides(tri):
 				_solids.add(i, PlaceFlatIndex.plan_rect(PackedVector3Array([tri.a, tri.b, tri.c])).grow(LOOKUP_SLACK))
+				var a: Vector2 = Vector2(tri.a.x, tri.a.z)
+				var b: Vector2 = Vector2(tri.b.x, tri.b.z)
+				var c: Vector2 = Vector2(tri.c.x, tri.c.z)
+				_solid_plan[i * 3] = a
+				_solid_plan[i * 3 + 1] = b
+				_solid_plan[i * 3 + 2] = c
+				_solid_y[i * 3] = tri.a.y
+				_solid_y[i * 3 + 1] = tri.b.y
+				_solid_y[i * 3 + 2] = tri.c.y
+				_solid_flags[i] = (0 if absf((b - a).cross(c - a)) < 1e-9 else 1) | (2 if tri.facing().y > 0.0 else 0)
 	var p: Vector2 = Vector2(point.x, point.z)
 	var nearest: float = INF
 	var up: bool = false
 	for i: int in _solids.at(p):
-		var tri: BuilderTriangle = triangles[i]
-		var a: Vector2 = Vector2(tri.a.x, tri.a.z)
-		var b: Vector2 = Vector2(tri.b.x, tri.b.z)
-		var c: Vector2 = Vector2(tri.c.x, tri.c.z)
-		var w: Vector3 = bary(p, a, b, c)
-		if w.x < -1e-6 or w.y < -1e-6 or w.z < -1e-6 or absf((b - a).cross(c - a)) < 1e-9:
+		var flags: int = _solid_flags[i]
+		if (flags & 1) == 0:
 			continue
-		var y: float = tri.a.y * w.x + tri.b.y * w.y + tri.c.y * w.z
+		var w: Vector3 = bary(p, _solid_plan[i * 3], _solid_plan[i * 3 + 1], _solid_plan[i * 3 + 2])
+		if w.x < -1e-6 or w.y < -1e-6 or w.z < -1e-6:
+			continue
+		var y: float = _solid_y[i * 3] * w.x + _solid_y[i * 3 + 1] * w.y + _solid_y[i * 3 + 2] * w.z
 		if y > point.y + 1e-3 and y < nearest:
 			nearest = y
-			up = tri.facing().y > 0.0
+			up = (flags & 2) != 0
 	return up
 
 

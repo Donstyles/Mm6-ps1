@@ -83,6 +83,8 @@ static func run(context: BakeContext, steps: Array[BakeStep]) -> void:
 		context.report.add_step(step.step_name(), Time.get_ticks_usec() - start)
 		if context.report.failed():
 			return
+	if context.bake_knobs != null:
+		context.report.watch_budget(context.bake_knobs.cold_bake_budget_seconds, context.bake_knobs.cold_bake_warn_percent)
 
 
 ## Reads the ground kinds' ids from `path` (`{"schema": 1, "rows": [{"id": ...}, ...]}`). A

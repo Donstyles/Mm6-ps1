@@ -66,6 +66,27 @@ func step_line(i: int) -> String:
 	return "Step %s: %.3f s; %.4f s per 10,000 output triangles" % [step_names[i], seconds, seconds * 10000.0 / total]
 
 
+## Returns the steps' time in all, in microseconds.
+func steps_usec() -> int:
+	var total: int = 0
+	for usec: int in step_usec:
+		total += usec
+	return total
+
+
+## Notes the steps' time against the cold-bake budget of `budget_seconds` (ADR-0001 Amendment
+## 2026-12-14 (d)) and the share of it used, and warns, never fails, when the steps pass
+## `warn_percent` of it (story 089).
+func watch_budget(budget_seconds: int, warn_percent: int) -> void:
+	var seconds: float = steps_usec() / 1000000.0
+	var share: float = seconds * 100.0 / budget_seconds if budget_seconds > 0 else INF
+	note("cold-bake budget: steps took %.3f s, %.1f %% of %d s (warned over %d %%; ADR-0001 Amendment 2026-12-14 (d))"
+			% [seconds, share, budget_seconds, warn_percent])
+	if share > warn_percent:
+		warn("cold-bake budget: steps took %.3f s, %.1f %% of the %d s cap, over the %d %% watch line"
+				% [seconds, share, budget_seconds, warn_percent])
+
+
 ## Adds an observation.
 func note(line: String) -> void:
 	lines.append(line)

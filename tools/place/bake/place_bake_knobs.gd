@@ -24,11 +24,17 @@ var collision_chunk_max: int = 0
 ## The most collision triangles a place holds (ADR-0020 Decision 8; 1,000,000): a whole number,
 ## at least 1.
 var place_collision_triangles_max: int = 0
+## The cold-bake budget of a place of gate court's size, in seconds (ADR-0001 Amendment 2026-12-14
+## (d)): the report names it and the share of it the steps used (story 089).
+var cold_bake_budget_seconds: int = 0
+## The share of `cold_bake_budget_seconds`, in percent, past which the report warns (never fails).
+var cold_bake_warn_percent: int = 0
 
 
 ## Returns the field names, in file order.
 static func fields() -> Array[StringName]:
-	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max"] as Array[StringName]
+	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max", &"cold_bake_budget_seconds",
+			&"cold_bake_warn_percent"] as Array[StringName]
 
 
 ## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,
@@ -46,6 +52,9 @@ static func from_dict(row: Dictionary, problems: PackedStringArray) -> PlaceBake
 			continue
 		if field != &"cell_size" and (float(value) < 1.0 or float(value) != floorf(float(value))):
 			problems.append("place_bake_knobs: '%s' is %s, not a whole number of at least 1" % [field, value])
+			continue
+		if field == &"cold_bake_warn_percent" and float(value) > 100.0:
+			problems.append("place_bake_knobs: 'cold_bake_warn_percent' is %s, over 100" % value)
 			continue
 		knobs.set(field, float(value) if field == &"cell_size" else int(value))
 	for key: Variant in row:
