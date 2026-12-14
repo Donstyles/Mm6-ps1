@@ -148,7 +148,7 @@ class MeshLookup:
 		return -1
 
 
-## The colliding builder triangles indexed in plan, for `_under_solid_indexed`'s search.
+## The colliding builder triangles indexed in plan, for `under_solid`'s search.
 var _solids: PlaceFlatIndex = null
 
 
@@ -302,6 +302,20 @@ func _risers(triangles: Array[BuilderTriangle], state: PhysicsDirectSpaceState3D
 
 func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, state: PhysicsDirectSpaceState3D,
 		mask: int) -> void:
+	var out_lines: Array[String] = []
+	for row: Dictionary in gaps(triangles, collision, state, mask, STEP_HEIGHT, GAP_REACH, PART_GAP_REACH):
+		out_lines.append(row["text"])
+	out_lines.sort()
+	lines.append_array(PackedStringArray(out_lines))
+
+
+## Returns the gap candidates (story 013c's method) with `step_height` for "ground across",
+## `reach` for a gap between two still floors and `part_reach` when a part is on either side
+## (party movement story 016 passes Movement's figures). One dictionary a pair of builder calls
+## and width: `text` (the report's line), `width`, `at` (the near edge's middle), `near` and `far`
+## (the two calls), `near_edge` and `far_edge` (each `[a, b]`). Order: by `text`.
+func gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, state: PhysicsDirectSpaceState3D,
+		mask: int, step_height: float, reach: float, part_reach: float) -> Array[Dictionary]:
 	var edges: Dictionary[String, Array] = {}
 	var lowest: float = INF
 	var part_faces: Dictionary[int, PackedVector3Array] = {}
@@ -350,7 +364,7 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 		PhysicsServer3D.body_set_space(body, space)
 		bodies[body] = part_sources[p]
 	var reach_mask: int = mask | LAYER_RIDE
-	var found: Dictionary[String, String] = {}
+	var found: Dictionary[String, Dictionary] = {}
 	for key: String in edges:
 		if edges[key].size() != 1:
 			continue
@@ -364,10 +378,10 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 			out = -out
 		var far: float = NAN
 		var d: float = GAP_STEP
-		while d <= PART_GAP_REACH + 1e-6:
-			var seen: Dictionary = _ground_level(state, mid + out * d, mid.y, reach_mask)
+		while d <= part_reach + 1e-6:
+			var seen: Dictionary = _ground_level(state, mid + out * d, mid.y, reach_mask, step_height)
 			if not seen.is_empty():
-				if d <= GAP_REACH + 1e-6 or near.part >= 0 or bodies.has(seen["rid"]):
+				if d <= reach + 1e-6 or near.part >= 0 or bodies.has(seen["rid"]):
 					far = d
 				break
 			d += GAP_STEP
@@ -377,7 +391,7 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 		var hi: float = far
 		for i: int in GAP_REFINE:
 			var m: float = (lo + hi) * 0.5
-			if _ground_level(state, mid + out * m, mid.y, reach_mask).is_empty():
+			if _ground_level(state, mid + out * m, mid.y, reach_mask, step_height).is_empty():
 				lo = m
 			else:
 				hi = m
@@ -391,7 +405,7 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 		var under: Dictionary = state.intersect_ray(below)
 		if blocked or (not under.is_empty() and (under["normal"] as Vector3).y > WALKABLE_Y):
 			continue
-		var hit: Dictionary = _ground_level(state, mid + out * (hi + GAP_STEP * 0.5), mid.y, reach_mask)
+		var hit: Dictionary = _ground_level(state, mid + out * (hi + GAP_STEP * 0.5), mid.y, reach_mask, step_height)
 		if hit.is_empty():
 			continue
 		var face: int = int(hit["face_index"])
@@ -409,14 +423,17 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 		var pair: String = "%s|%s|%.2f" % [labels[0], labels[1], hi]
 		if found.has(pair):
 			continue
-		found[pair] = "rule 25: gap candidate %.2f m wide, nothing below: %s edge %s to %s edge %s" % [hi,
-				near.call_label(), _edge_text(a, b), other.call_label(), _edge_text(far_edge[0], far_edge[1])]
+		found[pair] = {"text": "rule 25: gap candidate %.2f m wide, nothing below: %s edge %s to %s edge %s" % [hi,
+				near.call_label(), edge_text(a, b), other.call_label(), edge_text(far_edge[0], far_edge[1])],
+				"width": hi, "at": mid, "near": near.call_label(), "far": other.call_label(),
+				"near_edge": [a, b], "far_edge": far_edge}
 	for body: RID in bodies:
 		PhysicsServer3D.free_rid(body)
 	shapes.clear()
-	var out_lines: Array[String] = found.values()
-	out_lines.sort()
-	lines.append_array(PackedStringArray(out_lines))
+	var rows: Array[Dictionary] = []
+	rows.assign(found.values())
+	rows.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return String(p["text"]) < String(q["text"]))
+	return rows
 
 
 func _ridden_tops(triangles: Array[BuilderTriangle], parts: Array[PlacePart]) -> void:
@@ -484,10 +501,10 @@ func _no_kind(triangles: Array[BuilderTriangle]) -> void:
 				PlaceBuilder.point_text((tri.a + tri.b + tri.c) / 3.0)])
 
 
-# The hit of walkable ground under `at` within `STEP_HEIGHT` of `level`, or an empty dictionary.
-func _ground_level(state: PhysicsDirectSpaceState3D, at: Vector3, level: float, mask: int) -> Dictionary:
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(at.x, level + STEP_HEIGHT + 0.01, at.z),
-			Vector3(at.x, level - STEP_HEIGHT, at.z), mask)
+# The hit of walkable ground under `at` within `step` of `level`, or an empty dictionary.
+func _ground_level(state: PhysicsDirectSpaceState3D, at: Vector3, level: float, mask: int, step: float) -> Dictionary:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(at.x, level + step + 0.01, at.z),
+			Vector3(at.x, level - step, at.z), mask)
 	query.hit_back_faces = true
 	var hit: Dictionary = state.intersect_ray(query)
 	if hit.is_empty() or (hit["normal"] as Vector3).y <= WALKABLE_Y:
@@ -517,7 +534,8 @@ static func _edge_key(a: Vector3, b: Vector3) -> String:
 	return ka + "/" + kb if ka < kb else kb + "/" + ka
 
 
-static func _edge_text(a: Vector3, b: Vector3) -> String:
+## The edge from `a` to `b` as a report quotes it, the lesser end (by x, then z, then y) first.
+static func edge_text(a: Vector3, b: Vector3) -> String:
 	var first: Vector3 = a
 	var second: Vector3 = b
 	if b.x < a.x or (b.x == a.x and (b.z < a.z or (b.z == a.z and b.y < a.y))):
@@ -557,7 +575,7 @@ func _passages(triangles: Array[BuilderTriangle], cells: Array[Vector2i], place_
 			if not in_cells.has(cell) or _lookup_at(meshes.get(cell), point) >= 0:
 				continue
 			var on_floor: int = _lookup_at(floors.get(cell), point)
-			if on_floor < 0 or joined[cell][on_floor] == 0 or _under_solid_indexed(triangles, point):
+			if on_floor < 0 or joined[cell][on_floor] == 0 or under_solid(triangles, point):
 				continue
 			var ceiling: float = _cast(state, point + Vector3.UP * 0.01, Vector3.UP, PASSAGE_HEIGHT, mask)
 			if ceiling < COVERED:
@@ -618,14 +636,15 @@ func _samples(tri: BuilderTriangle) -> PackedVector3Array:
 		while z < z_end:
 			var p: Vector2 = Vector2(x, z)
 			if Geometry2D.is_point_in_polygon(p, outline):
-				var w: Vector3 = _bary(p, a, b, c)
+				var w: Vector3 = bary(p, a, b, c)
 				out.append(tri.a * w.x + tri.b * w.y + tri.c * w.z)
 			z += SAMPLE_STEP
 		x += SAMPLE_STEP
 	return out
 
 
-static func _bary(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
+## The barycentric weights of `p` in the plan triangle `a`, `b`, `c` (weights of a, b, c).
+static func bary(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
 	var v0: Vector2 = b - a
 	var v1: Vector2 = c - a
 	var v2: Vector2 = p - a
@@ -647,10 +666,11 @@ func _lookup_at(mesh: NavigationMesh, point: Vector3) -> int:
 	return _lookups[mesh].polygon_at(point)
 
 
-# True when the nearest colliding triangle straight above `point` faces up (inside a solid). Only
-# the triangles whose plan rectangles touch `point`'s index square are read, in builder order: a
-# triangle holding the point in plan is always among them, so the answer is a full search's.
-func _under_solid_indexed(triangles: Array[BuilderTriangle], point: Vector3) -> bool:
+## True when the nearest colliding triangle straight above `point` faces up (inside a solid). Only
+## the triangles whose plan rectangles touch `point`'s index square are read, in builder order: a
+## triangle holding the point in plan is always among them, so the answer is a full search's.
+## The index is built on the first call from `triangles`; pass the same list every time.
+func under_solid(triangles: Array[BuilderTriangle], point: Vector3) -> bool:
 	if _solids == null:
 		_solids = PlaceFlatIndex.new(LOOKUP_SQUARE)
 		for i: int in triangles.size():
@@ -665,7 +685,7 @@ func _under_solid_indexed(triangles: Array[BuilderTriangle], point: Vector3) -> 
 		var a: Vector2 = Vector2(tri.a.x, tri.a.z)
 		var b: Vector2 = Vector2(tri.b.x, tri.b.z)
 		var c: Vector2 = Vector2(tri.c.x, tri.c.z)
-		var w: Vector3 = _bary(p, a, b, c)
+		var w: Vector3 = bary(p, a, b, c)
 		if w.x < -1e-6 or w.y < -1e-6 or w.z < -1e-6 or absf((b - a).cross(c - a)) < 1e-9:
 			continue
 		var y: float = tri.a.y * w.x + tri.b.y * w.y + tri.c.y * w.z

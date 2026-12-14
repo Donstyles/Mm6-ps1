@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"knobs": {
+		"passage_width": 1.0,
+		"passage_height": 2.0,
+		"platform_body_widths": 2,
+		"gap_width": 3.5,
+		"gap_width_mover": 4.5,
+		"riser_top": 0.8,
+		"riser_hold_widths": 1,
+		"sample_step": 0.25
+	},
+	"fail_bake": true
+}

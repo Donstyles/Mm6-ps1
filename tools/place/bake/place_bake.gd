@@ -8,7 +8,8 @@
 ## from the builder triangles of step 5, Decision 14; story 012), navigation per size class with the
 ## rule-25 report and the arrival check (Decision 15; story 013b), each part's shape from the same
 ## triangles (Decision 8; story 014), the marks set on the ground and the placement checks
-## (Decisions 3 and 7; story 015), the haze cuts (6), the other `s` splits (7), the two
+## (Decisions 3 and 7; story 015), the world's measure (Movement rule 25 and AC-27; party movement
+## story 016, `PlaceWorldMeasureCheck`), the haze cuts (6), the other `s` splits (7), the two
 ## shadow tones, the haze colour (8), the cells (9) and each part's scene (story 014). `steps()`
 ## lists the steps built so far.
 ##
@@ -20,7 +21,7 @@ extends RefCounted
 const TOOL_VERSION: String = "place-bake 1"
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"ids", &"weld", &"cut", &"rooms", &"light",
-		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"snap", &"placement_checks", &"haze_cuts", &"sun_split_other", &"shadow_tones",
+		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"snap", &"placement_checks", &"world_measure", &"haze_cuts", &"sun_split_other", &"shadow_tones",
 		&"haze_colour", &"cells", &"parts"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
@@ -40,7 +41,7 @@ static func steps() -> Array[BakeStep]:
 			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
 			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(),
 			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(),
-			PlaceBakeSteps.StepHazeCuts.new(),
+			PlaceWorldMeasureCheck.Step.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
 			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new(), PlaceBakeSteps.StepParts.new()] as Array[BakeStep]
 
