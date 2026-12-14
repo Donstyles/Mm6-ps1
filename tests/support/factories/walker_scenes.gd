@@ -1,9 +1,11 @@
 ## The walker's probe scenes on a real space (world queries stories 025 to 028; producer decision
-## 13): the geometry of ADR-0010's probes P1, P3, P4 and P12 (`prototypes/adr-probes/adr-0010/`,
+## 13): the geometry of ADR-0010's probes P1, P2, P3, P4, P9 and P12 (`prototypes/adr-probes/adr-0010/`,
 ## ported as shapes, not code) entered into a `ScratchSpace` as trimesh bodies with back faces on,
-## and a `Runner` that walks the party's `CylinderWalker` over `PhysicsWorldQuery` there, one
-## world step at a time, keeping a log of every step (feet to 0.000001 m, `where`, events) for the
-## twice-run check, and the walker's own query count beside the engine's.
+## ground kinds by face through `StandInGroundKinds` (P9), parts entered at their home place with
+## their boxes (P2), and a `Runner` that walks the party's `CylinderWalker` over
+## `PhysicsWorldQuery` there, one world step at a time, keeping a log of every step (feet to
+## 0.000001 m, `where`, events) for the twice-run check, and the walker's own query count beside
+## the engine's. `PartsOwner` is story 027's scripted parts' owner.
 ##
 ## Bodies are entered in a fixed order (ADR-0010 Constraints: determinism). Every run frees its
 ## space (`close`): bodies, then shapes, then the world (ADR-0010's third amendment).
@@ -53,6 +55,40 @@ enum Scene {
 	## `SLAB_DEPTH` thick (story 026 lead ruling 3: baked chunks are closed meshes), with a gap of
 	## `figure` m between them, over a floor 3 m below.
 	GAP,
+	## P9 (story 028; ADR-0010 Decision 7, ADR-0001's bake): a `stone` shore at the surface's height
+	## (y 0) from x -6 to 0, then a `wade` bed shelving down along +x at `BED_DEG` to x `BED_TO`;
+	## `deep_water` surface faces on layer 1 from the edge line to `BED_TO`; a one-face edge wall on
+	## layer 3 along the edge line x = `figure` / tan(`BED_DEG`) (the depth passes `figure`, the
+	## wade depth), from the bed to `EDGE_WALL_ABOVE` above the surface. z -10 to 10.
+	DEEP_WATER,
+	## `DEEP_WATER` with a `wood` bridge deck `LOW_DECK` above the surface crossing the edge line
+	## (x from the edge less `LOW_DECK_BEFORE` to the edge plus `DECK_PAST`, z within `DECK_HALF`,
+	## `DECK_THICK` thick); the wall over the deck's z band is cut to its lowest face less 0.01 m.
+	DEEP_WATER_LOW_DECK,
+	## The same with the deck `HIGH_DECK` above the surface, from the edge less `HIGH_DECK_BEFORE`.
+	DEEP_WATER_HIGH_DECK,
+	## `DEEP_WATER` with a part `RAFT` (a closed box, its top `RAFT_TOP` above its origin, local box
+	## `RAFT_BOX`) entered at the identity; its owner moves it (`Runner.mover`).
+	DEEP_WATER_RAFT,
+	## A `stone` ledge `LEDGE_ABOVE` above the surface (x -6 to 0, from the bed up) dropping straight
+	## into deep water: `wade` bed `LEDGE_BED` below the surface from x 0, `deep_water` surface faces
+	## from x 0, and the edge wall along the ledge's face (x 0) from the bed to `EDGE_WALL_ABOVE`.
+	DEEP_WATER_LEDGE,
+	## P2 (story 027): a part `LIFT` (top at y 0, `LIFT_BOX`) with nothing under it; `figure` above
+	## 0 adds a roof box (chunk) over it whose underside is at y = `figure`.
+	P2_LIFT,
+	## P2: a part `PLATFORM` (top at y 0, `PLATFORM_BOX`, centred on the origin) over nothing.
+	P2_PLATFORM,
+	## P2: a floor (x -5 to 10, z -5 to 5) and a part `BLOCK` (`BLOCK_BOX`, its face x 0.5); `figure`
+	## above 0 adds a wall box (chunk) whose face is x = `figure`.
+	P2_BLOCK,
+	## P2: a floor and two parts entered in reverse `part_id` order: `BLOCK_B` (face z `-BLOCKS_GAP`,
+	## moving +z) then `BLOCK_A` (face x `-BLOCKS_GAP`, moving +x); `figure` above 0 adds wall boxes
+	## (chunks) whose faces are x = `figure` and z = `figure` (a corner).
+	P2_TWO_BLOCKS,
+	## Validation 7: a floor and a sliding door part `DOOR` (`DOOR_BOX`, its face x 0); `figure` above
+	## 0 adds a wall box (chunk) whose face is x = `figure`.
+	P2_DOOR,
 }
 
 ## Story 025's step lengths (ADR-0010 Validation 2; ADR-0004's `max_world_step` range to 0.2 s).
@@ -89,6 +125,57 @@ const GAP_FLOOR: float = -3.0
 const SLAB_DEPTH: float = 0.5
 ## The part of `WALL_BESIDE_PART`.
 const CRATE: StringName = &"crate"
+## P9's deep water (story 028): the surface's height; the bed's slope and far end, x; the edge
+## wall's top above the surface (ADR-0010 Decision 7); how far under a deck's lowest face the wall
+## is cut; the scene's half-width in z.
+const SURFACE: float = 0.0
+const BED_DEG: float = 10.0
+const BED_TO: float = 12.0
+const EDGE_WALL_ABOVE: float = 2.0
+const DECK_CUT: float = 0.01
+const WATER_HALF: float = 10.0
+## The decks of `DEEP_WATER_LOW_DECK` and `DEEP_WATER_HIGH_DECK`: tops above the surface, where
+## they start before the edge line, how far past it they reach, half-width in z and thickness.
+const LOW_DECK: float = 0.5
+const HIGH_DECK: float = 1.8
+const LOW_DECK_BEFORE: float = 3.0
+const HIGH_DECK_BEFORE: float = 0.5
+const DECK_PAST: float = 5.0
+const DECK_HALF: float = 1.5
+const DECK_THICK: float = 0.05
+## `DEEP_WATER_RAFT`'s part, its box in its own frame, and its top's height above its origin.
+const RAFT: StringName = &"raft"
+const RAFT_TOP: float = 0.1
+const RAFT_BOX: AABB = AABB(Vector3(-1.0, -0.1, -1.0), Vector3(2.0, 0.2, 2.0))
+## `DEEP_WATER_LEDGE`: the ledge's top above the surface, and the bed's depth below it.
+const LEDGE_ABOVE: float = 3.0
+const LEDGE_BED: float = 3.0
+## P2's parts (story 027): ids, and boxes in their own frames, which are the world's at the
+## identity (each part is entered at its home place with the identity transform).
+const LIFT: StringName = &"lift"
+const LIFT_BOX: AABB = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3.0, 0.5, 3.0))
+const PLATFORM: StringName = &"platform"
+const PLATFORM_BOX: AABB = AABB(Vector3(-3.0, -0.5, -3.0), Vector3(6.0, 0.5, 6.0))
+const BLOCK: StringName = &"block"
+const BLOCK_BOX: AABB = AABB(Vector3(-0.5, 0.0, -1.0), Vector3(1.0, 1.5, 2.0))
+const BLOCK_A: StringName = &"block_a"
+const BLOCK_B: StringName = &"block_b"
+## `P2_TWO_BLOCKS`: each block's face this far from the origin, and its size.
+const BLOCKS_GAP: float = 0.45
+const BLOCKS_DEPTH: float = 1.0
+const BLOCKS_HALF: float = 0.5
+const BLOCKS_HIGH: float = 1.5
+const DOOR: StringName = &"door"
+const DOOR_BOX: AABB = AABB(Vector3(-0.1, 0.0, -1.0), Vector3(0.1, 2.2, 2.0))
+## P2's walls and roofs: thickness and height.
+const P2_WALL_THICK: float = 0.5
+const P2_WALL_HIGH: float = 3.0
+
+## Ground kinds the deep water scenes give their faces (`CollisionData.ground_kind_rows`).
+const STONE: StringName = &"stone"
+const WADE: StringName = &"wade"
+const DEEP: StringName = &"deep_water"
+const WOOD: StringName = &"wood"
 
 
 ## One run's record: where it ended and what it saw, step by step.
@@ -130,6 +217,12 @@ class Run:
 	## such step's index (-1 when none).
 	var engine_differs_steps: int = 0
 	var engine_differs_first: int = -1
+	## The feet after each step, in order (story 028: no step ends past a wall).
+	var path: PackedVector3Array = PackedVector3Array()
+	## The index of each step that appended CANNOT_STAND (story 028).
+	var cannot_stand_steps: PackedInt32Array = PackedInt32Array()
+	## Each BLOCKED_PART's part, in order (stories 027 and 028).
+	var blocked_parts: Array[StringName] = []
 
 	## The log as one text (lines joined by newlines), for a byte-for-byte compare.
 	func text() -> String:
@@ -155,27 +248,60 @@ class Runner:
 	var query: PhysicsWorldQuery
 	## The registry the query and walker share.
 	var registry: MoverRegistry
+	## The scene's ground kinds by face (story 028); the query reads them.
+	var kinds: StandInGroundKinds = StandInGroundKinds.new()
+	## The registry's clocks; `next_frame` raises the frame index (a part's move counts as moved
+	## only in the frame it was made).
+	var clocks: ClockView = ClockView.new()
+	## The one capability to move the scene's parts (the parts' owner's; stories 027 and 028).
+	var mover: PartMover
 	## What the steps saw.
 	var run: Run = Run.new()
 
 	var _space: ScratchSpace
+	var _writer: ClockWriter
 	var _events: Array[WalkEvent] = []
 
-	func _init(scene: Scene, figure: float, start: Vector3) -> void:
+	## `body` null walks the party (`WalkerBodies.party()`, id the party's); else that body, with
+	## `id` as its bearer (stories 027 and 028: a creature).
+	func _init(scene: Scene, figure: float, start: Vector3, body: BodyKnobs = null,
+			id: BearerId = null) -> void:
 		_space = ScratchSpace.new()
-		registry = MoverRegistry.new(ClockView.new(), WalkerBodies.GRID)
-		WalkerScenes.build(scene, figure, _space, registry)
+		_writer = ClockWriter.new(clocks)
+		registry = MoverRegistry.new(clocks, WalkerBodies.GRID)
+		mover = registry.take_part_mover()
+		WalkerScenes.build(scene, figure, _space, registry, kinds)
 		query = PhysicsWorldQuery.new()
-		query.setup(_space.world, registry, null, null, WalkerBodies.collision(), null)
-		walker = WalkerBodies.walker(query, null, registry)
+		query.setup(_space.world, registry, null, kinds, WalkerBodies.collision(), null)
+		walker = WalkerBodies.walker(query, body, registry)
 		state = WalkerBodies.on_ground(start)
+		if id != null:
+			state.id = id
 
-	## One world step of `dt` at `velocity` (flat), logged.
-	func step(velocity: Vector3, dt: float) -> void:
+	## Another walker over this runner's query and registry, for `body` (a creature's figures;
+	## story 027's creatures share the party's space).
+	func walker_for(body: BodyKnobs) -> CylinderWalker:
+		return WalkerBodies.walker(query, body, registry)
+
+	## Enters a static trimesh body of `faces` on `layer` bits into the scene's space and answers its
+	## RID; freed by `close` with the rest (story 027's parts).
+	func add_trimesh(faces: PackedVector3Array, layer: int) -> RID:
+		return _space.add_trimesh(faces, layer)
+
+	## Starts the next frame: the frame index rises by one (`dt` is the frame's world step).
+	func next_frame(dt: float) -> void:
+		_writer.write(dt, dt, dt, 1.0, ClockView.Level.RUNNING, true)
+
+	## Appends `line` to the run's log (a test's own figures per frame, for the twice-run check).
+	func note(line: String) -> void:
+		run.log.append(line)
+
+	## One world step of `dt` at `velocity` (flat) with `mask`, logged.
+	func step(velocity: Vector3, dt: float, mask: int = WorldQuery.MASK_BODY) -> void:
 		var before: Vector3 = state.feet
 		_events.clear()
 		query.reset_query_counts()
-		walker.step(state, velocity, dt, WorldQuery.MASK_BODY, _events)
+		walker.step(state, velocity, dt, mask, _events)
 		var engine: int = query.engine_queries()
 		var counted: int = walker.queries_last_step
 		run.walker_queries_max = maxi(run.walker_queries_max, counted)
@@ -209,7 +335,13 @@ class Runner:
 					line += ":%.6f:%.6f" % [event.height, event.speed]
 				WalkEvent.Kind.STEPPED_UP, WalkEvent.Kind.STEPPED_DOWN:
 					line += ":%.6f" % event.rise
+				WalkEvent.Kind.CANNOT_STAND:
+					run.cannot_stand_steps.append(run.steps)
+				WalkEvent.Kind.BLOCKED_PART:
+					run.blocked_parts.append(event.part_id)
+					line += ":%s" % event.part_id
 		run.log.append(line)
+		run.path.append(state.feet)
 		run.steps += 1
 		run.end = state.feet
 		run.where = state.where
@@ -218,7 +350,87 @@ class Runner:
 	func close() -> void:
 		walker = null
 		query = null
+		mover = null
+		kinds.release()
 		_space.free_all()
+
+
+## Story 027's scripted parts' owner (ADR-0010 Decision 6 steps 1 and 4; the story names
+## `tests/support/fakes/scripted_parts_owner.gd`, kept here in the shared factory): it holds the
+## `PartMover`, moves each scripted part each frame to its script's transform at the part's own
+## time (only when that differs from where it stands, so a still part is not "moved"), and after
+## the bodies' turn settles every part whose `take_blocked` answers true: put back to
+## `frame_start_xform` and stopped for the rest of the run. Parts are taken in `part_id` order.
+##
+## [codeblock]
+## var owner: WalkerScenes.PartsOwner = WalkerScenes.PartsOwner.new(runner.mover)
+## owner.add(WalkerScenes.LIFT, func(t: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 6.0 * t, 0)))
+## owner.move(dt)    # w4_bodies step 1
+## runner.step(Vector3.ZERO, dt)  # step 2, then creatures pushed (step 3)
+## owner.settle()    # step 4
+## [/codeblock]
+class PartsOwner:
+	extends RefCounted
+
+	## Every part put back, in the order settled (a part once per block).
+	var settled: Array[StringName] = []
+
+	var _mover: PartMover
+	var _ids: Array[StringName] = []
+	var _scripts: Dictionary[StringName, Callable] = {}
+	var _times: Dictionary[StringName, float] = {}
+	var _now: Dictionary[StringName, Transform3D] = {}
+	var _stopped: Dictionary[StringName, bool] = {}
+
+	## Holds `mover`, the one capability to move the scene's parts.
+	func _init(mover: PartMover) -> void:
+		_mover = mover
+
+	## Scripts the part `part_id` (entered at the identity): `script(t)` answers its transform at
+	## its time `t` s; it is placed at `script(0)` now.
+	func add(part_id: StringName, script: Callable) -> void:
+		var at: int = _ids.size()
+		while at > 0 and String(part_id) < String(_ids[at - 1]):
+			at -= 1
+		_ids.insert(at, part_id)
+		_scripts[part_id] = script
+		_times[part_id] = 0.0
+		_stopped[part_id] = false
+		_now[part_id] = script.call(0.0)
+		_mover.move_part(part_id, _now[part_id])
+
+	## Step 1: every part not stopped goes on by `dt` along its script.
+	func move(dt: float) -> void:
+		for part_id: StringName in _ids:
+			if _stopped[part_id]:
+				continue
+			_times[part_id] += dt
+			var to: Transform3D = _scripts[part_id].call(_times[part_id])
+			if to != _now[part_id]:
+				_mover.move_part(part_id, to)
+				_now[part_id] = to
+
+	## Step 4: each part reported blocked is put back to its frame-start transform and stopped.
+	func settle() -> void:
+		for part_id: StringName in _ids:
+			if _mover.take_blocked(part_id):
+				var back: Transform3D = _mover.frame_start_xform(part_id)
+				_mover.move_part(part_id, back)
+				_now[part_id] = back
+				_stopped[part_id] = true
+				settled.append(part_id)
+
+	## Where the part `part_id` stands now.
+	func xform(part_id: StringName) -> Transform3D:
+		return _now[part_id]
+
+	## True once the part `part_id` was put back and stopped.
+	func is_stopped(part_id: StringName) -> bool:
+		return _stopped[part_id]
+
+	## The scripted parts, in `part_id` order.
+	func ids() -> Array[StringName]:
+		return _ids
 
 
 ## Walks the party in `scene` from `start` at `velocity` for `time` s in steps of `dt`
@@ -242,7 +454,8 @@ static func spread(ends: PackedVector3Array) -> float:
 
 
 ## Enters `scene`'s bodies into `space` (and its parts into `registry`), in a fixed order.
-static func build(scene: Scene, figure: float, space: ScratchSpace, registry: MoverRegistry) -> void:
+static func build(scene: Scene, figure: float, space: ScratchSpace, registry: MoverRegistry,
+		kinds: StandInGroundKinds = null) -> void:
 	match scene:
 		Scene.STAIRS:
 			_floor(space, -5.0, -3.0, 20.0, 3.0)
@@ -319,6 +532,142 @@ static func build(scene: Scene, figure: float, space: ScratchSpace, registry: Mo
 			_box(space, Vector3(-5.0, -SLAB_DEPTH, -3.0), Vector3(GAP_EDGE, 0.0, 3.0))
 			_box(space, Vector3(GAP_EDGE + figure, -SLAB_DEPTH, -3.0), Vector3(20.0, 0.0, 3.0))
 			_floor(space, -5.0, -3.0, 20.0, 3.0, GAP_FLOOR)
+		Scene.DEEP_WATER, Scene.DEEP_WATER_LOW_DECK, Scene.DEEP_WATER_HIGH_DECK, Scene.DEEP_WATER_RAFT:
+			var edge: float = edge_x(figure)
+			var shore: PackedVector3Array = ScratchSpace.floor_faces(-6.0, -WATER_HALF, 0.0,
+					WATER_HALF, SURFACE, FLOOR_QUAD)
+			_kinded(space, kinds, shore, ScratchSpace.LAYER_CHUNK, STONE)
+			_kinded(space, kinds, shelf_faces(0.0, BED_TO, -WATER_HALF, WATER_HALF, BED_DEG),
+					ScratchSpace.LAYER_CHUNK, WADE)
+			_kinded(space, kinds, _strip(edge, BED_TO, SURFACE), ScratchSpace.LAYER_CHUNK, DEEP)
+			var deck: float = -1.0
+			var deck_from: float = 0.0
+			if scene == Scene.DEEP_WATER_LOW_DECK:
+				deck = LOW_DECK
+				deck_from = edge - LOW_DECK_BEFORE
+			elif scene == Scene.DEEP_WATER_HIGH_DECK:
+				deck = HIGH_DECK
+				deck_from = edge - HIGH_DECK_BEFORE
+			var top: float = SURFACE + EDGE_WALL_ABOVE
+			var wall: PackedVector3Array = PackedVector3Array()
+			if deck < 0.0:
+				_wall_band(wall, edge, -WATER_HALF, WATER_HALF, -figure, top)
+			else:
+				# ADR-0010 Decision 7: over the deck's stretch the wall's top is the lower of 2 m above
+				# the surface and the deck's lowest face less 0.01 m.
+				var cut: float = minf(top, SURFACE + deck - DECK_THICK - DECK_CUT)
+				_wall_band(wall, edge, -WATER_HALF, -DECK_HALF, -figure, top)
+				_wall_band(wall, edge, -DECK_HALF, DECK_HALF, -figure, cut)
+				_wall_band(wall, edge, DECK_HALF, WATER_HALF, -figure, top)
+				_kinded(space, kinds, ScratchSpace.box_faces(
+						Vector3(deck_from, SURFACE + deck - DECK_THICK, -DECK_HALF),
+						Vector3(edge + DECK_PAST, SURFACE + deck, DECK_HALF)),
+						ScratchSpace.LAYER_CHUNK, WOOD)
+			space.add_trimesh(wall, ScratchSpace.LAYER_WALL)
+			if scene == Scene.DEEP_WATER_RAFT:
+				var raft: RID = space.add_trimesh(ScratchSpace.box_faces(RAFT_BOX.position,
+						RAFT_BOX.end), ScratchSpace.LAYER_PART)
+				registry.registrar().add_part(RAFT, raft, Transform3D.IDENTITY, RAFT_BOX)
+		Scene.P2_LIFT:
+			_part(space, registry, LIFT, LIFT_BOX)
+			if figure > 0.0:
+				_box(space, Vector3(-3.0, figure, -3.0), Vector3(3.0, figure + P2_WALL_THICK, 3.0))
+		Scene.P2_PLATFORM:
+			_part(space, registry, PLATFORM, PLATFORM_BOX)
+		Scene.P2_BLOCK, Scene.P2_DOOR:
+			_floor(space, -5.0, -5.0, 10.0, 5.0)
+			_part(space, registry, BLOCK if scene == Scene.P2_BLOCK else DOOR,
+					BLOCK_BOX if scene == Scene.P2_BLOCK else DOOR_BOX)
+			if figure > 0.0:
+				_box(space, Vector3(figure, 0.0, -3.0), Vector3(figure + P2_WALL_THICK, P2_WALL_HIGH, 3.0))
+		Scene.P2_TWO_BLOCKS:
+			_floor(space, -5.0, -5.0, 10.0, 5.0)
+			_part(space, registry, BLOCK_B, AABB(Vector3(-BLOCKS_HALF, 0.0, -BLOCKS_GAP - BLOCKS_DEPTH),
+					Vector3(2.0 * BLOCKS_HALF, BLOCKS_HIGH, BLOCKS_DEPTH)))
+			_part(space, registry, BLOCK_A, AABB(Vector3(-BLOCKS_GAP - BLOCKS_DEPTH, 0.0, -BLOCKS_HALF),
+					Vector3(BLOCKS_DEPTH, BLOCKS_HIGH, 2.0 * BLOCKS_HALF)))
+			if figure > 0.0:
+				_box(space, Vector3(figure, 0.0, -3.0), Vector3(figure + P2_WALL_THICK, P2_WALL_HIGH, 3.0))
+				_box(space, Vector3(-3.0, 0.0, figure), Vector3(3.0, P2_WALL_HIGH, figure + P2_WALL_THICK))
+		Scene.DEEP_WATER_LEDGE:
+			_kinded(space, kinds, ScratchSpace.box_faces(Vector3(-6.0, SURFACE - LEDGE_BED, -WATER_HALF),
+					Vector3(0.0, SURFACE + LEDGE_ABOVE, WATER_HALF)), ScratchSpace.LAYER_CHUNK, STONE)
+			_kinded(space, kinds, ScratchSpace.floor_faces(0.0, -WATER_HALF, BED_TO, WATER_HALF,
+					SURFACE - LEDGE_BED, FLOOR_QUAD), ScratchSpace.LAYER_CHUNK, WADE)
+			_kinded(space, kinds, _strip(0.0, BED_TO, SURFACE), ScratchSpace.LAYER_CHUNK, DEEP)
+			var ledge_wall: PackedVector3Array = PackedVector3Array()
+			_wall_band(ledge_wall, 0.0, -WATER_HALF, WATER_HALF, -LEDGE_BED, SURFACE + EDGE_WALL_ABOVE)
+			space.add_trimesh(ledge_wall, ScratchSpace.LAYER_WALL)
+
+
+## The edge line of `DEEP_WATER` at wade depth `wade_depth`: where the shelving bed's depth below
+## the surface passes it, x.
+static func edge_x(wade_depth: float) -> float:
+	return wade_depth / tan(deg_to_rad(BED_DEG))
+
+
+## The bed's height under `x` in the `DEEP_WATER` scenes.
+static func bed_y(x: float) -> float:
+	return SURFACE - maxf(x, 0.0) * tan(deg_to_rad(BED_DEG))
+
+
+## A bed shelving down along +x from (x0, `SURFACE`) at `deg` degrees to x1, z0 to z1, in quads of
+## `FLOOR_QUAD` (a baked chunk's faces), front faces up.
+static func shelf_faces(x0: float, x1: float, z0: float, z1: float, deg: float) -> PackedVector3Array:
+	var faces: PackedVector3Array = PackedVector3Array()
+	var fall: float = tan(deg_to_rad(deg))
+	var nx: int = roundi((x1 - x0) / FLOOR_QUAD)
+	var nz: int = roundi((z1 - z0) / FLOOR_QUAD)
+	for i: int in nx:
+		var xa: float = x0 + FLOOR_QUAD * i
+		var xb: float = xa + FLOOR_QUAD
+		var ya: float = SURFACE - (xa - x0) * fall
+		var yb: float = SURFACE - (xb - x0) * fall
+		for k: int in nz:
+			var za: float = z0 + FLOOR_QUAD * k
+			var zb: float = za + FLOOR_QUAD
+			ScratchSpace.quad(faces, Vector3(xa, ya, za), Vector3(xb, yb, za), Vector3(xb, yb, zb),
+					Vector3(xa, ya, zb))
+	return faces
+
+
+# Enters a part `part_id`: a closed box of `box` on the parts' layer, entered at the identity with
+# `box` as its local box.
+static func _part(space: ScratchSpace, registry: MoverRegistry, part_id: StringName, box: AABB) -> void:
+	var body: RID = space.add_trimesh(ScratchSpace.box_faces(box.position, box.end), ScratchSpace.LAYER_PART)
+	registry.registrar().add_part(part_id, body, Transform3D.IDENTITY, box)
+
+
+# Enters `faces` on `layer` and, when `kinds` is given, every face as ground kind `kind`.
+static func _kinded(space: ScratchSpace, kinds: StandInGroundKinds, faces: PackedVector3Array,
+		layer: int, kind: StringName) -> RID:
+	var body: RID = space.add_trimesh(faces, layer)
+	if kinds != null:
+		var chunk: CellChunk = CellChunk.new()
+		chunk.ground_kinds = [kind] as Array[StringName]
+		chunk.ground_face_ends = PackedInt32Array([faces.size() / 3])
+		kinds.add_chunk(body, chunk)
+	return body
+
+
+# A level strip at `y` from x0 to x1 across the deep water scenes' z range, a quad every
+# `FLOOR_QUAD` in z (the surface's faces start on the edge line, not on the grid).
+static func _strip(x0: float, x1: float, y: float) -> PackedVector3Array:
+	var faces: PackedVector3Array = PackedVector3Array()
+	var nz: int = roundi(2.0 * WATER_HALF / FLOOR_QUAD)
+	for k: int in nz:
+		var za: float = -WATER_HALF + FLOOR_QUAD * k
+		var zb: float = za + FLOOR_QUAD
+		ScratchSpace.quad(faces, Vector3(x0, y, za), Vector3(x1, y, za), Vector3(x1, y, zb),
+				Vector3(x0, y, zb))
+	return faces
+
+
+# An upright one-face wall band at x from z0 to z1, y0 to y1 (back faces collide).
+static func _wall_band(faces: PackedVector3Array, x: float, z0: float, z1: float, y0: float,
+		y1: float) -> void:
+	ScratchSpace.quad(faces, Vector3(x, y0, z0), Vector3(x, y1, z0), Vector3(x, y1, z1),
+			Vector3(x, y0, z1))
 
 
 ## A ramp rising along +x from (x0, y0) at `deg` degrees to x1, z0 to z1, as a closed wedge with no
