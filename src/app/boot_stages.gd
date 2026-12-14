@@ -523,6 +523,7 @@ func stage_10(services: Services, parent: Node, window: WindowSize,
 	_add_render_bridge(services, parent)
 	_build_kit(services, parent, window)
 	_build_title(services)
+	_build_loading(services)
 	if services.sound == null or services.kit == null:
 		return
 	# Hud and feedback slots stay empty until their owners are built (`NOT_YET_BUILT`).
@@ -537,12 +538,14 @@ func stage_10(services: Services, parent: Node, window: WindowSize,
 
 ## End of stage 10 (title story 003 ruling 4): `Text.check_keys` on each built screen owner's
 ## `text_keys()`, into Boot's `report` (a WARNING per key English has no words for; none stops
-## Boot). Only the title's owner at this milestone.
+## Boot). The title's owner, then the Loading sheet's (interface kit story 044).
 func stage_10_check_keys(services: Services, report: ValidationReport) -> void:
 	if services.text == null or report == null:
 		return
 	if services.title_owner != null:
 		services.text.check_keys(services.title_owner.text_keys(), report)
+	if services.loading_owner != null:
+		services.text.check_keys(services.loading_owner.text_keys(), report)
 
 
 # Stage 10 (a): Save and load over the store and the writers in the fixed order (ADR-0005
@@ -741,6 +744,19 @@ func _build_title(services: Services) -> void:
 	if owner.build(services.kit.parts(), services.kit.screens(), ModeAsker.new(&"title"),
 			services.game_flow.game_quit(), services.game_flow, services.kit.notices()):
 		services.title_owner = owner
+		_append_built(services, [owner])
+
+
+# Stage 10 (f), straight after the title's owner: Game flow's stand-in Loading sheet (interface kit
+# story 044; ADR-0011 Decision 6), defined with its own `ModeAsker`, kept in
+# `services.loading_owner` and appended to `built`. It is handed nothing else and wired to nothing:
+# Game flow enters Loading itself. With no kit nothing is built.
+func _build_loading(services: Services) -> void:
+	if services.kit == null:
+		return
+	var owner: LoadingOwner = LoadingOwner.new()
+	if owner.build(services.kit.parts(), services.kit.screens(), ModeAsker.new(&"loading")):
+		services.loading_owner = owner
 		_append_built(services, [owner])
 
 

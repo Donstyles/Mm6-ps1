@@ -92,6 +92,29 @@ func _orphans() -> int:
 	return int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
 
+# The nodes of the screen roots the new Boot's owners keep out of the tree while another screen is
+# shown (Interface foundation rule 21: a root is kept, not freed, while its mode is not on top; the
+# Loading sheet's root waits out of the tree while Title is shown, interface kit story 044).
+func _kept_roots_out_of_tree(services: Services) -> int:
+	var count: int = 0
+	for field: StringName in [&"title_owner", &"loading_owner"]:
+		var owner: Object = services.get(field)
+		if owner == null:
+			continue
+		var handle: ScreenHandle = owner.call(&"handle") as ScreenHandle
+		var root: Node = handle.root() if handle != null else null
+		if root != null and root.get_parent() == null:
+			count += 1 + _nodes_below(root)
+	return count
+
+
+func _nodes_below(node: Node) -> int:
+	var count: int = 0
+	for child: Node in node.get_children():
+		count += 1 + _nodes_below(child)
+	return count
+
+
 func _failure_screens_under(node: Node) -> int:
 	var found: int = 0
 	for child: Node in node.get_children():
@@ -123,7 +146,8 @@ func test_try_again_after_mending_tears_down_the_first_boot_and_boots_again_to_t
 
 	assert_eq(torn, ["last", "first"] as Array[String], "the first Boot torn down in reverse order")
 	assert_eq(_alive(refs), 0, "every WeakRef to the first Boot is empty")
-	assert_eq(_orphans(), orphans_before, "the orphan node count as before")
+	assert_eq(_orphans(), orphans_before + _kept_roots_out_of_tree(app.services()),
+			"the orphan node count as before, less the second Boot's kept screen roots not shown")
 	assert_eq(_failure_screens_under(app), 0, "the failure screen is gone")
 	assert_true(app.services().start_up_failure == null, "no failure screen in the new record")
 	assert_true(app.services().log_sink == sink, "the pre-filled log sink is kept")

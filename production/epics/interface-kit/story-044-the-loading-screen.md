@@ -1,13 +1,13 @@
 # Story 044: The launch Loading shows a Loading sheet: the kit's ground over the whole window, one lettered line, and the working mark turning at the sheet frame's lower right
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (system 29's rules; the sheet drawn in Presentation, `src/ui/screens/loading/`; App lines in `src/app/` by the lead)
 > **Type**: UI
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14
 
 ## Context
 
@@ -45,10 +45,10 @@ The title is the model: `src/ui/screens/title/` holds `TitleScreen` (a `KitScree
 
 *From Game flow's Visual/Audio and UI Requirements (Loading), Interface foundation rules 10, 11, 19, 20, 42 and 43, the pattern library's Working Mark (P7) and world-structure story 013's lead ruling 4:*
 
-- [ ] **AC-1 Defined at Boot.** **GIVEN** App booted headless through the real stages on the shipped data, **THEN** `services.loading_owner` holds a `LoadingOwner` whose screen the kit took: `kit.screens().handle_of(&"loading")` is not null, its definition is mode `loading`, form `SHEET`, `back_at_last` `BACK_NOTHING`, first piece the line `working_line`; the owner is in `built` after the title's owner; no fault is logged; and `stage_10_check_keys` checks the screen's keys, so English has words for `loading.working` (no WARNING). **AND GIVEN** the kit not built, **THEN** no Loading owner is built and nothing is logged for it.
-- [ ] **AC-2 Shown with Loading, gone with it.** **GIVEN** the whole-game boot with the Title row taken out (the launch path straight to Loading, world-structure story 013's test data), **WHEN** frames run, **THEN** on the first frame Loading is the top the Loading root is under `Screens`, whole, with OverWorld hidden; focus is on `working_line`, which takes focus and cannot act (`can_act()` false), and its `describe()` names its words; no press reaches it (input context Blocked); and on the first Exploring frame the root is no longer under `Screens` and no Loading piece is drawn.
-- [ ] **AC-3 The mark turns on the interface clock.** **GIVEN** that run, **THEN** while Loading is on top the mark's `position()` steps by one every `working_step` (0.125 s) of interface time, through all 8 positions in 1 s of Loading, with the world Stopped and world time unchanged; **AND GIVEN** interface motion off (`ui.motion` false), **THEN** it still turns the same way (story 017 ruling 2) and the sheet is in place on its first frame. The mark asks no sound.
-- [ ] **AC-4 Retained windowed screenshots (UI evidence).** **GIVEN** the game run windowed through the real Boot, launch path to the launch Loading of `gate_court`, at 1280x720, **WHEN** the first Loading frame and a Loading frame at least 0.25 s of interface time later are captured, **THEN** in both every pixel of the window is the sheet's (the table top's ground under the line and the mark): no pixel of the world clear colour `4d4d4d` and none black; the working mark's box is inside the sheet frame's lower right, `edge_margin` (8 units, 16 px at 1280x720) in from the sheet frame's right and bottom edges; the line reads "Loading" (or the words `loading.working` holds) in the reading face; and the mark's position differs between the two frames. The first Exploring frame of the same run shows `gate_court` with no Loading piece left. The same first Loading frame is captured at 1440x1080 and at 2560x1080 launch sizes with the same no-`4d4d4d` check, and the mark is `edge_margin` in from the sheet frame's corner there (at 1440x1080 the sheet frame is 1440 by 810 at y 135; at 2560x1080 it is 1920 by 1080 at x 320). All five PNGs are retained in `production/qa/evidence/interface-kit-story-044-loading-screen/` and each is `Read` back before the story closes; the run's printed lines (renderer, frames Loading ran, the mark's positions, the `4d4d4d` count per frame) go in the story's completion notes.
+- [x] **AC-1 Defined at Boot.** **GIVEN** App booted headless through the real stages on the shipped data, **THEN** `services.loading_owner` holds a `LoadingOwner` whose screen the kit took: `kit.screens().handle_of(&"loading")` is not null, its definition is mode `loading`, form `SHEET`, `back_at_last` `BACK_NOTHING`, first piece the line `working_line`; the owner is in `built` after the title's owner; no fault is logged; and `stage_10_check_keys` checks the screen's keys, so English has words for `loading.working` (no WARNING). **AND GIVEN** the kit not built, **THEN** no Loading owner is built and nothing is logged for it.
+- [x] **AC-2 Shown with Loading, gone with it.** **GIVEN** the whole-game boot with the Title row taken out (the launch path straight to Loading, world-structure story 013's test data), **WHEN** frames run, **THEN** on the first frame Loading is the top the Loading root is under `Screens`, whole, with OverWorld hidden; focus is on `working_line`, which takes focus and cannot act (`can_act()` false), and its `describe()` names its words; no press reaches it (input context Blocked); and on the first Exploring frame the root is no longer under `Screens` and no Loading piece is drawn.
+- [x] **AC-3 The mark turns on the interface clock.** **GIVEN** that run, **THEN** while Loading is on top the mark's `position()` steps by one every `working_step` (0.125 s) of interface time, through all 8 positions in 1 s of Loading, with the world Stopped and world time unchanged; **AND GIVEN** interface motion off (`ui.motion` false), **THEN** it still turns the same way (story 017 ruling 2) and the sheet is in place on its first frame. The mark asks no sound.
+- [x] **AC-4 Retained windowed screenshots (UI evidence).** **GIVEN** the game run windowed through the real Boot, launch path to the launch Loading of `gate_court`, at 1280x720, **WHEN** the first Loading frame and a Loading frame at least 0.25 s of interface time later are captured, **THEN** in both every pixel of the window is the sheet's (the table top's ground under the line and the mark): no pixel of the world clear colour `4d4d4d` and none black; the working mark's box is inside the sheet frame's lower right, `edge_margin` (8 units, 16 px at 1280x720) in from the sheet frame's right and bottom edges; the line reads "Loading" (or the words `loading.working` holds) in the reading face; and the mark's position differs between the two frames. The first Exploring frame of the same run shows `gate_court` with no Loading piece left. The same first Loading frame is captured at 1440x1080 and at 2560x1080 launch sizes with the same no-`4d4d4d` check, and the mark is `edge_margin` in from the sheet frame's corner there (at 1440x1080 the sheet frame is 1440 by 810 at y 135; at 2560x1080 it is 1920 by 1080 at x 320). All five PNGs are retained in `production/qa/evidence/interface-kit-story-044-loading-screen/` and each is `Read` back before the story closes; the run's printed lines (renderer, frames Loading ran, the mark's positions, the `4d4d4d` count per frame) go in the story's completion notes.
 
 ---
 
@@ -97,7 +97,7 @@ The title is the model: `src/ui/screens/title/` holds `TitleScreen` (a `KitScree
 **Story Type**: UI
 **Required evidence**: the five retained PNGs in `production/qa/evidence/interface-kit-story-044-loading-screen/`, each `Read` back; and `tests/integration/ui/ui_loading_screen_test.gd` passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `tests/integration/ui/ui_loading_screen_test.gd` (8 tests, passing) and five PNGs in `production/qa/evidence/interface-kit-story-044-loading-screen/`, each read back
 
 ---
 
@@ -107,3 +107,41 @@ The title is the model: `src/ui/screens/title/` holds `TitleScreen` (a `KitScree
 - Depends on (other epics): `production/epics/world-structure-and-loading/story-013-app-builds-world-structure-and-loads-gate-court.md` (Complete: the launch Loading of `gate_court` and its shot script); `production/epics/title-screen/story-002-title-screen-built-once-and-bound-to-title.md` (Complete: the owner pattern)
 - May land before or after: `story-045-the-title-ground-fills-the-window-at-any-aspect.md` (needed only for a Loading sheet that sees a resize)
 - Unlocks: world-structure story 013's criterion 3 re-shot with a Loading screen; period-rendering story 029's no-black-frame stills with a drawn Loading frame
+
+## Builder notes (2026-12-14)
+
+**Lead ruling taken (the focusable line):** the default. `src/ui/kit/kit_status_line.gd`, `KitStatusLine extends KitChoice`, kind `status_line` (added to `KitLookSchema.KINDS`; `schema.md` regenerated by `tools/data/write_schema_docs.gd`), `can_act()` false, `set_unavailable` refused (never Unavailable, so a reader never says "unavailable"). Its two look rows in `assets/data/ui/ui_look.json` copy the choice's Rest and Focused rows, so the one brass hand points at "Loading".
+
+**Files.** New: `src/ui/kit/kit_status_line.gd`; `src/ui/screens/loading/loading_screen.gd`, `loading_screen.tscn`, `loading_owner.gd` (with `.uid`s); `assets/text/en/loading.json` (`loading.working`, "Loading"; `Text` reads the folder, so no list to add it to); `tests/integration/ui/ui_loading_screen_test.gd`; `tests/visual/loading_screen_capture.gd` and `.tscn`. Changed: `assets/data/ui/ui_look.json`, `src/ui/kit/kit_look_schema.gd`, `src/ui/kit/schema.md`, `src/app/services.gd` (`loading_owner`), `src/app/boot_stages.gd` (`_build_loading` straight after `_build_title`; `stage_10_check_keys` checks its keys), `tests/integration/app/app_boot_stage_one_test.gd` (the built order now has `LoadingOwner` after `TitleOwner`), `tests/integration/app/app_start_up_try_again_test.gd` (see below).
+
+**Decisions made in the build.**
+1. The line's words are set in the middle of the piece (`KitStatusLine.words_left_u` adds half the room the words leave), so "Loading" is centred in the sheet frame and the hand follows the words. The piece is `Rect2(180, 170, 280, 20)` against the sheet frame (20 units: one hand line).
+2. The mark's `place_u` is worked out in `LoadingScreen.lay_out` from the `edge_margin` knob and the `working_mark` look row's `size_u` (today 620, 340, 12, 12, as the story gives), so a knob change moves it; the scene keeps the story's numbers as the fallback.
+3. `arrival_path` is `WorkingLine`: only the line settles on arrival (formula 9), so the table top and the mark are in place on the first frame (AC-4's first-frame measure holds with motion on). Seen in the pictures: the line is 12 px higher in 01 than in 02.
+4. The line letters in the `hand` voice (the choice rows it copies). AC-4 says "the reading face"; every voice is today the engine's fallback face (Open Sans SemiBold, printed), so the picture is the same either way. If the reading face is wanted, it is a change of `voice` in the two `status_line` rows.
+5. `app_start_up_try_again_test` counted orphan nodes after a second Boot against the count before the first. The Loading sheet's root is kept out of the tree while Title is shown (rule 21: kept, not freed), so the count is now "before plus the kept screen roots that are out of the tree" (4 nodes). `Screens.teardown` frees them, and no leak was printed in any run.
+
+**Tests.** `ui_loading_screen_test.gd`, 8 tests: AC-1 (owner built and defined after the title's, the def, no fault; `text_keys` and the English words; with `loading.json` gone exactly one WARNING for `loading.working`; with no kit no owner and nothing logged), AC-2 (launch path: first Loading frame the root under `Screens` and on top, OverWorld hidden; focus `working_line` and context `blocked` on all 70 Loading frames; an `Enter` press sent through the engine during Loading gave 0 events; first Exploring frame the root out of `Screens`, no hand), the line (`KitStatusLine`, takes focus, `can_act()` false, `set_unavailable` refused, `describe()` "Loading", Focused, hand at its left and shown), AC-3 with motion on and with `ui.motion` false (every Loading frame's position equals `UiFormulas.working_position` of interface time since the first, all 8 positions in the first second, world time unchanged; motion off: the line's arrival offset 0 on the first frame). Seen failing: with `_build_loading` taken out 7 of 8 fail; with the `stage_10_check_keys` line taken out the WARNING test fails ("expected 1, got 0"); with `can_act()` true the line test fails.
+
+Filters: `ui` 359 passed, `title` 22 passed, `app` 237 passed, `flow` 218 passed; `bash tools/ci/spine_check.sh .` exit 0.
+
+**Run-and-observe (AC-4).** `tests/visual/loading_screen_capture.tscn` under `xvfb-run -a -s "-screen 0 3840x2160x24"`, `--windowed --resolution WxH --audio-driver Dummy`, `-- --shot-dir=<evidence> [--first-only]`. Renderer `gl_compatibility`. Loading ran 70 frames at 1280x720 (3.82 s of interface time to Exploring's first frame); the mark's positions, frame by frame: `[0, 0, 1, 1, 1, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 0, 2, 3, 3, 4, 4, 5, 6, 6, 7, 0, 1, 2, 2, 3, 3, 4, 5, 5]` (windowed frames are uneven in wall time; the headless test holds the one-tick-per-`working_step` rule exactly). One fault, the expected one: the title refused with its mode taken out. No `ERROR:` and no leak line.
+
+| Picture | Top | `4d4d4d` px | Black px | Sheet frame (px) | Mark box (px) | Gap right / bottom (edge_margin px) | Mark position | Line |
+|---|---|---|---|---|---|---|---|---|
+| 01-loading-first-frame-1280x720 | loading | 0 | 0 | (0,0) 1280x720 | (1240,680) 24x24 | 16 / 16 (16) | 0 | "Loading", hand shown |
+| 02-loading-later-1280x720 (0.277 s later) | loading | 0 | 0 | (0,0) 1280x720 | (1240,680) 24x24 | 16 / 16 (16) | 2 | "Loading", hand shown |
+| 03-exploring-first-frame-1280x720 | exploring | 6 (in the place's own picture) | 0 | | root out of the tree | | | no hand |
+| 01-loading-first-frame-1440x1080 | loading | 0 | 0 | (0,135) 1440x810 | (1395,900) 27x27 | 18 / 18 (18) | 0 | "Loading", hand shown |
+| 01-loading-first-frame-2560x1080 | loading | 0 | 0 | (320,0) 1920x1080 | (2180,1020) 36x36 | 24 / 24 (24) | 0 | "Loading", hand shown |
+
+Each picture was read back: the table top's oak over the whole window, "Loading" in madder with its under-stroke and the brass hand at its left in the middle, the brass working mark at the sheet frame's lower right (spoke up in 01, at a quarter turn in 02); 03 is `gate_court` with no Loading piece.
+
+**For the art director (story's own note):** look at 01 for the hand beside "Loading". It is drawn exactly as a focused menu choice (madder, under-stroke, hand). If it reads as a menu, that is the GDD question the story names, for the game designer.
+
+
+## Lead rulings (2026-12-14, after build)
+
+1. Accepted: the two test edits outside the file list (`app_boot_stage_one_test.gd` built order, `app_start_up_try_again_test.gd` orphan count allowing the kept Loading root).
+2. The hand voice stands for now (every voice is the fallback face, so the picture is the same); when the faces differ, the two `status_line` rows move to the reading face as AC-4 says.
+3. Story 044 is Done. The art-director reviews picture 01: madder "Loading" on the oak ground looks low in contrast to the lead, and the hand beside it draws exactly like a focused menu choice. A follow-up story takes whatever the review asks.

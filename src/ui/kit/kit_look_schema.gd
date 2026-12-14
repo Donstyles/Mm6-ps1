@@ -8,12 +8,13 @@ extends Schema
 
 ## The kinds of rule 6's table, and the kit's own parts that have a look of their own (`title`: a
 ## screen's title in the title voice, rule 35; story 013; `empty_row`: a list's "nothing here" row,
-## rule 15; story 020).
+## rule 15; story 020; `status_line`: a screen's one line saying what the game is doing, as Loading's,
+## rule 11; story 044).
 const KINDS: Array[StringName] = [
 	&"plate", &"title", &"label", &"text_block", &"choice", &"key", &"toggle", &"stepper", &"slider", &"list",
 	&"grid", &"tabs", &"bar", &"action_shape", &"picture", &"mark", &"prompt", &"text_field",
 	&"working_mark", &"notice", &"message_line", &"pointer", &"table_top", &"reason_line", &"brass_hand",
-	&"empty_row",
+	&"empty_row", &"status_line",
 ]
 ## Rule 7's five states; the index of each is its `KitPiece.Look` value.
 const STATES: Array[StringName] = [&"rest", &"focused", &"pressed", &"unavailable", &"unavailable_focused"]

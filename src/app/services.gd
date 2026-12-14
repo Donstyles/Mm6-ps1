@@ -102,6 +102,9 @@ var sound: Sound
 var kit: Kit
 ## System 35's stand-in owner of the title (stage 10 (f)); null when the kit refused the title.
 var title_owner: TitleOwner
+## Game flow's stand-in owner of the Loading sheet (stage 10 (f), after the title's owner; interface
+## kit story 044); null when the kit was not built or refused the sheet.
+var loading_owner: LoadingOwner
 ## The start-up failure screen, when the data report stopped Boot (ADR-0007 Decision 8); else null.
 var start_up_failure: StartUpFailureScreen
 ## App's one listener of `options_changed` and the hand-over of every owner's options (stage 10).

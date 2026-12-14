@@ -51,7 +51,7 @@ Written by `tools/data/write_schema_docs.gd` from `kit_look_schema.gd`. Do not e
 
 | Field | Kind | Range and unit | Meaning | Owner | Registry | On a bad value |
 | --- | --- | --- | --- | --- | --- | --- |
-| kind | word | one of plate, title, label, text_block, choice, key, toggle, stepper, slider, list, grid, tabs, bar, action_shape, picture, mark, prompt, text_field, working_mark, notice, message_line, pointer, table_top, reason_line, brass_hand, empty_row |  |  |  | default for the kind |
+| kind | word | one of plate, title, label, text_block, choice, key, toggle, stepper, slider, list, grid, tabs, bar, action_shape, picture, mark, prompt, text_field, working_mark, notice, message_line, pointer, table_top, reason_line, brass_hand, empty_row, status_line |  |  |  | default for the kind |
 | state | word | one of rest, focused, pressed, unavailable, unavailable_focused |  |  |  | default for the kind |
 | ground | word | one of vellum, oak, bright_brass, old_brass, iron, glass, leather | What the piece is made of (rule 7's "On"). |  |  | default for the kind |
 | texture | ident, nullable |  | Material under res://assets/ui/materials/<id>/; unset draws the ground's tone. |  |  | default for the kind |

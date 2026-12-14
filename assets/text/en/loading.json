@@ -1,0 +1,11 @@
+{
+	"schema": 1,
+	"language": "en",
+	"group": "loading",
+	"entries": {
+		"loading.working": {
+			"words": "Loading",
+			"note": "The Loading sheet's one line, shown while a place is built and said by a screen reader; the working mark turns beside it (interface kit story 044). The writer may replace these words."
+		}
+	}
+}

@@ -67,6 +67,9 @@ func test_every_built_module_with_teardown_is_in_built_in_order() -> void:
 	expected.append_array([services.sound, services.kit])
 	assert_true(services.built[expected.size()] is TitleOwner, "stage 10 (f): the title's owner after the kit")
 	expected.append(services.built[expected.size()])
+	assert_true(services.built[expected.size()] is LoadingOwner,
+			"stage 10 (f): the Loading sheet's owner after the title's (interface kit story 044)")
+	expected.append(services.built[expected.size()])
 	expected.append(services.options_handout)
 	assert_eq(services.built, expected)
 

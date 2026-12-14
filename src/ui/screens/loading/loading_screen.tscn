@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/loading/loading_screen.gd" id="1_loading"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_plate.gd" id="2_plate"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_status_line.gd" id="3_line"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_working_mark.gd" id="4_mark"]
+
+[node name="LoadingScreen" type="Control"]
+script = ExtResource("1_loading")
+piece_id = &"loading"
+arrival_path = NodePath("WorkingLine")
+
+[node name="Table" type="Control" parent="."]
+script = ExtResource("2_plate")
+look_kind = &"table_top"
+piece_id = &"table"
+
+[node name="WorkingLine" type="Control" parent="."]
+script = ExtResource("3_line")
+piece_id = &"working_line"
+place_u = Rect2(180, 170, 280, 20)
+anchor_to = 1
+text_key = &"loading.working"
+
+[node name="Mark" type="Control" parent="."]
+script = ExtResource("4_mark")
+piece_id = &"working_mark"
+place_u = Rect2(620, 340, 12, 12)
+anchor_to = 1
