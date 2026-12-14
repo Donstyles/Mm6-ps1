@@ -1083,3 +1083,25 @@ director. Decision 9 changes in two lines:
   nothing (Decision 2's `bind_*` rule). Save-and-load story 001, ruled at its default (save-and-load
   EPIC lead rulings: the listing owed at this record's next revision).
 
+## Amendment 2026-12-14 (second): the clock pair travels with a pre-filled clock source
+
+Ruled by the technical director on 2026-12-14, from boot story 018's lead ruling 5 (asked by its
+builder notes, decision 6 and question 4). Decision 9 stands; this widens its pre-fill list by two
+fields under one rule. Where this section and the text above differ, this section is the later word.
+
+- Decision 9, "What a test may pre-fill": `clock_view` and `clock_writer` may be pre-filled, but only
+  together with `clock_source`: all three or none. A `ManualClockSource` writes through the
+  `ClockWriter` it is given in `_init`, and Game flow (stage 5) and the frame loop (stage 12) read
+  the record's `clock_view`. A source pre-filled over a writer of its own, while stage 1 builds
+  another pair, would drive clocks that nothing reads. So the test makes the view, the writer over
+  that view and the source over that writer, and hands the three in.
+- The two are concrete (ADR-0004 Decision 5), not narrow bases. They are admitted as the clock
+  source's partners, not under the narrow-base rule, which is unchanged for every other field.
+  Stage 1 already builds each only if it is null, so no stage line changes, and App adds no check
+  that the three match: a test that pre-fills them apart sees clocks that never move, and its own
+  assertions fail.
+- Key Interfaces: in `src/app/services.gd`, `clock_view` and `clock_writer` read
+  `# pre-fillable, with clock_source only`.
+- Validation 13: the pre-filled `ManualClockSource` comes with its `clock_view` and `clock_writer`.
+  Tests: `tests/integration/app/app_whole_game_boot_test.gd`; `app_closing_probe.gd` and
+  `app_boot_stages_two_to_six_test.gd` in the same folder already pre-fill the three this way.
