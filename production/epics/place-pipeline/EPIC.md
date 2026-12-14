@@ -204,6 +204,10 @@ Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". Th
 | 077 | [In CI every baked place draws the same picture with `PieceCuller` on and off from every eye of its benchmark route and 500 seeded walkable eyes, and its worst view stays within the counts with culling on](story-077-culling-never-changes-the-picture.md) | Integration | Ready | 2 | ADR-0020 (D2, Validation 1, 2), ADR-0013 |
 | 078 | [In the non-release marking mode a key turns culling off and on, and the owner can mark what vanished at that spot](story-078-culling-key-in-marking-mode.md) | Integration | Ready | 2 | ADR-0020 (D2), ADR-0001 |
 | 079 | [A mover's shadow takes the shadow tone of the ground it falls on: `sun_keep` is baked per corner in the shader's light space, written in `CUSTOM1`, and used by the sun's cut](story-079-shadow-tone-per-corner.md) | Logic | Complete | 2 | ADR-0001 (D6, revised 2026-12-14), ADR-0002 (D7) |
+| 080 | [The finer sun split at a quarter of its cost with gate court's stills unchanged, the light reused by hash, and seconds per step in the report](story-080-finer-sun-split-at-a-quarter-light-reused-by-hash.md) | Logic | Ready | 2 | ADR-0001 (amendment 2026-12-14 (d)), ADR-0013 (amendment 2026-12-14 (b)) |
+| 081 | [Report lines: the pieces within route reach and the activity job's frames per class, and the floor under cover](story-081-report-route-reach-job-frames-and-floor-under-cover.md) | Logic | Ready | 2 | ADR-0020 (amendment 2026-12-14 (b)), ADR-0001 (amendment 2026-12-14 (d)), ADR-0002 (amendment 2026-12-14 (fourth)) |
+| 082 | [A figure in the passage: the shade patch under cover at least 20 in 255, checked in a gate court picture before anything changes](story-082-a-figure-in-the-passage-patch-under-cover.md) | Visual/Feel | Ready | 2 | ADR-0002 (amendment 2026-12-14 (fourth)), ADR-0001 |
+| 083 | [`face_keep` written beside `face_light`, and `ground_keep` in the figure shader](story-083-face-keep-beside-face-light-and-ground-keep.md) | Logic | Blocked (ADR-0014 Proposed; figure shader not built) | 2 | ADR-0014 (amendment 2026-12-14 (second)), ADR-0001 (D6) |
 
 
 ### The first playable milestone

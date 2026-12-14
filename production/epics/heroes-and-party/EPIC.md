@@ -92,6 +92,7 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 021 | [App builds H&P, registers every stats file, hands `PartyStats` to Movement, F5 step, `party_down` wired](story-021-app-builds-heroes-and-party.md) | Integration | M | 2 | Done | 001, 003, 004 (013 for its M3 half) | ADR-0005, ADR-0004, ADR-0006, ADR-0018 |
 | 022 | [The build in new game, load and "Try again"; fields registered, writer collected](story-022-the-build-in-new-game-load-and-try-again.md) | Integration | M | 3 | Done | 017, 020, 021 | ADR-0005, ADR-0018, ADR-0008, ADR-0004 |
 | 023 | [Bounded work: 36 finals for 36 changes; the 0.5 ms recorded](story-023-bounded-work-and-the-half-millisecond.md) | Integration | M | 3 | Done | 008, 015 | ADR-0013, ADR-0018 |
+| 024 | [The busy frame inside named worst frame (h): the three GDScript steps; `BUDGET_MS` names (h)](story-024-the-busy-frame-inside-named-worst-frame-h.md) | Integration | M | 3 | Ready | 023 | ADR-0013 (amendment 2026-12-14 (b)), ADR-0018 |
 
 23 stories: 17 Logic, 6 Integration, 0 Visual/Feel, 0 UI, 0 Config/Data; 0 Blocked. Estimates: 5 S, 16 M, 2 L.
 
