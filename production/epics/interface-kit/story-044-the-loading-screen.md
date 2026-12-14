@@ -145,3 +145,67 @@ Each picture was read back: the table top's oak over the whole window, "Loading"
 1. Accepted: the two test edits outside the file list (`app_boot_stage_one_test.gd` built order, `app_start_up_try_again_test.gd` orphan count allowing the kept Loading root).
 2. The hand voice stands for now (every voice is the fallback face, so the picture is the same); when the faces differ, the two `status_line` rows move to the reading face as AC-4 says.
 3. Story 044 is Done. The art-director reviews picture 01: madder "Loading" on the oak ground looks low in contrast to the lead, and the hand beside it draws exactly like a focused menu choice. A follow-up story takes whatever the review asks.
+
+
+## Art-director review (2026-12-14)
+
+All five pictures were read: 01 and 02 at 1280x720, 03, 01 at 1440x1080 and 01 at 2560x1080. Checked against: the art bible's Section 4 "Interface palette", "Measured" and Section 7 "Readability" (`design/art/art-bible.md`); Interface foundation rules 6, 7, 10 and 11 and its Edge Cases (`design/gdd/interface-foundation.md`); and `design/accessibility-requirements.md` (rows "Text contrast, read lettering" and "Contrast of interface graphics", WCAG 2.1 1.4.3 and 1.4.11 used as yardsticks).
+
+The parts that pass: the table top covers every pixel. The working mark sits `edge_margin` in at the sheet frame's lower right at all three sizes. At a quarter turn in 02 it is easy to tell apart from the spoke-up mark in 01. Brass on oak clears the 3:1 graphics floor. The world is not seen anywhere. Story 044 stays Done, and the two items below go to a follow-up story.
+
+### Measurements
+
+WCAG 2.1 relative luminance, worked out from the shipped data rows (`assets/data/ui/ui_grounds.json`, `assets/data/ui/ui_inks.json`). The table top in the pictures matches the `oak` row, which is `5C3E24`. No pixel sampler was run in this review. These figures are for flat tones. The anti-aliased edges of the `hand`-voice strokes, about 2 px wide at 1280x720, read lower than the figures say.
+
+| Pair, as drawn or proposed | Foreground | Ground | Ratio | Floor | Result |
+|---|---|---|---|---|---|
+| "Loading", Focused (as built) | `madder` 157,31,24 | `oak` 92,62,36 | **1.22 : 1** | 4.5 : 1 (read lettering) | Fails by 3.7x |
+| The under-stroke (as built) | `madder` | `oak` | 1.22 : 1 | 3 : 1 (graphic) | Fails |
+| "Loading", Rest look on the same ground | `ink` 50,38,25 | `oak` | 1.52 : 1 | 4.5 : 1 | Fails. A colour swap alone does not fix it |
+| Brass hand and working mark | `bright_brass` 200,164,84 (assumed tone of the brass pieces) | `oak` | 4.10 : 1 | 3 : 1 (graphic) | Passes |
+| Proposed: Rest look on a vellum slip | `ink` | `vellum` 226,212,178 | 10.02 : 1 | 4.5 : 1 | Passes |
+| Proposed: madder on a vellum slip (for reference) | `madder` | `vellum` | 5.41 : 1 | 4.5 : 1 | Passes |
+
+The art bible already predicted the failing pair. "Measured" lists Madder on Oak at 1.3 : 1 for the flat palette.
+
+### Concern 1, contrast: FAIL
+
+At 1.22 : 1, the madder "Loading" on oak is the lowest-contrast lettering in the kit. It breaks three written rules, and taste does not enter into it:
+
+- Interface foundation rule 7 says lettering appears only in its five pairs, and "The kit offers no other pair". Madder is allowed on vellum only. The status-line rows say `"ground": "vellum"`, but no vellum is drawn under the line. The line sits straight on the `table_top` plate, whose ground is `oak`. The data says vellum and the picture shows oak.
+- The accessibility requirements set a floor of 4.5 : 1 for all read lettering, measured on vellum ("The kit offers no other pair"). 1.22 : 1 is far below it.
+- Art bible Section 2, the "Menus and inventory" state, asks for "strong text contrast". Section 4 says "The main pair is dark ink on vellum, as in a book."
+
+The cause is in the layout, not in the palette. Rule 10 says a sheet is "a thing lying on a table (a book, a map, a tray), and the table top is its ground." The Loading sheet has the table but nothing lying on it, so its line is lettered on bare wood.
+
+**Fix (follow-up story, no GDD change):** put the line on a small slip of vellum lying on the table.
+
+1. In `src/ui/screens/loading/loading_screen.tscn`, add a `KitPlate` named `Slip`, with `look_kind` `plate` (the existing `plate`/`rest` row, `"ground": "vellum"`), placed against the sheet frame. Make `WorkingLine` its child. The plate gets the kit's shadow and edge as every plate does.
+2. Starting figures: `Slip` at `Rect2(256, 164, 128, 32)` units against the sheet frame, centred on (320, 180). `WorkingLine` shrinks from `Rect2(180, 170, 280, 20)` to `Rect2(260, 170, 120, 20)`, so it stays one hand line high and above `min_target`. "Loading" is about 48 units wide, which leaves room for the margins. The slip must also hold the longest localisation of `loading.working`. If the slip is sized to the words, cap it at the old 280-unit width.
+3. Set `arrival_path` to `Slip` so the slip and its line arrive together (formula 9). The table and the mark stay in place on the first frame, as AC-4 requires.
+4. Re-shoot AC-4's five pictures. Add a check that samples the darkest vellum tone under the letters, per the accessibility doc's test row "Text contrast".
+
+Rejected: a pale ink on oak (Parchment on Oak would be 6.3 : 1). That would be a new lettering pair, which needs a rule 7 change, and the art bible moved pale-on-dark off the main pair on 2026-12-12. A cut-brass plaque (`dark_cut` on `bright_brass`, about 6.7 : 1 on the stand-in tones) also passes, but cut brass is the kit's look for names and keys, and it would put the line in the same metal as the working mark. Vellum is the right material for the one thing on this screen that is read.
+
+### Concern 2, does the hand read as a menu: FAIL
+
+Yes. Picture 01 shows a one-item menu: a single centred line, in madder, underlined, with the brass hand pointing at it. Rule 7 makes this the Focused look of a choice, and the bible calls the hand "the kit's one sign of focus... this is where the player's hands are." By the time Loading first shows, the player has seen this exact look on the title screen meaning "press confirm here." On Loading, confirm does nothing. The input context is Blocked, so the press gets no refusal cue either. Each launch would teach the player that the hand can point at something that does not respond. That weakens the one focus sign the whole kit relies on, and the fault is in the meaning, not the polish. To a modern eye the madder underline alone also reads as a link. Behind all of this, `KitStatusLine` copies the choice's Focused row, so it says "choice" visually even though it is not one.
+
+**Fix (needs a GDD change, then a follow-up story):** the status line keeps focus, because rule 11, rule 15 and the Edge Cases refusal still need a focusable piece, and the screen reader still speaks "Loading". It does not draw the Focused look.
+
+1. In `assets/data/ui/ui_look.json`, make the `status_line`/`focused` row identical to the `status_line`/`rest` row. Set `"ink": "ink"` (not `madder`), and delete `"stroke"`, `"stroke_u"`, `"hand"` and `"hand_gap_u"`. The hand is not shown. If `KitLookSchema` requires a hand on every `focused` row, the schema needs a carve-out for kind `status_line`, which is a tech-side check for the follow-up story.
+2. Together with the Concern 1 fix, the line becomes ink on a vellum slip at 10.0 : 1, the kit's plainest reading pair, with nothing that offers a press. The brass mark turning at the corner is then the screen's only motion, which is what the pattern library's P7 intends.
+3. The arrival cue (rule 41) and the rest of story 044's behaviour are unchanged.
+
+**GDD change, for the game designer** (`design/gdd/interface-foundation.md`). Today rule 11 says "Focus is always drawn, on both devices, by the brass hand of rule 7", so the data fix above breaks the GDD as written. The designer must rule first. The proposed amendment:
+
+- Rule 6's piece table: add a **Status line** row, described as "One line of words that takes focus only so that it is read and spoken; it cannot be chosen", with Takes focus "Yes (drawn as Rest)".
+- Rule 7: add the exception to the Focused row, or under the table. "A piece that cannot act (a status line) has no Focused look: with focus it is drawn as at Rest, with no hand, no madder and no stroke. The hand is shown only where `confirm` can do something."
+- Rule 11: change "Focus is always drawn ... by the brass hand" to "always drawn on a piece that can act".
+- Edge Cases, "If a screen has no piece that takes focus at all": no change. The status line still satisfies it.
+
+The alternative is to let a screen with no actionable piece open with no focus and announce its title. That changes the Edge Cases refusal, AC-11 and ADR-0011 Decision 6.1, and costs more for the same picture. I do not recommend it, but the choice is the game designer's.
+
+### For the follow-up story
+
+Order of work: the game designer's amendment to rules 6, 7 and 11 first. Then the follow-up story: the `ui_look.json` `status_line`/`focused` row set equal to Rest; the `Slip` plate in `loading_screen.tscn` with the new rects and `arrival_path`; and AC-4 re-shot with a contrast sample. Lead ruling 2, moving the two `status_line` rows to the reading face once the faces differ, still stands. With the hand gone, the reading face suits the line even better, because the line is read and not chosen.

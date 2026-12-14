@@ -2,7 +2,7 @@
 
 > **Status**: Approved
 > **Author**: project owner + agents
-> **Last Updated**: 2026-12-12
+> **Last Updated**: 2026-12-14 (a status line that takes focus and cannot act, and read lettering on vellum: rules 6, 7, 11, 41 and 44, Edge Cases, AC-08, AC-11, AC-71 and AC-72; from story 044's art-director review)
 > **Last Verified**: 2026-12-12
 > **Implements Pillar**: Pillar 5: A 1999 Showpiece (an interface of made things and pen lettering, and its line on usability); Pillar 4: Free Feet, Four Committed Hands (controller and mouse and keyboard as equals)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-12, twice. Both checks were run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. First pass, found and fixed: (a) Player Fantasy promised a screen "gone in the same frame", a prompt that "never" shows the wrong device and words that are never "cut off", each stronger than rules 21, 29 and 37 deliver; the sentences now say what the rules do. (b) Core Rules, rule 24: any system could stop a fight with a notice, against Pillar 4 and Game flow's rule 13; a notice over a running world now needs the player's own press. Second pass, after the owner saw the first mock-up and rejected its look ("i dont like the UI. its not beaitiful and diagetic. doesnt fit the game world. font too pixelated. not the style i was going for."): the hard-edged 640 by 360 lettering grid, the bitmap faces, the flat plates and the stepped motion are withdrawn. Rules 1 to 3, 5 to 7, 10, 20, 35 to 38, 42 and 45, formulas 1 to 3, 5, 8 and 9, and their criteria are rewritten for an interface of made things with smooth lettering; how focus, screens, notices, prompts, keys and typing behave is unchanged. Standing concerns: (1) the owner has been sent the second mock-up and has not answered, so the new look is the authoring agent's reading of the verdict. (2) Every piece is now a small painting, which costs more art than flat plates did (Visual/Audio Requirements). (3) Core Rules, rule 8: letting focus rest on pieces that cannot be used costs extra presses in a long list, a small price in the player's time paid for clarity; to be judged in the menu proof. (4) Core Rules, rule 10: the mock-up's party rail takes two thirds of the screen's width; whether that keeps the owner's "No full opaque bands" is the owner's to say.
@@ -245,6 +245,7 @@ Nothing is drawn as a one-off.
 |---|---|---|
 | Plate | An opaque ground that is a made thing (a sheet of vellum, an oak board, a piece of brass, a leather cover), with optional trim, holding other pieces | No |
 | Label | One line of words | No |
+| Status line | One line of words that takes focus only so that it is read, and spoken by a screen reader where one is on; it cannot be chosen and cannot act (rule 7; added 2026-12-14, story 044's art-director review) | Yes (drawn as Rest) |
 | Text block | Wrapped words in the reading face; scrolls when longer than its box | Only when it scrolls |
 | Choice | A line of words that can be chosen | Yes |
 | Key | A square brass tile carrying one mark or a short word | Yes |
@@ -282,8 +283,8 @@ and a hero's bars are never a pair of thin uprights. The mock-up's first
 pictures broke all three and were redrawn.
 
 **7. States of a piece.** Every piece that takes focus is in exactly one of
-these states, and each differs from the others by shape as well as by tone.
-They are listed here so that every screen shows them the same way.
+these states, and each differs from the others by shape as well as by tone,
+except on a piece that cannot act (below). They are listed here so that every screen shows them the same way.
 
 | State | A line of words (a choice, a toggle, a stepper, a row) | A tile, a cell or a picture |
 |---|---|---|
@@ -292,6 +293,18 @@ They are listed here so that every screen shows them the same way.
 | Pressed | The Focused look with the hand driven up against the words and the stroke heavy, for `press_time` | The piece set down into its seat, for `press_time` |
 | Unavailable | Faded ink, struck through with one stroke | The piece dulled, with one stroke cut across it |
 | Unavailable with focus | The Unavailable look with the brass hand beside it | The Unavailable look with the brass hand above it |
+
+A **piece that cannot act** has no Focused look. The status line is the kit's
+one such piece (rule 6): with focus it is drawn as at Rest, with no brass
+hand, no madder and no stroke, and since `confirm` does nothing on it, it has
+no Pressed look either. The hand is shown only where `confirm` can do
+something. Every other piece that takes focus can act, an Unavailable one
+included: `confirm` on it is refused (rule 8), and it keeps its hand. Decided
+2026-12-14, from story 044's art-director review
+(`production/epics/interface-kit/story-044-the-loading-screen.md`,
+"Art-director review (2026-12-14)", Concern 2): on the Loading sheet the hand
+beside a line that could not be chosen drew a one-item menu, and taught the
+player that the hand can point at something that does not answer.
 
 The **brass hand** is the kit's one sign of focus: a small brass drop with a
 point. It is the same piece that marks which hero is up on the HUD, and it
@@ -323,6 +336,13 @@ Lettering appears only in these pairs:
 The figures are worked out from the mock-up's own tones and are *starting
 figures*. The kit offers no other pair. Lettering is cut only in brass that is
 kept bright: on old, patchy brass the mock-up's names could not be read.
+
+Read lettering sits on vellum: ink on vellum is the one pair for everything
+read, and no lettering is put straight on a table top's oak. So a line that
+is read on a sheet whose table top is bare, such as a status line on the
+Loading sheet, sits on a slip of vellum lying on the table, a plate under
+rule 10. Recorded 2026-12-14 from story 044's art-director review, Concern 1:
+the Loading sheet lettered its line in madder straight on oak, at 1.22 to 1.
 
 **8. An unavailable piece keeps its place and takes focus.** A piece that
 cannot be used now is not removed and not skipped. It is drawn Unavailable,
@@ -376,7 +396,9 @@ asked about the undimmed world and did not speak of it.
 
 **11. One focus.** While a screen is open, exactly one of its pieces has focus,
 whichever device is in use. Focus is always drawn, on both devices, by the
-brass hand of rule 7. There is one focus, not one for the pointer and another
+brass hand of rule 7 on a piece that can act. A status line, which cannot
+act, has focus but shows it no way: it looks as at Rest (rule 7; 2026-12-14,
+story 044's art-director review). There is one focus, not one for the pointer and another
 for the keys: whichever device moved last decides where it is.
 
 While exploring there is no focus, and the brass hand is never drawn for the
@@ -825,7 +847,8 @@ typed; a screen arrived; a notice raised; a message shown.
   jitter.
 - **One press, one cue.** Each `confirm`, click, `back`, `secondary` or tab
   press asks for one cue, on the frame it is read, except a press dropped by
-  rule 16, which asks for none (rule 44): the refusal cue if it is
+  rule 16, and a `confirm` or click on a status line (rule 7), which ask for
+  none (rule 44): the refusal cue if it is
   refused; otherwise the page cue for a tab press, the key cue for a key of
   the letter board, and the confirm or back cue (or the screen's own, above)
   for the rest. What the press then causes plays no cue of its own: no focus
@@ -868,8 +891,10 @@ and a slowed world never slows a prompt.
 on an open screen gives the player something to see and to hear on the frame
 it is read: the act, or the refusal with its reason. The silent cases, the
 only presses that may do nothing, are these: `navigate` toward an edge with no
-piece beyond it and no wrap (rule 12), and the later of two acts in one frame,
-which is dropped with no cue and no outcome (rule 16; ruling R62).
+piece beyond it and no wrap (rule 12); the later of two acts in one frame,
+which is dropped with no cue and no outcome (rule 16; ruling R62); and
+`confirm` or a click on a status line, which cannot act and gives no look, no
+cue and no outcome (rule 7; 2026-12-14, story 044's art-director review).
 
 #### The pointer
 
@@ -1331,7 +1356,10 @@ never overshoots. The art bible's limit is 0.15 s, the top of the range.
   the first piece that takes focus in reading order, and the fault is written
   to the developers' log.
 - **If a screen has no piece that takes focus at all**: it is refused when it
-  is defined, at start-up, and reported. It is never opened.
+  is defined, at start-up, and reported. It is never opened. A status line
+  takes focus (rule 6), so a screen whose only such piece is a status line,
+  as the Loading sheet's is, satisfies this and is not refused (2026-12-14,
+  story 044's art-director review).
 - **If two pieces score the same for a direction**: the tie rules of formula 4
   decide, so the answer is the same every time.
 
@@ -1573,7 +1601,7 @@ feedback, so that every screen gives the same.
 
 | Event | Visual Feedback | Audio Feedback | Priority |
 |-------|----------------|---------------|----------|
-| Focus moves | The brass hand and the Focused look on the new piece, at once | A tick | High |
+| Focus moves | The brass hand and the Focused look on the new piece, at once; a status line keeps its Rest look (rule 7) | A tick | High |
 | An act is confirmed | The piece shows its Pressed look for `press_time` | A confirming cue | High |
 | `back` | The innermost open thing is gone in one frame | A closing cue | High |
 | A refusal | The reason line says why; the piece shows no Pressed look | A refusal cue, which no screen may remove | High |
@@ -1825,7 +1853,7 @@ checked to within one frame.
 **Pieces**
 
 - [ ] **AC-08** (rule 7, UI) **GIVEN** the kit sheet, **THEN** every piece that
-  takes focus is shown in each of the five states, and in a greyscale copy of
+  takes focus, except a status line (AC-71), is shown in each of the five states, and in a greyscale copy of
   the screenshot each state shows its shape signs and no other's: Rest, no
   brass hand and no stroke; Focused, the brass hand and (for words) the stroke
   under them; Pressed, the hand driven against the words and a heavy stroke,
@@ -1844,7 +1872,9 @@ checked to within one frame.
 - [ ] **AC-11** (rules 9 and 19, Logic) **GIVEN** a screen definition with a key
   15 units wide, or with no piece that takes focus, or naming a mode Game flow
   does not know, **WHEN** definitions are checked at start-up, **THEN** each is
-  refused and reported, and the screen cannot be opened.
+  refused and reported, and the screen cannot be opened. **GIVEN** a screen
+  definition whose only piece that takes focus is a status line, **THEN** it
+  is not refused (AC-72).
 - [ ] **AC-12** (rule 10, Logic) **GIVEN** a 16:9 canvas and `edge_margin` 8,
   **WHEN** over-world pieces 624 and 640 units wide, and one 344 units high,
   are checked, **THEN** each is reported; one 623 units wide is not.
@@ -2163,6 +2193,21 @@ checked to within one frame.
   four, **WHEN** a test sheet opens and closes instead, **THEN** the fourth
   still shows after it closes (AC-64).
 
+**Added at revision, 2026-12-14** (story 044's art-director review)
+
+- [ ] **AC-71** (rules 6, 7 and 11, a status line, UI) **GIVEN** the kit sheet
+  showing a status line at Rest and the same status line with focus, **WHEN**
+  a screenshot is taken, **THEN** within the line's box the focused look is
+  the same as the rest look: ink lettering, no brass hand, no madder and no
+  stroke.
+- [ ] **AC-72** (rules 7, 41 and 44, Edge Cases, a status line, Integration)
+  **GIVEN** a test sheet whose only piece that takes focus is a status line,
+  **WHEN** definitions are checked at start-up, **THEN** it is not refused;
+  **WHEN** it opens, **THEN** the status line has focus. **WHEN** `confirm` is
+  pressed, and when the line is clicked, **THEN** nothing happens: no Pressed
+  look, no outcome, and no cue of any kind is asked for over that frame and
+  the next.
+
 ## Open Questions
 
 The project has no dates, so each deadline is the piece of work that needs the
@@ -2217,3 +2262,4 @@ answer.
 | Where does a fresh `navigate` go at the end of a list or grid? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R63): a named neighbour wins, then the nearest piece by formula 4; only when neither gives a piece does a list wrap to its other end and a grid to the far end of the same column or row; a repeat never wraps (rule 12; AC-16). Stands until the owner overrules it. |
 | Does Game flow depend on this system, and which screens of the combat room are this kit's? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R76): each depends on the other. Game flow depends on this system softly: the notices of its rules 17 and 18 and the combat room's bare screens are drawn with this kit (Dependencies). The bare pause screen with its draught rows and the stand-in Defeat's bare screen are panels of this kit, owned by Game flow (its rules 11 and 11b; rulings R36 and R37; rule 10 here). Stands until the owner overrules it |
 | What is the tallest and the widest screen the interface is laid out for, and what happens to a message that is waiting when the base mode changes? | Coordinating agent | After the closing check | Decided 2026-12-12 after the closing check (ruling R88): shapes from 4:3 to 32:9, so a canvas from 640 by 480 to 1280 by 360 units and an edge frame 360 to 480 units high; outside them the game runs and pieces keep their anchors, with nothing more promised or tested (rules 3 and 5, formulas 2 and 3, Edge Cases, AC-69). A waiting message is dropped when the base mode changes, as a showing one is (rule 25, States table 5, AC-70). Two choices made at the closing check stand by R88: a held direction ticks at each step and a step one frame early may lose its tick (rule 41), and interface art is painted at 12 screen pixels to a unit so that it is only ever scaled down (Visual/Audio Requirements). Stands until the owner overrules it. |
+| Does a piece that cannot act, such as the Loading sheet's status line, draw the brass hand when it has focus? | Game designer | After story 044's art-director review | Decided 2026-12-14 by the game designer, the lead accepting the art director's recommended route (`production/epics/interface-kit/story-044-the-loading-screen.md`, "Art-director review (2026-12-14)", Concern 2): no. The status line takes focus so that its words are read, is drawn as at Rest with focus, and cannot act; the hand is drawn only on a piece that can act; `confirm` or a click on it is silent (rules 6, 7, 11, 41 and 44; Edge Cases; AC-11, AC-71, AC-72). Rejected: a screen with no piece that can act opening with no focus and announcing its title, which would change the Edge Cases refusal, AC-11 and ADR-0011 Decision 6.1 for the same picture. Read lettering sits on vellum, so a status line on a bare table sits on a vellum slip (rule 7, Concern 1). Stands until the owner overrules it. |
