@@ -43,3 +43,7 @@ Story 090 tried to build two worn flights inside a three-layer test place and me
 
 - Depends on: story 090 (its place, for the last criterion)
 - Unlocks: stories 058, 060, 062 (layered places with flights)
+
+## Lead note (2026-12-14, night)
+
+Story 090 ruling 20 fixed an edge-sampling fault in the clearance check. Re-run each fault listed under Context before building for it: some may have been that fault.

@@ -21,6 +21,10 @@ const MID: float = 1.25
 const HIGH: float = 2.5
 ## Rule 25's head room (party-movement-and-camera.md): the boundary the clearance check holds to.
 const HEAD_ROOM: float = 2.0
+## A real overhang: a floor this far under a slab (ruling 20 of story 090).
+const OVERHANG: float = 1.0
+## A roof over the step fixture, its ceiling this high.
+const ROOF: float = 5.0
 ## The join end's reach to walkable floor (the story's 0.5 m), and a step either side of it.
 const END_REACH: float = 0.5
 const JUST_IN: float = 0.45
@@ -224,6 +228,32 @@ func test_a_bridge_with_no_underside_of_its_own_fails_naming_both() -> void:
 	assert_eq(errors.size(), 1, str(errors))
 	if errors.size() == 1:
 		assert_true(errors[0].contains("road #1") and errors[0].contains("bridge #1") and errors[0].contains("no underside"), errors[0])
+
+
+func test_a_step_whose_two_floors_share_an_edge_line_passes() -> void:
+	var errors: PackedStringArray = PackedStringArray()
+	var lines: PackedStringArray = PackedStringArray()
+	PlaceRouteGraph.clearance(_step(), _floors([LOW, MID]), errors, lines)
+	assert_eq(errors, PackedStringArray(), "the higher floor meets the lower along one line and stands over none of it")
+
+
+func test_a_step_under_a_roof_reads_the_roof_not_the_higher_floor_s_edge() -> void:
+	var errors: PackedStringArray = PackedStringArray()
+	var lines: PackedStringArray = PackedStringArray()
+	var triangles: Array[BuilderTriangle] = _step()
+	triangles.append_array(_quad(Vector3(0, ROOF, 0), Vector3(20, ROOF, 0), Vector3(20, ROOF, 4), Vector3(0, ROOF, 4), Vector3.DOWN, &"ceiling"))
+	triangles.append_array(_quad(Vector3(0, ROOF + 0.5, 0), Vector3(20, ROOF + 0.5, 0), Vector3(20, ROOF + 0.5, 4), Vector3(0, ROOF + 0.5, 4), Vector3.UP, &"roof"))
+	PlaceRouteGraph.clearance(triangles, _floors([LOW, MID, ROOF + 0.5]), errors, lines)
+	assert_eq(errors, PackedStringArray(), "the higher floor's edge is not over the lower floor; the ceiling is")
+
+
+func test_a_floor_one_metre_under_a_slab_still_fails_naming_both() -> void:
+	var errors: PackedStringArray = PackedStringArray()
+	var lines: PackedStringArray = PackedStringArray()
+	PlaceRouteGraph.clearance(_road_and_bridge(OVERHANG, true), _floors([LOW, OVERHANG + 0.5]), errors, lines)
+	assert_eq(errors.size(), 1, str(errors))
+	if errors.size() == 1:
+		assert_true(errors[0].contains("road #1") and errors[0].contains("bridge #1") and errors[0].contains("1.00 m"), errors[0])
 
 
 func test_a_road_under_a_solid_bridge_keeps_its_navigation_unbroken() -> void:
@@ -451,6 +481,16 @@ func _road_and_bridge(under: float, solid: bool) -> Array[BuilderTriangle]:
 		out.append_array(_quad(Vector3(8, under, -2), Vector3(12, under, -2), Vector3(12, under, 6), Vector3(8, under, 6), Vector3.DOWN, &"bridge"))
 		out.append_array(_quad(Vector3(8, under, -2), Vector3(8, top, -2), Vector3(8, top, 6), Vector3(8, under, 6), Vector3.LEFT, &"bridge"))
 		out.append_array(_quad(Vector3(12, under, -2), Vector3(12, top, -2), Vector3(12, top, 6), Vector3(12, under, 6), Vector3.RIGHT, &"bridge"))
+	return out
+
+
+## A step: a lower floor (x 0 to 10, z 0 to 4, at `LOW`), a riser at x 10 facing the lower floor,
+## and a higher floor (x 10 to 20, at `MID`), so the two floors share the edge line x 10 in plan.
+func _step() -> Array[BuilderTriangle]:
+	var out: Array[BuilderTriangle] = []
+	out.append_array(_quad(Vector3(0, LOW, 0), Vector3(10, LOW, 0), Vector3(10, LOW, 4), Vector3(0, LOW, 4), Vector3.UP, &"low"))
+	out.append_array(_quad(Vector3(10, LOW, 0), Vector3(10, MID, 0), Vector3(10, MID, 4), Vector3(10, LOW, 4), Vector3.LEFT, &"riser"))
+	out.append_array(_quad(Vector3(10, MID, 0), Vector3(20, MID, 0), Vector3(20, MID, 4), Vector3(10, MID, 4), Vector3.UP, &"high"))
 	return out
 
 

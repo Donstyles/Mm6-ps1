@@ -206,7 +206,7 @@ func _check_place(place_name: StringName, catalog: PlaceCatalog) -> void:
 	if manifest == null:
 		_expect(false, "%s: the catalog holds its manifest" % place_name)
 		return
-	var bytes: int = ceili((manifest.pieces.size() + 0.0) / 8.0)
+	var bytes: int = ceili((manifest.pieces.size() / 2) / 8.0)  # `pieces` holds two ints a piece
 	_expect(manifest.seen_bits.size() > 0, "%s: the bake wrote a visibility table (without one nothing is culled)" % place_name)
 	_write_haze(manifest)
 	var threaded: ThreadedPlaceFiles = ThreadedPlaceFiles.new()
@@ -294,7 +294,7 @@ func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
 	if place_name == _plant_place:
 		var planted_piece: int = pieces.piece_at(arrival["from"])
 		_view.plant_miss(planted_piece, planted_piece)
-		_note("%s: whole-check planted miss: piece %s's bit cleared in its own row" % [place_name,
+		_note("%s: whole-check planted miss: %s, its bit cleared in its own row" % [place_name,
 				_piece_name(planted_piece)])
 
 	# Criteria 1 and 4: every eye, on and off; the worst view's counts with culling on.

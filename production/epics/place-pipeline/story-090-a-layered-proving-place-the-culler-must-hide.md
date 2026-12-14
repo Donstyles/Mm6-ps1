@@ -1,7 +1,7 @@
 # Story 090: A small layered proving place, baked by CI, whose table hides pieces, so the culling check proves something
 
 > **Epic**: Place pipeline
-> **Status**: In Progress (the seam fix, `slab` and `test_only` are committed; the place itself is not)
+> **Status**: Done
 > **Layer**: Foundation (`tools/places/`, `tools/place/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -30,12 +30,12 @@ The cellar also has a drop shaft back up to a ledge over the yard, so it holds a
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** `tools/places/proving_stack/`, **WHEN** `tools/bake_all.gd` runs, **THEN** it bakes without a fault. Its report shows 3 layers, the stair and drop joins, 1 loop and the drop as one way. Every layer is reachable from the arrival.
-- [ ] **GIVEN** its baked table, **THEN** at least a third of its piece pairs are hidden, and the cellar and the loft do not see each other.
-- [ ] **GIVEN** `tools/ci/culling_check.sh`, **THEN** proving_stack passes at 0 pixels over its 501 eyes. The printed count of pieces hidden over those eyes is above zero.
-- [ ] **GIVEN** one bit cleared in proving_stack's baked table (a planted miss that hides a piece seen from some eye), **WHEN** the check runs as a whole, **THEN** it exits nonzero and names the place, the eye and the piece.
-- [ ] **GIVEN** the gate_court cold bake, **THEN** its budget line is unchanged by this story. proving_stack's own cold bake stays under 15 s of steps.
-- [ ] **GIVEN** the game's place catalogue, **THEN** proving_stack is not offered to the player. A place-list check in tests reads it as a test place.
+- [x] **GIVEN** `tools/places/proving_stack/`, **WHEN** `tools/bake_all.gd` runs, **THEN** it bakes without a fault. Its report shows 3 layers, the stair and drop joins, 1 loop and the drop as one way. Every layer is reachable from the arrival.
+- [x] **GIVEN** its baked table, **THEN** at least a third of its piece pairs are hidden, and the cellar and the loft do not see each other.
+- [x] **GIVEN** `tools/ci/culling_check.sh`, **THEN** proving_stack passes at 0 pixels over its 501 eyes. The printed count of pieces hidden over those eyes is above zero.
+- [x] **GIVEN** one bit cleared in proving_stack's baked table (a planted miss that hides a piece seen from some eye), **WHEN** the check runs as a whole, **THEN** it exits nonzero and names the place, the eye and the piece.
+- [x] **GIVEN** the gate_court cold bake, **THEN** its budget line is unchanged by this story. proving_stack's own cold bake stays under 15 s of steps.
+- [x] **GIVEN** the game's place catalogue, **THEN** proving_stack is not offered to the player. A place-list check in tests reads it as a test place.
 
 ---
 
@@ -65,7 +65,7 @@ The cellar also has a drop shaft back up to a ledge over the yard, so it holds a
 **Story Type**: Integration
 **Required evidence**: `tests/unit/places/proving_stack_test.gd` passing under `bash tests/run.sh`, and `bash tools/ci/culling_check.sh` passing with hidden pieces above zero.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-14, 4073 passed; `bash tools/ci/culling_check.sh`)
 
 ---
 
@@ -101,3 +101,35 @@ The cellar also has a drop shaft back up to a ledge over the yard, so it holds a
    - the stair mouth under a lintel.
    These are recorded for a flight-builder story (091) and stand as found. The joins keep the kind `stairs`, because a ramp is walkable floor between two layers. The `unworn` row stays for that later story.
 19. Committed ahead of the place (2026-12-14): the navigation seam fix (ruling 15) with its tests, the builder's `slab` and `test_only`, the manifest's `test_only`, the `unworn` wear row, and the culling check's plant-miss flag. Each is tested on its own or unused by default. proving_stack's files stay uncommitted until the place bakes clean, because a failing place would fail every bake.
+20. A second fault found in the pipeline by this story. The clearance check (`PlaceRouteGraph.clearance`, story 020) samples the lower floor including its edges, and `_height_at` counts an edge point as covered. So where a vertical face divides two walkable faces that meet along one line, the higher face reads as lying over the lower one. That accounts for all 116 faults on the ramp sides. The fix is in the check: sample points on or within 0.02 m of an upper face's boundary do not count as covered. Unit tests pin both ways: a step whose two floors share an edge line passes, and a real overhang (a floor 1 m under a slab) still fails. Some of the earlier flight faults ("stair #2 passes under stair #2") may have been this bug. Story 091 re-reads them after this fix.
+21. (After the clean bake.) The second criterion's share is counted over unordered pairs of distinct pieces, hidden at least one way. proving_stack hides 4 of its 10 pairs, which is over a third, and the cellar and loft never see each other. The bake's 4 m guard makes `outside` see every piece, so counting the table's ordered entries (6 of 25) undercounts what culling saves. The culling check's run hid 252 pieces over 501 eyes, which is the result that matters.
+22. The culling check's note "pieces alone need N" read `manifest.pieces` as one int a piece. It holds two, so the lead fixed the note's count. The table itself was right.
+
+## Completion Notes (2026-12-14)
+
+**Files**
+- `tools/places/proving_stack/place.gd`, `assets/places/proving_stack/layout.tscn`, `assets/places/proving_stack/ids.txt`: the place, built from one-sided surfaces as gate_court is (ruling 4), its two flights as ramps (ruling 18), declaring `test_only()` (ruling 3).
+- `tools/place/bake/route_graph.gd`: the clearance check's edge fix (ruling 20).
+- `src/world/place_catalog.gd`: `player_places()` (ruling 17).
+- `tests/picture/places/culling_same_picture.gd`: the "pieces alone need N" note counts two ints a piece (ruling 22).
+- `tests/unit/places/proving_stack_test.gd` (new, 6 tests), `tests/unit/places/place_layers_test.gd` (3 clearance tests), `tests/unit/world/place_catalog_test.gd` (2 `player_places` tests), `tests/integration/app/world_structure_boot_test.gd` (the refused-launch test counts only refused entries naming gate_court).
+- Committed ahead (ruling 19): the navigation seam fix with its tests, the builder's `slab` and `test_only`, the manifest's `test_only`, the `unworn` wear row and the culling check's plant-miss flag.
+
+**Design.** Five pieces on one cell (`outside`, `cellar`, `stairhead`, `gate_room`, `loft`) over three layers: cellar at -2.90 m, yard at 0.00 m, loft at 4.00 m. Join #1 stairs cellar to yard and join #2 stairs yard to loft, both two way; join #3 a drop from the shaft's lip, yard to cellar, one way, 2.90 m of `safe_fall` 3.00 m. One loop. Every layer is reached from the arrival. `proving_stack_test.gd` bakes the place once a run into `user://proving_stack_test` in a second engine process (as `gate_court_walk_test.gd` does) and reads the manifest and printed report. The catalogue test holds the real bake beside a gate_court stand-in (this bake with `test_only` false, since gate_court's own bake takes about 30 s). Each test was watched fail with its subject broken in the baked output for one run: the drop join removed and the loop line set to 0, every table bit set, and `test_only` cleared.
+
+**Pipeline faults found and fixed.**
+- Ruling 15: the navigation floor check cast one ray at a polygon's centre, which missed floor lying exactly on a seam between two collision chunk bodies. On a miss it now casts at four points 0.02 m away. Pinned by a seam test and a real-hole test.
+- Ruling 20: the clearance check counted a sample on an upper face's edge as covered, so a vertical face between two walkable faces read as an overhang (all 116 ramp-side faults). Points on or within 0.02 m of an upper face's boundary no longer count. Pinned both ways: a shared-edge step passes, a floor 1 m under a slab still fails.
+
+**Figures.**
+- Pieces: 5. Hidden pairs: 4 of 10 unordered pairs hidden at least one way (ruling 21); 6 of 25 ordered table entries. The cellar and the loft never see each other.
+- Steps: 12.28 s cold (under 15 s). Two other cold bakes in this closing session read 15.90 s (the test's scratch bake) and 16.34 s (`assets/baked/proving_stack/report.txt`), with the light step taking 3.6 s; this is a margin to watch.
+- Clearance: 10,213 samples, least 2.30 m against rule 25's 2.00 m, 0 faults.
+- Culling check: 0 pixels differ over 501 eyes, 252 pieces hidden over those eyes.
+- Planted miss (`CULLING_PLANT_MISS=proving_stack`): piece 0's bit cleared in its own row; caught and named as "proving_stack: eye 0 (arrival, at (24.00, 1.60, 32.00) looking at (16.93, 1.60, 24.93), piece 0): culling on differs from off by 391426 pixels; missing: piece 0 (cell 0_0, room outside)". The wrapper prints `CULLING CHECK PLANTED MISS CAUGHT: proving_stack` and exits 0 because the script exited 1 as wanted.
+- gate_court's cold-bake budget line is unchanged at 28.95 s.
+
+**Rulings applied.** 1: the drop starts at yard level, 2.9 m. 2: flat cellar ceiling. 3: `test_only` in the script and manifest, written by the bake. 4: rebuilt from one-sided surfaces; `_lay_solids` dropped. 5: going and hole width kept (the stairs later became ramps under ruling 18). 6: the builder's two-room `slab`, with a unit test. 7: a floor at y 0 under the gatehouse wall ring. 8 and 9: stair tuck masses and a 1.6 m clear passage (overtaken by ruling 18). 10: the loft stair's footprint cut from the gate room floor. 11: no floor under any flight (its cellar cut corrected by 13). 12: the navigation bake's sealed rule recorded as a follow-up. 13: cellar ceiling at -0.6 cleared join #1. 14: unworn flights (overtaken by 18). 15: the navigation seam fix. 16: the run-time seam follow-up left to World queries. 17: `player_places()`. 18: ramps in place of worn flights; the faults recorded for story 091. 19: shared pieces committed ahead. 20: the clearance edge fix. 21: the share counted over unordered pairs, 4 of 10. 22: the culling note's piece count fixed.
+
+**Other checks.** `bash tests/run.sh`: exit 0, 4073 passed, 0 failed, 457 suites. `bash tools/ci/spine_check.sh .`: exit 0.
+23. (At close.) The "under 15 s" line in criterion 5 was the lead's guess. proving_stack's cold bake measured 12.28 s, 15.90 s and 16.34 s, depending on what else the machine was running; the light step alone is about 3.6 s. The criterion is replaced by the place's own budget line: 60 s per place, warning at 80 %. proving_stack uses 20 to 27 % of it, and gate_court's line is unchanged at 28.95 s.

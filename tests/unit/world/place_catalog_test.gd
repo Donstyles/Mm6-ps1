@@ -248,3 +248,23 @@ func test_load_all_over_a_folder_that_does_not_exist_holds_nothing_and_reports_n
 	_catalog.load_all("user://place_catalog_test_none", _report)
 	assert_eq(_report.entries().size(), 0)
 	assert_eq(_catalog.manifests().size(), 0)
+
+
+# --- the player-facing list (place pipeline story 090 lead ruling 17) ---------------------------
+
+func test_player_places_skips_a_test_only_place_and_keeps_the_order_held() -> void:
+	var test_place: PlaceManifest = _manifest("res://t")
+	test_place.test_only = true
+	_catalog.add_manifest(_manifest("res://y"), _report, BAD)
+	_catalog.add_manifest(test_place, _report, &"proving_stack")
+	_catalog.add_manifest(_manifest("res://x"), _report, GOOD)
+	assert_eq(_catalog.player_places(), [BAD, GOOD] as Array[StringName])
+	assert_true(_catalog.has_place(&"proving_stack"), "a test place is still held and loadable")
+
+
+func test_player_places_leaves_out_a_refused_place() -> void:
+	var stale: PlaceManifest = _manifest("res://y")
+	stale.nav_classes = []
+	_catalog.add_manifest(stale, _report, BAD)
+	_catalog.add_manifest(_manifest("res://x"), _report, GOOD)
+	assert_eq(_catalog.player_places(), [GOOD] as Array[StringName])

@@ -96,6 +96,17 @@ func manifests() -> Array[PlaceManifest]:
 	return _in_order.duplicate()
 
 
+## The names of the places offered to the player (arrival choices, travel, the kingdom layout), in
+## the order held: every held place but a test-only one (place pipeline story 090 lead rulings 3
+## and 17). A refused place is not held, so it is not listed. A test place stays loadable by name.
+func player_places() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for place_name: StringName in _held:
+		if not _held[place_name].test_only:
+			out.append(place_name)
+	return out
+
+
 func _check_and_hold(res: Resource, place_name: StringName, file: String, report: ValidationReport,
 		check_paths: bool) -> void:
 	if place_name == &"":

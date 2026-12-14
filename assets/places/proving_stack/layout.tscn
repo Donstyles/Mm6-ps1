@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_proot"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_pknob"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_pmark"]
+
+[sub_resource type="Resource" id="Resource_sunyaw"]
+script = ExtResource("2_pknob")
+name = &"sun_yaw"
+value = 135.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_sunpitch"]
+script = ExtResource("2_pknob")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[node name="layout" type="Node3D"]
+script = ExtResource("1_proot")
+place_name = &"proving_stack"
+place_seed = 9090
+knobs = Array[ExtResource("2_pknob")]([SubResource("Resource_sunyaw"), SubResource("Resource_sunpitch")])
+
+[node name="joins" type="Node3D" parent="."]
+
+[node name="cellar_stair_foot" type="Marker3D" parent="joins"]
+editor_description = "In the cellar, 1.5 m short of the cellar ramp's foot (it rises south to the stairhead)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.25, -2.9, 25)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+
+[node name="cellar_stair_head" type="Marker3D" parent="joins"]
+editor_description = "On the yard, 0.8 m out of the stairhead's south mouth."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.25, 0, 34.4)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+
+[node name="loft_stair_foot" type="Marker3D" parent="joins"]
+editor_description = "In the gate room, 1 m south of the loft ramp's foot (it rises north along the east wall)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, 25.5)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+
+[node name="loft_stair_head" type="Marker3D" parent="joins"]
+editor_description = "In the loft, on the landing 1 m past the loft ramp's head."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 4, 14.5)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+
+[node name="drop_lip" type="Marker3D" parent="joins"]
+editor_description = "On the yard, 0.8 m south of the drop shaft's open lip."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.5, 0, 18.8)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+
+[node name="drop_foot" type="Marker3D" parent="joins"]
+editor_description = "On the cellar floor under the drop shaft: 2.9 m below the lip (safe_fall is 3.0 m)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.5, -2.9, 17)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+
+[node name="arrival" type="Marker3D" parent="."]
+editor_description = "Where a test arrives: the yard's south-west, looking north-east across the yard."
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 24, 0, 32)
+script = ExtResource("3_pmark")
+id = "proving_stack/arrival/yard"
+kind = &"arrival"

@@ -60,6 +60,13 @@ const WALKABLE_Y: float = 0.5
 ## The clearance check's sampling step and its plan index's square, in metres.
 const CLEAR_STEP: float = 0.25
 const CLEAR_SQUARE: float = 2.0
+## How near an upper face's boundary a lower floor's sample may lie and not count as covered by
+## it (story 090, ruling 20), and in how many directions round the sample that is read.
+const EDGE_SLACK: float = 0.02
+const EDGE_DIRECTIONS: int = 8
+## How far a walkable face may rise or fall over `EDGE_SLACK` and still be the same floor running
+## on: twice the slack, above the 1.73 rise per metre of the steepest walkable face (`WALKABLE_Y`).
+const EDGE_RISE: float = 0.04
 ## The kind of an undeclared walked contact in the report.
 const WALK: StringName = &"walk"
 
@@ -299,6 +306,7 @@ static func clearance(triangles: Array[BuilderTriangle], floors: PackedFloat64Ar
 		if uppers.is_empty():
 			continue
 		uppers.sort()
+		var upper_set: PackedInt32Array = PackedInt32Array(uppers)
 		var x0: float = ceilf(rect.position.x / CLEAR_STEP) * CLEAR_STEP
 		var z0: float = ceilf(rect.position.y / CLEAR_STEP) * CLEAR_STEP
 		var x: float = x0
@@ -308,9 +316,9 @@ static func clearance(triangles: Array[BuilderTriangle], floors: PackedFloat64Ar
 				var plan: Vector2 = Vector2(x, z)
 				z += CLEAR_STEP
 				var y: float = _height_at(low, plan)
-				if is_nan(y) or not _any_over(solid, uppers, plan, y):
+				if is_nan(y) or not _covered(solid, upper_set, plan, y):
 					continue
-				var above: int = _nearest_above(solid, index.at(plan), plan, y)
+				var above: int = _nearest_above(solid, _near(index, plan), plan, y)
 				if above < 0:
 					continue
 				samples += 1
@@ -601,25 +609,73 @@ static func _height_at(tri: BuilderTriangle, plan: Vector2) -> float:
 	return tri.a.y * w.x + tri.b.y * w.y + tri.c.y * w.z
 
 
-# True when one of `uppers` stands over plan point `plan` above height `y`.
-static func _any_over(solid: Array[BuilderTriangle], uppers: Array[int], plan: Vector2, y: float) -> bool:
+# True when one face of `uppers` covers plan point `plan` above height `y` (`_whole`).
+static func _covered(solid: Array[BuilderTriangle], uppers: PackedInt32Array, plan: Vector2, y: float) -> bool:
 	for u: int in uppers:
 		var h: float = _height_at(solid[u], plan)
-		if not is_nan(h) and h > y:
+		if not is_nan(h) and h > y and _whole(solid, uppers, plan, y, h):
 			return true
 	return false
 
 
+# True when faces of `faces` stand at height `h` (above `y`) over every point round plan point
+# `plan` at `EDGE_SLACK`, in eight directions (story 090, ruling 20): the face over `plan`, or faces
+# running on from it without a step. A point on or within `EDGE_SLACK` of a face's boundary is not
+# covered by it, so a higher floor meeting a lower one along one line (a step, a ramp's side) does
+# not read as lying over it. The seam between two faces of one surface is covered, since the
+# surface runs on across it; another face further up does not cover the first one's edge.
+static func _whole(solid: Array[BuilderTriangle], faces: PackedInt32Array, plan: Vector2, y: float, h: float) -> bool:
+	for k: int in EDGE_DIRECTIONS:
+		var angle: float = TAU * float(k) / float(EDGE_DIRECTIONS)
+		if not _runs_on(solid, faces, plan + Vector2(cos(angle), sin(angle)) * EDGE_SLACK, y, h):
+			return false
+	return true
+
+
+# True when one of `faces` stands over plan point `plan` above height `y`, within `EDGE_RISE` of
+# height `h`: the same surface running on, not another one over or under it.
+static func _runs_on(solid: Array[BuilderTriangle], faces: PackedInt32Array, plan: Vector2, y: float, h: float) -> bool:
+	for f: int in faces:
+		var at: float = _height_at(solid[f], plan)
+		if not is_nan(at) and at > y and absf(at - h) <= EDGE_RISE:
+			return true
+	return false
+
+
+# The faces of `index` that could hold plan point `plan` or a point within `EDGE_SLACK` of it, so
+# `_whole` reads the faces round a point on an index square's border too.
+static func _near(index: PlaceFlatIndex, plan: Vector2) -> PackedInt32Array:
+	var lo: Vector2i = Vector2i(floori((plan.x - EDGE_SLACK) / CLEAR_SQUARE), floori((plan.y - EDGE_SLACK) / CLEAR_SQUARE))
+	var hi: Vector2i = Vector2i(floori((plan.x + EDGE_SLACK) / CLEAR_SQUARE), floori((plan.y + EDGE_SLACK) / CLEAR_SQUARE))
+	if lo == hi:
+		return index.at(plan)
+	var seen: Dictionary[int, bool] = {}
+	var out: PackedInt32Array = PackedInt32Array()
+	for sx: int in range(lo.x, hi.x + 1):
+		for sz: int in range(lo.y, hi.y + 1):
+			for i: int in index.at((Vector2(sx, sz) + Vector2(0.5, 0.5)) * CLEAR_SQUARE):
+				if not seen.has(i):
+					seen[i] = true
+					out.append(i)
+	out.sort()
+	return out
+
+
 # The nearest of `near` over plan point `plan` above height `y` (by more than a millimetre); -1.
+# A face that faces up counts only where it covers the point (`_whole`, ruling 20), so a floor
+# whose edge meets the point is passed over; a face that faces down (an underside, a ceiling)
+# counts to its edges, as it did before.
 static func _nearest_above(solid: Array[BuilderTriangle], near: PackedInt32Array, plan: Vector2, y: float) -> int:
-	var best: int = -1
-	var best_h: float = INF
+	var heights: Array[Vector2] = []
 	for i: int in near:
 		var h: float = _height_at(solid[i], plan)
-		if not is_nan(h) and h > y + 1e-3 and h < best_h:
-			best = i
-			best_h = h
-	return best
+		if not is_nan(h) and h > y + 1e-3:
+			heights.append(Vector2(h, float(i)))
+	heights.sort()
+	for row: Vector2 in heights:
+		if solid[int(row.y)].facing().y <= 0.0 or _whole(solid, near, plan, y, row.x):
+			return int(row.y)
+	return -1
 
 
 # The index of the highest of `sorted` floors at most `PlaceLayers.LAYER_SLACK` above `y`; 0 below all.

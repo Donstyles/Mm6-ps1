@@ -177,9 +177,20 @@ func test_a_refused_launch_place_is_a_stop_naming_it() -> void:
 	assert_true(report.stops_boot(), "a STOP")
 	assert_true(_stop_line(report).contains("gate_court") and _stop_line(report).contains("refused"),
 			_stop_line(report))
-	assert_eq(report.count_of(ValidationReport.Outcome.REFUSED), 1, "the catalog's own entry")
+	# Every baked place is refused under the changed class (story 090 bakes proving_stack beside the
+	# court), so the court's own entry is counted by name.
+	assert_eq(_refused_naming(report, "gate_court"), 1, "the catalog's own entry")
 	assert_not_null(services.start_up_failure)
 	assert_null(services.world)
+
+
+# How many REFUSED entries of `report` name `place_name`.
+func _refused_naming(report: ValidationReport, place_name: String) -> int:
+	var n: int = 0
+	for entry: ReportEntry in report.entries():
+		if entry.outcome == ValidationReport.Outcome.REFUSED and entry.as_line().contains(place_name):
+			n += 1
+	return n
 
 
 func _stop_line(report: ValidationReport) -> String:
