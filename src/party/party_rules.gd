@@ -2,8 +2,9 @@
 ## `PartyRules`): pure static functions over sealed records and plain values. Story 004 adds the
 ## catalogue's refusal rule; story 005 the new hero's rule (`check_new_hero`); story 006 the one
 ## modifier change's judgement (`check_change`, rule 13) and the counted totals formula 1 reads;
-## story 007 rule 15's `mark_counted`; story 011 the pool words and `can_spend` (rule 8);
-## `check_list` and `raise_natural` come with their stories (008, 010).
+## story 007 rule 15's `mark_counted`; story 011 the pool words and `can_spend` (rule 8); story
+## 008 the list's judgement on a scratch copy (`check_list`, rule 16, R91) and one change made on a
+## bearer's entries (`make_change`); story 010 rule 5's `raise_natural`.
 ##
 ## Example:
 ## [codeblock]
@@ -67,6 +68,8 @@ const NO_LABEL: StringName = &"no_label"
 const BEARER_FULL: StringName = &"bearer_full"
 ## A REMOVE of a modifier the bearer does not hold from that source.
 const NOT_HELD: StringName = &"not_held"
+## A change naming a hero or the party while there is no party (epic lead ruling 1; story 017).
+const NO_PARTY: StringName = &"no_party"
 
 ## Rule 8's refusal words for a pool command (story 011; ADR-0018 Decision 3), answered in
 ## `PoolAnswer.refused`. A slot outside 0 to 3 is `BAD_SLOT`.
@@ -235,3 +238,123 @@ static func mark_counted(entries: Array[ModifierEntry]) -> void:
 ## payment). Example: health 1, mana 66, cost 66: true; health 0, cost 0: false; cost -1: false.
 static func can_spend(health: int, mana: int, cost: int) -> bool:
 	return health > 0 and cost >= 0 and cost <= mana
+
+
+## Rule 16 and ruling R91 (ADR-0018 Decision 3 item 1): judges `changes` in order, each against
+## the state the earlier ones leave, on a scratch copy of the entries of only the bearers the list
+## names; `book` is read, never written. `catalogue` holds each bearer kind's entries, indexed by
+## `BearerId.Kind`; `heroes_open` is false in No party. Each change: a null one or a null bearer, or
+## a bearer not in `book`, is `UNKNOWN_BEARER`; a hero or the party while not `heroes_open` is
+## `NO_PARTY`; then `check_change` over the scratch entries. At the first refusal `out` names its
+## index and word and the answer is empty. Accepted (`out.accepted`): the scratch, by
+## `ModifierBook.key_of`, each value the bearer's whole `Array[ModifierEntry]` after the list
+## (copies: the book's entries are untouched), for the caller to swap in. An empty list is accepted
+## with an empty scratch. Example: at `max_modifiers_per_bearer`, REMOVE then ADD is accepted; ADD
+## then REMOVE is `BEARER_FULL` at index 0.
+static func check_list(book: ModifierBook, changes: Array[ModifierChange], catalogue: Array[Dictionary],
+		heroes_open: bool, tuning: PartyTuning, out: ChangeAnswer) -> Dictionary[String, Array]:
+	out.clear()
+	var scratch: Dictionary[String, Array] = {}
+	for at: int in changes.size():
+		var change: ModifierChange = changes[at]
+		var reason: StringName = _bearer_refusal(book, change, heroes_open)
+		if reason == &"":
+			var key: String = ModifierBook.key_of(change.bearer)
+			if not scratch.has(key):
+				scratch[key] = copy_entries(book.entries_of(change.bearer))
+			var held: Array[ModifierEntry] = scratch[key]
+			var stats: Dictionary = catalogue[change.bearer.kind]
+			reason = check_change(held, change, stats.get(change.stat_name, null), _named_in(catalogue,
+					change.stat_name), tuning)
+			if reason == &"":
+				make_change(held, change)
+		if reason != &"":
+			out.failed_index = at
+			out.reason = reason
+			scratch.clear()
+			return scratch
+	out.accepted = true
+	return scratch
+
+
+## Makes one change that `check_change` accepted on `entries` (one bearer's, in the order added),
+## in place: an ADD replaces the value, stack key and label of the source's modifier of that kind
+## on that stat, keeping its place, or appends a new one; a REMOVE takes that one away; a
+## REMOVE_ALL_OF_SOURCE every one of the source. Counting is not marked (`mark_counted`).
+static func make_change(entries: Array[ModifierEntry], change: ModifierChange) -> void:
+	match change.op:
+		ModifierChange.Op.ADD:
+			var at: int = held_index(entries, change.stat_name, change.kind, change.source_system, change.source_item)
+			var held: ModifierEntry
+			if at >= 0:
+				held = entries[at]
+			else:
+				held = ModifierEntry.new()
+				held.stat_name = change.stat_name
+				held.kind = change.kind
+				held.source_system = change.source_system
+				held.source_item = change.source_item
+				entries.append(held)
+			held.value = change.value
+			held.stack_key = change.stack_key
+			held.label = change.label
+		ModifierChange.Op.REMOVE:
+			var at: int = held_index(entries, change.stat_name, change.kind, change.source_system, change.source_item)
+			if at >= 0:
+				entries.remove_at(at)
+		ModifierChange.Op.REMOVE_ALL_OF_SOURCE:
+			for at: int in range(entries.size() - 1, -1, -1):
+				if entries[at].source_system == change.source_system and entries[at].source_item == change.source_item:
+					entries.remove_at(at)
+
+
+## A copy of `entries`, each a new `ModifierEntry` with the same fields (rule 17's listing and the
+## scratch of `check_list` never hand out or write the book's own).
+static func copy_entries(entries: Array[ModifierEntry]) -> Array[ModifierEntry]:
+	var copies: Array[ModifierEntry] = []
+	for entry: ModifierEntry in entries:
+		copies.append(copy_entry(entry))
+	return copies
+
+
+## A new `ModifierEntry` with `entry`'s fields.
+static func copy_entry(entry: ModifierEntry) -> ModifierEntry:
+	var copy: ModifierEntry = ModifierEntry.new()
+	copy.stat_name = entry.stat_name
+	copy.kind = entry.kind
+	copy.value = entry.value
+	copy.source_system = entry.source_system
+	copy.source_item = entry.source_item
+	copy.stack_key = entry.stack_key
+	copy.label = entry.label
+	copy.counted = entry.counted
+	return copy
+
+
+## Rule 5: how much a natural value of `natural` really rises when raised by `amount`, stopping at
+## `natural_max`; never below 0, so a natural value never falls. An amount of 0 or less adds 0
+## (the caller refuses it). Example: 48 raised by 5 at a cap of 50 adds 2; 45 by 5 adds 5; 50 by 1
+## adds 0; a value already past the cap (52) adds 0.
+static func raise_natural(natural: int, amount: int, natural_max: int) -> int:
+	if amount <= 0:
+		return 0
+	return clampi(natural_max - natural, 0, amount)
+
+
+# `UNKNOWN_BEARER`, `NO_PARTY` or `&""` for the bearer `change` names.
+static func _bearer_refusal(book: ModifierBook, change: ModifierChange, heroes_open: bool) -> StringName:
+	if change == null or change.bearer == null:
+		return UNKNOWN_BEARER
+	if not heroes_open and change.bearer.kind != BearerId.Kind.CREATURE:
+		return NO_PARTY
+	if not book.has_bearer(change.bearer):
+		return UNKNOWN_BEARER
+	return &""
+
+
+# True when some kind of bearer has a stat named `stat_name` (`NOT_ON_BEARER`, not `UNKNOWN_STAT`).
+static func _named_in(catalogue: Array[Dictionary], stat_name: StringName) -> bool:
+	for stats: Dictionary in catalogue:
+		if stats.has(stat_name):
+			return true
+	return false

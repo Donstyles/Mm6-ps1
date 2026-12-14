@@ -81,3 +81,7 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 - Depends on: `production/epics/heroes-and-party/story-017-build-parts-and-the-building-state.md`, `story-019-saved-hero-records.md`, `story-013-party-down-at-the-end-of-the-frame.md`
 - Unlocks: `story-022-the-build-in-new-game-load-and-try-again.md`
+
+## Lead note (2026-12-14, from story 010)
+
+- The "nothing lowers a natural value" check is a text search with an allow-list, `ALLOWED_WRITERS` in `tests/unit/party/party_natural_test.gd`. The save build's writer must be added to that list.

@@ -81,3 +81,7 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 - Depends on: `production/epics/heroes-and-party/story-004-the-stat-catalogue.md`, `story-008-a-list-applied-whole-or-not-at-all.md`
 - Unlocks: creature-behaviour's making story (its caller); `story-023-bounded-work-and-the-half-millisecond.md`
+
+## Lead note (2026-12-14, from story 009)
+
+- Story 009 tests the "removed creature bearer" listing with a creature never made. Add the made-then-removed case here.

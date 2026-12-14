@@ -23,12 +23,15 @@
 ## fault. Creature bearers come with story 015; until then `add_creature_bearer` and
 ## `remove_creature_bearer` are refused with a fault.
 ##
-## Story 006 builds the single-change path of `apply` (rules 13 and 16; ADR-0018 Decision 3): a
-## list of one change is judged by `PartyRules.check_change` and, when accepted, made on the book
-## (ADD new or replace, REMOVE, REMOVE_ALL_OF_SOURCE); a refusal names index 0 and rule 13's word,
-## nothing changed. Only `bearer_full` is also reported (Edge Cases: a leak). The list path, the one
-## recompute and its announcements are story 008's: until then a list of more than one change is
-## refused at index 1 (`not_built`) and an accepted change announces nothing.
+## Story 006 built one change of `apply` (rules 13 and 16; ADR-0018 Decision 3): ADD new or
+## replace, REMOVE, REMOVE_ALL_OF_SOURCE, judged by `PartyRules.check_change`; a refusal names its
+## index and rule 13's word, nothing changed; only `bearer_full` is also reported (a leak). Story
+## 008 makes the list (rule 16, R86, R91): `PartyRules.check_list` judges every change in order on
+## a scratch copy; on success the copy is swapped in, counting marked, the finals worked out once,
+## each pool above its fallen limit cut (reason `limit`), and one burst: `stat_changed` per stat
+## that ended different (lowest tier, then bearer order, then catalogue order), then per hero by
+## slot `health_changed`, `mana_changed` and `band_changed` where they moved. Silent while Building
+## (rule 20). A single change is a list of one.
 ##
 ## Story 011 builds the pools (rules 7 and 8, formula 6; ADR-0018 Decision 3 item 2): the private
 ## commands `_change_health`, `_change_mana` and `_spend_mana`, reached through `party_pools()`, the
@@ -42,6 +45,11 @@
 ## `band_of` is formula 5 on the current health and limit, never stored. A health change is one
 ## burst in rule 19's order: `health_changed`, `band_changed` if the band moved, then `hero_down`
 ## or `hero_raised`. While a burst is out (`is_announcing()`), every command refuses with one fault.
+##
+## Story 010: `raise_natural` (rule 5) raises a natural value, never lowers one, up to
+## `attr_natural_max`, and answers the amount really added; a raise that adds something is one
+## change in rule 19's order (`attribute_raised`, then story 008's `stat_changed`s and any pool
+## announcements). Only the build and this raise write the natural table (tested by a search).
 ##
 ## Example (App, stage 9):
 ## [codeblock]
@@ -59,10 +67,10 @@ extends PartyStats
 ## A stat registered after `close_catalogue()` (rule 12: closed after start-up).
 const CATALOGUE_CLOSED: StringName = &"catalogue_closed"
 ## `apply`'s refusal while there is no party (story 017's word).
-const NO_PARTY: StringName = &"no_party"
-## `apply`'s refusal of a list of more than one change, at index 1, until the list path is built
-## (story 008).
-const NOT_BUILT: StringName = &"not_built"
+const NO_PARTY: StringName = PartyRules.NO_PARTY
+## The reason a pool cut to a fallen limit carries in `health_changed` and `mana_changed` (rule 16;
+## Edge Cases "If a health limit falls below current health").
+const REASON_LIMIT: StringName = &"limit"
 ## `apply`'s refusal while Heroes and party is announcing (ADR-0006 Decision 6).
 const ANNOUNCING: StringName = &"announcing"
 ## A pool command's refusal while the party is Building (rules 8 and 20: a pool in the building
@@ -86,6 +94,7 @@ const _CREATURE: StringName = &"creature"
 const _CONSTANT: StringName = &"constant"
 const _CALLING: StringName = &"calling"
 const _PER_EDGE: StringName = &"per_edge"
+const _NATURAL: StringName = &"natural"
 # Rule 7: the two limits are these stats; formula 3 reads Grit. GDD structure, not tuning.
 const _MAX_HEALTH: StringName = &"max_health"
 const _MAX_MANA: StringName = &"max_mana"
@@ -102,6 +111,8 @@ var _logger: Log
 var _hero_stats: Dictionary[StringName, StatDef] = {}
 var _party_stats: Dictionary[StringName, StatDef] = {}
 var _creature_stats: Dictionary[StringName, StatDef] = {}
+# The three above, indexed by `BearerId.Kind` (PARTY, HERO, CREATURE), for `PartyRules.check_list`.
+var _catalogue: Array[Dictionary] = [_party_stats, _hero_stats, _creature_stats]
 var _closed: bool = false
 var _book: ModifierBook = ModifierBook.new()
 var _party_id: BearerId = BearerId.party()
@@ -179,9 +190,13 @@ func stat_value(bearer: BearerId, stat_name: StringName) -> float:
 	return def.value_of(_final_steps(bearer, def))
 
 
-## Rule 17's listing: the base, limits, step and final value, and no entries yet (modifiers come
-## with story 006, the full listing with story 009). False and one fault, `out` cleared, as
-## `stat_value`.
+## Rule 17's listing (story 009; ADR-0018 Decision 3 item 4): `out` cleared, then the bearer, the
+## stat, its base before modifiers (the natural value, formula 3 or 4's base, `per_edge` times the
+## edge, the constant), the catalogue's lowest, highest and step, every modifier on the stat in the
+## order added as a copy (label, value, source, stack key, counted or ignored under rule 15), and
+## the final value, each as the stat's shown value. A query: announces nothing, in any party state
+## for a bearer that exists now. A bearer that is not one now (a hero in No party, a creature never
+## made or removed) or a stat its kind lacks: false, one fault, `out` left cleared.
 func list_stat(bearer: BearerId, stat_name: StringName, out: StatListing) -> bool:
 	out.clear()
 	var def: StatDef = _entry_for(bearer, stat_name, &"list_stat")
@@ -194,6 +209,9 @@ func list_stat(bearer: BearerId, stat_name: StringName, out: StatListing) -> boo
 	out.stat_max = def.highest
 	out.step = def.step_size()
 	out.final_value = def.value_of(_final_steps(bearer, def))
+	for entry: ModifierEntry in _book.entries_of(bearer):
+		if entry.stat_name == stat_name:
+			out.entries.append(PartyRules.copy_entry(entry))
 	return true
 
 
@@ -456,30 +474,83 @@ func _drop_if_live() -> void:
 		_drop_heroes()
 
 
-## Rules 13 and 16, one change (story 006). `out` is cleared and filled; returns `out.accepted`.
-## An empty list is accepted and changes nothing. While announcing, every list is refused at index
-## 0 (`ANNOUNCING`). The first change is judged: a null bearer or one that is not a bearer now is
-## `unknown_bearer`; a hero or the party in No party is `NO_PARTY` (epic lead ruling 1; Building is
-## accepted, Edge Cases); then `PartyRules.check_change`. A list of more than one change whose first
-## passes is refused at index 1 with `NOT_BUILT` until story 008. A refusal changes nothing and
-## announces nothing; `bearer_full` is also one fault naming the bearer (a leak). An accepted change
-## is made on the book and the bearer's entries marked counted; finals are worked out when read.
+## Rules 13 and 16, rulings R86 and R91 (story 008; ADR-0018 Decision 3 item 1). `out` is cleared
+## and filled; returns `out.accepted`. While announcing every list is refused at index 0
+## (`ANNOUNCING`) with one fault (ADR-0006 Decision 6). Otherwise `PartyRules.check_list` judges the
+## changes in order on a scratch copy; a refusal names the first failing index and its word and
+## changes nothing (`bearer_full` is also one fault naming the bearer: a leak). Accepted: each
+## named bearer's entries are swapped for the copy and marked counted; then, unless Building (rule
+## 20: silent; the pools are held when building ends), `_settle` cuts the pools and announces. An
+## empty list is accepted and announces nothing.
 func apply(changes: Array[ModifierChange], out: ChangeAnswer) -> bool:
 	out.clear()
-	if changes.is_empty():
-		out.accepted = true
-		return true
 	if _announcing:
+		_logger.fault(_TAG, "apply refused: Heroes and party is announcing")
 		return _refused(out, 0, ANNOUNCING)
-	var change: ModifierChange = changes[0]
-	var reason: StringName = _judge(change)
-	if reason != &"":
-		return _refused(out, 0, reason)
-	if changes.size() > 1:
-		return _refused(out, 1, NOT_BUILT)
-	_make(change)
-	out.accepted = true
+	var scratch: Dictionary[String, Array] = PartyRules.check_list(_book, changes, _catalogue,
+			_state != PartyStats.PartyState.NO_PARTY, _tuning, out)
+	if not out.accepted:
+		if out.reason == PartyRules.BEARER_FULL:
+			_logger.fault(_TAG, "apply refused at %d: %s already holds %d modifiers, the most a bearer holds (%s; a leak)"
+					% [out.failed_index, changes[out.failed_index].bearer.describe(),
+					_book.entry_count(changes[out.failed_index].bearer), out.reason])
+		return false
+	var bearers: Array[BearerId] = []
+	for change: ModifierChange in changes:
+		var own: BearerId = _own_id(change.bearer)
+		if not bearers.any(func(id: BearerId) -> bool: return id.equals(own)):
+			bearers.append(own)
+	bearers.sort_custom(BearerId.before)
+	var silent: bool = _state == PartyStats.PartyState.BUILDING
+	var finals_before: Array[PackedInt64Array] = []
+	var bands_before: PackedInt64Array = PackedInt64Array()
+	if not silent:
+		finals_before = _finals_of(bearers)
+		bands_before = _bands_of(bearers)
+	for bearer: BearerId in bearers:
+		_book.replace_entries(bearer, scratch[ModifierBook.key_of(bearer)])
+		_mark_counted(bearer)
+	if not silent:
+		_settle(bearers, finals_before, bands_before, [])
 	return true
+
+
+## Rule 5 (story 010; ADR-0018 Decision 3, on the concrete class until 18, 19 or 23 is designed):
+## raises the hero's natural `attribute` by `amount`, stopping at `attr_natural_max`
+## (`PartyRules.raise_natural`), and answers the amount really added, which may be 0 (at the cap:
+## nothing announced, no fault, so the caller may offer the find to another hero). Refused, 0 and
+## one fault, nothing changed: while announcing (ADR-0006 Decision 6), a slot outside 0 to 3, in No
+## party, a stat that is not an attribute of heroes (base `natural`), and an amount of 0 or less.
+## While Building it is made and announces nothing (rule 20). Live: the state made final, then one
+## burst: `attribute_raised` (old and new natural, `reason`), then `stat_changed` for every stat
+## that ended different, lowest tier first (story 008's `_settle`); a rising limit fills no pool.
+func raise_natural(slot: int, attribute: StringName, amount: int, reason: StringName) -> int:
+	if _announcing:
+		_logger.fault(_TAG, "raise_natural refused: Heroes and party is announcing")
+		return 0
+	if not _hero_ok(&"raise_natural", slot):
+		return 0
+	var def: StatDef = catalogue_entry(BearerId.Kind.HERO, attribute)
+	if def == null or def.base != _NATURAL:
+		_logger.fault(_TAG, "raise_natural refused: %s is not an attribute of heroes" % attribute)
+		return 0
+	if amount <= 0:
+		_logger.fault(_TAG, "raise_natural %s refused: the amount %d is not above 0" % [attribute, amount])
+		return 0
+	var id: BearerId = _hero_ids[slot]
+	var old: int = _book.base_of(id, attribute)
+	var added: int = PartyRules.raise_natural(old, amount, _tuning.attr_natural_max)
+	if added == 0:
+		return 0
+	if _state == PartyStats.PartyState.BUILDING:
+		_book.set_base(id, attribute, old + added)
+		return added
+	var bearers: Array[BearerId] = [id]
+	var finals_before: Array[PackedInt64Array] = _finals_of(bearers)
+	var bands_before: PackedInt64Array = _bands_of(bearers)
+	_book.set_base(id, attribute, old + added)
+	_settle(bearers, finals_before, bands_before, [slot, attribute, old, old + added, reason])
+	return added
 
 
 ## How many modifiers `bearer` holds (rule 13's `max_modifiers_per_bearer` counts these). 0 and one
@@ -503,52 +574,6 @@ func remove_creature_bearer(id: BearerId) -> bool:
 	return false
 
 
-# Rule 13's judgement of one change against the book as it is now; `&""` when it may be made.
-func _judge(change: ModifierChange) -> StringName:
-	var bearer: BearerId = change.bearer
-	if bearer == null:
-		return PartyRules.UNKNOWN_BEARER
-	if _state == PartyStats.PartyState.NO_PARTY and bearer.kind != BearerId.Kind.CREATURE:
-		return NO_PARTY
-	if not _book.has_bearer(bearer):
-		return PartyRules.UNKNOWN_BEARER
-	var def: StatDef = catalogue_entry(bearer.kind, change.stat_name)
-	var reason: StringName = PartyRules.check_change(_book.entries_of(bearer), change, def,
-			_named_in_catalogue(change.stat_name), _tuning)
-	if reason == PartyRules.BEARER_FULL:
-		_logger.fault(_TAG, "apply refused: %s holds %d modifiers, the most a bearer holds (%s; a leak)"
-				% [bearer.describe(), _book.entry_count(bearer), reason])
-	return reason
-
-
-# Makes one judged change on the book: an ADD replaces the value, stack key and label of the
-# source's modifier of that kind on that stat, keeping its place in the order added, or adds a new
-# one last; a REMOVE takes that one away; a REMOVE_ALL_OF_SOURCE every one of the source. Then the
-# bearer's entries are marked counted.
-func _make(change: ModifierChange) -> void:
-	var bearer: BearerId = change.bearer
-	match change.op:
-		ModifierChange.Op.ADD:
-			var held: ModifierEntry = _book.find_entry(bearer, change.stat_name, change.kind,
-					change.source_system, change.source_item)
-			if held == null:
-				held = ModifierEntry.new()
-				held.stat_name = change.stat_name
-				held.kind = change.kind
-				held.source_system = change.source_system
-				held.source_item = change.source_item
-				_book.add_entry(bearer, held)
-			held.value = change.value
-			held.stack_key = change.stack_key
-			held.label = change.label
-		ModifierChange.Op.REMOVE:
-			_book.remove_entry(bearer, _book.find_entry(bearer, change.stat_name, change.kind,
-					change.source_system, change.source_item))
-		ModifierChange.Op.REMOVE_ALL_OF_SOURCE:
-			_book.remove_source(bearer, change.source_system, change.source_item)
-	_mark_counted(bearer)
-
-
 # Rule 15 over `bearer`'s entries, after every change to them (story 007). A final value reads only
 # counted entries, and finals are worked out when read, lower tiers first (a limit reads the final
 # attribute it rests on; rule 16), so no reader sees a stale number.
@@ -556,10 +581,100 @@ func _mark_counted(bearer: BearerId) -> void:
 	PartyRules.mark_counted(_book.entries_of(bearer))
 
 
-# True when some kind of bearer has a stat named `stat_name` (rule 13: `not_on_bearer`, not
-# `unknown_stat`).
-func _named_in_catalogue(stat_name: StringName) -> bool:
-	return _hero_stats.has(stat_name) or _party_stats.has(stat_name) or _creature_stats.has(stat_name)
+# Story 008: the finals after a change, worked out once lower tiers first (a limit reads its
+# attribute's final), then the state made final and one burst (ADR-0006 Decision 6; rule 19's
+# order). `bearers` are in bearer order; `finals_before` and `bands_before` were taken before the
+# change by `_finals_of` and `_bands_of`. Each hero's pool above its limit now is cut to it (a
+# Down hero's 0 never is; a limit is never below 1, so a cut never puts a hero Down). `raised`,
+# when not empty, is `attribute_raised`'s arguments (story 010), announced first. Then
+# `stat_changed` for every stat whose final ended different (lowest tier first, then bearer
+# order, then catalogue order), then per hero by slot: `health_changed` and `mana_changed` for a
+# cut (reason `REASON_LIMIT`), `band_changed` when formula 5's band moved.
+func _settle(bearers: Array[BearerId], finals_before: Array[PackedInt64Array], bands_before: PackedInt64Array,
+		raised: Array) -> void:
+	var finals_after: Array[PackedInt64Array] = _finals_of(bearers)
+	var cuts: Array[PackedInt64Array] = []
+	var table: HeroesTable = _book.heroes()
+	for bearer: BearerId in bearers:
+		if bearer.kind != BearerId.Kind.HERO:
+			cuts.append(PackedInt64Array())
+			continue
+		var health: int = table.health(bearer.slot)
+		var mana: int = table.mana(bearer.slot)
+		var health_now: int = mini(health, _limit_of(bearer.slot, _MAX_HEALTH))
+		var mana_now: int = mini(mana, _limit_of(bearer.slot, _MAX_MANA))
+		table.set_health(bearer.slot, health_now)
+		table.set_mana(bearer.slot, mana_now)
+		cuts.append(PackedInt64Array([health, health_now, mana, mana_now]))
+	var bands_after: PackedInt64Array = _bands_of(bearers)
+	var told: Array[Array] = []
+	for at: int in bearers.size():
+		var defs: Array = _stats_of(_word_of(bearers[at].kind)).values()
+		for order: int in defs.size():
+			if finals_before[at][order] != finals_after[at][order]:
+				told.append([defs[order].tier, at, order])
+	told.sort_custom(_told_before)
+	_announcing = true
+	if not raised.is_empty():
+		attribute_raised.emit(raised[0], raised[1], raised[2], raised[3], raised[4])
+	for one: Array in told:
+		var at: int = one[1]
+		var def: StatDef = _stats_of(_word_of(bearers[at].kind)).values()[one[2]]
+		stat_changed.emit(bearers[at], def.stat_name, def.value_of(finals_before[at][one[2]]),
+				def.value_of(finals_after[at][one[2]]))
+	for at: int in bearers.size():
+		if bearers[at].kind != BearerId.Kind.HERO:
+			continue
+		var slot: int = bearers[at].slot
+		var cut: PackedInt64Array = cuts[at]
+		if cut[1] != cut[0]:
+			health_changed.emit(slot, cut[0], cut[1], cut[1] - cut[0], REASON_LIMIT)
+		if cut[3] != cut[2]:
+			mana_changed.emit(slot, cut[2], cut[3], cut[3] - cut[2], REASON_LIMIT)
+		if bands_after[at] != bands_before[at]:
+			band_changed.emit(slot, bands_before[at], bands_after[at])
+	_announcing = false
+
+
+# `_settle`'s order of the stats it tells: tier, then bearer, then catalogue order (each unique).
+static func _told_before(a: Array, b: Array) -> bool:
+	for i: int in 3:
+		if a[i] != b[i]:
+			return a[i] < b[i]
+	return false
+
+
+# Each bearer's finals in steps, one per stat of its kind in catalogue order.
+func _finals_of(bearers: Array[BearerId]) -> Array[PackedInt64Array]:
+	var taken: Array[PackedInt64Array] = []
+	for bearer: BearerId in bearers:
+		var row: PackedInt64Array = PackedInt64Array()
+		for def: StatDef in _stats_of(_word_of(bearer.kind)).values():
+			row.append(_final_steps(bearer, def))
+		taken.append(row)
+	return taken
+
+
+# Each bearer's band now (formula 5 on health and limit); -1 for a bearer that is not a hero.
+func _bands_of(bearers: Array[BearerId]) -> PackedInt64Array:
+	var bands: PackedInt64Array = PackedInt64Array()
+	for bearer: BearerId in bearers:
+		if bearer.kind != BearerId.Kind.HERO:
+			bands.append(-1)
+			continue
+		bands.append(PartyFormulas.health_band(_book.heroes().health(bearer.slot), _limit_of(bearer.slot, _MAX_HEALTH),
+				_tuning.grave_pct, _tuning.hurt_pct))
+	return bands
+
+
+# The module's own id for `bearer` (a hero's or the party's, made once); a creature's as given.
+func _own_id(bearer: BearerId) -> BearerId:
+	match bearer.kind:
+		BearerId.Kind.HERO:
+			return _hero_ids[bearer.slot]
+		BearerId.Kind.PARTY:
+			return _party_id
+	return bearer
 
 
 func _refused(out: ChangeAnswer, index: int, reason: StringName) -> bool:

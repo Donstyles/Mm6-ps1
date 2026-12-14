@@ -173,6 +173,21 @@ func remove_source(id: BearerId, source_system: StringName, source_item: StringN
 	return taken
 
 
+## Story 008: puts `entries` (a list's scratch, `PartyRules.check_list`) in place of `id`'s
+## modifiers, in their order, and rebuilds the index. The caller hands over the array and keeps no
+## hold on it. False, nothing changed, when `id` is not a bearer.
+func replace_entries(id: BearerId, entries: Array[ModifierEntry]) -> bool:
+	var key: String = key_of(id)
+	if not _entries.has(key):
+		return false
+	var index: Dictionary = {}
+	for entry: ModifierEntry in entries:
+		index[entry_key(entry.stat_name, entry.kind, entry.source_system, entry.source_item)] = entry
+	_entries[key] = entries
+	_index[key] = index
+	return true
+
+
 ## Takes every modifier off `id`, which stays a bearer.
 func clear_entries(id: BearerId) -> void:
 	var key: String = key_of(id)

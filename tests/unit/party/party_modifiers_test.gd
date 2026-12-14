@@ -394,8 +394,8 @@ func test_the_most_a_bearer_holds_is_per_bearer() -> void:
 
 # ---- the single-change path in the party's states ----------------------------------------------
 
-func test_a_list_of_more_than_one_change_is_refused_at_index_1_until_the_list_path_exists() -> void:
-	# Arrange
+func test_a_list_of_two_changes_is_made_whole() -> void:
+	# Arrange (story 008 replaced the `not_built` stopgap; party_apply_test.gd tests the list)
 	var rig: PartyRig = _live_rig()
 	var hero: BearerId = BearerId.hero(PartyRig.ALDITH)
 	var changes: Array[ModifierChange] = [_change(ADD, hero, BRAWN, FLAT, 3.0), _change(ADD, hero, GRIT, FLAT, 3.0)]
@@ -403,9 +403,9 @@ func test_a_list_of_more_than_one_change_is_refused_at_index_1_until_the_list_pa
 	# Act
 	var accepted: bool = rig.party.apply(changes, answer)
 	# Assert
-	assert_false(accepted)
-	_assert_refused(answer, 1, &"not_built", "a list of two (story 008)")
-	assert_eq(rig.party.modifier_count(hero), 0, "nothing made")
+	assert_true(accepted)
+	_assert_accepted(answer, "a list of two")
+	assert_eq(rig.party.modifier_count(hero), 2, "both made")
 
 
 func test_a_list_whose_first_change_is_bad_names_index_0() -> void:
@@ -495,13 +495,13 @@ func test_apply_while_announcing_is_refused_announcing() -> void:
 	assert_almost_eq(_brawn(rig, PartyRig.ALDITH), ALDITH_BRAWN, TOLERANCE)
 
 
-func test_an_accepted_change_announces_nothing_until_the_list_path_exists() -> void:
+func test_an_accepted_change_announces_the_stat_it_moved() -> void:
 	# Arrange
 	var rig: PartyRig = _live_rig()
 	# Act
 	_add(rig, BearerId.hero(PartyRig.ALDITH), BRAWN, FLAT, 3.0)
-	# Assert (story 008 makes the burst)
-	assert_eq(rig.heard, [])
+	# Assert (story 008's burst; Brawn feeds no limit)
+	assert_eq(rig.heard, [[&"stat_changed", "hero 0", BRAWN, float(ALDITH_BRAWN), float(ALDITH_BRAWN + 3)]])
 	assert_eq(rig.faults(), [] as Array[String])
 
 
