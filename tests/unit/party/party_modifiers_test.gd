@@ -45,7 +45,7 @@ func _strongarm_rig() -> PartyRig:
 	var callings: Array = PartyData.calling_rows()
 	callings.append({
 		"id": "strongarm", "base_health": 30, "health_per_grit": 3, "casting": "", "base_mana": 0,
-		"mana_per_point": 0, "spread": PartyData.spread(STRONGARM_SPREAD),
+		"mana_per_point": 0, "spread": PartyData.spread(STRONGARM_SPREAD), "default_hero_name": "Strongarm",
 	})
 	var heroes: Array[FirstHeroDef] = PartyData.party_of(["strongarm", "hewer", "outrider", "scrivener"])
 	var rig: PartyRig = PartyRig.new(heroes, _walk_row(), {"callings": callings})

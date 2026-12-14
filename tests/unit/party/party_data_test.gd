@@ -73,6 +73,7 @@ func test_six_callings_hold_both_tables_of_rule_3_and_every_spread_adds_up_to_84
 		assert_eq(calling.casting, StringName(row["casting"]), "%s casting" % calling.id)
 		assert_eq(calling.base_mana, row["base_mana"], "%s base_mana" % calling.id)
 		assert_eq(calling.mana_per_point, row["mana_per_point"], "%s mana_per_point" % calling.id)
+		assert_eq(calling.default_hero_name, row["default_hero_name"], "%s default_hero_name" % calling.id)
 		var total: int = 0
 		for attribute: StringName in PartyData.ATTRIBUTES:
 			assert_eq(calling.spread[attribute], row["spread"][String(attribute)], "%s %s" % [calling.id, attribute])
@@ -188,6 +189,46 @@ func test_each_calling_number_outside_its_safe_range_refuses_the_calling_naming_
 			assert_eq(refused.size(), 1, "%s %d: %s" % [field, value, harness.report.as_lines()])
 			if refused.size() == 1:
 				assert_true(refused[0].key_path.ends_with(field), refused[0].as_line())
+
+
+# ---- story 020: the calling's `default_hero_name` (epic lead ruling 4) ----------------------
+
+func test_an_empty_default_hero_name_refuses_that_calling_naming_the_field() -> void:
+	# Arrange
+	var callings: Array = PartyData.with_row(PartyData.calling_rows(), 3, {"default_hero_name": ""})
+	# Act
+	var harness: DataHarness = PartyData.load_files(PartyData.files({"callings": callings}))
+	# Assert
+	assert_false(_calling_ids(harness).has(&"wayfarer"), "the Wayfarer is refused")
+	var refused: Array[ReportEntry] = harness.entries_of(ValidationReport.Outcome.REFUSED)
+	assert_eq(refused.size(), 1, str(harness.report.as_lines()))
+	if refused.size() == 1:
+		assert_true(refused[0].key_path.contains("default_hero_name"), refused[0].as_line())
+
+
+func test_a_default_hero_name_of_16_passes_and_17_is_refused_whatever_hero_name_max() -> void:
+	# Arrange
+	var at_16: Array = PartyData.with_row(PartyData.calling_rows(), 3, {"default_hero_name": "Wayfarer of Alla"})
+	var at_17: Array = PartyData.with_row(PartyData.calling_rows(), 3, {"default_hero_name": "Wayfarer of Allan"})
+	# Act
+	var passed: DataHarness = PartyData.load_files(PartyData.files({"callings": at_16}))
+	var refused: DataHarness = PartyData.load_files(PartyData.files({"callings": at_17}))
+	var low_knob: DataHarness = PartyData.load_files(PartyData.files({"knobs": {"hero_name_max": 8}}))
+	# Assert
+	assert_eq(passed.report.entries().size(), 0, str(passed.report.as_lines()))
+	assert_eq(_callings(passed)[3].default_hero_name, "Wayfarer of Alla")
+	assert_false(_calling_ids(refused).has(&"wayfarer"), "17 characters over DEFAULT_NAME_MAX 16")
+	assert_eq(low_knob.report.entries().size(), 0, "Scrivener (9) at hero_name_max 8: %s" % str(low_knob.report.as_lines()))
+
+
+func test_a_calling_without_default_hero_name_is_refused() -> void:
+	# Arrange
+	var callings: Array = PartyData.calling_rows()
+	(callings[3] as Dictionary).erase("default_hero_name")
+	# Act
+	var harness: DataHarness = PartyData.load_files(PartyData.files({"callings": callings}))
+	# Assert
+	assert_false(_calling_ids(harness).has(&"wayfarer"), "a missing default_hero_name refuses the calling")
 
 
 func test_a_casting_attribute_other_than_none_wits_or_spirit_is_refused() -> void:

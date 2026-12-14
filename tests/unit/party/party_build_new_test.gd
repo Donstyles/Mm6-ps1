@@ -354,8 +354,8 @@ func test_run_slice_after_done_changes_nothing() -> void:
 	assert_eq(rig.faults(), [] as Array[String])
 
 
-func test_a_build_from_a_save_is_refused_until_story_020() -> void:
-	# Arrange
+func test_a_build_from_a_save_with_no_store_kept_is_refused_with_one_fault() -> void:
+	# Arrange: story 020's lead ruling 5; `register_fields` was never called
 	var rig: PartyRig = PartyRig.new()
 	# Act
 	var task: LoadingTask = rig.party.build_task(true)

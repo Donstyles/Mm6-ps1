@@ -42,6 +42,7 @@ func test_the_shipped_callings_are_rule_3s_six_with_spreads_of_84() -> void:
 		assert_eq(callings[i].casting, StringName(row["casting"]), row["id"])
 		assert_eq(callings[i].base_mana, row["base_mana"], row["id"])
 		assert_eq(callings[i].mana_per_point, row["mana_per_point"], row["id"])
+		assert_eq(callings[i].default_hero_name, row["default_hero_name"], row["id"])
 		var total: int = 0
 		for attribute: StringName in PartyData.ATTRIBUTES:
 			assert_eq(callings[i].spread[attribute], row["spread"][String(attribute)], "%s %s" % [row["id"], attribute])

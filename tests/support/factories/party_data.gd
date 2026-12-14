@@ -30,7 +30,8 @@ static func knobs(overrides: Dictionary = {}) -> Dictionary:
 	return values
 
 
-## Rule 3's six callings, both tables, in the GDD's order.
+## Rule 3's six callings, both tables, in the GDD's order, each with its `default_hero_name` (the
+## calling's working name, story 020).
 static func calling_rows() -> Array:
 	return [
 		_calling("warden", 44, 4, "", 0, 0, [14, 12, 9, 16, 9, 12, 12]),
@@ -167,6 +168,7 @@ static func _calling(id: String, base_health: int, per_grit: int, casting: Strin
 	return {
 		"id": id, "base_health": base_health, "health_per_grit": per_grit, "casting": casting,
 		"base_mana": base_mana, "mana_per_point": per_point, "spread": spread(spread_values),
+		"default_hero_name": id.capitalize(),
 	}
 
 

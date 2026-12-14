@@ -1,6 +1,7 @@
 ## One calling, a row of `assets/data/party/party_callings.json` (GDD rule 3; ADR-0018 Key
 ## Interfaces' `CallingDef`; ADR-0007 Decision 7): the six things a calling gives, sealed after
-## Boot. The shown name is the text key `party.calling.<id>.name`.
+## Boot, and the working name a hero loaded with an empty name takes (`default_hero_name`, epic lead
+## ruling 4, story 020). The shown name is the text key `party.calling.<id>.name`.
 ##
 ## Example:
 ## [codeblock]
@@ -55,6 +56,14 @@ var spread: Dictionary[StringName, int]:
 	set(value):
 		if _write_ok(&"spread"):
 			spread = value
+## The name a hero loaded from a save with an empty name takes (Edge Cases "The party and its
+## records": "an empty one becomes the calling's name"; epic lead ruling 4). Words, not a text key
+## (H&P holds no `Text`), 1 to `PartySchema.DEFAULT_NAME_MAX` characters; cut to `hero_name_max`
+## when used.
+var default_hero_name: String:
+	set(value):
+		if _write_ok(&"default_hero_name"):
+			default_hero_name = value
 
 var _sealed: bool = false:
 	set(value):
@@ -76,6 +85,7 @@ static func from_row(row: Dictionary) -> CallingDef:
 	record.base_mana = row["base_mana"]
 	record.mana_per_point = row["mana_per_point"]
 	record.spread = row["spread"]
+	record.default_hero_name = String(row["default_hero_name"])
 	record._sealed = true
 	return record
 

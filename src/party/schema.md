@@ -41,6 +41,7 @@ Written by `tools/data/write_schema_docs.gd` from `party_schema.gd`. Do not edit
 | base_mana | whole | 0 to 40 | Base mana (formula 4); 0 when the calling casts nothing. | heroes-and-party |  | default for the kind |
 | mana_per_point | whole | 0 to 5 | Mana per point of the casting attribute (formula 4); 0 when it casts nothing. | heroes-and-party |  | default for the kind |
 | spread | object |  | The starting spread; adds up to start_attr_total (rule 3). | heroes-and-party |  | default for the kind |
+| default_hero_name | text | 1 to 16 characters | The name a hero loaded with an empty name takes, cut to hero_name_max when used (Edge Cases; story 020). | heroes-and-party |  | default for the kind |
 
 Rows of `spread`:
 

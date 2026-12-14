@@ -42,7 +42,7 @@ func _rig_with_brawn(brawn: int) -> PartyRig:
 	var callings: Array = PartyData.calling_rows()
 	callings.append({
 		"id": "tester", "base_health": 30, "health_per_grit": 3, "casting": "", "base_mana": 0,
-		"mana_per_point": 0, "spread": PartyData.spread(values),
+		"mana_per_point": 0, "spread": PartyData.spread(values), "default_hero_name": "Tester",
 	})
 	var heroes: Array[FirstHeroDef] = PartyData.party_of(["tester", "hewer", "outrider", "scrivener"])
 	var rig: PartyRig = PartyRig.new(heroes, [] as Array[StatDef], {"callings": callings})

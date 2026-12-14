@@ -75,6 +75,15 @@
 ## calling, portrait and voice sets, the seven natural values and the two pools. Never a final
 ## value, a modifier, a band or a `BearerId`. In No party and while Building it writes nothing.
 ##
+## Story 020: the build from a save (rule 20; Edge Cases "The party and its records"; ADR-0018
+## Decision 9; ADR-0003 Decision 9). `build_task(true)` reads the four hero records back from the
+## store kept at `register_fields`, in step 1, before any part runs: not exactly the four records
+## fails the task with `party.build.hero_count`, a calling the data no longer has with
+## `party.build.unknown_calling`, the party left in No party and nothing announced. Any other
+## number out of range is brought into range by `PartyRules.correct_saved_hero` and reported (one
+## warning each), and the build goes on: parts, then the finals rebuilt, the pools held once,
+## `party_ready`. Final values and modifiers are never read from the store; they are rebuilt.
+##
 ## Story 015: creature bearers (rules 12a and 19; ruling R68; ADR-0018 Decision 3 item 3).
 ## `add_creature_bearer` makes one from the caller's bases (a `creature` stat not given takes its
 ## row's lowest, reported), `remove_creature_bearer` drops it with its modifiers; both silent and
@@ -117,19 +126,22 @@ const KEY_BAD_PARTY: StringName = &"party.build.bad_party"
 ## The build's failure text key: a task begun while a party exists (Edge Cases: it must be
 ## dropped first).
 const KEY_PARTY_EXISTS: StringName = &"party.build.party_exists"
+## The failure text key of a build from a save that does not hold exactly the four hero records
+## `game/party/hero/1` to `/4` (Edge Cases; story 020's lead ruling 5).
+const KEY_HERO_COUNT: StringName = &"party.build.hero_count"
 
 ## The kind of a saved hero (ADR-0003 Decision 1; story 019). H&P saves no `game/party` record.
 const SAVED_KIND: StringName = &"hero"
 ## A saved hero's id, numbered by the GDD's slot 1 to 4 (EPIC producer decision 4).
 const SAVED_ID_PATTERN: String = "game/party/hero/%d"
 ## Rule 2's saved fields beside the seven natural values (`PartySchema.ATTRIBUTES`).
-const FIELD_SLOT: String = "slot"
-const FIELD_NAME: String = "name_text"
-const FIELD_CALLING: String = "calling"
-const FIELD_PORTRAIT: String = "portrait_set"
-const FIELD_VOICE: String = "voice_set"
-const FIELD_HEALTH: String = "health"
-const FIELD_MANA: String = "mana"
+const FIELD_SLOT: String = SavedHero.FIELD_SLOT
+const FIELD_NAME: String = SavedHero.FIELD_NAME
+const FIELD_CALLING: String = SavedHero.FIELD_CALLING
+const FIELD_PORTRAIT: String = SavedHero.FIELD_PORTRAIT
+const FIELD_VOICE: String = SavedHero.FIELD_VOICE
+const FIELD_HEALTH: String = SavedHero.FIELD_HEALTH
+const FIELD_MANA: String = SavedHero.FIELD_MANA
 
 const _TAG: StringName = &"party"
 const _HERO: StringName = &"hero"
@@ -605,9 +617,11 @@ func _pool_refusal(method: StringName, slot: int, amount: int) -> StringName:
 	return &""
 
 
-## ADR-0018 Decision 9: the building step, a `PartyBuildTask` (`&"build_party"`). Refused, null and
-## one fault, while a party exists (Edge Cases: it must be dropped first), while announcing, and
-## for a build from a save until story 020.
+## ADR-0018 Decision 9: the building step, a `PartyBuildTask` (`&"build_party"`), from the first
+## party or (`from_save`, story 020) from the four hero records in the store kept at
+## `register_fields`. Refused, null and one fault, while a party exists (Edge Cases: it must be
+## dropped first), while announcing, and for a build from a save when `register_fields` kept no
+## store (story 020's lead ruling 5).
 func build_task(from_save: bool) -> LoadingTask:
 	if _announcing:
 		_logger.fault(_TAG, "build_task refused: Heroes and party is announcing")
@@ -615,8 +629,8 @@ func build_task(from_save: bool) -> LoadingTask:
 	if _state != PartyStats.PartyState.NO_PARTY:
 		_logger.fault(_TAG, "build_task refused: a party exists; it must be dropped first")
 		return null
-	if from_save:
-		_logger.fault(_TAG, "build_task refused: a build from a save is not built yet (story 020)")
+	if from_save and _store == null:
+		_logger.fault(_TAG, "build_task refused: a build from a save needs the store of register_fields, and there is none")
 		return null
 	return PartyBuildTask.new(_begin_building, _end_building, _abandon_building, from_save, _parts, _store)
 
@@ -664,10 +678,13 @@ func drop_party() -> bool:
 # (the calling's spread), pools unset. Answers `&""`, or the failure text key with one fault
 # naming the hero's slot (1 to 4, as the data numbers it) and the reason, the state left in No
 # party; nothing is announced. A party that exists already is `KEY_PARTY_EXISTS`, unchanged.
-func _begin_building(_from_save: bool) -> StringName:
+# From a save, `_fill_from_save` does the same from the store (story 020).
+func _begin_building(from_save: bool) -> StringName:
 	if _state != PartyStats.PartyState.NO_PARTY:
 		_logger.fault(_TAG, "build refused: a party exists; it must be dropped first")
 		return KEY_PARTY_EXISTS
+	if from_save:
+		return _fill_from_save()
 	var refusal: StringName = _first_party_refusal()
 	if refusal != &"":
 		return refusal
@@ -681,6 +698,64 @@ func _begin_building(_from_save: bool) -> StringName:
 		var spread: Dictionary[StringName, int] = _callings_by_id[hero.calling].spread
 		for attribute: StringName in spread:
 			_book.set_base(id, attribute, spread[attribute])
+	return &""
+
+
+# Step 1 from a save (rule 20; Edge Cases "The party and its records"; ADR-0018 Decision 9;
+# ADR-0003 Decision 9; story 020). Every saved record is checked before anything is written: the
+# store must hold exactly the four records `game/party/hero/1` to `/4` of kind `hero` (a removal
+# mark is no record), else `KEY_HERO_COUNT`; each is read field by field through
+# `store.get_field` and judged by `PartyRules.correct_saved_hero`; an unknown calling is
+# `KEY_UNKNOWN_CALLING`. A refusal is one fault naming the reason, the state left in No party,
+# nothing written, reported or announced. Otherwise each correction is one warning, then No party
+# to Building and the four records, natural values and pools written (a pool not saved is left
+# unset, filled at step 3; one above its rebuilt limit is held there).
+func _fill_from_save() -> StringName:
+	if _store == null:
+		_logger.fault(_TAG, "build refused: a build from a save has no store")
+		return KEY_HERO_COUNT
+	var wanted: Array[String] = []
+	for slot: int in BearerId.HERO_SLOTS:
+		wanted.append(saved_id(slot))
+	var present: Array[String] = []
+	for id: String in _store.ids_by_kind(SAVED_KIND):
+		if not _store.is_removed(id):
+			present.append(id)
+	if present != wanted:
+		_logger.fault(_TAG, "build refused: the save holds hero records %s, not the four %s" % [present, wanted])
+		return KEY_HERO_COUNT
+	var fields: Array[String] = SavedHero.record_fields()
+	for attribute: StringName in PartySchema.ATTRIBUTES:
+		fields.append(String(attribute))
+	fields.append_array([FIELD_HEALTH, FIELD_MANA])
+	var heroes: Array[SavedHero] = []
+	for slot: int in BearerId.HERO_SLOTS:
+		var saved: Dictionary = {}
+		for field: String in fields:
+			var value: Variant = _store.get_field(wanted[slot], field, null)
+			if typeof(value) != TYPE_NIL:
+				saved[field] = value
+		var hero: SavedHero = SavedHero.new()
+		var refusal: StringName = PartyRules.correct_saved_hero(slot, saved, _callings_by_id, _tuning, hero)
+		if refusal != &"":
+			_logger.fault(_TAG, "build refused: the saved hero in slot %d names the calling '%s': %s"
+					% [slot + 1, hero.calling, refusal])
+			return _key_of(refusal)
+		heroes.append(hero)
+	_state = PartyStats.PartyState.BUILDING
+	var table: HeroesTable = _book.heroes()
+	for hero: SavedHero in heroes:
+		for line: String in hero.corrections:
+			_logger.warn(_TAG, line)
+		var id: BearerId = _hero_ids[hero.slot]
+		_book.add_bearer(id)
+		table.put(hero.slot, hero.name_text, hero.calling, hero.portrait_set, hero.voice_set)
+		for attribute: StringName in hero.naturals:
+			_book.set_base(id, attribute, hero.naturals[attribute])
+		if hero.health_set:
+			table.set_health(hero.slot, hero.health)
+		if hero.mana_set:
+			table.set_mana(hero.slot, hero.mana)
 	return &""
 
 

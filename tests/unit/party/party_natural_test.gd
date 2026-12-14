@@ -30,6 +30,8 @@ const ALLOWED_WRITERS: Array[String] = [
 	"modifier_book.gd:set_base",
 	# Story 015: a creature bearer's bases are set at add (rule 12a); it has no natural values.
 	"heroes_and_party.gd:add_creature_bearer",
+	# Story 020: the build from a save writes the saved natural values in step 1 (rule 20).
+	"heroes_and_party.gd:_fill_from_save",
 ]
 
 
@@ -47,7 +49,7 @@ func _stalwart_rig() -> PartyRig:
 	var callings: Array = PartyData.calling_rows()
 	callings.append({
 		"id": "stalwart", "base_health": 30, "health_per_grit": 3, "casting": "", "base_mana": 0,
-		"mana_per_point": 0, "spread": PartyData.spread(STALWART_SPREAD),
+		"mana_per_point": 0, "spread": PartyData.spread(STALWART_SPREAD), "default_hero_name": "Stalwart",
 	})
 	var heroes: Array[FirstHeroDef] = PartyData.party_of(["stalwart", "hewer", "outrider", "scrivener"])
 	var rig: PartyRig = PartyRig.new(heroes, [] as Array[StatDef], {"callings": callings})
@@ -289,6 +291,7 @@ func test_only_the_build_and_raise_natural_write_the_natural_table() -> void:
 		assert_true(ALLOWED_WRITERS.has(writer), "%s writes the natural table" % writer)
 	assert_true(found.has("heroes_and_party.gd:raise_natural"), "the raise writes it: %s" % str(found))
 	assert_true(found.has("heroes_and_party.gd:_begin_building"), "the build writes it: %s" % str(found))
+	assert_true(found.has("heroes_and_party.gd:_fill_from_save"), "the build from a save writes it: %s" % str(found))
 
 
 # `file:function` for each line of `text` holding `WRITE_CALL`, named by the last `func` above it.

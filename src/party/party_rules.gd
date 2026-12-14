@@ -4,7 +4,8 @@
 ## modifier change's judgement (`check_change`, rule 13) and the counted totals formula 1 reads;
 ## story 007 rule 15's `mark_counted`; story 011 the pool words and `can_spend` (rule 8); story
 ## 008 the list's judgement on a scratch copy (`check_list`, rule 16, R91) and one change made on a
-## bearer's entries (`make_change`); story 010 rule 5's `raise_natural`.
+## bearer's entries (`make_change`); story 010 rule 5's `raise_natural`; story 020 a saved hero
+## checked and brought into range (`correct_saved_hero`).
 ##
 ## Example:
 ## [codeblock]
@@ -377,6 +378,106 @@ static func raise_natural(natural: int, amount: int, natural_max: int) -> int:
 	if amount <= 0:
 		return 0
 	return clampi(natural_max - natural, 0, amount)
+
+
+## Rule 20, Edge Cases "The party and its records", ADR-0018 Decision 9 step 1, ADR-0003 Decision 9
+## (story 020): one hero's saved record, `saved` (field name to the value the store handed back;
+## a field the record lacks is absent), checked and brought into range in `out` (cleared first).
+## Answers `UNKNOWN_CALLING` when the calling is missing or not in `callings` (the build is refused;
+## `out` holds only the slot and the calling then), else `&""`. Every other field is corrected,
+## one line in `out.corrections` each, and the build goes on:
+## - a natural value outside [`attr_min`, `attr_natural_max`] is held to the nearer end; a missing
+##   one (or not a whole number) takes the calling's starting value;
+## - health or mana below 0 becomes 0, above `pool_limit_cap` the cap; a missing one is left unset,
+##   so the build fills it to the limit (a pool above the rebuilt limit is the build's to hold, not
+##   a correction);
+## - an empty or missing name becomes the calling's `default_hero_name` (cut to `hero_name_max`,
+##   which data may set below it); a name longer than
+##   `hero_name_max` is cut to its first `hero_name_max` characters;
+## - a `slot` field that is not `slot + 1` is reported and the record's id decides the slot;
+## - a missing portrait or voice set becomes `&""`.
+## A text field may come back as a `String` or a `StringName` (a decoded save holds strings).
+## Example: a Warden with brawn 60, aim 0, health -5 and a 20-character name at `hero_name_max`
+## 14 gives brawn 50, aim 1, health 0, the name's first 14 characters and four lines.
+static func correct_saved_hero(slot: int, saved: Dictionary, callings: Dictionary[StringName, CallingDef],
+		tuning: PartyTuning, out: SavedHero) -> StringName:
+	out.clear()
+	out.slot = slot
+	var number: int = slot + 1
+	var calling_value: Variant = saved.get(SavedHero.FIELD_CALLING)
+	out.calling = StringName(_text_of(calling_value))
+	if not _is_text(calling_value) or not callings.has(out.calling):
+		return UNKNOWN_CALLING
+	var calling: CallingDef = callings[out.calling]
+	var slot_value: Variant = saved.get(SavedHero.FIELD_SLOT)
+	if typeof(slot_value) != TYPE_INT or int(slot_value) != number:
+		_correct(out, number, SavedHero.FIELD_SLOT, slot_value, "the record's id gives %d" % number)
+	var name_value: Variant = saved.get(SavedHero.FIELD_NAME)
+	var name_text: String = _text_of(name_value)
+	if name_text.is_empty():
+		out.name_text = calling.default_hero_name.left(tuning.hero_name_max)
+		_correct(out, number, SavedHero.FIELD_NAME, name_value, "the calling's name %s" % out.name_text)
+	elif name_text.length() > tuning.hero_name_max:
+		out.name_text = name_text.left(tuning.hero_name_max)
+		_correct(out, number, SavedHero.FIELD_NAME, name_value,
+				"its first %d characters, %s" % [tuning.hero_name_max, out.name_text])
+	else:
+		out.name_text = name_text
+	out.portrait_set = _saved_id_field(out, number, SavedHero.FIELD_PORTRAIT, saved)
+	out.voice_set = _saved_id_field(out, number, SavedHero.FIELD_VOICE, saved)
+	for attribute: StringName in PartySchema.ATTRIBUTES:
+		var value: Variant = saved.get(String(attribute))
+		if typeof(value) != TYPE_INT:
+			out.naturals[attribute] = calling.spread[attribute]
+			_correct(out, number, String(attribute), value, "the calling's starting %d" % out.naturals[attribute])
+			continue
+		var natural: int = clampi(int(value), tuning.attr_min, tuning.attr_natural_max)
+		out.naturals[attribute] = natural
+		if natural != int(value):
+			_correct(out, number, String(attribute), value, "%d (range %d to %d)"
+					% [natural, tuning.attr_min, tuning.attr_natural_max])
+	var health_value: Variant = saved.get(SavedHero.FIELD_HEALTH)
+	out.health_set = typeof(health_value) == TYPE_INT
+	out.health = _saved_pool(out, number, SavedHero.FIELD_HEALTH, health_value, tuning.pool_limit_cap)
+	var mana_value: Variant = saved.get(SavedHero.FIELD_MANA)
+	out.mana_set = typeof(mana_value) == TYPE_INT
+	out.mana = _saved_pool(out, number, SavedHero.FIELD_MANA, mana_value, tuning.pool_limit_cap)
+	return &""
+
+
+# A saved pool held to [0, `cap`]; a missing one is 0 and reported (the build fills it).
+static func _saved_pool(out: SavedHero, number: int, field: String, value: Variant, cap: int) -> int:
+	if typeof(value) != TYPE_INT:
+		_correct(out, number, field, value, "unset, filled to the limit when building ends")
+		return 0
+	var pool: int = clampi(int(value), 0, cap)
+	if pool != int(value):
+		_correct(out, number, field, value, "%d (range 0 to %d)" % [pool, cap])
+	return pool
+
+
+# A saved id field (portrait or voice set); a missing one is `&""` and reported.
+static func _saved_id_field(out: SavedHero, number: int, field: String, saved: Dictionary) -> StringName:
+	var value: Variant = saved.get(field)
+	if not _is_text(value):
+		_correct(out, number, field, value, "none")
+		return &""
+	return StringName(_text_of(value))
+
+
+static func _is_text(value: Variant) -> bool:
+	return typeof(value) == TYPE_STRING or typeof(value) == TYPE_STRING_NAME
+
+
+# The words of a `String` or `StringName`; "" for anything else.
+static func _text_of(value: Variant) -> String:
+	return String(value) if _is_text(value) else ""
+
+
+# One correction line: the slot as saved (1 to 4), the field, what was saved, what it became.
+static func _correct(out: SavedHero, number: int, field: String, saved: Variant, made: String) -> void:
+	var was: String = "nothing" if typeof(saved) == TYPE_NIL else "'%s'" % str(saved)
+	out.corrections.append("saved hero %d: %s was %s; made %s" % [number, field, was, made])
 
 
 # `UNKNOWN_BEARER`, `NO_PARTY` or `&""` for the bearer `change` names.

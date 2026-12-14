@@ -3,7 +3,9 @@
 ## - `party_knobs.json`: every Tuning Knobs value, whole, sealed `PartyTuning`; a value outside its
 ##   GDD safe range or missing refuses the file (no `on_bad`), and so do the two knob pairs:
 ##   `attr_natural_max` above `attr_final_max`, and `grave_pct` not below `hurt_pct`;
-## - `party_callings.json`: rule 3's six callings, sealed `CallingDef`; a spread not adding up to
+## - `party_callings.json`: rule 3's six callings, sealed `CallingDef`, each with the working name a
+##   hero loaded with an empty name takes (`default_hero_name`, 1 to `DEFAULT_NAME_MAX` characters,
+##   cut to `hero_name_max` when used; story 020); a spread not adding up to
 ##   `start_attr_total`, a calling number outside its safe range, or mana numbers on a calling
 ##   that casts nothing refuse that calling (a row check);
 ## - `party_first_party.json`: rule 22's heroes, sealed `FirstHeroDef`; a hero's `calling` is a
@@ -39,6 +41,9 @@ const FIRST_PARTY_FILE_ID: StringName = &"party_first_party"
 const STATS_FILE_ID: StringName = &"party_stats"
 ## The party is four heroes in slots 1 to 4 (rule 1). A rule of the GDD, not a knob.
 const HEROES: int = 4
+## The longest `default_hero_name`: `hero_name_max`'s highest safe value. Not tied to the knob, so
+## lowering `hero_name_max` never refuses a calling; the build cuts the name to the knob (story 020).
+const DEFAULT_NAME_MAX: int = 16
 ## The seven attributes, in rule 4's order. Ids are words; the shown names are text keys.
 const ATTRIBUTES: Array[StringName] = [&"brawn", &"aim", &"quickness", &"grit", &"wits", &"spirit", &"fortune"]
 
@@ -149,6 +154,8 @@ func _calling_rows() -> RowSpec:
 				.means("Starting natural %s, attr_min to attr_natural_max (rules 3 and 4)." % attribute).owned_by(_OWNER)
 	rows.object(&"spread", spread, CallingDef.spread_from_row) \
 			.means("The starting spread; adds up to start_attr_total (rule 3).").owned_by(_OWNER)
+	rows.text(&"default_hero_name", 1, DEFAULT_NAME_MAX) \
+			.means("The name a hero loaded with an empty name takes, cut to hero_name_max when used (Edge Cases; story 020).").owned_by(_OWNER)
 	rows.text_keys_from_id(PackedStringArray([CallingDef.NAME_KEY_PATTERN]))
 	rows.check_row(refuse_mana_without_casting)
 	rows.check_row(_check_spread)
