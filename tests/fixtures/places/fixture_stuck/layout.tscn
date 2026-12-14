@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_knob"]
+
+[sub_resource type="Resource" id="Resource_yaw"]
+script = ExtResource("2_knob")
+name = &"sun_yaw"
+value = 270.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_pitch"]
+script = ExtResource("2_knob")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[node name="fixture_stuck" type="Node3D"]
+script = ExtResource("1_root")
+place_name = &"fixture_stuck"
+place_seed = 16
+knobs = Array[ExtResource("2_knob")]([SubResource("Resource_yaw"), SubResource("Resource_pitch")])

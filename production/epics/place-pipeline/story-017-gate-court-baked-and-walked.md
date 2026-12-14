@@ -99,3 +99,7 @@
 - Depends on: `production/epics/place-pipeline/story-015-snapping-manifest-and-report.md`
 - Depends on: `production/epics/place-pipeline/story-016-bake-commands-button-and-preview.md`
 - Unlocks: `story-018-gate-court-look-signed-off.md`, `story-019-apply-marks-and-marking-mode.md`, `story-039-long-sight-budgets-measured.md`, `story-054-puzzle-state-drives-parts.md`, `story-058-hill-town-baked-and-walked.md`
+
+## Lead ruling (2026-12-14, from story 016)
+
+This story, the first to bake into `assets/baked/`, also adds `assets/baked/` to `.gitignore`, `assets/baked/*/bake_mesh.res` to the export exclude filter, and a CI step that runs `tools/bake_all.gd` before the tests (or, if the bake is too slow for CI, a ruling to commit gate court's baked output as a fixture instead). It retunes `bake_limit_seconds` from gate court's measured bake time.
