@@ -22,22 +22,30 @@
 class_name ModifierBook
 extends RefCounted
 
-var _bearers: Dictionary[String, BearerId] = {}
-var _bases: Dictionary[String, Dictionary] = {}
+## Story 024: `key_of`'s spread between two numbers, above every `BearerId.Kind` value.
+const KEY_KINDS: int = 4
+
+var _bearers: Dictionary[int, BearerId] = {}
+var _bases: Dictionary[int, Dictionary] = {}
 var _heroes: HeroesTable = HeroesTable.new()
 # Per bearer key: Array[ModifierEntry], in the order added.
-var _entries: Dictionary[String, Array] = {}
+var _entries: Dictionary[int, Array] = {}
 # Per bearer key: Dictionary[String, ModifierEntry] by `entry_key`. A bearer whose list was swapped
 # since its index was last made has none here; `_index_at` makes it when it is next asked for.
-var _index: Dictionary[String, Dictionary] = {}
+var _index: Dictionary[int, Dictionary] = {}
 # Per bearer key: its finals as last worked out (story 023).
-var _finals: Dictionary[String, BearerFinals] = {}
+var _finals: Dictionary[int, BearerFinals] = {}
 var _recomputes: int = 0
 
 
-## The key a bearer is kept under: its kind, slot and creature number.
-static func key_of(id: BearerId) -> String:
-	return "%d:%d:%d" % [id.kind, id.slot, id.creature]
+## The key a bearer is kept under (story 024: an integer, not a format string): its number times
+## `KEY_KINDS`, plus its kind. The number is a hero's slot, a creature's number, or the party's
+## `NO_SLOT`; a bearer made by `BearerId`'s makers has only the one its kind uses, so two bearers
+## share a key only when they are `equals()`. Example: `hero(1)` is 5, `for_creature(1)` is 6, the
+## party is -4.
+static func key_of(id: BearerId) -> int:
+	var number: int = id.creature if id.kind == BearerId.Kind.CREATURE else id.slot
+	return number * KEY_KINDS + id.kind
 
 
 ## The key one modifier is known by on its bearer (rule 13): stat, kind, source system and item.
@@ -53,7 +61,7 @@ func heroes() -> HeroesTable:
 
 ## Adds `id` with no bases. False, and nothing changed, when it is there already.
 func add_bearer(id: BearerId) -> bool:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if _bearers.has(key):
 		return false
 	_bearers[key] = id
@@ -67,7 +75,7 @@ func add_bearer(id: BearerId) -> bool:
 
 ## Drops `id` and its bases. False when it is not there.
 func remove_bearer(id: BearerId) -> bool:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if not _bearers.has(key):
 		return false
 	_bearers.erase(key)
@@ -84,7 +92,7 @@ func has_bearer(id: BearerId) -> bool:
 
 
 ## True when a bearer is kept under `key` (`key_of`) now. For a caller that has the key already.
-func has_key(key: String) -> bool:
+func has_key(key: int) -> bool:
 	return _bearers.has(key)
 
 
@@ -95,7 +103,7 @@ func bearer_count() -> int:
 
 ## Sets the base of `stat_name` on `id`, in steps. False when `id` is not a bearer.
 func set_base(id: BearerId, stat_name: StringName, steps: int) -> bool:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if not _bases.has(key):
 		return false
 	_bases[key][stat_name] = steps
@@ -104,13 +112,13 @@ func set_base(id: BearerId, stat_name: StringName, steps: int) -> bool:
 
 ## True when `id` holds a base for `stat_name`.
 func has_base(id: BearerId, stat_name: StringName) -> bool:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	return _bases.has(key) and (_bases[key] as Dictionary).has(stat_name)
 
 
 ## The base of `stat_name` on `id` in steps; 0 when there is none (ask `has_base` first).
 func base_of(id: BearerId, stat_name: StringName) -> int:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if not _bases.has(key):
 		return 0
 	return int((_bases[key] as Dictionary).get(stat_name, 0))
@@ -120,12 +128,12 @@ func base_of(id: BearerId, stat_name: StringName) -> int:
 ## (only the owner writes it, through the calls below). Empty, and not the book's, when `id` is not
 ## a bearer.
 func entries_of(id: BearerId) -> Array[ModifierEntry]:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	return entries_at(key)
 
 
 ## `entries_of` for the bearer kept under `key` (`key_of`), for a caller that has the key already.
-func entries_at(key: String) -> Array[ModifierEntry]:
+func entries_at(key: int) -> Array[ModifierEntry]:
 	if not _entries.has(key):
 		var none: Array[ModifierEntry] = []
 		return none
@@ -134,14 +142,14 @@ func entries_at(key: String) -> Array[ModifierEntry]:
 
 ## How many modifiers `id` holds; 0 when it is not a bearer.
 func entry_count(id: BearerId) -> int:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	return (_entries[key] as Array).size() if _entries.has(key) else 0
 
 
 ## The modifier `id` holds on `stat_name` of `kind` from that source, or null.
 func find_entry(id: BearerId, stat_name: StringName, kind: ModifierChange.Kind, source_system: StringName,
 		source_item: StringName) -> ModifierEntry:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if not _entries.has(key):
 		return null
 	return _index_at(key).get(entry_key(stat_name, kind, source_system, source_item), null)
@@ -150,7 +158,7 @@ func find_entry(id: BearerId, stat_name: StringName, kind: ModifierChange.Kind, 
 ## Adds `entry` last on `id`. False, nothing changed, when `id` is not a bearer or already holds a
 ## modifier with the same stat, kind and source (replace that one instead).
 func add_entry(id: BearerId, entry: ModifierEntry) -> bool:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if not _entries.has(key):
 		return false
 	var at: String = entry_key(entry.stat_name, entry.kind, entry.source_system, entry.source_item)
@@ -164,7 +172,7 @@ func add_entry(id: BearerId, entry: ModifierEntry) -> bool:
 
 ## Takes `entry` off `id`, the rest keeping their order. False when `id` does not hold it.
 func remove_entry(id: BearerId, entry: ModifierEntry) -> bool:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if not _entries.has(key):
 		return false
 	var list: Array = _entries[key]
@@ -178,7 +186,7 @@ func remove_entry(id: BearerId, entry: ModifierEntry) -> bool:
 
 ## Takes every modifier of the source (system and item) off `id`; how many were taken.
 func remove_source(id: BearerId, source_system: StringName, source_item: StringName) -> int:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if not _entries.has(key):
 		return 0
 	var list: Array = _entries[key]
@@ -206,7 +214,7 @@ func replace_entries(id: BearerId, entries: Array[ModifierEntry]) -> bool:
 
 ## `replace_entries` for the bearer kept under `key` (`key_of`), for a caller that has the key
 ## already.
-func replace_at(key: String, entries: Array[ModifierEntry]) -> bool:
+func replace_at(key: int, entries: Array[ModifierEntry]) -> bool:
 	if not _entries.has(key):
 		return false
 	_entries[key] = entries
@@ -216,7 +224,7 @@ func replace_at(key: String, entries: Array[ModifierEntry]) -> bool:
 
 # The index of the bearer kept under `key` (a bearer now), made from its list when it was dropped
 # by a swap: one key per entry, a later entry with the same key in its place.
-func _index_at(key: String) -> Dictionary:
+func _index_at(key: int) -> Dictionary:
 	if _index.has(key):
 		return _index[key]
 	var index: Dictionary[String, ModifierEntry] = {}
@@ -233,7 +241,7 @@ static func _key_of_entry(entry: ModifierEntry) -> String:
 
 ## Takes every modifier off `id`, which stays a bearer.
 func clear_entries(id: BearerId) -> void:
-	var key: String = key_of(id)
+	var key: int = key_of(id)
 	if not _entries.has(key):
 		return
 	(_entries[key] as Array).clear()
@@ -247,7 +255,7 @@ func finals_of(id: BearerId) -> BearerFinals:
 
 
 ## `finals_of` for the bearer kept under `key` (`key_of`), for a caller that has the key already.
-func finals_at(key: String) -> BearerFinals:
+func finals_at(key: int) -> BearerFinals:
 	return _finals.get(key, null)
 
 

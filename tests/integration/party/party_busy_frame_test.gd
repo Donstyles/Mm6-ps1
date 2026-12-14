@@ -9,12 +9,21 @@
 ## `ModifierEntry` per ADD and leaves no other object, and the recompute's functions make no
 ## `Array` (a search of their source; the engine has no count of Arrays made). The time, taken by
 ## `FrameTimer` over the step that holds the 36 calls, is printed as a `PERF party_busy_frame:`
-## line against the proposed 0.5 ms and is ADVISORY: no time is asserted (ADR-0013 Decision 3).
+## line and is ADVISORY: no time is asserted (ADR-0013 Decision 3).
+##
+## Story 024: this frame is ADR-0013's named worst frame (h) (amendment 2026-12-14 (b)): all 36
+## bearers changed in one frame, up to 2.0 ms at the reference class. Row 3's 0.5 ms stays the
+## scene mean and is not this frame's line. The PERF line prints the container's mean, the mean x
+## 1.5 (the container-to-class factor the amendment uses) and that figure's verdict against (h).
 extends "res://tests/support/test_case.gd"
 
-## ADR-0013 Decision 4 row 3: Heroes and party, 0.5 ms a frame (a proposal until the reference
-## machine's benchmark runs; TR-party-016).
-const BUDGET_MS: float = 0.5
+## ADR-0013 amendment 2026-12-14 (b), named worst frame (h): all 36 bearers changed in one frame,
+## up to 4 times row 3, 2.0 ms at the reference class (a proposal until the class's benchmark runs;
+## TR-party-016). Not row 3's 0.5 ms, which is a scene mean.
+const BUDGET_MS: float = 2.0
+## The factor ADR-0013 amendment 2026-12-14 (b) applies to a container time to compare it with a
+## line at the class (1.557 ms is 2.34 ms at x 1.5).
+const CLASS_FACTOR: float = 1.5
 ## Frames run before the timed ones and not kept, then frames timed (each a new sample).
 const WARM_UP_FRAMES: int = 5
 const TIMED_FRAMES: int = 40
@@ -181,7 +190,7 @@ func test_the_array_search_finds_a_literal_a_copy_and_a_values_list() -> void:
 
 # ---- AC-27, time (advisory) ---------------------------------------------------------------------
 
-func test_the_frame_timed_by_frame_timer_is_recorded_against_half_a_millisecond_as_advisory() -> void:
+func test_the_frame_timed_by_frame_timer_is_recorded_against_named_worst_frame_h_as_advisory() -> void:
 	_frame = PartyBusyFrame.new()
 	var timer: FrameTimer = FrameTimer.new()
 	_frame.build_loop(timer)
@@ -275,7 +284,8 @@ func _perf_line(samples: PackedInt64Array) -> String:
 	var mean_ms: float = float(total) / float(samples.size()) / USEC_PER_MS
 	var median_ms: float = float(sorted[(sorted.size() - 1) / 2]) / USEC_PER_MS
 	var worst_ms: float = float(sorted[sorted.size() - 1]) / USEC_PER_MS
-	var verdict: String = "UNDER" if mean_ms <= BUDGET_MS else "OVER (advisory)"
-	return "%s frames %d, mean %.3f ms, median %.3f ms, worst %.3f ms; mean against %.1f ms: %s; machine: %s, %s, %d cores (container); ADVISORY: awaiting the reference machine" % [
-			PERF_PREFIX, samples.size(), mean_ms, median_ms, worst_ms, BUDGET_MS, verdict,
-			OS.get_name(), OS.get_processor_name(), OS.get_processor_count()]
+	var class_ms: float = mean_ms * CLASS_FACTOR
+	var verdict: String = "UNDER (advisory)" if class_ms <= BUDGET_MS else "OVER (advisory)"
+	return "%s frames %d, mean %.3f ms, median %.3f ms, worst %.3f ms; mean x %.1f = %.3f ms against named worst frame (h) %.1f ms: %s; machine: %s, %s, %d cores (container); ADVISORY: awaiting the reference machine" % [
+			PERF_PREFIX, samples.size(), mean_ms, median_ms, worst_ms, CLASS_FACTOR, class_ms, BUDGET_MS,
+			verdict, OS.get_name(), OS.get_processor_name(), OS.get_processor_count()]

@@ -450,7 +450,7 @@ func test_check_list_judges_on_copies_and_leaves_the_book_untouched() -> void:
 	]
 	var answer: ChangeAnswer = ChangeAnswer.new()
 	# Act
-	var scratch: Dictionary[String, Array] = PartyRules.check_list(book, changes, catalogue, true, tuning, answer)
+	var scratch: Dictionary[int, Array] = PartyRules.check_list(book, changes, catalogue, true, tuning, answer)
 	# Assert: the scratch holds the replaced +5 and the new +3; the book's entry is still +2.
 	_assert_accepted(answer, "the list")
 	var copies: Array = scratch.get(ModifierBook.key_of(hero), [])
@@ -462,7 +462,7 @@ func test_check_list_judges_on_copies_and_leaves_the_book_untouched() -> void:
 	assert_eq(book.entry_count(hero), 1)
 	assert_eq(held.value, 2.0)
 	# Act: in No party the hero is refused.
-	var refused: Dictionary[String, Array] = PartyRules.check_list(book, changes, catalogue, false, tuning, answer)
+	var refused: Dictionary[int, Array] = PartyRules.check_list(book, changes, catalogue, false, tuning, answer)
 	# Assert
 	_assert_refused(answer, 0, &"no_party", "no party")
 	assert_true(refused.is_empty())
@@ -538,7 +538,7 @@ func test_replace_entries_keeps_the_index_for_kept_replaced_removed_and_added_en
 		_change(ADD, hero, WITS, 1.0, wits_ring),
 	]
 	var answer: ChangeAnswer = ChangeAnswer.new()
-	var scratch: Dictionary[String, Array] = PartyRules.check_list(book, changes, _hero_catalogue(), true,
+	var scratch: Dictionary[int, Array] = PartyRules.check_list(book, changes, _hero_catalogue(), true,
 			_tuning(), answer)
 	_assert_accepted(answer, "the list")
 	var after: Array[ModifierEntry] = []
@@ -552,3 +552,188 @@ func test_replace_entries_keeps_the_index_for_kept_replaced_removed_and_added_en
 			book.find_entry(hero, BRAWN, FLAT, GEAR, brawn_ring), book.find_entry(hero, WITS, FLAT, GEAR, wits_ring)]
 	assert_eq(found, [after[0], after[1], after[2]], "each kept, replaced or added entry, by its key")
 	assert_eq([after[0].value, after[1].value, after[2].value], [4.0, 2.0, 1.0])
+
+
+# ---- story 024: the held index found once and handed over ----------------------------------------
+
+const REMOVE_ALL: ModifierChange.Op = ModifierChange.Op.REMOVE_ALL_OF_SOURCE
+
+
+# A list of one bearer's entries from rows of [stat, value, source item], each new.
+func _held_list(rows: Array) -> Array[ModifierEntry]:
+	var held: Array[ModifierEntry] = []
+	for row: Array in rows:
+		var entry: ModifierEntry = ModifierEntry.new()
+		entry.stat_name = row[0]
+		entry.value = row[1]
+		entry.source_system = GEAR
+		entry.source_item = row[2]
+		entry.label = LABEL
+		held.append(entry)
+	return held
+
+
+# Each entry's stat, kind, value and source item, to compare two lists by value.
+func _fields_of(entries: Array[ModifierEntry]) -> Array:
+	var fields: Array = []
+	for entry: ModifierEntry in entries:
+		fields.append([entry.stat_name, entry.kind, entry.value, entry.source_item])
+	return fields
+
+
+# The +2 ring on Grit and a ring on Brawn from the same source, and the +3 ring on Wits.
+const HELD_ROWS: Array = [[GRIT, 2.0, RING_2], [BRAWN, 1.0, RING_2], [WITS, 1.0, RING_3]]
+
+
+# An ADD that replaces, an ADD that is new, a REMOVE of a held entry, a REMOVE of nothing and a
+# REMOVE_ALL_OF_SOURCE (which names a source, not a stat, as its callers send it).
+func _handed_cases(hero: BearerId) -> Array[ModifierChange]:
+	var all_of_source: ModifierChange = _change(REMOVE_ALL, hero, &"", 0.0, RING_2)
+	var cases: Array[ModifierChange] = [
+		_change(ADD, hero, GRIT, 5.0, RING_2),
+		_change(ADD, hero, GRIT, 3.0, RING_3),
+		_change(REMOVE, hero, WITS, 0.0, RING_3),
+		_change(REMOVE, hero, BRAWN, 0.0, RING_3),
+		all_of_source,
+	]
+	return cases
+
+
+func test_the_index_handed_over_is_the_one_held_index_finds_for_each_kind_of_change() -> void:
+	# Arrange
+	var hero: BearerId = _hero(PartyRig.ALDITH)
+	var held: Array[ModifierEntry] = _held_list(HELD_ROWS)
+	var handed: Array[int] = []
+	# Act
+	for change: ModifierChange in _handed_cases(hero):
+		var at: int = PartyRules.change_index(held, change)
+		handed.append(at)
+		# Assert: the same index a search of the list finds for that change.
+		assert_eq(at, PartyRules.held_index(held, change.stat_name, change.kind, change.source_system,
+				change.source_item), "op %d on %s from %s" % [change.op, change.stat_name, change.source_item])
+	# Assert: replaced at 0, new, removed at 2, a REMOVE of nothing, and no index for a whole source.
+	assert_eq(handed, [0, -1, 2, -1, -1] as Array[int])
+
+
+func test_a_change_judged_and_made_with_the_handed_index_ends_as_one_that_searches_again() -> void:
+	# Arrange
+	var hero: BearerId = _hero(PartyRig.ALDITH)
+	var hero_stats: Dictionary = _hero_catalogue()[BearerId.Kind.HERO]
+	var tuning: PartyTuning = _tuning()
+	for change: ModifierChange in _handed_cases(hero):
+		var what: String = "op %d on %s from %s" % [change.op, change.stat_name, change.source_item]
+		var def: StatDef = hero_stats.get(change.stat_name, null)
+		var handed_list: Array[ModifierEntry] = _held_list(HELD_ROWS)
+		var searched_list: Array[ModifierEntry] = _held_list(HELD_ROWS)
+		var at: int = PartyRules.change_index(handed_list, change)
+		# Act
+		var handed_reason: StringName = PartyRules.check_change(handed_list, change, def, false, tuning, at)
+		var searched_reason: StringName = PartyRules.check_change(searched_list, change, def, false, tuning)
+		if handed_reason == &"":
+			PartyRules.make_change(handed_list, change, Callable(), at)
+		if searched_reason == &"":
+			PartyRules.make_change(searched_list, change, Callable())
+		# Assert
+		assert_eq(handed_reason, searched_reason, what)
+		assert_eq(_fields_of(handed_list), _fields_of(searched_list), what)
+	# Assert: the REMOVE of nothing is refused either way.
+	var nothing: ModifierChange = _handed_cases(hero)[3]
+	var list: Array[ModifierEntry] = _held_list(HELD_ROWS)
+	assert_eq(PartyRules.check_change(list, nothing, hero_stats[BRAWN], false, tuning,
+			PartyRules.change_index(list, nothing)), PartyRules.NOT_HELD)
+
+
+func test_make_change_works_at_the_index_handed_and_does_not_search_for_it_again() -> void:
+	# Arrange: the ADD and the REMOVE name the +2 ring at 0, but are handed index 1.
+	var hero: BearerId = _hero(PartyRig.ALDITH)
+	var replaced: Array[ModifierEntry] = _held_list(HELD_ROWS)
+	var removed: Array[ModifierEntry] = _held_list(HELD_ROWS)
+	# Act
+	PartyRules.make_change(replaced, _change(ADD, hero, GRIT, 5.0, RING_2), Callable(), 1)
+	PartyRules.make_change(removed, _change(REMOVE, hero, GRIT, 0.0, RING_2), Callable(), 1)
+	# Assert: the entry at 1 took the new value, and was the one removed; 0 is untouched.
+	assert_eq(_fields_of(replaced), [[GRIT, FLAT, 2.0, RING_2], [BRAWN, FLAT, 5.0, RING_2],
+			[WITS, FLAT, 1.0, RING_3]], "the handed index, not a search")
+	assert_eq(_fields_of(removed), [[GRIT, FLAT, 2.0, RING_2], [WITS, FLAT, 1.0, RING_3]])
+
+
+# ---- story 024: the integer bearer key ---------------------------------------------------------
+
+func test_a_hero_and_a_creature_with_the_same_number_have_two_keys_and_two_lists() -> void:
+	# Arrange: hero 1 and creature 1 in one book, each with its own ring.
+	var hero: BearerId = _hero(1)
+	var creature: BearerId = BearerId.for_creature(1)
+	var book: ModifierBook = _book_with(hero, [[GRIT, 2.0, RING_2]])
+	book.add_bearer(creature)
+	var held: ModifierEntry = ModifierEntry.new()
+	held.stat_name = GRIT
+	held.value = 3.0
+	held.source_system = GEAR
+	held.source_item = RING_3
+	held.label = LABEL
+	book.add_entry(creature, held)
+	# Act
+	var keys: Array[int] = [ModifierBook.key_of(BearerId.party()), ModifierBook.key_of(hero),
+			ModifierBook.key_of(creature), ModifierBook.key_of(BearerId.for_creature(0))]
+	# Assert: four bearers, four keys; the same bearer made again has the same key.
+	assert_eq(keys, [-4, 5, 6, 2] as Array[int], "number x KEY_KINDS + kind")
+	assert_eq(ModifierBook.key_of(BearerId.hero(1)), keys[1], "another instance of hero 1")
+	assert_eq(book.bearer_count(), 2)
+	assert_eq(_fields_of(book.entries_of(hero)), [[GRIT, FLAT, 2.0, RING_2]])
+	assert_eq(_fields_of(book.entries_of(creature)), [[GRIT, FLAT, 3.0, RING_3]])
+	assert_false(book.finals_of(hero) == book.finals_of(creature), "each its own finals")
+
+
+func test_check_list_keys_its_scratch_by_the_integer_key_for_a_hero_and_a_creature_of_one_number() -> void:
+	# Arrange: hero 1 and creature 1 each change a ring on a stat of their own kind.
+	var hero: BearerId = _hero(1)
+	var creature: BearerId = BearerId.for_creature(1)
+	var book: ModifierBook = _book_with(hero, [[GRIT, 2.0, RING_2]])
+	book.add_bearer(creature)
+	var creature_def: StatDef = PartyData.stat_defs([PartyData.stat_row("busy_ground", "creature",
+			"creature", 2, {"lowest": 0, "highest": 100, "step": "whole", "owner": "creatures"})])[0]
+	var catalogue: Array[Dictionary] = _hero_catalogue()
+	var creature_stats: Dictionary[StringName, StatDef] = {creature_def.stat_name: creature_def}
+	catalogue[BearerId.Kind.CREATURE] = creature_stats
+	var changes: Array[ModifierChange] = [
+		_change(ADD, hero, GRIT, 5.0, RING_2),
+		_change(ADD, creature, creature_def.stat_name, 3.0, RING_3),
+	]
+	var answer: ChangeAnswer = ChangeAnswer.new()
+	# Act
+	var scratch: Dictionary[int, Array] = PartyRules.check_list(book, changes, catalogue, true, _tuning(), answer)
+	# Assert
+	_assert_accepted(answer, "the list")
+	assert_eq(scratch.size(), 2, "two bearers, two keys")
+	var hero_after: Array[ModifierEntry] = []
+	hero_after.assign(scratch.get(ModifierBook.key_of(hero), []))
+	var creature_after: Array[ModifierEntry] = []
+	creature_after.assign(scratch.get(ModifierBook.key_of(creature), []))
+	assert_eq(_fields_of(hero_after), [[GRIT, FLAT, 5.0, RING_2]])
+	assert_eq(_fields_of(creature_after), [[creature_def.stat_name, FLAT, 3.0, RING_3]])
+
+
+func test_a_bearer_dropped_and_added_again_comes_back_under_its_key_with_nothing_held() -> void:
+	# Arrange
+	var creature: BearerId = BearerId.for_creature(7)
+	var book: ModifierBook = ModifierBook.new()
+	book.add_bearer(creature)
+	var held: ModifierEntry = ModifierEntry.new()
+	held.stat_name = GRIT
+	held.value = 3.0
+	held.source_system = GEAR
+	held.source_item = RING_3
+	held.label = LABEL
+	book.add_entry(creature, held)
+	var finals_before: BearerFinals = book.finals_of(creature)
+	var key: int = ModifierBook.key_of(creature)
+	# Act
+	var dropped: bool = book.remove_bearer(creature)
+	var gone: bool = not book.has_key(key)
+	var added: bool = book.add_bearer(BearerId.for_creature(7))
+	# Assert
+	assert_true(dropped and gone and added)
+	assert_true(book.has_key(key), "kept under the same key")
+	assert_eq(book.entry_count(creature), 0, "its old modifiers went with it")
+	assert_eq(book.find_entry(creature, GRIT, FLAT, GEAR, RING_3), null)
+	assert_false(book.finals_of(creature) == finals_before, "new finals, not the old")

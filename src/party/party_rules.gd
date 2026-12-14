@@ -77,6 +77,10 @@ const CREATURE_BEARER: StringName = &"creature_bearer"
 ## Rule 12a (story 015): `remove_creature_bearer` given a hero or the party.
 const NOT_A_CREATURE_BEARER: StringName = &"not_a_creature_bearer"
 
+## Story 024: the held index argument of `check_change` and `make_change` when the caller has not
+## found it; the callee then finds it (`held_index`). Not an index (-1 means "not held").
+const FIND_INDEX: int = -2
+
 ## Rule 8's refusal words for a pool command (story 011; ADR-0018 Decision 3), answered in
 ## `PoolAnswer.refused`. A slot outside 0 to 3 is `BAD_SLOT`.
 ## A change of health or mana by 0 (rule 8: the amount is not zero).
@@ -147,15 +151,21 @@ static func check_new_hero(hero: FirstHeroDef, callings: Dictionary[StringName, 
 ## `NO_LABEL`; `BEARER_FULL` when the ADD is new (not a replace) and `held` is at
 ## `tuning.max_modifiers_per_bearer`. Example: a flat +0.5 on Brawn is `NOT_IN_STEP`; adding the
 ## same source's flat again on a full bearer replaces it and is accepted.
+##
+## Story 024: `held_at` is the held entry's index when the caller has found it already
+## (`change_index`, which `check_list` hands to `make_change` too); `FIND_INDEX`, the default, and
+## this finds it itself (`held_index`).
 static func check_change(held: Array[ModifierEntry], change: ModifierChange, def: StatDef,
-		named_elsewhere: bool, tuning: PartyTuning) -> StringName:
+		named_elsewhere: bool, tuning: PartyTuning, held_at: int = FIND_INDEX) -> StringName:
 	if change.source_system == &"":
 		return NO_SOURCE
 	if change.op == ModifierChange.Op.REMOVE_ALL_OF_SOURCE:
 		return &""
 	if def == null:
 		return NOT_ON_BEARER if named_elsewhere else UNKNOWN_STAT
-	var at: int = held_index(held, change.stat_name, change.kind, change.source_system, change.source_item)
+	var at: int = held_at
+	if at == FIND_INDEX:
+		at = held_index(held, change.stat_name, change.kind, change.source_system, change.source_item)
 	if change.op == ModifierChange.Op.REMOVE:
 		return &"" if at >= 0 else NOT_HELD
 	var reason: StringName = value_refusal(change.kind, change.value, def, tuning)
@@ -186,6 +196,17 @@ static func value_refusal(kind: ModifierChange.Kind, value: float, def: StatDef,
 		return OUT_OF_LIMITS
 	var scaled: float = value * def.steps_per_unit()
 	return &"" if absf(scaled - roundf(scaled)) <= _STEP_SLACK else NOT_IN_STEP
+
+
+## Story 024: the index `change` works from in `held`, found once and handed to both
+## `check_change` and `make_change`: for an ADD or a REMOVE, `held_index` of its stat, kind and
+## source (-1 when not held: a new ADD, a REMOVE of nothing); -1 for a REMOVE_ALL_OF_SOURCE, which
+## names a source, not one entry, and whose index neither reads. Example: the +2 ring held third,
+## an ADD replacing it gives 2.
+static func change_index(held: Array[ModifierEntry], change: ModifierChange) -> int:
+	if change.op == ModifierChange.Op.REMOVE_ALL_OF_SOURCE:
+		return -1
+	return held_index(held, change.stat_name, change.kind, change.source_system, change.source_item)
 
 
 ## The index in `held` of the modifier on `stat_name` of `kind` from that source, or -1 (rule 13:
@@ -292,17 +313,17 @@ static func creature_base_refusal(bases: Dictionary[StringName, float],
 ## a bearer not in `book`, is `UNKNOWN_BEARER`; a hero or the party while not `heroes_open` is
 ## `NO_PARTY`; then `check_change` over the scratch entries. At the first refusal `out` names its
 ## index and word and the answer is empty. Accepted (`out.accepted`): the scratch, by
-## `ModifierBook.key_of`, each value the bearer's whole `Array[ModifierEntry]` after the list, for
-## the caller to swap in. The scratch is copied on write (story 023): a new list holding the book's
+## `ModifierBook.key_of` (an integer, story 024), each value the bearer's whole
+## `Array[ModifierEntry]` after the list, for the caller to swap in. The scratch is copied on write (story 023): a new list holding the book's
 ## own entries, and an entry a change writes is replaced by a copy (`make_change`), so the book's
 ## entries are untouched and a list makes one new `ModifierEntry` per ADD and no other. `made`, when
 ## valid, is called once for each `ModifierEntry` made (`make_change`, `copy_entry`; the caller's
 ## count, story 023's test seam). An empty list is accepted with an empty scratch. Example: at `max_modifiers_per_bearer`, REMOVE then ADD is accepted; ADD
 ## then REMOVE is `BEARER_FULL` at index 0.
 static func check_list(book: ModifierBook, changes: Array[ModifierChange], catalogue: Array[Dictionary],
-		heroes_open: bool, tuning: PartyTuning, out: ChangeAnswer, made: Callable = Callable()) -> Dictionary[String, Array]:
+		heroes_open: bool, tuning: PartyTuning, out: ChangeAnswer, made: Callable = Callable()) -> Dictionary[int, Array]:
 	out.clear()
-	var scratch: Dictionary[String, Array] = {}
+	var scratch: Dictionary[int, Array] = {}
 	for at: int in changes.size():
 		var change: ModifierChange = changes[at]
 		# The bearer's refusal (`UNKNOWN_BEARER`, `NO_PARTY`) with its key made once: a bearer the
@@ -313,7 +334,7 @@ static func check_list(book: ModifierBook, changes: Array[ModifierChange], catal
 		elif not heroes_open and change.bearer.kind != BearerId.Kind.CREATURE:
 			reason = NO_PARTY
 		else:
-			var key: String = ModifierBook.key_of(change.bearer)
+			var key: int = ModifierBook.key_of(change.bearer)
 			if not scratch.has(key):
 				if book.has_key(key):
 					var held_now: Array[ModifierEntry] = []
@@ -324,11 +345,13 @@ static func check_list(book: ModifierBook, changes: Array[ModifierChange], catal
 			if reason == &"":
 				var held: Array[ModifierEntry] = scratch[key]
 				var def: StatDef = catalogue[change.bearer.kind].get(change.stat_name, null)
+				# Story 024: the held entry's index, found once for the judgement and the change.
+				var held_at: int = change_index(held, change)
 				# `named_elsewhere` is read only when the bearer's kind has no such stat.
 				reason = check_change(held, change, def, def == null and _named_in(catalogue,
-						change.stat_name), tuning)
+						change.stat_name), tuning, held_at)
 				if reason == &"":
-					make_change(held, change, made)
+					make_change(held, change, made, held_at)
 		if reason != &"":
 			out.failed_index = at
 			out.reason = reason
@@ -344,10 +367,16 @@ static func check_list(book: ModifierBook, changes: Array[ModifierChange], catal
 ## written; story 023), or appends a new one; either way one new `ModifierEntry`, reported to
 ## `made` when it is valid (story 023's count). A REMOVE takes that one away; a
 ## REMOVE_ALL_OF_SOURCE every one of the source. Counting is not marked (`mark_counted`).
-static func make_change(entries: Array[ModifierEntry], change: ModifierChange, made: Callable) -> void:
+##
+## Story 024: `held_at` is the index `check_change` judged by (`change_index`), so it is not
+## searched for again; `FIND_INDEX`, the default, and this finds it itself (`held_index`).
+static func make_change(entries: Array[ModifierEntry], change: ModifierChange, made: Callable,
+		held_at: int = FIND_INDEX) -> void:
 	match change.op:
 		ModifierChange.Op.ADD:
-			var at: int = held_index(entries, change.stat_name, change.kind, change.source_system, change.source_item)
+			var at: int = held_at
+			if at == FIND_INDEX:
+				at = held_index(entries, change.stat_name, change.kind, change.source_system, change.source_item)
 			var held: ModifierEntry
 			if at >= 0:
 				held = copy_entry(entries[at], made)
@@ -365,7 +394,9 @@ static func make_change(entries: Array[ModifierEntry], change: ModifierChange, m
 			held.stack_key = change.stack_key
 			held.label = change.label
 		ModifierChange.Op.REMOVE:
-			var at: int = held_index(entries, change.stat_name, change.kind, change.source_system, change.source_item)
+			var at: int = held_at
+			if at == FIND_INDEX:
+				at = held_index(entries, change.stat_name, change.kind, change.source_system, change.source_item)
 			if at >= 0:
 				entries.remove_at(at)
 		ModifierChange.Op.REMOVE_ALL_OF_SOURCE:

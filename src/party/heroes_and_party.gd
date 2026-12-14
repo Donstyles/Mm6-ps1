@@ -863,7 +863,7 @@ func apply(changes: Array[ModifierChange], out: ChangeAnswer) -> bool:
 	if _announcing:
 		_logger.fault(_TAG, "apply refused: Heroes and party is announcing")
 		return _refused(out, 0, ANNOUNCING)
-	var scratch: Dictionary[String, Array] = PartyRules.check_list(_book, changes, _catalogue,
+	var scratch: Dictionary[int, Array] = PartyRules.check_list(_book, changes, _catalogue,
 			_state != PartyStats.PartyState.NO_PARTY, _tuning, out, _count_entry_made)
 	if not out.accepted:
 		if out.reason == PartyRules.BEARER_FULL:
@@ -895,7 +895,7 @@ func apply(changes: Array[ModifierChange], out: ChangeAnswer) -> bool:
 	for at: int in changes.size():
 		_touch_change(changes[at], _owns[at], true)
 	for bearer: BearerId in _named:
-		var key: String = ModifierBook.key_of(bearer)
+		var key: int = ModifierBook.key_of(bearer)
 		var entries: Array[ModifierEntry] = scratch[key]
 		_book.replace_at(key, entries)
 		# Rule 15 over the bearer's entries after every change to them (story 007): a final reads
@@ -1376,12 +1376,21 @@ func _final_steps(bearer: BearerId, def: StatDef, at: int = -1, finals: BearerFi
 
 # Formula 1 over the bearer's counted flats (in the stat's steps) and percents, held to the stat's
 # limits; a limit (base `calling`) is also held to `pool_limit_cap` (formulas 3 and 4). Each call is
-# one final worked out (`ModifierBook.count_recompute`, story 023).
+# one final worked out (`ModifierBook.count_recompute`, story 023). Story 024: the flat and percent
+# totals are taken in one pass over the entries, each as `PartyRules.counted_total` takes it (the
+# stat first, then counted; a flat in the stat's steps, a percent whole).
 func _work_out_steps(bearer: BearerId, def: StatDef) -> int:
 	_book.count_recompute()
-	var entries: Array[ModifierEntry] = _book.entries_of(bearer)
-	var flat: int = PartyRules.counted_total(entries, def.stat_name, ModifierChange.Kind.FLAT, def.steps_per_unit())
-	var pct: int = PartyRules.counted_total(entries, def.stat_name, ModifierChange.Kind.PERCENT, 1)
+	var stat_name: StringName = def.stat_name
+	var steps_per_unit: int = def.steps_per_unit()
+	var flat: int = 0
+	var pct: int = 0
+	for entry: ModifierEntry in _book.entries_of(bearer):
+		if entry.stat_name == stat_name and entry.counted:
+			if entry.kind == ModifierChange.Kind.FLAT:
+				flat += roundi(entry.value * steps_per_unit)
+			elif entry.kind == ModifierChange.Kind.PERCENT:
+				pct += roundi(entry.value)
 	var steps: int = PartyFormulas.final_in_steps(_base_steps(bearer, def), flat, pct)
 	var highest: int = def.highest_steps
 	if def.base == _CALLING:

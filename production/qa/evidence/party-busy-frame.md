@@ -93,3 +93,44 @@ What 0.5 ms would take, in the order this analyst would try it:
 
 Recommendation on the proposal: keep row 3 advisory and unchanged until the reference machine is named and this harness is run on it. If it is still over there, the technical director chooses between raising row 3 to about 1.0 ms for this worst case (36 bearers changed in one frame is AC-27's stress case, not a typical frame) and funding the native store. This file does not change the ADR.
 
+
+## Story 024 (2026-12-14): the analyst's three GDScript steps; the frame is named worst frame (h)
+
+**Verdict**: ADVISORY, against ADR-0013 amendment 2026-12-14 (b), named worst frame (h): 2.0 ms at the reference class. The container's mean x 1.5 (the amendment's container-to-class factor) is compared with it. Row 3's 0.5 ms stays the scene mean and is not this frame's line.
+
+| Field | Value |
+|---|---|
+| Machine | Agents' cloud container: Linux, Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores (`OS.get_processor_name()`), shared with other builders' runs (load average 1.2 to 1.9 during these runs). This is not the reference machine. |
+| Engine, clock, frame, samples | As above: Godot 4.7.2 headless, `--fixed-fps 60`; `FrameTimer`; `PartyBusyFrame`; 5 warm-up frames, 40 timed |
+| Figure (story 024 closed) | **mean 1.309 ms** over five runs (means 1.285, 1.300, 1.275, 1.269, 1.416 ms; medians 1.268 to 1.411 ms) |
+| Mean x 1.5 | 1.963 ms |
+| Against (h) 2.0 ms | UNDER (advisory), by about 0.04 ms. One run of the five (1.416 ms, 2.124 ms at x 1.5) was over on its own. |
+| Against the analyst's worked figure | About 1.3 ms container, 1.95 ms at x 1.5: met (1.309 ms, 1.963 ms) |
+
+Line printed by `tests/integration/party/party_busy_frame_test.gd` (first of the five runs):
+
+```
+PERF party_busy_frame: frames 40, mean 1.285 ms, median 1.281 ms, worst 1.382 ms; mean x 1.5 = 1.928 ms against named worst frame (h) 2.0 ms: UNDER (advisory); machine: Linux, Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores (container); ADVISORY: awaiting the reference machine
+```
+
+### Step by step (five runs each, same machine, same day)
+
+| After | Means of the five runs (ms) | Mean (ms) | Change from the line above |
+|---|---|---|---|
+| Nothing yet (the performance pass's code, re-run today) | 1.485, 1.565, 1.512, 1.549, 1.493 | 1.521 | |
+| Step 1: one pass for the flat and percent totals in `_work_out_steps` | 1.434, 1.533, 1.520, 1.466, 1.466 | 1.484 | -0.037 (-2%) |
+| Step 2: the held index found once, handed to `check_change` and `make_change` | 1.453, 1.513, 1.489, 1.585, 1.684; again 1.514, 1.439, 1.508, 2.361, 1.561 | 1.545; 1.677 | not measurable: within the machine's noise (medians of those runs 1.43 to 1.55) |
+| Step 3: an integer bearer key in `ModifierBook` | 1.228, 1.290, 1.239, 1.322, 1.293 | 1.274 | about -0.21 from step 1 (-14%) |
+| Story closed (step 3's code, the PERF line's new wording) | 1.285, 1.300, 1.275, 1.269, 1.416 | 1.309 | same code as step 3; the ten runs together average 1.292 |
+
+Step 3 bought most of the time: the bearer key is made in every book lookup on the frame's path (`entries_of` in each final worked out, `finals_of`, `has_bearer`, `check_list`'s scratch, the swap), and a format string cost about 0.56 us against an integer's few arithmetic operations. Step 2 saves one search of the scratch list per change (8 entries on a creature, 40 on a hero), smaller than this machine's run-to-run spread; it is taken as the story asks.
+
+### Changes taken (behaviour unchanged; `src/party/` only)
+
+1. `HeroesAndParty._work_out_steps`: the flat and percent totals of formula 1 are taken in one loop over the bearer's entries, each as `PartyRules.counted_total` took it (stat first, then counted; a flat in the stat's steps, a percent whole). `counted_total` stays (its stack-key tests use it).
+2. `PartyRules.change_index(held, change)` finds the held entry's index once (`held_index` for an ADD or a REMOVE; -1 for a REMOVE_ALL_OF_SOURCE, which neither reads). `check_list` hands it to `check_change` and `make_change`, which take it as a new last parameter `held_at` (default `FIND_INDEX`, -2: the callee searches itself, so any other caller is unchanged).
+3. `ModifierBook.key_of` returns an integer: the bearer's number (a hero's slot, a creature's number, the party's `NO_SLOT`) times `KEY_KINDS` (4) plus its kind. Every book dictionary, `has_key`, `entries_at`, `replace_at`, `finals_at` and `check_list`'s scratch (`Dictionary[int, Array]`) follow it. `key_of` stays public under the same name; the two tests that read the scratch by it are unchanged in their reads (their scratch's type moved to `Dictionary[int, Array]`).
+
+AC-27's counts hold: 36 finals worked out, 36 `stat_changed`, 36 `ModifierEntry` made, no object left; the recompute's functions make no Array (`party_busy_frame_test.gd`, 10 passed). Party suites: 489 passed. Whole suite: 3767 passed.
+
+Not met here, and not judged here: whether (h) holds on the reference class. The margin at x 1.5 is about 0.04 ms, and one run in five was over on its own. That goes to the technical director with ADR-0013 amendment 2026-12-14 (b): the benchmark on the class (Decision 9) decides it. If that shows (h) over 2.0 ms, the native store is reopened.
