@@ -10,9 +10,9 @@
 ##   `ref`; its `name_text` is plain `text` (the player's words, 1 to `hero_name_max`
 ##   characters; lead ruling 2026-12-14), and a name outside that refuses the hero; a first party left under four
 ##   heroes once its bad rows are refused refuses the file, so Boot stops (Edge Cases; ruling R97);
-## - `party_stats.json`: the party's own nine stat rows in the shared stat-row shape (rule 12),
-##   keyed by name and bearer. Story 004 makes the shared row check and `StatDef`; until then the
-##   rows are checked and have no record.
+## - `party_stats.json`: the party's own nine stat rows in the shared stat-row shape (rule 12;
+##   `StatRows`, every base kind allowed, `calling` being H&P's own), keyed by name and bearer,
+##   sealed `StatDef` (story 004).
 ##
 ## The spread check reads a knob. A row check sees only its row, so the knobs file's own row check
 ## notes `start_attr_total` on this instance; the catalog checks every knobs file before any table
@@ -54,7 +54,7 @@ func _init() -> void:
 	knobs_file(KNOBS_FILE_ID, 1, true, _knobs(), PartyTuning.from_row)
 	table_file(CALLINGS_FILE_ID, 1, true, _calling_rows(), CallingDef.from_row)
 	table_file(FIRST_PARTY_FILE_ID, 1, true, _hero_rows(), FirstHeroDef.from_row)
-	table_file(STATS_FILE_ID, 1, true, _stat_rows(), Callable())
+	table_file(STATS_FILE_ID, 1, true, StatRows.spec(STATS_FILE_ID, _OWNER, StatRows.BASES), StatDef.from_row)
 	check_across(refuse_first_party_short)
 
 
@@ -100,12 +100,6 @@ static func refuse_first_party_short(view: DataView, out: CheckSink) -> void:
 	var count: int = view.rows_of_table(FIRST_PARTY_FILE_ID).size()
 	if count < HEROES:
 		out.refuse_file(String(FIRST_PARTY_FILE_ID), "%d heroes in slots 1 to %d" % [HEROES, HEROES], "%d heroes" % count)
-
-
-## A stat row's lowest must not lie above its highest.
-static func refuse_limits_crossed(row: Dictionary, out: CheckSink) -> void:
-	if float(row["lowest"]) > float(row["highest"]):
-		out.refuse_row("%s.%s.lowest" % [STATS_FILE_ID, row["name"]], "lowest at most highest (%s)" % row["highest"], row["lowest"])
 
 
 func _note_knobs(values: Dictionary, _out: CheckSink) -> void:
@@ -172,22 +166,6 @@ func _hero_rows() -> RowSpec:
 	rows.keyed_by([&"slot"] as Array[StringName])
 	return rows
 
-
-func _stat_rows() -> RowSpec:
-	var rows: RowSpec = RowSpec.new()
-	rows.ident(&"name").means("The stat's name (rule 12).").owned_by(_OWNER)
-	rows.word(&"bearer", [&"hero", &"party", &"creature"] as Array[StringName]).means("The kind of bearer (rule 12).").owned_by(_OWNER)
-	rows.word(&"base", [&"natural", &"constant", &"per_edge", &"calling", &"creature"] as Array[StringName]) \
-			.means("How the base is found (ADR-0018 Decision 3).").owned_by(_OWNER)
-	rows.number(&"base_value", 0.0, 1000.0).means("The base when base is constant.").owned_by(_OWNER)
-	rows.number(&"lowest", 0.0, 1000.0).means("The lowest final value.").owned_by(_OWNER)
-	rows.number(&"highest", 0.0, 1000.0).means("The highest final value.").owned_by(_OWNER)
-	rows.word(&"step", [&"whole", &"hundredths"] as Array[StringName]).means("Whole numbers or hundredths (rule 12).").owned_by(_OWNER)
-	rows.whole(&"tier", 0, 3).means("The stat's tier (rule 12).").owned_by(_OWNER)
-	rows.ident(&"owner").means("The owning module.").owned_by(_OWNER)
-	rows.keyed_by([&"name", &"bearer"] as Array[StringName])
-	rows.check_row(refuse_limits_crossed)
-	return rows
 
 
 func _knob(k: RowSpec, key: StringName, lo: int, hi: int, meaning: String) -> void:

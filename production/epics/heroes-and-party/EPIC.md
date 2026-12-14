@@ -72,7 +72,7 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 001 | [The party's data: callings, first party, knobs and stat rows checked at Boot](story-001-party-data-checked-at-boot.md) | Logic | M | 2 | Complete | none | ADR-0007, ADR-0018 |
 | 002 | [`PartyFormulas`: formulas 1 to 6, pure and table-tested](story-002-party-formulas.md) | Logic | M | 2 | Complete | none | ADR-0018 |
 | 003 | [The bases `PartyStats`, `PartyPools`, `PartyBuildPart`, the edge records and `FakeParty`; Hits and Movement typed on `PartyStats`](story-003-bases-records-and-fakes.md) | Logic | M | 2 | Complete | none | ADR-0018, ADR-0005, ADR-0006 |
-| 004 | [The stat catalogue: `StatDef` by name and bearer, `register_stats`, tiers, `close_catalogue`](story-004-the-stat-catalogue.md) | Logic | M | 2 | Ready | 001, 002, 003 | ADR-0018, ADR-0007 |
+| 004 | [The stat catalogue: `StatDef` by name and bearer, `register_stats`, tiers, `close_catalogue`](story-004-the-stat-catalogue.md) | Logic | M | 2 | Complete | 001, 002, 003 | ADR-0018, ADR-0007 |
 | 005 | [The first party built from new: No party, Building, Live, `party_ready`](story-005-the-first-party-built-from-new.md) | Logic | L | 3 | Ready | 001-004 | ADR-0018, ADR-0005, ADR-0004 |
 | 006 | [Modifiers added, replaced and refused; `max_modifiers_per_bearer`](story-006-modifiers-added-replaced-and-refused.md) | Logic | M | 3 | Ready | 004, 005 | ADR-0018 |
 | 007 | [Stack keys and the combining rule, the same in every order](story-007-stack-keys-and-the-combining-rule.md) | Logic | M | 3 | Ready | 006 | ADR-0018 |

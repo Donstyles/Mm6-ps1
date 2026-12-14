@@ -4,7 +4,9 @@
 ##   single-file checks (`view_near > 0`, `view_return_time > 0`, `view_far > view_near x 1000`);
 ## - `movement_tuning.json`: Movement's own knobs and the party's body, sealed `MovementKnobs`
 ##   holding `BodyKnobs`, with rule 9's check (`ground_probe_step x tan(max_slope) < step_height`);
-## - `movement_stats.json`: the `party_walk_speed` row for Heroes and party's catalogue;
+## - `movement_stats.json`: the `party_walk_speed` row for Heroes and party's catalogue, in the
+##   shared stat-row shape (`StatRows`, any base but H&P's own `calling`), sealed `StatDef`
+##   (heroes-and-party story 004; ADR-0018 Decision 3);
 ## - `movement_options.json`: `ViewOptions`' two option rows, extra rows into `settings_options`.
 ## Across files, ADR-0017 D9's two body checks, with `h` half the top of the `view_fov` row.
 ## A value outside its GDD safe range refuses its file and Boot stops (ADR-0007 Decision 5's
@@ -41,7 +43,7 @@ func _init() -> void:
 	super(&"movement")
 	knobs_file(VIEW_FILE_ID, 1, true, _view_knobs(), ViewKnobs.from_row)
 	knobs_file(TUNING_FILE_ID, 1, true, _tuning_knobs(), MovementKnobs.from_row)
-	table_file(STATS_FILE_ID, 1, true, _stat_rows(), MovementStatRow.from_row)
+	table_file(STATS_FILE_ID, 1, true, _stat_rows(), StatDef.from_row)
 	extra_rows_file(OPTIONS_FILE_ID, 1, true, _OPTIONS_TABLE)
 	check_across(refuse_view_cutting_the_body)
 
@@ -80,14 +82,6 @@ static func refuse_walk_speed_out_of_range(row: Dictionary, out: CheckSink) -> v
 		if value < limit[1] or value > limit[2]:
 			out.refuse_row("%s.%s.%s" % [STATS_FILE_ID, WALK_SPEED, limit[0]],
 					"%s to %s" % [limit[1], limit[2]], value)
-
-
-## A stat row's base must lie between its lowest and highest.
-static func refuse_base_outside_limits(row: Dictionary, out: CheckSink) -> void:
-	var base_value: float = float(row["base_value"])
-	if float(row["lowest"]) > float(row["highest"]) or base_value < float(row["lowest"]) \
-			or base_value > float(row["highest"]):
-		out.refuse_row("%s.%s" % [STATS_FILE_ID, row["name"]], "lowest <= base_value <= highest", base_value)
 
 
 ## ADR-0017 D9's two body checks across `movement_view` and `movement_tuning`, with
@@ -187,19 +181,7 @@ func _tuning_knobs() -> RowSpec:
 
 
 func _stat_rows() -> RowSpec:
-	var rows: RowSpec = RowSpec.new()
-	rows.ident(&"name").means("The stat's name (H&P rule 12).").owned_by(_OWNER)
-	rows.word(&"bearer", [&"hero", &"party", &"creature"] as Array[StringName]).means("The kind of bearer (H&P rule 12).").owned_by(_OWNER)
-	rows.word(&"base", [&"natural", &"constant", &"per_edge", &"calling", &"creature"] as Array[StringName]) \
-			.means("How the base is found (ADR-0018 Decision 3).").owned_by(_OWNER)
-	rows.number(&"base_value", 0.0, 1000.0).means("The base when base is constant.").owned_by(_OWNER)
-	rows.number(&"lowest", 0.0, 1000.0).means("The lowest final value.").owned_by(_OWNER)
-	rows.number(&"highest", 0.0, 1000.0).means("The highest final value.").owned_by(_OWNER)
-	rows.word(&"step", [&"whole", &"hundredths"] as Array[StringName]).means("Whole numbers or hundredths (H&P rule 12).").owned_by(_OWNER)
-	rows.whole(&"tier", 0, 3).means("The stat's tier (H&P rule 12).").owned_by(_OWNER)
-	rows.ident(&"owner").means("The owning module.").owned_by(_OWNER)
-	rows.keyed_by([&"name", &"bearer"] as Array[StringName])
-	rows.check_row(refuse_base_outside_limits)
+	var rows: RowSpec = StatRows.spec(STATS_FILE_ID, _OWNER, StatRows.SHARED_BASES)
 	rows.check_row(refuse_walk_speed_out_of_range)
 	return rows
 

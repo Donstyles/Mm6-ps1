@@ -86,3 +86,33 @@ func test_the_shipped_stats_file_holds_the_nine_rows_of_rule_12() -> void:
 				assert_eq(float(got) if typeof(got) == TYPE_FLOAT else NAN, float(want), "row %d %s" % [i + 1, field])
 			else:
 				assert_eq(str(got), str(want), "row %d %s" % [i + 1, field])
+
+
+# ---- story 004: the shipped stat rows as StatDef, registered ----------------------------------
+
+func test_the_shipped_stat_files_register_clean_and_party_walk_speed_is_5() -> void:
+	# Arrange: the shipped party and movement stats, sealed as the game seals them (AC-14, story 004).
+	var catalog: DataCatalog = _load()
+	var sink: RecordingLogSink = RecordingLogSink.new()
+	var logger: Log = Log.new(sink)
+	var callings: Array[CallingDef] = []
+	callings.assign(catalog.records(PartySchema.CALLINGS_FILE_ID))
+	var heroes: Array[FirstHeroDef] = []
+	heroes.assign(catalog.records(PartySchema.FIRST_PARTY_FILE_ID))
+	var party: HeroesAndParty = HeroesAndParty.new(callings, heroes,
+			catalog.knobs(PartySchema.KNOBS_FILE_ID) as PartyTuning,
+			Deferrer.new(PartyData.DEFERRED_CALLS_MAX, logger), logger)
+	var party_rows: Array[StatDef] = []
+	party_rows.assign(catalog.records(PartySchema.STATS_FILE_ID))
+	var movement_rows: Array[StatDef] = []
+	movement_rows.assign(catalog.records(MovementSchema.STATS_FILE_ID))
+	# Act
+	party.register_stats(party_rows)
+	party.register_stats(movement_rows)
+	party.close_catalogue()
+	# Assert
+	assert_eq(sink.fault_count(), 0, str(sink.entries))
+	assert_eq(party.catalogue_size(), 10)
+	assert_almost_eq(party.stat_value(BearerId.party(), MovementSchema.WALK_SPEED), 5.0, 0.0000001)
+	var values: MovementStatValues = MovementStatValues.new(movement_rows, logger)
+	assert_almost_eq(values.base_of(MovementSchema.WALK_SPEED), 5.0, 0.0000001)

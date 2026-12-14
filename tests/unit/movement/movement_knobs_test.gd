@@ -357,8 +357,11 @@ func test_the_stat_row_gives_party_walk_speed_for_the_party() -> void:
 	assert_eq(rows.size(), 1, str(harness.report.as_lines()))
 	if rows.size() != 1:
 		return
-	var row: MovementStatRow = rows[0] as MovementStatRow
-	assert_eq(row.name, &"party_walk_speed")
+	var row: StatDef = rows[0] as StatDef
+	assert_not_null(row, "the row is sealed as Heroes and party's StatDef (H&P story 004)")
+	if row == null:
+		return
+	assert_eq(row.stat_name, &"party_walk_speed")
 	assert_eq(row.bearer, &"party")
 	assert_eq(row.tier, 3)
 	assert_eq(row.base, &"constant")
@@ -367,7 +370,27 @@ func test_the_stat_row_gives_party_walk_speed_for_the_party() -> void:
 	assert_almost_eq(row.highest, 9.0, NEAR_TOLERANCE)
 	assert_eq(row.step, &"hundredths")
 	assert_almost_eq(row.step_size(), 0.01, NEAR_TOLERANCE)
-	assert_true(row._sealed)
+	assert_eq(row.base_steps, 500)
+	assert_eq(row.owner, &"movement")
+	assert_true(row.is_sealed())
+
+
+func test_a_calling_base_is_refused_in_movements_stats_file() -> void:
+	# Heroes and party story 001: a `calling` base is H&P's own (formulas 3 and 4).
+	var good: Dictionary = _stat_rows()[0]
+	var bad: Dictionary = good.duplicate()
+	bad["name"] = "party_odd_speed"
+	bad["base"] = "calling"
+	var files: Dictionary = _files(_view(), _tuning())
+	files[STATS_PATH] = DataHarness.rows_text([good, bad])
+	# Act
+	var harness: DataHarness = DataHarness.run(files, [MovementSchema.new(), SettingsSchema.new()] as Array[Schema])
+	# Assert
+	var refused: Array[ReportEntry] = harness.entries_of(ValidationReport.Outcome.REFUSED)
+	assert_eq(refused.size(), 1, str(harness.report.as_lines()))
+	if refused.size() == 1:
+		assert_true(refused[0].key_path.contains("base"), refused[0].as_line())
+	assert_eq(harness.catalog.records(MovementSchema.STATS_FILE_ID).size(), 1)
 
 
 func test_a_walk_speed_outside_the_gdd_ranges_is_refused() -> void:

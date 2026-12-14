@@ -1,7 +1,9 @@
-## The values of Movement's own stat rows (`movement_stats.json`; ADR-0018 Decision 3), read at Boot
+## The values of Movement's own stat rows (`movement_stats.json`, sealed as Heroes and party's
+## `StatDef`, heroes-and-party story 004; ADR-0018 Decision 3), read at Boot
 ## stage 9 (party movement story 015). Two uses: `base_of(party_walk_speed)` is Movement's
 ## `walk_speed_base` for good (formula 7's `bob_scale`; story 012b lead ruling 1), and
-## `stat_value` answers Movement's `stats` with each row's constant base held to its limits, a
+## `stat_value` answers Movement's `stats` with each row's constant base held to its limits in its
+## step (formula 1 with no modifiers), a
 ## stand-in for Heroes and party's `PartyStats` until that module exists (no modifiers: H&P rule 12
 ## with none applied). Holds the rows only; pure. It extends `PartyStats` so App can hand it to
 ## Movement (heroes-and-party story 003); every other `PartyStats` method answers the neutral value
@@ -18,30 +20,30 @@ extends PartyStats
 
 const _TAG: StringName = &"movement"
 
-var _rows: Dictionary[StringName, MovementStatRow] = {}
+var _rows: Dictionary[StringName, StatDef] = {}
 var _faulted: Dictionary[StringName, bool] = {}
 var _logger: Log
 
 
-## `rows` are the sealed `MovementStatRow` records; `logger` takes one fault per unknown stat.
+## `rows` are the sealed `StatDef` records; `logger` takes one fault per unknown stat.
 func _init(rows: Array, logger: Log) -> void:
 	_logger = logger
-	for row: MovementStatRow in rows:
-		_rows[row.name] = row
+	for row: StatDef in rows:
+		_rows[row.stat_name] = row
 
 
 ## The final value of `stat_name`: its row's `base_value` held to `lowest` and `highest`; the same
 ## for every bearer. 0.0 and one fault (the first time) for a stat no row names.
 func stat_value(_bearer: BearerId, stat_name: StringName) -> float:
-	var row: MovementStatRow = _row(stat_name)
+	var row: StatDef = _row(stat_name)
 	if row == null:
 		return 0.0
-	return clampf(row.base_value, row.lowest, row.highest)
+	return row.value_of(clampi(row.base_steps, row.lowest_steps, row.highest_steps))
 
 
 ## The row's `base_value` as written; 0.0 and one fault (the first time) for an unknown stat.
 func base_of(stat_name: StringName) -> float:
-	var row: MovementStatRow = _row(stat_name)
+	var row: StatDef = _row(stat_name)
 	return 0.0 if row == null else row.base_value
 
 
@@ -130,8 +132,8 @@ func _stand_in(method: StringName) -> void:
 	_logger.fault(_TAG, "MovementStatValues stands in for PartyStats and has no %s" % method)
 
 
-func _row(stat_name: StringName) -> MovementStatRow:
-	var row: MovementStatRow = _rows.get(stat_name, null)
+func _row(stat_name: StringName) -> StatDef:
+	var row: StatDef = _rows.get(stat_name, null)
 	if row == null and not _faulted.has(stat_name):
 		_faulted[stat_name] = true
 		_logger.fault(_TAG, "no movement stat row is called %s" % stat_name)

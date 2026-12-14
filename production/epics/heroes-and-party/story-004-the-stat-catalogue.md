@@ -1,7 +1,7 @@
 # Story 004: The stat catalogue: `StatDef` rows keyed by name and bearer kind, `register_stats` per module file, the tier rule, `close_catalogue`, and `stat_value` for the party bearer from its base
 
 > **Epic**: Heroes and party
-> **Status**: Ready
+> **Status**: Complete (2026-12-14; lead rulings needed listed in Completion Notes)
 > **Layer**: Core (`src/party/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -36,11 +36,11 @@ Movement's `movement_stats.json` already holds `party_walk_speed` (party, tier 3
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a new `HeroesAndParty` with H&P's nine rows registered, **WHEN** a test stat of tier 2 on heroes whose base is `per_edge` of `aim` is registered during start-up, **THEN** it is accepted and, once a party is Live (story 005), its final value can be read for each hero. (AC-14)
-- [ ] **GIVEN** the same, **WHEN** a hero stat of tier 2 whose base reads another tier-2 stat, a second hero stat named `brawn`, or any stat after `close_catalogue()` is registered, **THEN** each is refused, the catalogue is unchanged, and exactly one report names the stat and the reason (`tier_breach`, `repeat`, `catalogue_closed`). (AC-14)
-- [ ] **GIVEN** a test stat `t` registered for heroes and then a stat `t` registered for creatures, **THEN** both are accepted and each is read on its own kind of bearer with its own base, limits and tier. (AC-14)
-- [ ] **GIVEN** `stat_value` asked for a stat that does not exist on that bearer kind, **THEN** it answers 0.0 and logs exactly one fault naming the stat (the GDD's "it is told so": the fault is the telling, the 0.0 is ADR-0018's neutral value); **AND** `list_stat` (story 009) for the same answers false. (AC-14)
-- [ ] **GIVEN** Movement's `movement_stats.json` read as `StatDef` and registered, **WHEN** `stat_value(BearerId.party(), &"party_walk_speed")` is asked in any party state with no modifier, **THEN** it answers 5.0 (formula 1 over the constant base, held to 1.5 to 9.0, in hundredths); **AND** `MovementStatValues.base_of(&"party_walk_speed")` still answers 5.0 from the same rows.
+- [x] **GIVEN** a new `HeroesAndParty` with H&P's nine rows registered, **WHEN** a test stat of tier 2 on heroes whose base is `per_edge` of `aim` is registered during start-up, **THEN** it is accepted and, once a party is Live (story 005), its final value can be read for each hero. (AC-14)
+- [x] **GIVEN** the same, **WHEN** a hero stat of tier 2 whose base reads another tier-2 stat, a second hero stat named `brawn`, or any stat after `close_catalogue()` is registered, **THEN** each is refused, the catalogue is unchanged, and exactly one report names the stat and the reason (`tier_breach`, `repeat`, `catalogue_closed`). (AC-14)
+- [x] **GIVEN** a test stat `t` registered for heroes and then a stat `t` registered for creatures, **THEN** both are accepted and each is read on its own kind of bearer with its own base, limits and tier. (AC-14)
+- [x] **GIVEN** `stat_value` asked for a stat that does not exist on that bearer kind, **THEN** it answers 0.0 and logs exactly one fault naming the stat (the GDD's "it is told so": the fault is the telling, the 0.0 is ADR-0018's neutral value); **AND** `list_stat` (story 009) for the same answers false. (AC-14)
+- [x] **GIVEN** Movement's `movement_stats.json` read as `StatDef` and registered, **WHEN** `stat_value(BearerId.party(), &"party_walk_speed")` is asked in any party state with no modifier, **THEN** it answers 5.0 (formula 1 over the constant base, held to 1.5 to 9.0, in hundredths); **AND** `MovementStatValues.base_of(&"party_walk_speed")` still answers 5.0 from the same rows.
 
 ---
 
@@ -80,7 +80,10 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Unit tes
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/party/party_catalogue_test.gd` passing, and the movement suites passing under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/party/party_catalogue_test.gd`, 25 tests, passing (`bash tests/run.sh party_catalogue`, exit 0). Also: `tests/unit/party/party_data_test.gd` 43 (5 new shape tests, the base-kind test given an attribute and an in-range constant); `tests/integration/data/party_shipped_data_test.gd` 5 (1 new: the shipped party and movement rows registered, `party_walk_speed` 5.0); `tests/unit/movement/movement_knobs_test.gd` reads `StatDef` and adds the `calling`-refused test; `movement_stat_values_test.gd` seals `StatDef`. `bash tests/run.sh party` 136 of 136, `movement` 251 of 251, `data` 257 of 257, `app` 166 of 166, `shipped` 42 of 42; `tools/ci/spine_check.sh .` and `tools/ci/render_check.sh .` exit 0. Seen failing before the classes existed (`party_catalogue_test.gd` did not load, exit 3). Three deliberate breaks, each restored from a copy:
+  - `PartyRules.stat_refusal` read `read.tier > def.tier` for `>=`: `test_a_tier_2_hero_stat_whose_base_reads_a_tier_2_stat_is_refused_as_a_tier_breach` (`line 39: the report names tier_breach: stat t_bad for hero bearers refused: unknown_attribute`).
+  - `StatDef.to_steps` without the half-step slack: `test_to_steps_rounds_a_true_half_up_for_every_written_hundredth` (`line 392: [0.285, 29] expected 29, got 28`; `[1.005, 101] expected 101, got 100`).
+  - `register_stats` ignoring `_closed`: `test_any_stat_after_close_catalogue_is_refused_as_catalogue_closed` (`line 36: [] expected 1, got 0`) and `test_each_stat_of_a_list_after_closing_is_refused_with_its_own_report`.
 
 ---
 
@@ -88,3 +91,28 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Unit tes
 
 - Depends on: `production/epics/heroes-and-party/story-001-party-data-checked-at-boot.md`, `story-002-party-formulas.md`, `story-003-bases-records-and-fakes.md`
 - Unlocks: `story-005-the-first-party-built-from-new.md`, `story-006-modifiers-added-replaced-and-refused.md`, `story-015-creature-bearers.md`, `story-021-app-builds-heroes-and-party.md`
+
+---
+
+## Completion Notes (2026-12-14, gameplay-programmer)
+
+- Built: `src/party/stat_def.gd` (`StatDef`, sealed; `stat_name`, `bearer`, `base`, `base_value`, `per_edge`, `attribute`, `lowest`, `highest`, `step`, `tier`, `owner`, and the step counts `base_steps`, `per_edge_steps`, `lowest_steps`, `highest_steps` worked once at sealing; `to_steps`, `value_of`, `step_size`), `src/party/stat_rows.gd` (`StatRows.spec(file_id, owner, bases)`: the one row shape, keyed by name and bearer, with four row checks: limits crossed, a `constant` base outside its limits, a `per_edge` base with no attribute, a fraction in a `whole` stat), `src/party/party_rules.gd` (`PartyRules.stat_refusal`, the tier rule, pure), `src/party/modifier_book.gd` (the store: bearers and their non-catalogue bases in steps), `src/party/heroes_and_party.gd` (`HeroesAndParty extends PartyStats`: `_init`, `register_stats`, `close_catalogue`, `stat_value`, `list_stat` without entries, and concrete `catalogue_entry`, `catalogue_size`, `is_catalogue_closed`).
+- `PartySchema` seals `party_stats.json` into `StatDef` through `StatRows` (all five bases); `MovementSchema` seals `movement_stats.json` the same way with `StatRows.SHARED_BASES` (no `calling`) and keeps its walk-speed range check; `MovementStatRow` deleted; `MovementStatValues` reads `StatDef` (its `stat_value` now in steps, so 5.005 reads 5.01). `party_stats.json` and `movement_stats.json` are unchanged: `per_edge` and `attribute` are optional fields (absent: 0 and none). `src/party/schema.md` and `src/gameplay/movement/schema.md` re-rendered from their own schemas.
+- Halves that wait on later stories: AC-1's hero read waits on a Live party (story 005); AC-3 is tested by each kind's own catalogue entry and by reading the party's `t`; reading a creature's `t` waits on creature bearers (story 015). AC-5 is tested in No party, the only state before story 005.
+- In No party: hero queries answer the neutral value with one fault each; `apply` is refused whole with `no_party` (index 0); `add_creature_bearer` and `remove_creature_bearer` answer false with one fault until story 015; `party_state()` is `NO_PARTY`; `is_announcing()` false.
+- Lead ruling needed:
+  1. The tier rule follows rule 12's table strictly: hero `natural` 0, `calling` 1, `per_edge` and `constant` 2; creature `creature` and `constant` 2; party `constant` 3. The story's "per_edge allowed at tier 1 to 3" is kept only as the read rule: a hero `per_edge` at tier 1 is refused `tier_breach` (tier 1 is the two limits), and `per_edge` on the party or a creature is refused `bad_base` (neither has attributes; whose edge a party stat would read is not designed).
+  2. Two refusal words beyond the three the AC names: `bad_base` (a base its bearer kind cannot have) and `unknown_attribute` (a `per_edge` naming no registered attribute of its kind, or a lower-tier stat that is not an attribute). A `per_edge` base reads only an attribute registered earlier, so H&P's own rows must be registered first (story 021's order).
+  3. `stat_value` and `list_stat` log one fault per call for an unknown bearer or stat (ADR-0018 D3's wording), where `MovementStatValues` logged once per name. Movement reads `party_walk_speed` every step, so a missing row would fault every step; the row is required data, so this is only reachable with Boot already stopped.
+  4. `StatDef.to_steps` rounds a half step up with a fixed float slack (`_HALF_STEP_SLACK`, 0.000001 of a step): `roundi(1.005 * 100)` is 100 in 4.7.2, so a plain round loses a written half. Arithmetic, not a tuning value.
+  5. `PartyRules` (`party_rules.gd`, named in ADR-0018 Key Interfaces) is made here to hold the tier rule as a pure static; the story's file list did not name it.
+
+## Lead rulings (2026-12-14, after build)
+
+1. The tier table is enforced as the GDD's rule 12 writes it (hero `natural` 0, `calling` 1, `per_edge` and `constant` 2; creature 2; party `constant` 3). Where this story's text said `per_edge` is "allowed at tier 1 to 3", the GDD wins; that line is read as which tiers a base may read.
+2. `bad_base` and `unknown_attribute` join the refusal words. H&P's own rows register first (story 021's order). Accepted.
+3. One fault per call for an unknown bearer or stat (ADR-0018 D3). Accepted: it is reachable only with Boot already stopped.
+4. The 0.000001-step slack in `StatDef.to_steps` is a float-error allowance, not a tuning value. Accepted; its doc comment says so.
+5. `party_rules.gd` (named in ADR-0018 Key Interfaces) is accepted as part of this story.
+
+Status: Complete.

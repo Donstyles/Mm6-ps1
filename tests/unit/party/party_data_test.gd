@@ -481,8 +481,12 @@ func test_a_stat_row_with_a_bad_tier_step_or_base_is_refused_with_one_report() -
 
 
 func test_every_base_kind_of_adr_0018_decision_3_is_accepted_in_a_party_row() -> void:
+	# A per_edge base names its attribute; a constant base lies within the limits (StatRows).
+	var extra: Dictionary = {"per_edge": {"per_edge": 2, "attribute": "aim"}, "constant": {"base_value": 10}}
 	for base: String in ["natural", "constant", "per_edge", "calling", "creature"]:
-		var stats: Array = PartyData.with_row(PartyData.stat_rows(), 0, {"base": base})
+		var changes: Dictionary = {"base": base}
+		changes.merge(extra.get(base, {}))
+		var stats: Array = PartyData.with_row(PartyData.stat_rows(), 0, changes)
 
 		var harness: DataHarness = PartyData.load_files(PartyData.files({"stats": stats}))
 
@@ -505,6 +509,78 @@ func test_a_stat_row_with_lowest_above_highest_is_refused() -> void:
 
 	var refused: Array[ReportEntry] = harness.entries_of(ValidationReport.Outcome.REFUSED)
 	assert_eq(refused.size(), 1, str(harness.report.as_lines()))
+
+
+func test_the_nine_stat_rows_seal_as_stat_defs_in_file_order() -> void:
+	var harness: DataHarness = PartyData.load_files(PartyData.files())
+
+	var defs: Array = harness.catalog.records(PartySchema.STATS_FILE_ID)
+
+	assert_eq(defs.size(), 9)
+	var expected: Array = PartyData.stat_rows()
+	for i: int in mini(defs.size(), expected.size()):
+		var def: StatDef = defs[i] as StatDef
+		assert_not_null(def)
+		if def == null:
+			continue
+		assert_eq(def.stat_name, StringName(expected[i]["name"]))
+		assert_eq(def.base, StringName(expected[i]["base"]))
+		assert_eq(def.tier, expected[i]["tier"])
+		assert_eq(def.attribute, &"", "absent attribute reads as none")
+		assert_eq(def.per_edge, 0.0, "absent per_edge reads as 0")
+		assert_true(def.is_sealed())
+
+
+func test_a_per_edge_row_without_an_attribute_is_refused_naming_attribute() -> void:
+	var stats: Array = PartyData.stat_rows()
+	stats.append(PartyData.stat_row("t_edge", "hero", "per_edge", 2, {"per_edge": 2}))
+
+	var harness: DataHarness = PartyData.load_files(PartyData.files({"stats": stats}))
+
+	var refused: Array[ReportEntry] = harness.entries_of(ValidationReport.Outcome.REFUSED)
+	assert_eq(refused.size(), 1, str(harness.report.as_lines()))
+	if refused.size() == 1:
+		assert_true(refused[0].key_path.contains("t_edge.attribute"), refused[0].as_line())
+	assert_eq(harness.catalog.records(PartySchema.STATS_FILE_ID).size(), 9)
+
+
+func test_a_whole_stat_with_a_fraction_is_refused_naming_the_field() -> void:
+	for field: String in ["base_value", "lowest", "highest", "per_edge"]:
+		var stats: Array = PartyData.stat_rows()
+		stats.append(PartyData.stat_row("t_whole", "hero", "per_edge", 2,
+				{"attribute": "aim", "base_value": 1, "lowest": 1, "highest": 9, "per_edge": 2, field: 2.5}))
+
+		var harness: DataHarness = PartyData.load_files(PartyData.files({"stats": stats}))
+
+		var refused: Array[ReportEntry] = harness.entries_of(ValidationReport.Outcome.REFUSED)
+		assert_eq(refused.size(), 1, "%s: %s" % [field, harness.report.as_lines()])
+		if refused.size() == 1:
+			assert_true(refused[0].key_path.contains("t_whole.%s" % field), refused[0].as_line())
+
+
+func test_a_hundredths_stat_may_hold_fractions() -> void:
+	var stats: Array = PartyData.stat_rows()
+	stats.append(PartyData.stat_row("t_speed", "party", "constant", 3,
+			{"base_value": 2.25, "lowest": 0.5, "highest": 9.75, "step": "hundredths"}))
+
+	var harness: DataHarness = PartyData.load_files(PartyData.files({"stats": stats}))
+
+	assert_eq(_entries_for_file(harness, STATS_PATH).size(), 0, str(harness.report.as_lines()))
+	assert_eq(harness.catalog.records(PartySchema.STATS_FILE_ID).size(), 10)
+
+
+func test_a_constant_base_outside_its_limits_is_refused() -> void:
+	for base_value: float in [0.0, 100.0]:
+		var stats: Array = PartyData.stat_rows()
+		stats.append(PartyData.stat_row("t_const", "party", "constant", 3,
+				{"base_value": base_value, "lowest": 1, "highest": 99}))
+
+		var harness: DataHarness = PartyData.load_files(PartyData.files({"stats": stats}))
+
+		var refused: Array[ReportEntry] = harness.entries_of(ValidationReport.Outcome.REFUSED)
+		assert_eq(refused.size(), 1, "%s: %s" % [base_value, harness.report.as_lines()])
+		if refused.size() == 1:
+			assert_true(refused[0].key_path.contains("t_const.base_value"), refused[0].as_line())
 
 
 # ---- the schema itself --------------------------------------------------------------------

@@ -1,6 +1,7 @@
 ## Heroes and party's test data, built in memory (story 001): the GDD's knobs (Tuning Knobs), the
 ## six callings of rule 3, the first party of rule 22 and the party's nine stat rows (rule 12), and
-## a loader over a `MemoryDataSource`. No file is read.
+## a loader over a `MemoryDataSource`. No file is read. Story 004 adds test stat rows in the shared
+## shape, their `StatDef`s, and a new `HeroesAndParty` over the loaded records.
 ##
 ## Example:
 ## [codeblock]
@@ -13,6 +14,8 @@ extends RefCounted
 const ROOT: String = "res://assets/data/party/"
 ## The seven attributes, in the GDD's order (rule 4).
 const ATTRIBUTES: Array[StringName] = [&"brawn", &"aim", &"quickness", &"grit", &"wits", &"spirit", &"fortune"]
+## The Deferrer's bound in a module made here (ADR-0006 Decision 8's `deferred_calls_max`).
+const DEFERRED_CALLS_MAX: int = 1000
 
 
 ## The knobs at the GDD's current values (Tuning Knobs), with `overrides` merged over them.
@@ -57,6 +60,45 @@ static func stat_rows() -> Array:
 	rows.append(_stat("max_health", "calling", 1, 999, 1))
 	rows.append(_stat("max_mana", "calling", 0, 999, 1))
 	return rows
+
+
+## A test stat row in the shared shape (rule 12; `StatRows`), owner `party`, whole, 0 to 99, base
+## value 0, `per_edge` and `attribute` absent (read as 0 and none); `extra` is merged over it.
+static func stat_row(stat_name: String, bearer: String, base: String, tier: int, extra: Dictionary = {}) -> Dictionary:
+	var row: Dictionary = {
+		"name": stat_name, "bearer": bearer, "base": base, "base_value": 0, "lowest": 0,
+		"highest": 99, "step": "whole", "tier": tier, "owner": "party",
+	}
+	row.merge(extra, true)
+	return row
+
+
+## `rows` sealed one by one with `StatDef.from_row`, unchecked (a test may hand a row its schema
+## would refuse).
+static func stat_defs(rows: Array) -> Array[StatDef]:
+	var defs: Array[StatDef] = []
+	for row: Dictionary in rows:
+		defs.append(StatDef.from_row(row))
+	return defs
+
+
+## The party's nine stat rows as `PartySchema` seals them (loaded in memory), in file order.
+static func party_stat_defs() -> Array[StatDef]:
+	var defs: Array[StatDef] = []
+	defs.assign(load_files(files()).catalog.records(PartySchema.STATS_FILE_ID))
+	return defs
+
+
+## A new `HeroesAndParty` over the GDD's callings, first party and knobs (loaded in memory through
+## `PartySchema`), a `Deferrer` and `logger`. Nothing is registered.
+static func module(logger: Log) -> HeroesAndParty:
+	var harness: DataHarness = load_files(files())
+	var callings: Array[CallingDef] = []
+	callings.assign(harness.catalog.records(PartySchema.CALLINGS_FILE_ID))
+	var heroes: Array[FirstHeroDef] = []
+	heroes.assign(harness.catalog.records(PartySchema.FIRST_PARTY_FILE_ID))
+	var tuning: PartyTuning = harness.catalog.knobs(PartySchema.KNOBS_FILE_ID) as PartyTuning
+	return HeroesAndParty.new(callings, heroes, tuning, Deferrer.new(DEFERRED_CALLS_MAX, logger), logger)
 
 
 ## Heroes and party's four files. `parts` may hold `knobs` (overrides), `callings`,

@@ -76,13 +76,15 @@ Rows of `spread`:
 
 | Field | Kind | Range and unit | Meaning | Owner | Registry | On a bad value |
 | --- | --- | --- | --- | --- | --- | --- |
-| name | ident |  | The stat's name (rule 12). | heroes-and-party |  | default for the kind |
-| bearer | word | one of hero, party, creature | The kind of bearer (rule 12). | heroes-and-party |  | default for the kind |
+| name | ident |  | The stat's name (H&P rule 12). | heroes-and-party |  | default for the kind |
+| bearer | word | one of hero, party, creature | The kind of bearer (H&P rule 12). | heroes-and-party |  | default for the kind |
 | base | word | one of natural, constant, per_edge, calling, creature | How the base is found (ADR-0018 Decision 3). | heroes-and-party |  | default for the kind |
-| base_value | number | 0 to 1000 | The base when base is constant. | heroes-and-party |  | default for the kind |
+| base_value | number | 0 to 1000 | The base when base is constant, in lowest to highest. | heroes-and-party |  | default for the kind |
+| per_edge | number, optional (default 0.0) | -1000 to 1000 | The amount per point of edge when base is per_edge (ADR-0018 Decision 3); absent, 0. | heroes-and-party |  | default for the kind |
+| attribute | ident, optional (default &"") |  | The attribute whose edge a per_edge base reads; absent, none. | heroes-and-party |  | default for the kind |
 | lowest | number | 0 to 1000 | The lowest final value. | heroes-and-party |  | default for the kind |
 | highest | number | 0 to 1000 | The highest final value. | heroes-and-party |  | default for the kind |
-| step | word | one of whole, hundredths | Whole numbers or hundredths (rule 12). | heroes-and-party |  | default for the kind |
-| tier | whole | 0 to 3 | The stat's tier (rule 12). | heroes-and-party |  | default for the kind |
+| step | word | one of whole, hundredths | Whole numbers or hundredths (H&P rule 12, formula 1). | heroes-and-party |  | default for the kind |
+| tier | whole | 0 to 3 | The stat's tier (H&P rule 12). | heroes-and-party |  | default for the kind |
 | owner | ident |  | The owning module. | heroes-and-party |  | default for the kind |
 

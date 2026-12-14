@@ -2,6 +2,7 @@
 ## `walk_speed_base` at Boot stage 9 until Heroes and party's `PartyStats` exists. Each stat's value
 ## is its row's constant base held to the row's limits (ADR-0018 Decision 3, H&P rule 12, no
 ## modifiers yet); `walk_speed_base` is `party_walk_speed`'s `base_value` (story 012b lead ruling 1).
+## The rows are Heroes and party's sealed `StatDef`s (H&P story 004).
 extends "res://tests/support/test_case.gd"
 
 ## A row as `movement_stats.json` ships it, with the base the test sets.
@@ -15,7 +16,7 @@ const UNKNOWN: StringName = &"party_swim_speed"
 func _rows(base_value: float) -> Array:
 	var row: Dictionary = ROW.duplicate()
 	row["base_value"] = base_value
-	return [MovementStatRow.from_row(row)]
+	return [StatDef.from_row(row)]
 
 
 func test_the_walk_speed_is_its_rows_base_for_the_party() -> void:
