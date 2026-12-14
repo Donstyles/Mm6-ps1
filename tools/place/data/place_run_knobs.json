@@ -1,7 +1,7 @@
 {
 	"schema": 1,
 	"knobs": {
-		"bake_limit_seconds": 600,
+		"bake_limit_seconds": 180,
 		"poll_msec": 100
 	}
 }

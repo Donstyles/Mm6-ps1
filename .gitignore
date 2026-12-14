@@ -51,6 +51,11 @@ dist/
 *.dylib
 *.app
 
+# === Baked places (ADR-0001 Decision 10) ===
+# Build output of tools/bake_place.gd and tools/bake_all.gd, made from the committed sources in
+# assets/places/ and tools/places/; never committed, never edited by hand (place pipeline story 017).
+assets/baked/
+
 # === Engine: Godot ===
 # Two subtleties:
 #  1. A pattern with an internal `/` is anchored to THIS directory, so `.godot/*`

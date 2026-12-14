@@ -1,0 +1,199 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_acfla"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_p8px7"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_kgkld"]
+[ext_resource type="Script" path="res://tools/place/layout/place_line.gd" id="4_3371m"]
+
+[sub_resource type="Resource" id="Resource_70pao"]
+script = ExtResource("2_p8px7")
+name = &"wall_height"
+value = 5.3
+min_value = 3.0
+max_value = 9.0
+
+[sub_resource type="Resource" id="Resource_iuqh1"]
+script = ExtResource("2_p8px7")
+name = &"wall_thick"
+value = 2.0
+min_value = 1.2
+max_value = 3.0
+
+[sub_resource type="Resource" id="Resource_amtll"]
+script = ExtResource("2_p8px7")
+name = &"rampart_thick"
+value = 3.0
+min_value = 2.0
+max_value = 5.0
+
+[sub_resource type="Resource" id="Resource_rxidr"]
+script = ExtResource("2_p8px7")
+name = &"walkway_height"
+value = 4.2
+min_value = 2.0
+max_value = 8.0
+
+[sub_resource type="Resource" id="Resource_jfiqi"]
+script = ExtResource("2_p8px7")
+name = &"parapet_height"
+value = 1.1
+min_value = 0.6
+max_value = 1.6
+
+[sub_resource type="Resource" id="Resource_dxelw"]
+script = ExtResource("2_p8px7")
+name = &"stair_steps"
+value = 14.0
+min_value = 4.0
+max_value = 30.0
+
+[sub_resource type="Resource" id="Resource_jqlq5"]
+script = ExtResource("2_p8px7")
+name = &"stair_tread"
+value = 0.5
+min_value = 0.45
+max_value = 0.8
+
+[sub_resource type="Resource" id="Resource_374cm"]
+script = ExtResource("2_p8px7")
+name = &"stair_width"
+value = 2.0
+min_value = 1.2
+max_value = 4.0
+
+[sub_resource type="Resource" id="Resource_58ugm"]
+script = ExtResource("2_p8px7")
+name = &"passage_width"
+value = 4.0
+min_value = 2.0
+max_value = 6.0
+
+[sub_resource type="Resource" id="Resource_hj5wq"]
+script = ExtResource("2_p8px7")
+name = &"passage_spring"
+value = 2.4
+min_value = 1.8
+max_value = 4.0
+
+[sub_resource type="Resource" id="Resource_082bk"]
+script = ExtResource("2_p8px7")
+name = &"gatehouse_width"
+value = 12.0
+min_value = 6.0
+max_value = 20.0
+
+[sub_resource type="Resource" id="Resource_kskvu"]
+script = ExtResource("2_p8px7")
+name = &"gatehouse_height"
+value = 9.5
+min_value = 6.0
+max_value = 16.0
+
+[sub_resource type="Resource" id="Resource_hnxra"]
+script = ExtResource("2_p8px7")
+name = &"road_width"
+value = 4.0
+min_value = 2.0
+max_value = 8.0
+
+[sub_resource type="Resource" id="Resource_hjjcn"]
+script = ExtResource("2_p8px7")
+name = &"ground_roll"
+value = 1.2
+max_value = 3.0
+
+[sub_resource type="Resource" id="Resource_m3dmk"]
+script = ExtResource("2_p8px7")
+name = &"ground_fall"
+value = 0.05
+max_value = 0.2
+
+[sub_resource type="Resource" id="Resource_5bg5x"]
+script = ExtResource("2_p8px7")
+name = &"sun_yaw"
+value = 225.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_owbye"]
+script = ExtResource("2_p8px7")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[sub_resource type="Curve3D" id="Curve3D_7abdt"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 9, 0, 55, 0, 0, 0, 0, 0, 0, 17, 0, 45, 0, 0, 0, 0, 0, 0, 27, 0, 35.5, 0, 0, 0, 0, 0, 0, 38, 0, 31),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[node name="layout" type="Node3D" unique_id=359701470]
+script = ExtResource("1_acfla")
+place_name = &"gate_court"
+place_seed = 1709
+knobs = Array[ExtResource("2_p8px7")]([SubResource("Resource_70pao"), SubResource("Resource_iuqh1"), SubResource("Resource_amtll"), SubResource("Resource_rxidr"), SubResource("Resource_jfiqi"), SubResource("Resource_dxelw"), SubResource("Resource_jqlq5"), SubResource("Resource_374cm"), SubResource("Resource_58ugm"), SubResource("Resource_hj5wq"), SubResource("Resource_082bk"), SubResource("Resource_kskvu"), SubResource("Resource_hnxra"), SubResource("Resource_hjjcn"), SubResource("Resource_m3dmk"), SubResource("Resource_5bg5x"), SubResource("Resource_owbye")])
+
+[node name="court" type="Node3D" parent="." unique_id=1600627159]
+
+[node name="court_sw" type="Marker3D" parent="court" unique_id=578685355]
+editor_description = "The court's inner south-west corner: the paving's corner at the foot of the west and south walls."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, 16)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="court_ne" type="Marker3D" parent="court" unique_id=28426213]
+editor_description = "The court's inner north-east corner: the walkway's east end is above it."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0, 46)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="gate" type="Marker3D" parent="court" unique_id=60707312]
+editor_description = "The gate passage's outer mouth, on its middle line: the passage runs east to the court."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, 31)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="stair_foot" type="Marker3D" parent="court" unique_id=444367452]
+editor_description = "The stair's first tread, its front edge's middle: it climbs east against the north wall."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0, 45)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="window" type="Marker3D" parent="court" unique_id=736783207]
+editor_description = "The lit window's middle, on the gatehouse's court face."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 5.2, 34.5)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="ground" type="Node3D" parent="." unique_id=1161378920]
+
+[node name="ground_sw" type="Marker3D" parent="ground" unique_id=790891753]
+editor_description = "The ground's south-west corner (keep it inside cell 0_0: x and z 0 to 64)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 4)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="ground_ne" type="Marker3D" parent="ground" unique_id=772297644]
+editor_description = "The ground's north-east corner (keep it inside cell 1_0: x 64 to 128, z 0 to 64)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 60)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="road" type="Path3D" parent="." unique_id=782975554]
+curve = SubResource("Curve3D_7abdt")
+script = ExtResource("4_3371m")
+
+[node name="arrival" type="Marker3D" parent="." unique_id=1252706129]
+editor_description = "Where the party arrives on the sanctuary road, looking up it to the gate."
+transform = Transform3D(0.58290786, 0, -0.81253827, 0, 1, 0, 0.81253827, 0, 0.58290786, 15, -1, 47.5)
+script = ExtResource("3_kgkld")
+id = "gate_court/arrival/road"
+kind = &"arrival"

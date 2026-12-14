@@ -34,6 +34,9 @@ jobs:
       - name: Check the persistence bans (ADR-0003 Decision 9)
         run: bash tools/ci/persistence_call_check.sh .
 
+      - name: Bake every place (ADR-0001 Decision 4; place pipeline story 017, about 20 s for gate_court)
+        run: godot --headless --path . -s res://tools/bake_all.gd
+
       - name: Run the suite
         run: bash tests/run.sh
 

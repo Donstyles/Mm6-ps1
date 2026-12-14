@@ -1,0 +1,6 @@
+Reviewed-Content-Hash: tools/places/gate_court/place.gd cfaae0dd8743d4032971964890b12e367d1af441
+Reviewed-Content-Hash: assets/places/gate_court/layout.tscn 731390479d90dd7ab13e2b4246c57caa64adf4a3
+Reviewed-Content-Hash: assets/places/gate_court/ids.txt 94d64939b8358adc11796a912188019d2263fae8
+Reviewed-Content-Hash: tools/place/bake/rule25_report.gd dd932d006d6c66a06d5b266c928f1d98f36fef85
+Reviewed-Content-Hash: tools/place/bake/flat_index.gd 8d5139b56729b3c53e0b94dc747d487a62e11951
+Reviewed-Content-Hash: tests/integration/places/gate_court_first_frame.gd 811db4bb3e54469734ea6243d75e11f2cfd094d5

@@ -104,6 +104,52 @@ var floors: Dictionary[Vector2i, NavigationMesh] = {}
 var joined: Dictionary[Vector2i, PackedByteArray] = {}
 
 var _nav: PlaceNavBake = null
+## Per mesh, its polygons' outlines indexed in plan (story 017: the samples' searches).
+var _lookups: Dictionary[NavigationMesh, MeshLookup] = {}
+
+## The plan index's square for the rule-25 searches, in metres.
+const LOOKUP_SQUARE: float = 4.0
+## A triangle's plan rectangle is grown this much, so the barycentric test's own slack stays inside.
+const LOOKUP_SLACK: float = 0.001
+
+
+## One navigation mesh's polygons, their outlines and mean heights read once and indexed in plan,
+## for `polygon_at`: the first polygon in mesh order that holds the point, as a search of every
+## polygon would find it.
+class MeshLookup:
+	extends RefCounted
+
+	var _outlines: Array[PackedVector2Array] = []
+	var _heights: PackedFloat64Array = PackedFloat64Array()
+	var _index: PlaceFlatIndex = PlaceFlatIndex.new(LOOKUP_SQUARE)
+
+	## Reads `mesh`'s polygons once.
+	func _init(mesh: NavigationMesh) -> void:
+		var vertices: PackedVector3Array = mesh.get_vertices()
+		for i: int in mesh.get_polygon_count():
+			var polygon: PackedInt32Array = mesh.get_polygon(i)
+			var outline: PackedVector2Array = PackedVector2Array()
+			var y: float = 0.0
+			var corners: PackedVector3Array = PackedVector3Array()
+			for k: int in polygon:
+				outline.append(Vector2(vertices[k].x, vertices[k].z))
+				y += vertices[k].y
+				corners.append(vertices[k])
+			_outlines.append(outline)
+			_heights.append(y / float(polygon.size()))
+			_index.add(i, PlaceFlatIndex.plan_rect(corners).grow(LOOKUP_SLACK))
+
+	## The index of the first polygon under or over `point` (within `ON_MESH_HEIGHT`), or -1.
+	func polygon_at(point: Vector3) -> int:
+		var p: Vector2 = Vector2(point.x, point.z)
+		for i: int in _index.at(p):
+			if absf(_heights[i] - point.y) <= ON_MESH_HEIGHT and Geometry2D.is_point_in_polygon(p, _outlines[i]):
+				return i
+		return -1
+
+
+## The colliding builder triangles indexed in plan, for `_under_solid_indexed`'s search.
+var _solids: PlaceFlatIndex = null
 
 
 ## Takes the navigation bake whose `cell_size` and `cell_height` the rule-25 mesh uses.
@@ -144,7 +190,10 @@ func run(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, cells
 		meshes[cell] = mesh if mesh.get_polygon_count() > 0 else null
 		var floor_mesh: NavigationMesh = _nav.bake_cell(faces, cell, place_cell_size, floor_body())
 		floors[cell] = floor_mesh if floor_mesh.get_polygon_count() > 0 else null
-		joined[cell] = _joined(floor_mesh, meshes[cell])
+		for held: NavigationMesh in [meshes[cell], floors[cell]]:
+			if held != null:
+				_lookups[held] = MeshLookup.new(held)
+		joined[cell] = _joined(floor_mesh, _lookups.get(meshes[cell]) if meshes[cell] != null else null)
 		cell_triangles += PlaceNavBake.triangle_count(mesh)
 	lines.append("rule 25: the mesh (radius %s m, height %s m, climb %s m, slope %s degrees) has %d triangles"
 			% [RADIUS, HEIGHT, CLIMB, SLOPE, cell_triangles])
@@ -505,10 +554,10 @@ func _passages(triangles: Array[BuilderTriangle], cells: Array[Vector2i], place_
 			continue
 		for point: Vector3 in _samples(tri):
 			var cell: Vector2i = Vector2i(floori(point.x / place_cell_size), floori(point.z / place_cell_size))
-			if not in_cells.has(cell) or _polygon_at(meshes.get(cell), point) >= 0:
+			if not in_cells.has(cell) or _lookup_at(meshes.get(cell), point) >= 0:
 				continue
-			var on_floor: int = _polygon_at(floors.get(cell), point)
-			if on_floor < 0 or joined[cell][on_floor] == 0 or _under_solid(triangles, point):
+			var on_floor: int = _lookup_at(floors.get(cell), point)
+			if on_floor < 0 or joined[cell][on_floor] == 0 or _under_solid_indexed(triangles, point):
 				continue
 			var ceiling: float = _cast(state, point + Vector3.UP * 0.01, Vector3.UP, PASSAGE_HEIGHT, mask)
 			if ceiling < COVERED:
@@ -588,14 +637,31 @@ static func _bary(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
 	return Vector3(1.0 - v - w, v, w)
 
 
-# True when the nearest collision triangle straight above `point` faces up: `point` is inside a solid.
-static func _under_solid(triangles: Array[BuilderTriangle], point: Vector3) -> bool:
+# The index of the polygon of `mesh` under or over `point` (within `ON_MESH_HEIGHT`), or -1,
+# through the mesh's `MeshLookup`.
+func _lookup_at(mesh: NavigationMesh, point: Vector3) -> int:
+	if mesh == null:
+		return -1
+	if not _lookups.has(mesh):
+		_lookups[mesh] = MeshLookup.new(mesh)
+	return _lookups[mesh].polygon_at(point)
+
+
+# True when the nearest colliding triangle straight above `point` faces up (inside a solid). Only
+# the triangles whose plan rectangles touch `point`'s index square are read, in builder order: a
+# triangle holding the point in plan is always among them, so the answer is a full search's.
+func _under_solid_indexed(triangles: Array[BuilderTriangle], point: Vector3) -> bool:
+	if _solids == null:
+		_solids = PlaceFlatIndex.new(LOOKUP_SQUARE)
+		for i: int in triangles.size():
+			var tri: BuilderTriangle = triangles[i]
+			if PlaceCollisionBake.collides(tri):
+				_solids.add(i, PlaceFlatIndex.plan_rect(PackedVector3Array([tri.a, tri.b, tri.c])).grow(LOOKUP_SLACK))
 	var p: Vector2 = Vector2(point.x, point.z)
 	var nearest: float = INF
 	var up: bool = false
-	for tri: BuilderTriangle in triangles:
-		if not PlaceCollisionBake.collides(tri):
-			continue
+	for i: int in _solids.at(p):
+		var tri: BuilderTriangle = triangles[i]
 		var a: Vector2 = Vector2(tri.a.x, tri.a.z)
 		var b: Vector2 = Vector2(tri.b.x, tri.b.z)
 		var c: Vector2 = Vector2(tri.c.x, tri.c.z)
@@ -609,27 +675,9 @@ static func _under_solid(triangles: Array[BuilderTriangle], point: Vector3) -> b
 	return up
 
 
-# The index of the polygon of `mesh` under or over `point` (within ON_MESH_HEIGHT), or -1.
-static func _polygon_at(mesh: NavigationMesh, point: Vector3) -> int:
-	if mesh == null:
-		return -1
-	var vertices: PackedVector3Array = mesh.get_vertices()
-	var p: Vector2 = Vector2(point.x, point.z)
-	for i: int in mesh.get_polygon_count():
-		var polygon: PackedInt32Array = mesh.get_polygon(i)
-		var outline: PackedVector2Array = PackedVector2Array()
-		var y: float = 0.0
-		for k: int in polygon:
-			outline.append(Vector2(vertices[k].x, vertices[k].z))
-			y += vertices[k].y
-		if absf(y / float(polygon.size()) - point.y) <= ON_MESH_HEIGHT and Geometry2D.is_point_in_polygon(p, outline):
-			return i
-	return -1
-
-
 # One byte a polygon of `floor_mesh`: 1 when its part (polygons joined by a shared edge, corners
 # matched to the millimetre) holds a polygon whose centre is on `rule_mesh`.
-static func _joined(floor_mesh: NavigationMesh, rule_mesh: NavigationMesh) -> PackedByteArray:
+static func _joined(floor_mesh: NavigationMesh, rule_mesh: MeshLookup) -> PackedByteArray:
 	var count: int = floor_mesh.get_polygon_count()
 	var out: PackedByteArray = PackedByteArray()
 	out.resize(count)
@@ -652,7 +700,7 @@ static func _joined(floor_mesh: NavigationMesh, rule_mesh: NavigationMesh) -> Pa
 			if not edges.has(edge):
 				edges[edge] = PackedInt32Array()
 			edges[edge].append(i)
-		if _polygon_at(rule_mesh, centre / float(polygon.size())) >= 0:
+		if rule_mesh.polygon_at(centre / float(polygon.size())) >= 0:
 			seeds.append(i)
 	var neighbours: Array[PackedInt32Array] = []
 	neighbours.resize(count)
