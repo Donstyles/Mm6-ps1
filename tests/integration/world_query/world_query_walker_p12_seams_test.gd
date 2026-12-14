@@ -3,7 +3,8 @@
 ## `CylinderWalker` over `PhysicsWorldQuery` on a `ScratchSpace`, from 10 start places at 6 step
 ## lengths: no run ends more than 0.5 m short of the same run along the wall made of one quad. The
 ## end spread per start and the seam retries taken are printed. A second wall 0.0015 m behind the
-## body at a seam stops the retry (its back-off cast is not clear). Every run is made twice with
+## body at a seam stops the retry (its back-off cast is not clear); when no step at the wall takes a
+## retry, 0 retries are asserted and printed (ADR-0010 amendment seventh). Every run is made twice with
 ## identical logs. Each run frees its space.
 extends "res://tests/support/test_case.gd"
 
@@ -81,8 +82,21 @@ func test_a_second_wall_0_0015_m_behind_the_body_at_a_seam_takes_no_retry() -> v
 				break
 		if found:
 			break
-	assert_true(found, "set-up: a step at the wall took a seam retry")
 	if not found:
+		# ADR-0010 amendment 2026-12-14 (seventh), "What the tests must now pin": when no step at the
+		# wall takes a retry under the stop rule, P12 asserts and prints 0 retries, and the block is
+		# pinned on the fake alone (`world_query_walker_slide_test`'s second wall inside the
+		# back-off). Since world queries story 036's case 4 (a rest point read over a skin off is
+		# taken as touching) no step here ends touching the wall, so none takes a retry; before it,
+		# one at 1/240 s did, from feet 2 micrometres off the wall.
+		var retries: int = 0
+		for k: int in STARTS:
+			for dt: float in WalkerScenes.STEP_LENGTHS:
+				retries += WalkerScenes.run(WalkerScenes.Scene.SEAMED_WALL, 0.0,
+						Vector3(START_X, 0.0, START_STEP * k), velocity, RUN_TIME, dt).retries
+		print("P12 behind: %d seam retries on the seamed wall alone over %d starts at %d step lengths; the block is pinned on the fake" % [
+				retries, STARTS, WalkerScenes.STEP_LENGTHS.size()])
+		assert_eq(retries, 0, "no step at the wall took a retry, so no retry is taken anywhere on the seamed wall")
 		return
 
 	var control: WalkerScenes.Runner = WalkerScenes.Runner.new(WalkerScenes.Scene.SEAMED_WALL, 0.0, feet)

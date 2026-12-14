@@ -22,6 +22,9 @@ const STEP_LENGTHS: Array[float] = [1.0 / 30.0, 1.0 / 60.0, 1.0 / 120.0, 1.0 / 2
 ## The slide's speed, m/s, and how long it runs, s.
 const SPEED: float = 5.0
 const RUN_TIME: float = 1.0
+## How far past the wall face the case 4 test scripts every hit's rest point, m (the rampart's
+## readings were 2.7 to 9 mm).
+const FAR_REST_POINT: float = 0.003
 ## The one body every chunk shape here belongs to.
 const CHUNK: StringName = &"chunk"
 
@@ -63,6 +66,36 @@ func test_a_wall_and_its_floor_in_one_body_slid_along_at_45_degrees_are_never_wa
 
 		assert_le(most_x, WALL_LINE,
 				"at %.5f s a step: x never passes the wall less the radius, most %f" % [dt, most_x])
+		assert_almost_eq(state.feet.z, velocity.z * RUN_TIME, 0.001,
+				"at %.5f s a step: the along-wall motion is kept, got z %f" % [dt, state.feet.z])
+		assert_eq(stuck, 0, "at %.5f s a step: no STUCK event" % dt)
+
+
+# --- (a2) A rest point off the stopping contact (world queries story 036, case 4) -------------
+
+## The gate court's rampart (place-pipeline story 087): the cast stopped at a crease the body
+## touched, but the rest info named a point on a quad's inner diagonal mm off the cylinder, so the
+## stop rule read a gap of a skin or more, set nothing back and left the body touching; the next
+## cast passed the chunk. Here every hit's rest point is scripted 3 mm deeper than the wall face.
+func test_a_45_degree_slide_whose_rest_point_reads_3_mm_off_the_wall_never_walks_into_it() -> void:
+	var velocity: Vector3 = Vector3(1.0, 0.0, -1.0).normalized() * SPEED
+	for dt: float in STEP_LENGTHS:
+		_fresh()
+		_world.add_plane(WALL, &"", 1, AABB(), CHUNK)
+		_world.add_far_rest_point(AABB(Vector3(-10.0, -10.0, -10.0), Vector3(20.0, 20.0, 20.0)),
+				Vector3(FAR_REST_POINT, 0.0, 0.0))
+		var state: WalkerState = WalkerBodies.on_ground(Vector3(1.0, 0.0, 0.0))
+		var most_x: float = -INF
+		var stuck: int = 0
+		var steps: int = roundi(RUN_TIME / dt)
+		for index: int in steps:
+			_events.clear()
+			_walker.step(state, velocity, dt, WorldQuery.MASK_BODY, _events)
+			most_x = maxf(most_x, state.feet.x)
+			stuck += _stuck_events()
+
+		assert_le(most_x, WALL_LINE - SKIN + TOLERANCE,
+				"at %.5f s a step: x stays a skin off the wall, most %f" % [dt, most_x])
 		assert_almost_eq(state.feet.z, velocity.z * RUN_TIME, 0.001,
 				"at %.5f s a step: the along-wall motion is kept, got z %f" % [dt, state.feet.z])
 		assert_eq(stuck, 0, "at %.5f s a step: no STUCK event" % dt)

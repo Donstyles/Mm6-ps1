@@ -10,7 +10,8 @@
 ## Shapes may share a body (`body` on `add_plane` and `add_box`), as a baked chunk is one body; a
 ## sweep or up cast that starts inside, or within `start_touch` of, any shape of a named body
 ## passes every shape of that body, as Jolt's `cast_motion` does (ADR-0010 amendment of 2026-12-14,
-## seventh; place-pipeline story 085).
+## seventh; place-pipeline story 085). `add_far_rest_point` scripts a hit whose rest point lies off
+## the contact that stopped the cast (world queries story 036, case 4).
 class_name FakeWorldQuery
 extends WorldQuery
 
@@ -96,6 +97,8 @@ var _up_hit: SweepHit = SweepHit.new()
 var _stale_regions: Array[AABB] = []
 var _stale_normals: PackedVector3Array = PackedVector3Array()
 var _stale_parts: Array[StringName] = []
+var _far_regions: Array[AABB] = []
+var _far_shifts: PackedVector3Array = PackedVector3Array()
 var _seam_points: PackedVector3Array = PackedVector3Array()
 var _seam_normals: PackedVector3Array = PackedVector3Array()
 # The named bodies the sweep being asked starts inside or touching (story 085).
@@ -171,6 +174,21 @@ func add_stale_contact(region: AABB, normal: Vector3, part_id: StringName = &"")
 	_stale_regions.append(region)
 	_stale_normals.append(normal.normalized())
 	_stale_parts.append(part_id)
+
+
+## Scripts a rest point that is not the cast's stopping contact (world queries story 036, case 4):
+## a sweep that hits from `feet` inside `region` answers its contact point moved by `shift`, its
+## normal and fraction unchanged. On the gate court's rampart Jolt's rest info (margin
+## `rest_margin`) named a point on a quad's inner diagonal 2.7 to 9 mm off the cylinder while the
+## cast had stopped at a crease it touched.
+##
+## Example:
+## [codeblock]
+## fake.add_far_rest_point(AABB(Vector3(-10, -10, -10), Vector3(20, 20, 20)), Vector3(0.003, 0, 0))
+## [/codeblock]
+func add_far_rest_point(region: AABB, shift: Vector3) -> void:
+	_far_regions.append(region)
+	_far_shifts.append(shift)
 
 
 ## Clears the sweep and `ground_at` logs and the call counts (a test's set-up made calls).
@@ -256,6 +274,10 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 		var length: float = motion.length()
 		out.fraction = maxf(0.0, best - (skin / length if length > 0.0 else 0.0))
 		_stale(feet, exclude_part, out)
+		for index: int in _far_regions.size():
+			if _far_regions[index].has_point(feet):
+				out.point += _far_shifts[index]
+				break
 	sweep_fractions.append(out.fraction)
 	return out.hit
 

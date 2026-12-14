@@ -66,6 +66,11 @@ const RESTING_DROP_SKINS: float = 2.0
 ## A part's push moves the body this far past the part's flat displacement, m (Decision 6's 2 mm;
 ## Decision 14: fixed in code).
 const PUSH_CLEARANCE: float = 0.002
+## Float slack on the stop rule's gap, m: a rest point read more than `skin` plus this off the
+## body's side is not the contact that stopped the cast (world queries story 036, case 4). It only
+## absorbs float32 rounding at place coordinates (about 4 micrometres a step at 60 m), so a
+## contact stopped exactly a skin short still reads as a skin off.
+const REST_POINT_SLACK: float = 0.00001
 ## A rest of motion shorter than this (squared, m^2) is not cast.
 const REST_MIN_SQUARED: float = 0.000000000001
 ## Ground rays a `ground_at` whose middle ray missed is counted as against a creature's ray cap: the
@@ -645,7 +650,9 @@ func _lifted_sweep(lifted: Vector3, piece: Vector3, mask: int) -> Vector3:
 # set-back is given back to the rest before the rest is turned, so the along-wall distance is the
 # exact-contact walker's at every step length. Only when the cast began within a skin of the face
 # is the remainder taken along the normal (not swept; the stuck overlap shows a touch). Walkable
-# contacts get no set-back (a world-queries follow-up).
+# contacts get no set-back (a world-queries follow-up). A rest point that reads more than a skin
+# off cannot be the contact that stopped the cast (a cast stops within a skin of it), so its gap is
+# taken as 0 and the whole skin is set back (world queries story 036, case 4).
 func _slide_sweep(from: Vector3, motion: Vector3, mask: int) -> Vector3:
 	var at: Vector3 = from
 	var rest: Vector3 = motion
@@ -679,8 +686,14 @@ func _slide_sweep(from: Vector3, motion: Vector3, mask: int) -> Vector3:
 				# Measured from the face (story 085 lead ruling 10): the safe point already stands
 				# `gap` off it, a gap that varies with the cast's length, so only the rest of a skin
 				# is set back and the body ends one skin off the face at every step length.
-				var gap: float = clampf((at - _hit.point).dot(flat_normal) - _body.radius, 0.0,
-						_knobs.skin)
+				var gap: float = (at - _hit.point).dot(flat_normal) - _body.radius
+				if gap > _knobs.skin + REST_POINT_SLACK:
+					# World queries story 036, case 4: a cast stops within a skin of what stopped
+					# it, so a rest point read further off is not that contact (Jolt named a
+					# point on a quad's inner diagonal 2.7 to 9 mm off while the body touched a
+					# crease). The body is taken as touching and set back the whole skin.
+					gap = 0.0
+				gap = clampf(gap, 0.0, _knobs.skin)
 				var back: float = minf((_knobs.skin - gap) / into, travelled.length())
 				given_back = way * back
 				at -= given_back
