@@ -211,6 +211,7 @@ Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". Th
 | 084 | [The bake tools name no class in a loop, so `bash tests/run.sh place_` ends with nothing leaked](story-084-the-bake-tools-name-no-class-in-a-loop.md) | Logic | Done | 2 | ADR-0001 |
 | 085 | [The gate court's east wall holds a party sliding along it: no hitch, no stick, no walking into the wall](story-085-the-gate-court-east-wall-holds-a-sliding-party.md) | Logic | Done 2026-12-14 (the walker's stop rule, ADR-0010 amendment (seventh): every wall and lift stop ends 1 mm clear; criterion 4 to 086) | 2 | ADR-0001, ADR-0010 (amendment 2026-12-14 (seventh)) |
 | 086 | [A bake check slides the walker's own sweep along each solid wall, and the bake lists any wall the body passes](story-086-a-bake-check-presses-the-walkers-sweep-along-each-wall.md) | Logic | Ready | 2 | ADR-0001 (D15), ADR-0010 (amendment 2026-12-14 (seventh)) |
+| 087 | [The gate court's stair and paving read worn by feet and weather, not geometric, and still walk and measure as before](story-087-the-gate-courts-stair-and-paving-read-worn-not-geometric.md) | Visual/Feel | Ready | 2 | ADR-0001, ADR-0010, ADR-0020 (D8) |
 
 
 ### The first playable milestone
