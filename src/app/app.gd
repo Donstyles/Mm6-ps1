@@ -242,6 +242,11 @@ func stand_ins_handed() -> Array[StringName]:
 	return _stages.stand_ins_handed
 
 
+## Every `ModeAsker` Boot handed out, in the order handed (a test seam; boot story 018). A copy.
+func askers_handed() -> Array[ModeAsker]:
+	return _stages.askers_handed.duplicate()
+
+
 ## The `chance` writer stage 7 made, which App holds until the new-game task takes it (a test
 ## seam; read-only, never handed to a module). Null when the store was prefilled.
 func chance_writer_for_test() -> FieldWriter:

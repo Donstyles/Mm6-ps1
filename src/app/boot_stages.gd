@@ -31,6 +31,9 @@ const NO_FX_LIGHTS: int = 0
 
 ## The owners a stand-in was handed for, set by `stage_10` (a test seam).
 var stand_ins_handed: Array[StringName] = []
+## Every `ModeAsker` Boot handed out, in the order handed (ADR-0005 Decision 4; a test seam for the
+## whole-game Boot test, boot story 018). Each is made by `_hand_asker` and given to one holder.
+var askers_handed: Array[ModeAsker] = []
 ## The physics behaviour check's line when it saw a difference, set by `stage_1`; "" when the engine
 ## behaved as measured (architecture § 6.6). App stops Boot on the failure screen when it is set.
 var physics_difference: String = ""
@@ -648,7 +651,7 @@ func _build_world(services: Services) -> void:
 	world.setup(services.place_catalog, ThreadedPlaceFiles.new(), viewport.find_world_3d().space,
 			services.nav_maps, services.cells, services.loaded_place,
 			services.mover_registry.registrar(), services.world_state, services.save_and_load,
-			services.game_flow, ModeAsker.new(WORLD_ASKER), services.deferrer, tuning, null, party_view, null,
+			services.game_flow, _hand_asker(WORLD_ASKER), services.deferrer, tuning, null, party_view, null,
 			services.logger, sun_maker)
 	if services.world_state != null:
 		world.register_fields(services.world_state)
@@ -741,7 +744,7 @@ func _build_title(services: Services) -> void:
 	if services.kit == null:
 		return
 	var owner: TitleOwner = TitleOwner.new()
-	if owner.build(services.kit.parts(), services.kit.screens(), ModeAsker.new(&"title"),
+	if owner.build(services.kit.parts(), services.kit.screens(), _hand_asker(&"title"),
 			services.game_flow.game_quit(), services.game_flow, services.kit.notices()):
 		services.title_owner = owner
 		_append_built(services, [owner])
@@ -755,7 +758,7 @@ func _build_loading(services: Services) -> void:
 	if services.kit == null:
 		return
 	var owner: LoadingOwner = LoadingOwner.new()
-	if owner.build(services.kit.parts(), services.kit.screens(), ModeAsker.new(&"loading")):
+	if owner.build(services.kit.parts(), services.kit.screens(), _hand_asker(&"loading")):
 		services.loading_owner = owner
 		_append_built(services, [owner])
 
@@ -867,6 +870,14 @@ func launch_tasks(services: Services) -> Array[LoadingTask]:
 		if warm_up != null:
 			tasks.append(warm_up)
 	return tasks
+
+
+# A new `ModeAsker` labelled `label`, recorded in `askers_handed`; one call per holder (ADR-0005
+# Decision 4: one token each, compared with `is_same`).
+func _hand_asker(label: StringName) -> ModeAsker:
+	var asker: ModeAsker = ModeAsker.new(label)
+	askers_handed.append(asker)
+	return asker
 
 
 # Appends each module that has `teardown()` and is not there yet, in the order given.
