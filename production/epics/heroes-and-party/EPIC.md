@@ -79,8 +79,8 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 008 | [A list applied whole or not at all; recompute once; pools cut once](story-008-a-list-applied-whole-or-not-at-all.md) | Logic | M | 3 | Ready | 007, 012 | ADR-0018, ADR-0006 |
 | 009 | [Nothing hidden: `list_stat`](story-009-nothing-hidden-the-stat-listing.md) | Logic | S | 3 | Ready | 007 | ADR-0018 |
 | 010 | [Natural values only rise; `edge_of`](story-010-natural-values-rise-and-edge.md) | Logic | S | 3 | Ready | 008 | ADR-0018 |
-| 011 | [Pools: change health, change mana, spend mana](story-011-pools-change-and-spend.md) | Logic | M | 3 | Ready | 002, 005 | ADR-0018, ADR-0005 |
-| 012 | [Standing and Down, bands, one change's announcement order](story-012-standing-down-and-bands.md) | Logic | M | 3 | Ready | 011 | ADR-0018, ADR-0006 |
+| 011 | [Pools: change health, change mana, spend mana](story-011-pools-change-and-spend.md) | Logic | M | 3 | Complete | 002, 005 | ADR-0018, ADR-0005 |
+| 012 | [Standing and Down, bands, one change's announcement order](story-012-standing-down-and-bands.md) | Logic | M | 3 | Complete | 011 | ADR-0018, ADR-0006 |
 | 013 | ["Party down" at the end of every drawn frame](story-013-party-down-at-the-end-of-the-frame.md) | Logic | S | 3 | Ready | 012 | ADR-0004, ADR-0006, ADR-0018 |
 | 014 | [Answers after the change in hand; no clock of its own](story-014-answers-after-the-change-in-hand-and-no-clock.md) | Integration | M | 3 | Ready | 012, 013 | ADR-0006, ADR-0004, ADR-0005 |
 | 015 | [Creature bearers in every party state](story-015-creature-bearers.md) | Logic | M | 3 | Ready | 004, 008 | ADR-0018 |

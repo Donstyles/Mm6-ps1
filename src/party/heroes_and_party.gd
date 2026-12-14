@@ -30,6 +30,19 @@
 ## recompute and its announcements are story 008's: until then a list of more than one change is
 ## refused at index 1 (`not_built`) and an accepted change announces nothing.
 ##
+## Story 011 builds the pools (rules 7 and 8, formula 6; ADR-0018 Decision 3 item 2): the private
+## commands `_change_health`, `_change_mana` and `_spend_mana`, reached through `party_pools()`, the
+## `PartyPools` adapter made once. A change applies formula 6 and answers the amount really applied
+## (and, for health, `went_down`); a change that applies 0 announces nothing. Refusals, answered in
+## `PoolAnswer.refused` (or false for a spend), change nothing: `announcing` (with one fault naming
+## the command, ADR-0006 Decision 6), `bad_slot` (with one fault), `no_party`, `building`,
+## `zero_amount`; a spend is also refused for a Down hero, a negative cost or too little mana.
+##
+## Story 012: Standing and Down are read from health (rule 9: `is_down` is health 0, no flag) and
+## `band_of` is formula 5 on the current health and limit, never stored. A health change is one
+## burst in rule 19's order: `health_changed`, `band_changed` if the band moved, then `hero_down`
+## or `hero_raised`. While a burst is out (`is_announcing()`), every command refuses with one fault.
+##
 ## Example (App, stage 9):
 ## [codeblock]
 ## var party: HeroesAndParty = HeroesAndParty.new(callings, first_party, tuning, deferrer, logger)
@@ -52,6 +65,9 @@ const NO_PARTY: StringName = &"no_party"
 const NOT_BUILT: StringName = &"not_built"
 ## `apply`'s refusal while Heroes and party is announcing (ADR-0006 Decision 6).
 const ANNOUNCING: StringName = &"announcing"
+## A pool command's refusal while the party is Building (rules 8 and 20: a pool in the building
+## step comes only from the record).
+const BUILDING: StringName = &"building"
 ## The build's failure text key: a new hero's name is empty or longer than `hero_name_max` (rule 2).
 const KEY_BAD_NAME: StringName = &"party.build.bad_name"
 ## The build's failure text key: a hero names a calling the data does not have (rule 20; ADR-0018
@@ -90,6 +106,7 @@ var _closed: bool = false
 var _book: ModifierBook = ModifierBook.new()
 var _party_id: BearerId = BearerId.party()
 var _state: PartyStats.PartyState = PartyStats.PartyState.NO_PARTY
+var _pools: PartyPoolsAdapter
 
 
 ## Rule 3's callings, rule 22's first party, the Tuning Knobs, the one `Deferrer` and the logger
@@ -106,6 +123,7 @@ func _init(callings: Array[CallingDef], first_party: Array[FirstHeroDef], tuning
 		_callings_by_id[calling.id] = calling
 	for slot: int in BearerId.HERO_SLOTS:
 		_hero_ids.append(BearerId.hero(slot))
+	_pools = PartyPoolsAdapter.new(_change_health, _change_mana, _spend_mana, logger)
 
 
 ## Stage 9, once per module's `<slug>_stats.json` rows, Heroes and party's own first (a `per_edge`
@@ -145,7 +163,8 @@ func catalogue_size() -> int:
 	return _hero_stats.size() + _party_stats.size() + _creature_stats.size()
 
 
-## True only during one burst of emits (ADR-0006 Decision 6): today the build's `party_ready`.
+## True only during one burst of emits (ADR-0006 Decision 6): the build's `party_ready`, and a pool
+## change's burst (stories 011, 012).
 func is_announcing() -> bool:
 	return _announcing
 
@@ -242,6 +261,105 @@ func hero_of(slot: int, out: HeroRecord) -> bool:
 	if not _hero_ok(&"hero_of", slot):
 		return false
 	return _book.heroes().copy_record(slot, out)
+
+
+## ADR-0018 Decision 3: the `PartyPools` adapter over this module's three pool commands, made once
+## at construction, so every caller holds the same one. It holds Callables only (ADR-0005 Decision 3).
+func party_pools() -> PartyPools:
+	return _pools
+
+
+# Rule 8, "change health" (formula 6). `out` cleared, then filled: the amount really applied,
+# `went_down` (Standing before, 0 after), or the refusal (`_pool_refusal`). A change that applies 0
+# changes nothing and announces nothing (harm to a Down hero, a heal at full). Any other makes the
+# state final and then one burst in rule 19's order (story 012; ADR-0006 Decisions 6 and 11):
+# `health_changed`; `band_changed` when formula 5's band moved (the band before is read before
+# the change, both on the current limit); then `hero_down` (Standing to 0) or `hero_raised` (0 to
+# above 0: a Down hero stands with exactly the health applied, rule 9). Every command made from
+# inside the burst is refused with one fault (`_pool_refusal`).
+func _change_health(slot: int, amount: int, reason: StringName, out: PoolAnswer) -> void:
+	out.clear()
+	out.refused = _pool_refusal(&"change_health", slot, amount)
+	if out.refused != &"":
+		return
+	var table: HeroesTable = _book.heroes()
+	var old: int = table.health(slot)
+	var limit: int = _limit_of(slot, _MAX_HEALTH)
+	out.applied = PartyFormulas.applied(old, amount, limit)
+	if out.applied == 0:
+		return
+	var new: int = old + out.applied
+	out.went_down = old > 0 and new == 0
+	var raised: bool = old == 0 and new > 0
+	var band_before: PartyStats.Band = PartyFormulas.health_band(old, limit, _tuning.grave_pct, _tuning.hurt_pct)
+	table.set_health(slot, new)
+	var band_after: PartyStats.Band = PartyFormulas.health_band(new, limit, _tuning.grave_pct, _tuning.hurt_pct)
+	_announcing = true
+	health_changed.emit(slot, old, new, out.applied, reason)
+	if band_after != band_before:
+		band_changed.emit(slot, band_before, band_after)
+	if out.went_down:
+		hero_down.emit(slot, reason)
+	elif raised:
+		hero_raised.emit(slot, reason)
+	_announcing = false
+
+
+# Rule 8, "change mana" (formula 6), as `_change_health`; a Down hero's mana changes as a Standing
+# hero's (rule 9). `went_down` stays false. The burst is `mana_changed` alone.
+func _change_mana(slot: int, amount: int, reason: StringName, out: PoolAnswer) -> void:
+	out.clear()
+	out.refused = _pool_refusal(&"change_mana", slot, amount)
+	if out.refused != &"":
+		return
+	var table: HeroesTable = _book.heroes()
+	var old: int = table.mana(slot)
+	out.applied = PartyFormulas.applied(old, amount, _limit_of(slot, _MAX_MANA))
+	if out.applied == 0:
+		return
+	_set_mana_and_announce(slot, old, old + out.applied, out.applied, reason)
+
+
+# Rule 8, "spend mana": true and `cost` taken whole, announced as `mana_changed` with `reason`
+# (ADR-0018 Consequences), or false and nothing taken (`PartyRules.can_spend`; and every refusal
+# of `_pool_refusal` but `zero_amount`: a cost of 0 is taken, silently).
+func _spend_mana(slot: int, cost: int, reason: StringName) -> bool:
+	var refusal: StringName = _pool_refusal(&"spend_mana", slot, 1)
+	if refusal != &"":
+		return false
+	var table: HeroesTable = _book.heroes()
+	var old: int = table.mana(slot)
+	if not PartyRules.can_spend(table.health(slot), old, cost):
+		return false
+	if cost > 0:
+		_set_mana_and_announce(slot, old, old - cost, -cost, reason)
+	return true
+
+
+func _set_mana_and_announce(slot: int, old: int, new: int, applied: int, reason: StringName) -> void:
+	_book.heroes().set_mana(slot, new)
+	_announcing = true
+	mana_changed.emit(slot, old, new, applied, reason)
+	_announcing = false
+
+
+# A pool command's refusal word, or `&""`: `ANNOUNCING` (one fault naming the command; ADR-0006
+# Decision 6), `PartyRules.BAD_SLOT` for a slot outside 0 to 3 (one fault), `NO_PARTY`, `BUILDING`
+# (story 017 tests these two), `PartyRules.ZERO_AMOUNT` for an amount of 0.
+func _pool_refusal(method: StringName, slot: int, amount: int) -> StringName:
+	if _announcing:
+		_logger.fault(_TAG, "%s refused: Heroes and party is announcing" % method)
+		return ANNOUNCING
+	if not HeroesTable.is_slot(slot):
+		_logger.fault(_TAG, "%s: slot %d is not a hero slot (0 to 3)" % [method, slot])
+		return PartyRules.BAD_SLOT
+	if _state == PartyStats.PartyState.NO_PARTY:
+		return NO_PARTY
+	if _state == PartyStats.PartyState.BUILDING:
+		return BUILDING
+	if amount == 0:
+		return PartyRules.ZERO_AMOUNT
+	return &""
 
 
 ## ADR-0018 Decision 9: the building step, a `PartyBuildTask` (`&"build_party"`). Refused, null and

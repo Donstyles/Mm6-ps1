@@ -2,8 +2,8 @@
 ## `PartyRules`): pure static functions over sealed records and plain values. Story 004 adds the
 ## catalogue's refusal rule; story 005 the new hero's rule (`check_new_hero`); story 006 the one
 ## modifier change's judgement (`check_change`, rule 13) and the counted totals formula 1 reads;
-## story 007 rule 15's `mark_counted`; `check_list` and `raise_natural` come with their stories
-## (008, 010).
+## story 007 rule 15's `mark_counted`; story 011 the pool words and `can_spend` (rule 8);
+## `check_list` and `raise_natural` come with their stories (008, 010).
 ##
 ## Example:
 ## [codeblock]
@@ -67,6 +67,11 @@ const NO_LABEL: StringName = &"no_label"
 const BEARER_FULL: StringName = &"bearer_full"
 ## A REMOVE of a modifier the bearer does not hold from that source.
 const NOT_HELD: StringName = &"not_held"
+
+## Rule 8's refusal words for a pool command (story 011; ADR-0018 Decision 3), answered in
+## `PoolAnswer.refused`. A slot outside 0 to 3 is `BAD_SLOT`.
+## A change of health or mana by 0 (rule 8: the amount is not zero).
+const ZERO_AMOUNT: StringName = &"zero_amount"
 
 # A flat value read from a float lies a few units in the last place off the written decimal (0.29 x
 # 100 is 28.999999999999996). This allowance, far below a hundredth and far above that error over
@@ -222,3 +227,11 @@ static func mark_counted(entries: Array[ModifierEntry]) -> void:
 		entries[at].counted = true
 	for at: int in best_penalty.values():
 		entries[at].counted = true
+
+
+## Rule 8, "spend mana": true when a hero with `health` and `mana` may pay `cost` whole. The hero
+## must be Standing (health above 0; rule 9: a Down hero's spend is refused, a cost of 0 too), the
+## cost 0 or more (a negative cost can never add mana, Edge Cases) and no more than `mana` (no part
+## payment). Example: health 1, mana 66, cost 66: true; health 0, cost 0: false; cost -1: false.
+static func can_spend(health: int, mana: int, cost: int) -> bool:
+	return health > 0 and cost >= 0 and cost <= mana

@@ -82,3 +82,9 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Unit tes
 
 - Depends on: `production/epics/heroes-and-party/story-007-stack-keys-and-the-combining-rule.md`, `story-012-standing-down-and-bands.md` (the band of a cut pool)
 - Unlocks: `story-010-natural-values-rise-and-edge.md`, `story-017-build-parts-and-the-building-state.md`, `story-023-bounded-work-and-the-half-millisecond.md`
+
+## Lead note (2026-12-14, from stories 011 and 012)
+
+- `apply` refused with `announcing` during a burst must log one fault (ADR-0006 D6); today it gives the answer alone.
+- Add the band-after-a-limit-cut test once pools are cut here.
+- Replace story 006's `not_built` stopgap for a list of more than one change, and make an accepted change announce (story 006 and 007 rulings).
