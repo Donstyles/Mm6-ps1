@@ -1121,6 +1121,13 @@ budget for the owner's loop (60 s at gate court's size, 15 minutes at ADR-0020's
 container, proposed), light and splits reused by hash, and the report's warning where a shade
 patch under cover can fall under the never-black floor. Detail in Amendment 2026-12-14 (d).
 
+**2026-12-14 (e), what is walked may be a simpler surface than what is drawn.** By the technical
+director, from place-pipeline story 087's verification. New: walked-only builder triangles
+(collision, no picture), their `face_light` taken from the drawn surface, the fit rule
+(`proxy_above_max` 0.015 m, `proxy_below_max` 0.03 m, hollows under 0.10 m wide exempt, risers never
+behind the drawn face), and the `proxy_fit` bake step. Decisions 14 and 15 read collision triangles,
+not drawn ones. ADR-0010 unchanged. Detail in Amendment 2026-12-14 (e).
+
 ## Review record
 
 Technical director, fourth form, 2026-12-12: CONCERNS, 6 blocking, 14 advisory.
@@ -1339,3 +1346,81 @@ the lines above differ, this amendment governs.
     the builder's to choose and record: only the sun's rays at a split vertex, its sky part and
     bounce taken from the edge's ends; a vertex's rays kept across split rounds; the split run in
     parallel processes.
+
+## Amendment 2026-12-14 (e): what is walked may be a simpler surface than what is drawn (place-pipeline story 087)
+
+Ruled by the technical director on 2026-12-14, from place-pipeline story 087's verification. Where
+this section and the text above differ, this section is the later word. It changes Decision 14's
+first line ("a cell's collision is its builder triangles that collide") and Decision 15's first
+line ("from the cell's ground builder triangles"). ADR-0010 is not changed: the walker, its stop
+rule and rule 25 judge collision, as they always did; only what collision is made of changes.
+
+**What was found.** Story 087 made the gate court's stair and paving worn (tilted and dished treads,
+worn lips, chips, settled slabs, 1.5 cm V joints, dirt in inner corners), all drawn and solid. The
+bake was clean on its own seed, but the walker stuck on a tread, climbed wall-foot dirt into the
+rampart, the feet followed every joint unsmoothed (the bob 3 to 5 times its limit), rule 25's gap
+search read arris chips as gaps, and another seed made a 51.9 degree walkable face. Each is detail a
+player sees but should not walk: under step smoothing's threshold, narrower than any foot, or a soft
+wedge at a wall foot. Fixing each in the solid geometry makes the look hostage to the walker, and the
+next place's detail breaks it again.
+
+**Decision.**
+
+1. **Three kinds of builder triangle.** Drawn and solid (the default, as before); drawn only
+   (`solid = false`, as before); and **walked only**: collision with no picture, made by
+   `PlaceBuilder.walked_quad(a, b, c, d, toward)` and `walked_tri(a, b, c, toward)`, the ground kind
+   set by `ground()`, `BuilderTriangle.walked_only` true. A walked-only triangle is in the cell's
+   collision chunks (layer 1, not `body_only`), navigation (Decision 15 reads "the cell's collision
+   triangles"), the world-measure check, the snap of marks to the ground, the outer-bound check and
+   `fall_out_height`. It is in no cell mesh, not in the light's scene (it casts no baked shadow and
+   takes no sample of its own), not in rooms, haze cuts, sun splits or the visibility bake. The light
+   cache's `inputs_hash` covers the flag, and its `FORMAT` is bumped.
+2. **Its `face_light` is the drawn surface's.** Each corner of a walked-only triangle takes the light
+   and `s` of the drawn grounded surface on its vertical (the nearest drawn walkable triangle within
+   0.10 m above or below, twice the deepest wear knob), interpolated in that triangle after the sun
+   splits. A corner with no drawn surface there fails the bake, naming the
+   call and the position. So a figure's ground light (ADR-0014's ask (a)) reads what is drawn under
+   its feet.
+3. **The fit rule.** Where a call makes walked-only collision for a drawn surface, the drawn surface
+   fits it, measured on the vertical through every drawn walkable vertex (normal y above 0.5):
+   - (a) no drawn stone stands **above** the collision by more than `proxy_above_max`, 0.015 m
+     (story 087 ruling 3's figure: a foot never sinks visibly into stone);
+   - (b) no drawn stone lies **below** it by more than `proxy_below_max`, 0.03 m, except a drawn
+     hollow narrower across than `proxy_hollow_width_max`, 0.10 m (a joint, a worn lip, a chip, a
+     crack), which may go as deep as its own knob says;
+   - (c) soft detail (corner dirt) is always drawn only, and may stand above the collision by at
+     most its own height knob;
+   - (d) a walked-only riser or upright face is never behind the drawn face it stands for, and the
+     drawn face stands back from it by at most `proxy_face_back_max`, 0.10 m, in plan, so a walked
+     riser never overhangs the tread below;
+   - (e) a walked-only floor is one surface: neighbouring pieces share edges, with no step except at
+     a real riser, and no walked face with normal y above 0.5 is steeper than the row's
+     `wear_slope_max_deg`.
+
+   A bake step, `proxy_fit`, after the build and before collision, checks (a), (b), (d) and (e) and
+   fails the bake naming the call, the position and the distance; the report gives the largest of
+   each by call. The figures are bake-only, in the top-level `proxy` block of
+   `tools/place/data/place_wear_knobs.json`, schema-checked, every field required.
+4. **Who uses it.** A builder call makes walked-only collision where its drawn detail would give the
+   walker or rule 25 a face it cannot take as meant: steps under step smoothing's 0.05 m threshold,
+   hollows narrower than a foot, chips, wedges at a wall foot. Walls stay drawn and solid: their
+   warp is what story 085's slide is measured against. A place script may call `walked_quad` only
+   under a call it owns, never to patch the walk round a bad face.
+
+**Rejected.**
+
+- *Keep the detail solid and fix each feature* (narrow joints, steeper chip faces, flatter dirt).
+  Each fix is local; the next place's detail, or the Yielding row's wider joints, breaks it again,
+  and every fix costs the look the art bible asks for.
+- *Draw less detail.* Breaks the art bible's Section 3 ("Ground rolls. It is never a plane").
+- *Smooth the feet in the walker or the view.* Changes the walker and Movement, hides real risers
+  from the bob, and leaves rule 25 and navigation judging chips and joints.
+
+**Costs.** Collision and navigation triangles fall (no joints, chips or dirt); drawn triangles are
+unchanged. `proxy_fit` is one vertical query a drawn walkable vertex against the walked triangles,
+and the `face_light` lookup one a walked corner; both are expected under a second at gate court's
+size, and inside Amendment (d)'s 60 s.
+
+**We will know it was right if** story 087's walk, wall and measure criteria pass on the walked
+surface with the six after frames' look unchanged, and the next place (`hill_town`) takes the same
+calls with no per-place exception.
