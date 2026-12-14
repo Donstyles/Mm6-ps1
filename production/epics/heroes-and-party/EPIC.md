@@ -84,9 +84,9 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 013 | ["Party down" at the end of every drawn frame](story-013-party-down-at-the-end-of-the-frame.md) | Logic | S | 3 | Complete | 012 | ADR-0004, ADR-0006, ADR-0018 |
 | 014 | [Answers after the change in hand; no clock of its own](story-014-answers-after-the-change-in-hand-and-no-clock.md) | Integration | M | 3 | Complete | 012, 013 | ADR-0006, ADR-0004, ADR-0005 |
 | 015 | [Creature bearers in every party state](story-015-creature-bearers.md) | Logic | M | 3 | Complete | 004, 008 | ADR-0018 |
-| 016 | [`restore_hero` and `restore_party`](story-016-restore-hero-and-restore-party.md) | Logic | S | 3 | Ready | 012, 013 | ADR-0018 |
-| 017 | [Build parts in order; the Building and No-party refusals](story-017-build-parts-and-the-building-state.md) | Logic | M | 3 | Ready | 005, 008, 011, 016 | ADR-0018, ADR-0005 |
-| 018 | [`hero_receivers()` and `party_pools()`; the `change_health(` grep](story-018-hero-receivers-and-the-pools-adapter.md) | Logic | S | 3 | Ready | 010, 011, 012 | ADR-0018, ADR-0005 |
+| 016 | [`restore_hero` and `restore_party`](story-016-restore-hero-and-restore-party.md) | Logic | S | 3 | Complete | 012, 013 | ADR-0018 |
+| 017 | [Build parts in order; the Building and No-party refusals](story-017-build-parts-and-the-building-state.md) | Logic | M | 3 | Complete | 005, 008, 011, 016 | ADR-0018, ADR-0005 |
+| 018 | [`hero_receivers()` and `party_pools()`; the `change_health(` grep](story-018-hero-receivers-and-the-pools-adapter.md) | Logic | S | 3 | Complete | 010, 011, 012 | ADR-0018, ADR-0005 |
 | 019 | [The saved hero records: `register_fields`, `save_writer`](story-019-saved-hero-records.md) | Integration | M | 3 | Ready | 005, 011 | ADR-0003, ADR-0005, ADR-0018 |
 | 020 | [The party built from a save: corrections, refusals, the round trip](story-020-the-party-built-from-a-save.md) | Integration | L | 3 | Ready | 013, 017, 019 | ADR-0018, ADR-0003, ADR-0005 |
 | 021 | [App builds H&P, registers every stats file, hands `PartyStats` to Movement, F5 step, `party_down` wired](story-021-app-builds-heroes-and-party.md) | Integration | M | 2 | Ready | 001, 003, 004 (013 for its M3 half) | ADR-0005, ADR-0004, ADR-0006, ADR-0018 |

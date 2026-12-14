@@ -1,8 +1,9 @@
-## Heroes and party story 015, the call check (ADR-0018 Implementation Guideline 6): Creature
-## behaviour is the only caller of `add_creature_bearer` and `remove_creature_bearer`, so
-## `tools/ci/party_call_check.sh` (run by `tools/ci/spine_check.sh`) fails on a call in any `src/`
+## Heroes and party stories 015 and 018, the call check (ADR-0018 Implementation Guidelines 6 and
+## 5): Creature behaviour is the only caller of `add_creature_bearer` and `remove_creature_bearer`,
+## so `tools/ci/party_call_check.sh` (run by `tools/ci/spine_check.sh`) fails on a call in any `src/`
 ## folder but `src/gameplay/creatures/` and `src/party/`; a `func` line declaring one (Movement's
-## `PartyStats` stand-in) is not a call.
+## `PartyStats` stand-in) is not a call. Story 018: `change_health(` is called only under
+## `src/gameplay/hits/`, `src/gameplay/hero_actions/` and `src/party/` (the hero receiver adapter).
 ##
 ## The check runs over the real tree (it passes) and over a scratch tree planted under the run's
 ## throwaway `user://` folder (`tests/run.sh` moves it), so no file is ever written into `src/`.
@@ -25,6 +26,17 @@ const STAND_IN_FILE: String = "src/gameplay/movement/stand_in.gd"
 const STAND_IN_TEXT: String = "func add_creature_bearer(_id: BearerId, _bases: Dictionary) -> bool:\n" \
 		+ "\treturn false\nfunc remove_creature_bearer(_id: BearerId) -> bool:\n\treturn false\n"
 
+## Story 018: a `change_health(` call outside the three allowed folders (comments count).
+const CONDITIONS_FILE: String = "src/gameplay/conditions/planted.gd"
+const POOL_TEXT: String = "func f() -> void:\n\tpools.change_health(slot, -3, &\"venom\", answer)\n" \
+		+ "\t# pools.change_health(slot, 3, &\"cure\", answer)\n"
+## And in the three allowed folders, plus a declaration elsewhere (a stand-in's override).
+const HERO_ACTIONS_FILE: String = "src/gameplay/hero_actions/draught.gd"
+const POOL_ALLOWED_TEXT: String = "func f() -> void:\n\tpools.change_health(slot, 20, &\"draught\", answer)\n"
+const POOL_STAND_IN_FILE: String = "src/gameplay/movement/pools_stand_in.gd"
+const POOL_STAND_IN_TEXT: String = "func change_health(_slot: int, _amount: int, _reason: StringName, " \
+		+ "_out: PoolAnswer) -> void:\n\treturn\n"
+
 var _planted: Array[String] = []
 
 
@@ -33,6 +45,7 @@ func after_each() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_ROOT + path))
 	_planted.clear()
 	for dir: String in ["src/gameplay/hits", "src/gameplay/creatures", "src/gameplay/movement",
+			"src/gameplay/conditions", "src/gameplay/hero_actions",
 			"src/gameplay", "src/party", "src", ""]:
 		var path: String = ProjectSettings.globalize_path(SCRATCH_ROOT + dir)
 		if DirAccess.dir_exists_absolute(path):
@@ -87,3 +100,27 @@ func test_the_spine_check_runs_the_call_check() -> void:
 	var spine: String = FileAccess.get_file_as_string(SPINE)
 
 	assert_true(spine.contains("party_call_check.sh"), "spine_check.sh runs it")
+
+
+func test_a_change_health_call_outside_hits_hero_actions_and_party_fails_naming_each_line() -> void:
+	_plant(CONDITIONS_FILE, POOL_TEXT)
+	_plant(HITS_FILE, POOL_ALLOWED_TEXT)
+
+	var result: Dictionary = _run(SCRATCH_ROOT)
+
+	var out: String = result["out"]
+	assert_eq(result["code"], 1, out)
+	assert_true(out.contains("change_health call outside"), "the label:\n" + out)
+	assert_eq(out.count(CONDITIONS_FILE + ":"), 2, "both lines named:\n" + out)
+	assert_false(out.contains(HITS_FILE), "hits may call:\n" + out)
+
+
+func test_change_health_in_hits_hero_actions_and_party_and_a_declaration_elsewhere_pass() -> void:
+	_plant(HITS_FILE, POOL_ALLOWED_TEXT)
+	_plant(HERO_ACTIONS_FILE, POOL_ALLOWED_TEXT)
+	_plant(PARTY_FILE, POOL_ALLOWED_TEXT)
+	_plant(POOL_STAND_IN_FILE, POOL_STAND_IN_TEXT)
+
+	var result: Dictionary = _run(SCRATCH_ROOT)
+
+	assert_eq(result["code"], 0, result["out"])

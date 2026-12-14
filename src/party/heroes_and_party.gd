@@ -56,6 +56,17 @@
 ## mark is Up, puts the mark Down and announces `party_down` in its own burst. A hero raised puts
 ## the mark Up, silently. It reads no time from its `ClockView` (rule 18).
 ##
+## Story 016: `restore_hero` and `restore_party` (rule 21) fill a hero's pools to their limits, one
+## burst per hero, raising a Down hero through the same raise path as a heal.
+##
+## Story 017: `bind_build_parts` (once, by App) and the building step's step 2: each part's
+## `rebuild_party` runs once a slice, in bind order, while Building; what parts add is silent and
+## takes effect at the end. In No party every call about heroes or the party is refused; while
+## Building the pool calls and the restores are refused and `raise_natural` is silent.
+##
+## Story 018: `hero_receivers()`, the heroes' `HarmReceivers` adapter (`HeroReceiversAdapter`), made
+## once beside `party_pools()`; both hold Callables, never the module.
+##
 ## Story 015: creature bearers (rules 12a and 19; ruling R68; ADR-0018 Decision 3 item 3).
 ## `add_creature_bearer` makes one from the caller's bases (a `creature` stat not given takes its
 ## row's lowest, reported), `remove_creature_bearer` drops it with its modifiers; both silent and
@@ -130,6 +141,7 @@ var _book: ModifierBook = ModifierBook.new()
 var _party_id: BearerId = BearerId.party()
 var _state: PartyStats.PartyState = PartyStats.PartyState.NO_PARTY
 var _pools: PartyPoolsAdapter
+var _receivers: HeroReceiversAdapter
 # Rule 10: a hero went Down (or building ended) since the last `end_frame`.
 var _fell_this_frame: bool = false
 # The party-down mark (States and Transitions): true is Down.
@@ -137,6 +149,12 @@ var _party_down_mark: bool = false
 # Rule 12a: each creature bearer's id as the module keeps it (a sealed copy made at add), by
 # `ModifierBook.key_of`; `stat_changed` carries this one.
 var _creature_ids: Dictionary[String, BearerId] = {}
+# ADR-0018 Decision 9, step 2: the parts App bound (story 017), and whether a binding was taken.
+var _parts: Array[PartyBuildPart] = []
+var _parts_bound: bool = false
+# The store handed to each part for reads. Story 019's `register_fields` keeps the one App hands it
+# (epic lead ruling 3); null until then.
+var _store: WorldState = null
 
 
 ## Rule 3's callings, rule 22's first party, the Tuning Knobs, the one `Deferrer` and the logger
@@ -154,6 +172,7 @@ func _init(callings: Array[CallingDef], first_party: Array[FirstHeroDef], tuning
 	for slot: int in BearerId.HERO_SLOTS:
 		_hero_ids.append(BearerId.hero(slot))
 	_pools = PartyPoolsAdapter.new(_change_health, _change_mana, _spend_mana, logger)
+	_receivers = HeroReceiversAdapter.new(_change_health, _harmable, edge_of, logger)
 
 
 ## Stage 9, once per module's `<slug>_stats.json` rows, Heroes and party's own first (a `per_edge`
@@ -306,6 +325,21 @@ func party_pools() -> PartyPools:
 	return _pools
 
 
+## ADR-0018 Decision 4 (story 018): the `HarmReceivers` adapter for heroes, made once at
+## construction; App's `Receivers` router sends hero calls to it. It holds Callables only (ADR-0005
+## Decision 3); its `take_harm` is this module's `change_health` with the amount negated.
+func hero_receivers() -> HarmReceivers:
+	return _receivers
+
+
+# The hero receiver's "can be harmed" (rule 9; Hits rule 2): Standing in a Live party. A slot
+# outside 0 to 3, or no hero (No party): false and one fault (`_hero_ok`). Building: false.
+func _harmable(slot: int) -> bool:
+	if not _hero_ok(&"can_be_harmed", slot):
+		return false
+	return _state == PartyStats.PartyState.LIVE and _book.heroes().health(slot) > 0
+
+
 # Rule 8, "change health" (formula 6). `out` cleared, then filled: the amount really applied,
 # `went_down` (Standing before, 0 after), or the refusal (`_pool_refusal`). A change that applies 0
 # changes nothing and announces nothing (harm to a Down hero, a heal at full). Any other makes the
@@ -327,11 +361,7 @@ func _change_health(slot: int, amount: int, reason: StringName, out: PoolAnswer)
 		return
 	var new: int = old + out.applied
 	out.went_down = old > 0 and new == 0
-	var raised: bool = old == 0 and new > 0
-	if out.went_down:
-		_fell_this_frame = true
-	if raised:
-		_party_down_mark = false
+	var raised: bool = _health_moved(old, new)
 	var band_before: PartyStats.Band = PartyFormulas.health_band(old, limit, _tuning.grave_pct, _tuning.hurt_pct)
 	table.set_health(slot, new)
 	var band_after: PartyStats.Band = PartyFormulas.health_band(new, limit, _tuning.grave_pct, _tuning.hurt_pct)
@@ -377,6 +407,85 @@ func _spend_mana(slot: int, cost: int, reason: StringName) -> bool:
 	return true
 
 
+# Rule 10's bookkeeping for a health that moved from `old` to `new` (story 013): a hero going Down
+# sets the "fell this frame" flag; a hero raised (0 to above 0) puts the party-down mark Up,
+# silently. The one raise path of `_change_health` and the restores (story 016). True when raised.
+func _health_moved(old: int, new: int) -> bool:
+	if old > 0 and new == 0:
+		_fell_this_frame = true
+	var raised: bool = old == 0 and new > 0
+	if raised:
+		_party_down_mark = false
+	return raised
+
+
+## Rule 21 (story 016; ADR-0018 Decision 3, on the concrete class until system 15 is designed):
+## fills the hero's health and mana to their limits, which raises a Down hero; takes away no
+## modifier. The state made final, then one burst in rule 19's order: `health_changed`, then
+## `mana_changed`, each only when it moved (applied amount, `reason`), then `band_changed` when
+## formula 5's band moved, then `hero_raised` for a Down hero. A hero already full: nothing changed,
+## nothing announced, no fault. Refused, one fault and nothing changed: while announcing (ADR-0006
+## Decision 6), a slot outside 0 to 3 (`bad_slot`; a creature's slot is -1), in No party
+## (`no_party`) and while Building (`building`; rules 8 and 20).
+func restore_hero(slot: int, reason: StringName) -> void:
+	if _restore_refusal(&"restore_hero", slot) != &"":
+		return
+	_restore_one(slot, reason)
+
+
+## Rule 21 (story 016): `restore_hero` for the four heroes, one burst per hero in slot order. Refused
+## as a whole, with one fault, while announcing, in No party and while Building.
+func restore_party(reason: StringName) -> void:
+	if _restore_refusal(&"restore_party", 0) != &"":
+		return
+	for slot: int in BearerId.HERO_SLOTS:
+		_restore_one(slot, reason)
+
+
+# The restores' refusal word with its one fault, or `&""` (story 016).
+func _restore_refusal(method: StringName, slot: int) -> StringName:
+	var word: StringName = &""
+	if _announcing:
+		word = ANNOUNCING
+	elif not HeroesTable.is_slot(slot):
+		word = PartyRules.BAD_SLOT
+	elif _state == PartyStats.PartyState.NO_PARTY:
+		word = NO_PARTY
+	elif _state == PartyStats.PartyState.BUILDING:
+		word = BUILDING
+	if word != &"":
+		_logger.fault(_TAG, "%s refused for slot %d: %s" % [method, slot, word])
+	return word
+
+
+# One hero filled to its limits and its one burst (story 016; rule 19's order, the story's ruling:
+# health, mana, band, raised).
+func _restore_one(slot: int, reason: StringName) -> void:
+	var table: HeroesTable = _book.heroes()
+	var health_limit: int = _limit_of(slot, _MAX_HEALTH)
+	var old_health: int = table.health(slot)
+	var old_mana: int = table.mana(slot)
+	var new_health: int = maxi(old_health, health_limit)
+	var new_mana: int = maxi(old_mana, _limit_of(slot, _MAX_MANA))
+	if new_health == old_health and new_mana == old_mana:
+		return
+	var raised: bool = _health_moved(old_health, new_health)
+	var band_before: PartyStats.Band = PartyFormulas.health_band(old_health, health_limit, _tuning.grave_pct, _tuning.hurt_pct)
+	table.set_health(slot, new_health)
+	table.set_mana(slot, new_mana)
+	var band_after: PartyStats.Band = PartyFormulas.health_band(new_health, health_limit, _tuning.grave_pct, _tuning.hurt_pct)
+	_announcing = true
+	if new_health != old_health:
+		health_changed.emit(slot, old_health, new_health, new_health - old_health, reason)
+	if new_mana != old_mana:
+		mana_changed.emit(slot, old_mana, new_mana, new_mana - old_mana, reason)
+	if band_after != band_before:
+		band_changed.emit(slot, band_before, band_after)
+	if raised:
+		hero_raised.emit(slot, reason)
+	_announcing = false
+
+
 func _set_mana_and_announce(slot: int, old: int, new: int, applied: int, reason: StringName) -> void:
 	_book.heroes().set_mana(slot, new)
 	_announcing = true
@@ -416,7 +525,24 @@ func build_task(from_save: bool) -> LoadingTask:
 	if from_save:
 		_logger.fault(_TAG, "build_task refused: a build from a save is not built yet (story 020)")
 		return null
-	return PartyBuildTask.new(_begin_building, _end_building, _abandon_building, from_save)
+	return PartyBuildTask.new(_begin_building, _end_building, _abandon_building, from_save, _parts, _store)
+
+
+## ADR-0018 Decision 9 and Guideline 9 (story 017): stage 9, once, by App: the parts the building
+## step runs in step 2, in this order: modifier sources, then Conditions, then granting systems.
+## The module keeps its own copy, so a later change to `parts` changes nothing bound. Refused with
+## one fault, nothing bound: a list holding a null part (a later good call may still bind), and
+## any call after a binding was taken (the first binding is kept; ADR-0005 Decision 2).
+func bind_build_parts(parts: Array[PartyBuildPart]) -> void:
+	if _parts_bound:
+		_logger.fault(_TAG, "bind_build_parts refused: the build parts are already bound (%d kept)" % _parts.size())
+		return
+	for at: int in parts.size():
+		if parts[at] == null:
+			_logger.fault(_TAG, "bind_build_parts refused: the part at %d is null; nothing bound" % at)
+			return
+	_parts = parts.duplicate()
+	_parts_bound = true
 
 
 ## Epic lead ruling 2: a `PartyDropTask` (`&"drop_party"`) that drops a Live party in one slice.

@@ -1,7 +1,7 @@
 # Story 017: Build parts run in Decision 9's order inside the building step, modifiers added while Building take effect silently at the end, and every call the States table bars in No party and Building is refused
 
 > **Epic**: Heroes and party
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/party/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -33,11 +33,11 @@ Rule 20 and the States table: while Building, records are filled and sources add
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** three `RecordingBuildPart`s bound as [source, conditions, granter], **WHEN** `build_task(false)` runs, **THEN** each part's `rebuild_party(store, false)` ran once, in that order, after the records were filled and before step 3, and `party_ready` is the last announcement and the only one about heroes or the party. (Validation 11, new-game form)
-- [ ] **GIVEN** a part that adds +2 Grit to the Warden during the build, **WHEN** building ends, **THEN** the Warden's limit is 116 and health is 116 (an unset pool is filled to the limit at the end) and nothing but `party_ready` was announced. (AC-22, new-game form)
-- [ ] **GIVEN** No party, **WHEN** `change_health`, `change_mana`, `spend_mana`, a modifier on a hero or on the party, `raise_natural`, `restore_hero` or `restore_party` is called, **THEN** each is refused (`no_party`) with nothing changed or announced. (AC-28)
-- [ ] **GIVEN** Building (a part calling in from `rebuild_party`), **WHEN** `change_health`, `restore_hero` or `restore_party` is called, **THEN** each is refused (`building`); **WHEN** `raise_natural` with 2 is called on a natural value of 12, **THEN** it becomes 14 and nothing is announced. (AC-28)
-- [ ] **GIVEN** `bind_build_parts` called a second time, or with a null part, **THEN** one fault and the first binding is kept.
+- [x] **GIVEN** three `RecordingBuildPart`s bound as [source, conditions, granter], **WHEN** `build_task(false)` runs, **THEN** each part's `rebuild_party(store, false)` ran once, in that order, after the records were filled and before step 3, and `party_ready` is the last announcement and the only one about heroes or the party. (Validation 11, new-game form)
+- [x] **GIVEN** a part that adds +2 Grit to the Warden during the build, **WHEN** building ends, **THEN** the Warden's limit is 116 and health is 116 (an unset pool is filled to the limit at the end) and nothing but `party_ready` was announced. (AC-22, new-game form)
+- [x] **GIVEN** No party, **WHEN** `change_health`, `change_mana`, `spend_mana`, a modifier on a hero or on the party, `raise_natural`, `restore_hero` or `restore_party` is called, **THEN** each is refused (`no_party`) with nothing changed or announced. (AC-28)
+- [x] **GIVEN** Building (a part calling in from `rebuild_party`), **WHEN** `change_health`, `restore_hero` or `restore_party` is called, **THEN** each is refused (`building`); **WHEN** `raise_natural` with 2 is called on a natural value of 12, **THEN** it becomes 14 and nothing is announced. (AC-28)
+- [x] **GIVEN** `bind_build_parts` called a second time, or with a null part, **THEN** one fault and the first binding is kept.
 
 ---
 
@@ -73,7 +73,7 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 **Story Type**: Logic
 **Required evidence**: both unit tests passing under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`party_build_parts_test.gd` 11 tests, `party_states_test.gd` 3 tests)
 
 ---
 
@@ -81,3 +81,31 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 - Depends on: `production/epics/heroes-and-party/story-005-the-first-party-built-from-new.md`, `story-008-a-list-applied-whole-or-not-at-all.md`, `story-011-pools-change-and-spend.md`, `story-016-restore-hero-and-restore-party.md`
 - Unlocks: `story-020-the-party-built-from-a-save.md`, `story-022-the-build-in-new-game-load-and-try-again.md`
+
+## Builder notes (2026-12-14, gameplay-programmer)
+
+Built: `HeroesAndParty.bind_build_parts(parts)` (ADR-0018 Key Interfaces, `-> void`), the module's `_parts`, `_parts_bound` and `_store` (null until story 019's `register_fields`, epic lead ruling 3); `PartyBuildTask` gains step 2 (`_Step.PARTS`): `_init` takes the parts (its own copy) and the store as two trailing parameters with defaults, and runs one part's `rebuild_party(store, from_save)` a slice, in bind order, between step 1 and step 3. The refusals in No party and Building were already in place from stories 006, 008, 010, 011 and 016; this story tests them whole. New suites `tests/unit/party/party_build_parts_test.gd` (11) and `tests/unit/party/party_states_test.gd` (3).
+
+Decisions made under the owner's standing approval (each may be struck):
+
+1. **The store handed to parts** is the module's `_store`, null today: no `register_fields` exists until story 019, which sets it from the `WorldState` App hands (epic lead ruling 3). The first test asserts the null and says so; story 019 or 020 should change that line to the store it registered.
+2. **The task keeps a copy** of the bound parts and the store, taken when `build_task` makes it, and the module keeps its own copy of the array handed to `bind_build_parts` (tested: appending to the caller's array afterwards binds nothing). No script cycle: the task names `PartyBuildPart` and `WorldState`, neither of which names the module.
+3. **Binding**: a list holding a null part is refused whole with one fault and binds nothing, so a later good call may still bind (tested); once a binding is taken (an empty list included, App binding no parts) any further call is one fault and the first is kept. No announcing check on `bind_build_parts` (a Boot-stage call made before any burst can exist).
+4. **Slices**: step 1, one slice per part, step 3; with no parts the build is two slices as before. `PartyRig.SLICE_LIMIT` (16) covers the tests' three parts.
+5. **A part whose `apply` is refused** (QA edge case): the build goes on and the next part runs; the refusal is reported through the part's own `ChangeAnswer` (only `bearer_full` is also a fault at H&P, story 006 decision 6). Reporting a dropped restored condition is Conditions' (ADR-0018 D9).
+6. **Abandoning between parts** goes back to No party, silent, and no later part runs (tested). A second build after a drop runs every part again.
+7. **Refusal words in No party**: the pool calls answer `no_party` (no fault, story 011 decision 1); `apply` answers `no_party` for a hero and for the party bearer; `raise_natural` answers 0 with one fault ("no hero in slot N while there is no party"); the restores one fault naming `no_party` (story 016). Building: `change_health`/`change_mana` answer `building`, `spend_mana` false, the restores one fault naming `building`; `raise_natural` 12 to 14, silent.
+8. Calls made "from a part" in the tests run from a `RecordingBuildPart.on_rebuild` that is a Callable to a method of the suite (held by object id), with the rig kept in a suite member: a lambda capturing the rig would make module, part and rig hold each other and leak at exit.
+
+Deliberate breaks (each seen failing, then restored from a copy): parts run last first (4 fail); every part run inside step 1's slice instead of one a slice (2 fail: the slice test and the abandon test); `apply` announcing while Building (AC-22 fails); the pool calls open in No party (the No-party test fails); `raise_natural` announcing while Building (the Building test fails); a second bind replacing the first (1 fails); a null part bound (2 fail).
+
+Test runs (2026-12-14): `bash tests/run.sh party` 376 passed, 0 failed, 23 suites; `movement` 251 passed; `hits` 359 passed; `app` 211 passed, 0 failed; `bash tools/ci/spine_check.sh .` exit 0. `godot --headless --path . --import --quit` run for the two suites' `.uid` files (no new `class_name`).
+
+Lead ruling needed: none blocking. App's `bind_build_parts([hits.build_part(), conditions.build_part()])` line stays with story 022 (Out of Scope).
+
+## Lead rulings (2026-12-14, after build)
+
+1. The builder's decisions are accepted as recorded in Builder notes. (016) `restore_hero` takes a slot, so a creature is refused `bad_slot` and the `hero_call_refusal` routing lives in story 018's receiver. (018) A negative `take_harm` amount is refused in the adapter with one fault.
+2. (017) Story 019 or 020 changes the build-parts test's null-store assertion once `register_fields` sets the store.
+
+Status: Complete.

@@ -83,3 +83,7 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Integrat
 
 - Depends on: `production/epics/heroes-and-party/story-005-the-first-party-built-from-new.md`, `story-011-pools-change-and-spend.md`; world-state epic stories 001 to 005 (Complete)
 - Unlocks: `story-020-the-party-built-from-a-save.md`, `story-022-the-build-in-new-game-load-and-try-again.md`
+
+## Lead note (2026-12-14, from story 017)
+
+- The store handed to build parts is `_store`, null until `register_fields` sets it; `party_build_parts_test.gd`'s first test asserts null and changes here.
