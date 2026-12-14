@@ -1,0 +1,239 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_l1nh5"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_jvg43"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_m5joh"]
+[ext_resource type="Script" path="res://tools/place/layout/place_line.gd" id="4_pi1sb"]
+
+[sub_resource type="Resource" id="Resource_jtfea"]
+script = ExtResource("2_jvg43")
+name = &"wall_height"
+value = 4.0
+min_value = 2.0
+max_value = 8.0
+
+[sub_resource type="Resource" id="Resource_txay8"]
+script = ExtResource("2_jvg43")
+name = &"ruin"
+value = 0.25
+
+[sub_resource type="Resource" id="Resource_8d1ip"]
+script = ExtResource("2_jvg43")
+name = &"sun_yaw"
+value = 270.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_b2f8q"]
+script = ExtResource("2_jvg43")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[sub_resource type="Curve3D" id="Curve3D_4acro"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 20, 1, 5),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[node name="layout" type="Node3D" unique_id=203773618]
+script = ExtResource("1_l1nh5")
+place_name = &"fixture_court"
+place_seed = 11
+knobs = Array[ExtResource("2_jvg43")]([SubResource("Resource_jtfea"), SubResource("Resource_txay8"), SubResource("Resource_8d1ip"), SubResource("Resource_b2f8q")])
+
+[node name="gate_foot" type="Marker3D" parent="." unique_id=1382981]
+editor_description = "Keep the foot clear of the road."
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 4)
+script = ExtResource("3_m5joh")
+role = 0
+snap = false
+
+[node name="east_lift" type="Marker3D" parent="." unique_id=872921094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 2, 0)
+script = ExtResource("3_m5joh")
+role = 0
+id = "fixture_court/lift/east"
+kind = &"lift"
+snap = false
+
+[node name="shrines" type="Node3D" parent="." unique_id=1688566818]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 0)
+
+[node name="old_well" type="Marker3D" parent="shrines" unique_id=1578268812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/shrine/old_well"
+kind = &"shrine"
+settings = {
+"blessing": "sight",
+"uses": 3
+}
+
+[node name="arrival" type="Marker3D" parent="." unique_id=660548659]
+script = ExtResource("3_m5joh")
+id = "fixture_court/arrival/main"
+kind = &"arrival"
+
+[node name="bird_here" type="Marker3D" parent="." unique_id=91484235]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 6, 7)
+script = ExtResource("3_m5joh")
+role = 2
+note = "Something should fly over the wall here."
+snap = false
+
+[node name="road" type="Path3D" parent="." unique_id=1177444733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+curve = SubResource("Curve3D_4acro")
+script = ExtResource("4_pi1sb")
+
+[node name="p01" type="Marker3D" parent="." unique_id=476935240]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -6)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p01"
+kind = &"plodder"
+
+[node name="p02" type="Marker3D" parent="." unique_id=325399476]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -6)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p02"
+kind = &"plodder"
+
+[node name="p03" type="Marker3D" parent="." unique_id=611605951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -6)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p03"
+kind = &"plodder"
+
+[node name="p04" type="Marker3D" parent="." unique_id=1044936880]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -6)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p04"
+kind = &"plodder"
+
+[node name="p05" type="Marker3D" parent="." unique_id=540793565]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -6)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p05"
+kind = &"plodder"
+
+[node name="p06" type="Marker3D" parent="." unique_id=1143716083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -4)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p06"
+kind = &"plodder"
+
+[node name="p07" type="Marker3D" parent="." unique_id=870219121]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -4)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p07"
+kind = &"plodder"
+
+[node name="p08" type="Marker3D" parent="." unique_id=802195560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -4)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p08"
+kind = &"plodder"
+
+[node name="p09" type="Marker3D" parent="." unique_id=1599354947]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -4)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p09"
+kind = &"plodder"
+
+[node name="p10" type="Marker3D" parent="." unique_id=1323211767]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -4)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p10"
+kind = &"plodder"
+
+[node name="p11" type="Marker3D" parent="." unique_id=1229730080]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p11"
+kind = &"plodder"
+
+[node name="p12" type="Marker3D" parent="." unique_id=1411853874]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p12"
+kind = &"plodder"
+
+[node name="p13" type="Marker3D" parent="." unique_id=1895414726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p13"
+kind = &"plodder"
+
+[node name="p14" type="Marker3D" parent="." unique_id=1407059141]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p14"
+kind = &"plodder"
+
+[node name="p15" type="Marker3D" parent="." unique_id=46556575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p15"
+kind = &"plodder"
+
+[node name="p16" type="Marker3D" parent="." unique_id=1007720875]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p16"
+kind = &"plodder"
+
+[node name="p17" type="Marker3D" parent="." unique_id=666252961]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p17"
+kind = &"plodder"
+
+[node name="p18" type="Marker3D" parent="." unique_id=1669917612]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p18"
+kind = &"plodder"
+
+[node name="p19" type="Marker3D" parent="." unique_id=1903530055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p19"
+kind = &"plodder"
+
+[node name="p20" type="Marker3D" parent="." unique_id=738526886]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 0)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p20"
+kind = &"plodder"
+
+[node name="p21" type="Marker3D" parent="." unique_id=230265355]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p21"
+kind = &"plodder"
+
+[node name="p22" type="Marker3D" parent="." unique_id=709246460]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p22"
+kind = &"plodder"
+
+[node name="p23" type="Marker3D" parent="." unique_id=1396897989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p23"
+kind = &"plodder"
+
+[node name="p24" type="Marker3D" parent="." unique_id=873547597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p24"
+kind = &"plodder"
+
+[node name="p25" type="Marker3D" parent="." unique_id=718644676]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 2)
+script = ExtResource("3_m5joh")
+id = "fixture_court/plodder/p25"
+kind = &"plodder"

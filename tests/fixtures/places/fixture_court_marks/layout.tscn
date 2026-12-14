@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_ilpb0"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_x8u1v"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_spnnd"]
+[ext_resource type="Script" path="res://tools/place/layout/place_line.gd" id="4_wkl2v"]
+
+[sub_resource type="Resource" id="Resource_jtfea"]
+script = ExtResource("2_x8u1v")
+name = &"wall_height"
+value = 4.0
+min_value = 2.0
+max_value = 8.0
+
+[sub_resource type="Resource" id="Resource_txay8"]
+script = ExtResource("2_x8u1v")
+name = &"ruin"
+value = 0.25
+
+[sub_resource type="Resource" id="Resource_8d1ip"]
+script = ExtResource("2_x8u1v")
+name = &"sun_yaw"
+value = 270.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_b2f8q"]
+script = ExtResource("2_x8u1v")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[sub_resource type="Curve3D" id="Curve3D_4acro"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 20, 1, 5),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[node name="layout" type="Node3D" unique_id=203773618]
+script = ExtResource("1_ilpb0")
+place_name = &"fixture_court"
+place_seed = 11
+knobs = Array[ExtResource("2_x8u1v")]([SubResource("Resource_jtfea"), SubResource("Resource_txay8"), SubResource("Resource_8d1ip"), SubResource("Resource_b2f8q")])
+
+[node name="gate_foot" type="Marker3D" parent="." unique_id=1382981]
+editor_description = "Keep the foot clear of the road."
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 4)
+script = ExtResource("3_spnnd")
+role = 0
+snap = false
+
+[node name="east_lift" type="Marker3D" parent="." unique_id=872921094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 2, 0)
+script = ExtResource("3_spnnd")
+role = 0
+id = "fixture_court/lift/east"
+kind = &"lift"
+snap = false
+
+[node name="shrines" type="Node3D" parent="." unique_id=1688566818]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 0)
+
+[node name="old_well" type="Marker3D" parent="shrines" unique_id=1578268812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.5, 2)
+script = ExtResource("3_spnnd")
+id = "fixture_court/shrine/old_well"
+kind = &"shrine"
+settings = {
+"blessing": "sight",
+"uses": 3
+}
+
+[node name="arrival" type="Marker3D" parent="." unique_id=660548659]
+script = ExtResource("3_spnnd")
+id = "fixture_court/arrival/main"
+kind = &"arrival"
+
+[node name="bird_here" type="Marker3D" parent="." unique_id=91484235]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 6, 7)
+script = ExtResource("3_spnnd")
+role = 2
+note = "Something should fly over the wall here."
+snap = false
+
+[node name="road" type="Path3D" parent="." unique_id=1177444733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+curve = SubResource("Curve3D_4acro")
+script = ExtResource("4_wkl2v")
+
+[node name="far_roamer" type="Marker3D" parent="." unique_id=1215028057]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 4)
+script = ExtResource("3_spnnd")
+id = "fixture_court/plodder/far_roamer"
+kind = &"plodder"
+settings = {
+"leash_range": 80.0
+}
+
+[node name="near_roamer" type="Marker3D" parent="." unique_id=2020859181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 4)
+script = ExtResource("3_spnnd")
+id = "fixture_court/plodder/near_roamer"
+kind = &"plodder"
+settings = {
+"leash_range": 30.0
+}

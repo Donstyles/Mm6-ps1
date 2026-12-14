@@ -1,0 +1,13 @@
+{
+	"schema": 1,
+	"knobs": {
+		"snap_lift": 0.25,
+		"snap_reach": 3.0,
+		"snap_report": 0.25,
+		"fall_out_margin": 5.0,
+		"map_pixels_per_metre": 4.0,
+		"map_pixels_max": 4096,
+		"map_square": 8.0
+	},
+	"creature_kinds": ["darter", "slinger", "plodder", "loomer"]
+}

@@ -7,7 +7,8 @@
 ## and `s` (4), the walkable `s` split (5), collision with its probes and the outer bound (made
 ## from the builder triangles of step 5, Decision 14; story 012), navigation per size class with the
 ## rule-25 report and the arrival check (Decision 15; story 013b), each part's shape from the same
-## triangles (Decision 8; story 014), the haze cuts (6), the other `s` splits (7), the two
+## triangles (Decision 8; story 014), the marks set on the ground and the placement checks
+## (Decisions 3 and 7; story 015), the haze cuts (6), the other `s` splits (7), the two
 ## shadow tones, the haze colour (8), the cells (9) and each part's scene (story 014). `steps()`
 ## lists the steps built so far.
 ##
@@ -19,7 +20,7 @@ extends RefCounted
 const TOOL_VERSION: String = "place-bake 1"
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"ids", &"weld", &"cut", &"rooms", &"light",
-		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
+		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"snap", &"placement_checks", &"haze_cuts", &"sun_split_other", &"shadow_tones",
 		&"haze_colour", &"cells", &"parts"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
@@ -38,7 +39,8 @@ static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
 			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(),
-			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepHazeCuts.new(),
+			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(),
+			PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
 			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new(), PlaceBakeSteps.StepParts.new()] as Array[BakeStep]
 
@@ -136,41 +138,18 @@ static func read_render_figures(path: String, context: BakeContext, problems: Pa
 	context.haze_fade_edge = haze[2]
 
 
-## Returns the manifest's fields known after the steps built so far: versions, source hashes,
-## the place's haze colour, rooms with their layers, openings, parts, ids, the sun's direction,
-## the two shadow tones and the cells (their scene paths are filled by `write_outputs`). Later
-## stories fill the rest.
+## Returns the manifest of the steps run on `context` (`PlaceManifestWriter.manifest_of`, story
+## 015): every field of ADR-0001's `PlaceManifest` row; the cells' and parts' paths are filled by
+## `write_outputs`.
 static func manifest_of(context: BakeContext) -> PlaceManifest:
-	var manifest: PlaceManifest = PlaceManifest.new()
-	manifest.engine_version = str(Engine.get_version_info().get("string", ""))
-	manifest.tool_version = TOOL_VERSION
-	manifest.source_hashes = context.report.source_hashes.duplicate()
-	manifest.haze_colour = PlaceBakeSteps.PLACE_HAZE
-	var builder: PlaceBuilder = context.value(&"builder")
-	if builder != null:
-		manifest.rooms = builder.rooms()
-		manifest.openings = builder.openings()
-		manifest.parts = builder.parts()
-	if context.has_value(&"sun_direction"):
-		manifest.sun_direction = context.value(&"sun_direction")
-	if context.has_value(&"shadow_keep"):
-		manifest.shadow_keep = context.value(&"shadow_keep")
-		manifest.shade_light = context.value(&"shade_light")
-	if context.has_value(&"id_list"):
-		manifest.id_list = context.value(&"id_list")
-		manifest.ids_present = context.value(&"ids_present")
-	if context.has_value(&"place_cells"):
-		manifest.cells = context.value(&"place_cells")
-	var nav: PlaceNavBake = context.value(&"nav")
-	if nav != null:
-		manifest.nav_classes = nav.classes.duplicate()
-	return manifest
+	return PlaceManifestWriter.manifest_of(context)
 
 
 ## Writes into `out_dir` the shared materials (`materials/`), each cell's `<x>_<z>/cell.scn`,
 ## each part's `parts/<file>.scn` and `.shape.res` (a part left with no files is refused, story
-## 014), then the manifest with each cell's and part's paths, the mesh data and the report, which
-## gains one line a cell giving its scene's bytes; returns one line a fault.
+## 014), then the manifest with each cell's and part's paths, the mesh data, the map picture
+## (`map.png`, story 015) and the report, which gains one line a cell giving its scene's bytes and
+## the map's lines; returns one line a fault.
 static func write_outputs(context: BakeContext, out_dir: String) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var made: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
@@ -192,6 +171,7 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 			saved = ResourceSaver.save(BakeMeshData.of(mesh, context.bake_knobs.cell_size), out_dir + "/bake_mesh.res")
 			if saved != OK:
 				out.append("cannot write %s/bake_mesh.res: %s" % [out_dir, error_string(saved)])
+		out.append_array(PlaceManifestWriter.write_map(context, manifest, out_dir))
 	var file: FileAccess = FileAccess.open(out_dir + "/report.txt", FileAccess.WRITE)
 	if file == null:
 		out.append("cannot write %s/report.txt" % out_dir)

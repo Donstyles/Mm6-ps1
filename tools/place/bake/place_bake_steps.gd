@@ -1,4 +1,4 @@
-## The bake's steps built so far (place pipeline stories 007 to 014), each a `BakeStep`, listed in order by
+## The bake's steps built so far (place pipeline stories 007 to 015), each a `BakeStep`, listed in order by
 ## `PlaceBake.steps()`. Later stories add theirs here: light and `s` (008), rooms and light layers
 ## (009), the haze (010), cells (011), parts (014) and the rest.
 ##
@@ -88,6 +88,8 @@ class StepIds:
 			entry.kind = use.kind
 			found.append(entry)
 		context.report.note("ids listed: %d; ids present: %d" % [listed.size(), found.size()])
+		for line: String in PlaceManifestWriter.id_lines(listed, found):
+			context.report.note(line)
 		context.write(&"id_list", listed)
 		context.write(&"ids_present", found)
 
@@ -419,6 +421,96 @@ class StepPartShapes:
 		context.write(&"part_bake", parts)
 
 
+## Decision 3's snapping (story 015): every mark with `snap` on set on the first up-facing face
+## within `snap_reach` below it, against the collision of step 5 (cells and parts at rest), in
+## `BakeContext.space`; nothing within reach fails naming the mark. Also `fall_out_height` (the
+## lowest collision vertex less `fall_out_margin`), the snapped placements for the manifest, and a
+## line for every note. The layout is never written.
+class StepSnap:
+	extends BakeStep
+
+	## Returns `snap`.
+	func step_name() -> StringName:
+		return &"snap"
+
+	## Reads the layout, the builder and the mesh after step 5.
+	func inputs() -> Array[StringName]:
+		return [&"layout", &"builder", &"mesh"] as Array[StringName]
+
+	## Writes the snapper, the figures it used, the snapped placements and `fall_out_height`.
+	func outputs() -> Array[StringName]:
+		return [&"snap", &"mark_knobs", &"placements", &"fall_out_height"] as Array[StringName]
+
+	## Snaps the marks.
+	func run(context: BakeContext) -> void:
+		var layout: PlaceLayout = context.read(&"layout")
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		if layout == null or builder == null or mesh == null:
+			return
+		var problems: PackedStringArray = PackedStringArray()
+		var knobs: PlaceMarkKnobs = PlaceMarkKnobs.read_file(PlaceMarkKnobs.FILE, problems)
+		for line: String in problems:
+			context.report.fail(line)
+		if knobs == null:
+			return
+		if not context.space.is_valid():
+			context.report.fail("snap: no physics space for the bake's own rays")
+			return
+		var snap: PlaceSnap = PlaceSnap.new(knobs.snap_lift, knobs.snap_reach, knobs.snap_report)
+		snap.set_collision(mesh, builder.triangles())
+		snap.snap(layout.marks(), context.space)
+		for line: String in snap.errors:
+			context.report.fail(line)
+		context.report.note("snap: %d marks with snap on; %d moved over snap_report %s m (ray from %s m above to %s m below)"
+				% [snap.snapped_count, snap.moved_count, knobs.snap_report, knobs.snap_lift, knobs.snap_reach])
+		for line: String in snap.lines:
+			context.report.note(line)
+		var fall_out: float = snap.fall_out_height(knobs.fall_out_margin)
+		context.report.note("fall_out_height: %.3f m (lowest collision vertex %.3f m less fall_out_margin %s m)"
+				% [fall_out, snap.lowest if snap.lowest != INF else 0.0, knobs.fall_out_margin])
+		var notes: PackedStringArray = PlaceManifestWriter.note_lines(layout)
+		context.report.note("notes: %d" % notes.size())
+		for line: String in notes:
+			context.report.note(line)
+		context.write(&"snap", snap)
+		context.write(&"mark_knobs", knobs)
+		context.write(&"placements", PlaceSnap.placements_of(layout, snap.snapped))
+		context.write(&"fall_out_height", fall_out)
+
+
+## Decision 7's placement checks (story 015): more creature placements than `creatures_awake_max`
+## fail the bake naming each past the cap; a `leash_range` over one `cell_size` warns.
+class StepPlacementChecks:
+	extends BakeStep
+
+	## Returns `placement_checks`.
+	func step_name() -> StringName:
+		return &"placement_checks"
+
+	## Reads the snapped placements and the figures.
+	func inputs() -> Array[StringName]:
+		return [&"placements", &"mark_knobs"] as Array[StringName]
+
+	## Checks them.
+	func run(context: BakeContext) -> void:
+		var placements: Variant = context.read(&"placements")
+		var knobs: PlaceMarkKnobs = context.read(&"mark_knobs")
+		if placements == null or knobs == null:
+			return
+		var problems: PackedStringArray = PackedStringArray()
+		var cap: int = PlacePlacementChecks.read_creatures_max(PlacePlacementChecks.COLLISION_KNOBS_PATH, problems)
+		var warnings: PackedStringArray = PackedStringArray()
+		var count: int = PlacePlacementChecks.check(placements as Array[PlacementInfo], knobs.creature_kinds, cap,
+				context.bake_knobs.cell_size, problems, warnings)
+		for line: String in problems:
+			context.report.fail(line)
+		for line: String in warnings:
+			context.report.warn(line)
+		context.report.note("placements: %d; creatures %d of creatures_awake_max %d"
+				% [(placements as Array).size(), count, cap])
+
+
 ## Each part's scene (Decision 8; story 014), from the finished mesh in the cells' vertex format
 ## and shared materials: a mover casts, a baked part does not, a travelling part takes the
 ## instance-uniform variant. `PlaceBake.write_outputs` saves them with the shapes.
@@ -555,7 +647,10 @@ class StepCells:
 		var scenes: Dictionary[Vector2i, PackedScene] = {}
 		var records: Array[PlaceCell] = []
 		for cell: Vector2i in lists:
+			var start: int = Time.get_ticks_usec()
 			scenes[cell] = writer.cell_scene(cell, lists[cell])
+			context.report.note("cell %s: %d triangles; made in %.3f ms" % [PlaceCellWriter.cell_id(cell), lists[cell].size(),
+					(Time.get_ticks_usec() - start) / 1000.0])
 			var record: PlaceCell = PlaceCell.new()
 			record.cell_id = PlaceCellWriter.cell_id(cell)
 			record.square = Rect2(cell.x * size, cell.y * size, size, size)
