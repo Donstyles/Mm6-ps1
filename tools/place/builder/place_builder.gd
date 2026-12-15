@@ -721,15 +721,19 @@ func set_wear(knobs: PlaceWearKnobs, problems: PackedStringArray = PackedStringA
 ## slit opens between the flight and the mass under any wear row. With `ends_cut` (story 091 ruling 7)
 ## a floor is cut exactly at the flight's foot and far end: no drawn or walked point passes either
 ## end, since the line wander is held back to it. Gate court's flights do not use it, so their
-## signed stills stand. `check()` fails a flight with less than the agent height and
-## `WornStone.HEAD_SPARE` clear over any of its walked treads.
+## signed stills stand. With `back_held` (story 044 ruling 12) every drawn and walked point and every
+## corner is held across the flight to within `back_tuck` of its back line, the wall side toward
+## `against`, as `ends_cut` holds them along it: no wander or dirt carries a tread past the tuck.
+## Gate court's flights do not use it either. `check()` fails a flight with less than the agent
+## height and `WornStone.HEAD_SPARE` clear over any of its walked treads.
 func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vector3, rise: float,
 		steps: int, going: float, width: float, against: Vector3, open_tucked: bool = false,
-		ends_cut: bool = false) -> int:
+		ends_cut: bool = false, back_held: bool = false) -> int:
 	_begin(&"stair")
 	if not _shader_ok(shader) or not _wear_ok():
 		return 0
-	return _worn.stair(shader, stair_name, foot, along, rise, steps, going, width, against, open_tucked, ends_cut)
+	return _worn.stair(shader, stair_name, foot, along, rise, steps, going, width, against, open_tucked, ends_cut,
+			back_held)
 
 
 ## Lays settled, jointed paving over `areas` (rectangles in plan, x and z) less `holes`, at about

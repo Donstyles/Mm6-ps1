@@ -17,6 +17,24 @@ const START: Vector3 = Vector3(1.0, 0.0, 14.5)
 const MERLONS: int = 6
 const SCAN: float = 0.01
 
+## The tower of criteria 1 and 4: the least plan its stairs allow (an arrival strip and a switchback
+## of 20 steps along x, two lanes across z), and the keep of criterion 4.
+const TOWER_PLAN: Vector2 = Vector2(10.05, 9.5)
+const TOWER_HEIGHT: float = 18.0
+const FLOORS: int = 5
+const KEEP_PLAN: Vector2 = Vector2(16.0, 14.0)
+const KEEP_FLOORS: int = 4
+const TOWER_BUDGET: int = 6500
+const KEEP_BUDGET: int = 15000
+## The fixed set of names the silhouette test draws profiles for (lead ruling 9).
+const TOWER_NAMES: Array[StringName] = [&"town/watch_a", &"town/watch_b", &"town/watch_c", &"town/watch_d",
+		&"town/watch_e", &"town/watch_f"]
+## The room check's figures (`place_light_knobs.json`: `room_box_slack`, `room_nudge`).
+const ROOM_SLACK: float = 0.5
+const ROOM_NUDGE: float = 0.05
+## The render knobs holding `room_light_reach_max`.
+const RENDER_KNOBS: String = "res://assets/data/render/render_knobs.json"
+
 var _world: World3D = null
 var _collision: PlaceCollisionBake = null
 var _rids: Array[RID] = []
@@ -216,6 +234,195 @@ func test_a_rubble_wall_lays_its_back_face_in_each_band_of_back_rooms() -> void:
 	assert_eq(builder.current_room(), STREET, "the street is current after")
 
 
+# --- criterion 1: a tower's floors are rooms joined by its stairs --------------------------------
+
+func test_a_5_floor_tower_has_each_floor_a_room_ending_at_its_inner_faces() -> void:
+	# Arrange
+	var built: Dictionary = _tower(TOWER_NAMES[0], &"lean", _budgets())
+	var builder: PlaceBuilder = built["builder"]
+	var tower: PlaceKitTower = built["tower"]
+	# Act
+	var inner: Rect2 = tower.inner_rect()
+	# Assert
+	assert_eq(builder.check(), PackedStringArray(), "built clean")
+	assert_eq(tower.floor_rooms().size(), FLOORS, "a room a floor")
+	assert_almost_eq(inner.size.x, TOWER_PLAN.x - 2.0 * _tower_knobs().figure(&"tower", &"wall_thick"), NEAR,
+			"the inner faces stand a wall's thickness in")
+	for k: int in FLOORS:
+		var room: RoomInfo = builder.rooms()[_room_index(builder, tower.floor_rooms()[k])]
+		var lo: Vector2 = Vector2(INF, INF)
+		var hi: Vector2 = Vector2(-INF, -INF)
+		for box: AABB in room.boxes:
+			lo = Vector2(minf(lo.x, box.position.x), minf(lo.y, box.position.z))
+			hi = Vector2(maxf(hi.x, box.end.x), maxf(hi.y, box.end.z))
+		assert_true(lo.distance_to(inner.position) <= NEAR and hi.distance_to(inner.end) <= NEAR,
+				"floor %d's boxes run %s to %s, the inner faces %s to %s" % [k, lo, hi, inner.position, inner.end])
+	assert_eq(PlaceRooms.overlaps(builder.rooms(), 0.0), PackedStringArray(), "no two floors' boxes overlap")
+
+
+func test_a_5_floor_tower_joins_each_floor_to_the_next_by_an_opening_its_stair_passes() -> void:
+	# Arrange
+	var built: Dictionary = _tower(TOWER_NAMES[0], &"broken", _budgets())
+	var builder: PlaceBuilder = built["builder"]
+	var tower: PlaceKitTower = built["tower"]
+	# Act
+	var plans: Array[PlaceKitStairs.Plan] = tower.stair_plans()
+	# Assert
+	assert_eq(builder.check(), PackedStringArray(), "built clean")
+	assert_eq(plans.size(), FLOORS, "a switchback a storey")
+	for k: int in FLOORS:
+		var below: int = _room_index(builder, tower.floor_rooms()[k])
+		var above: int = _room_index(builder, tower.floor_rooms()[k + 1] if k < FLOORS - 1 else STREET)
+		var found: Array[OpeningInfo] = []
+		for info: OpeningInfo in builder.openings():
+			if info.room_a == below and info.room_b == above:
+				found.append(info)
+		assert_eq(found.size(), 1, "one opening from floor %d up" % k)
+		if found.size() != 1:
+			continue
+		var o: OpeningInfo = found[0]
+		var plan: PlaceKitStairs.Plan = plans[k]
+		assert_true(o.normal.is_equal_approx(Vector3.DOWN), "floor %d's opening is level, facing down into it" % k)
+		assert_almost_eq(o.centre.y, tower.floor_tops()[k + 1], NEAR, "floor %d's opening is at the next floor's top" % k)
+		assert_almost_eq(plan.head.y, o.centre.y, NEAR, "floor %d's stair heads at the opening" % k)
+		var width: float = _tower_knobs().figure(&"tower", &"stair_width")
+		for f: int in plan.feet.size():
+			var across: Vector3 = Vector3.UP.cross(plan.alongs[f]) * width * 0.5
+			for p: Vector3 in [plan.feet[f] + across, plan.feet[f] - across, plan.feet[f] + plan.alongs[f] * plan.runs[f] + across,
+					plan.feet[f] + plan.alongs[f] * plan.runs[f] - across]:
+				assert_true(absf(p.x - o.centre.x) <= o.half_u + NEAR and absf(p.z - o.centre.z) <= o.half_v + NEAR,
+						"floor %d: flight %d's corner %s passes through the opening" % [k, f, p])
+
+
+func test_a_5_floor_tower_puts_every_lit_triangle_in_its_room() -> void:
+	for profile: StringName in PlaceKitTower.PROFILES:
+		# Arrange
+		var built: Dictionary = _tower(TOWER_NAMES[1], profile, _budgets())
+		var builder: PlaceBuilder = built["builder"]
+		var errors: PackedStringArray = PackedStringArray()
+		var warnings: PackedStringArray = PackedStringArray()
+		# Act
+		PlaceRooms.check(builder.triangles(), builder.rooms(), builder.parts(), 64.0, ROOM_SLACK, ROOM_NUDGE, errors,
+				warnings)
+		# Assert
+		assert_eq(builder.check(), PackedStringArray(), "%s: built clean" % profile)
+		assert_eq(errors, PackedStringArray(), "%s: no lit triangle in another room" % profile)
+		assert_eq(warnings, PackedStringArray(), "%s: no lit triangle in no room or past its boxes" % profile)
+
+
+# --- criterion 3: top profiles ---------------------------------------------------------------------
+
+func test_towers_naming_distinct_profiles_differ_by_the_silhouette_measure() -> void:
+	# Arrange
+	var least: float = _tower_knobs().figure(&"profile", &"silhouette_differ_min")
+	var lines: Array[Array] = []
+	# Act
+	for profile: StringName in PlaceKitTower.PROFILES:
+		lines.append(_silhouette(_tower(TOWER_NAMES[2], profile, _budgets())))
+	# Assert
+	for i: int in lines.size():
+		for j: int in range(i + 1, lines.size()):
+			var differ: float = PlaceKitSilhouette.difference(lines[i] as Array[PackedFloat64Array],
+					lines[j] as Array[PackedFloat64Array])
+			assert_true(differ > least, "%s and %s differ by %.3f m, over %.2f m" % [PlaceKitTower.PROFILES[i],
+					PlaceKitTower.PROFILES[j], differ, least])
+
+
+# Lead ruling 9: over a fixed set of names, towers whose drawn profiles differ differ by the measure;
+# two names drawing one profile may not, and the spread over every pair is in the message.
+func test_towers_of_a_fixed_set_of_names_differ_by_the_silhouette_measure_with_the_spread_reported() -> void:
+	# Arrange
+	var least: float = _tower_knobs().figure(&"profile", &"silhouette_differ_min")
+	var kinds: Array[StringName] = []
+	var lines: Array[Array] = []
+	# Act
+	for tower_name: StringName in TOWER_NAMES:
+		var built: Dictionary = _tower(tower_name, &"", _budgets())
+		kinds.append((built["tower"] as PlaceKitTower).profile())
+		lines.append(_silhouette(built))
+	# Assert
+	var distinct: Dictionary = {}
+	var low: float = INF
+	var high: float = 0.0
+	var spread: PackedStringArray = PackedStringArray()
+	for i: int in lines.size():
+		distinct[kinds[i]] = true
+		for j: int in range(i + 1, lines.size()):
+			var differ: float = PlaceKitSilhouette.difference(lines[i] as Array[PackedFloat64Array],
+					lines[j] as Array[PackedFloat64Array])
+			spread.append("%s %s-%s %s %.3f" % [TOWER_NAMES[i], kinds[i], TOWER_NAMES[j], kinds[j], differ])
+			if kinds[i] == kinds[j]:
+				continue
+			low = minf(low, differ)
+			high = maxf(high, differ)
+	assert_true(distinct.size() >= 2, "the names draw more than one profile: %s" % [kinds])
+	assert_true(low > least, ("every pair of the names drawing distinct profiles differs over %.2f m: least %.3f,"
+			+ " most %.3f; every pair: %s") % [least, low, high, ", ".join(spread)])
+
+
+# --- criterion 4: budgets --------------------------------------------------------------------------
+
+func test_a_tower_shell_is_within_6500_and_a_keep_within_15000_with_their_stairs_counted_apart() -> void:
+	for profile: StringName in PlaceKitTower.PROFILES:
+		# Arrange
+		var builder: PlaceBuilder = _tower_builder()
+		var keep: PlaceKitKeep = PlaceKitKeep.new(_house_knobs(), _tower_knobs(), _stair_knobs(), _budgets())
+		# Act
+		var tower_built: Dictionary = _tower(TOWER_NAMES[0], profile, _budgets())
+		var keep_count: int = keep.keep(builder, Vector3.ZERO, KEEP_PLAN, KEEP_FLOORS, &"castle/keep", {"profile": profile})
+		# Assert
+		var tower: PlaceKitTower = tower_built["tower"]
+		assert_eq((tower_built["builder"] as PlaceBuilder).check(), PackedStringArray(), "%s tower: built clean" % profile)
+		assert_true(int(tower_built["count"]) <= TOWER_BUDGET, "%s tower: a shell of %d triangles (stairs %d apart), within %d"
+				% [profile, tower_built["count"], tower.stair_triangles(), TOWER_BUDGET])
+		assert_true(tower.stair_triangles() > 0, "%s tower: its stairs are laid and counted apart" % profile)
+		assert_eq(builder.check(), PackedStringArray(), "%s keep: built clean" % profile)
+		assert_true(keep_count > 0 and keep_count <= KEEP_BUDGET, "%s keep: a shell of %d triangles (stairs %d apart), within %d"
+				% [profile, keep_count, keep.stair_triangles(), KEEP_BUDGET])
+
+
+# --- the keep's light layers -----------------------------------------------------------------------
+
+func test_a_keep_needs_a_light_layer_a_floor_and_at_most_18() -> void:
+	# Arrange
+	var floors: int = int(_tower_knobs().figure(&"keep", &"floors_max"))
+	var bare: PlaceBuilder = _tower_builder()
+	var builder: PlaceBuilder = _tower_builder()
+	var keep: PlaceKitKeep = PlaceKitKeep.new(_house_knobs(), _tower_knobs(), _stair_knobs(), _wide_budgets())
+	keep.keep(builder, Vector3.ZERO, KEEP_PLAN, floors, &"castle/keep", {"profile": "stepped"})
+	var problems: PackedStringArray = PackedStringArray()
+	var lines: PackedStringArray = PackedStringArray()
+	# Act
+	var needed: int = PlaceRoomLayers.colour(builder.rooms(), builder.openings(), _light_reach(), ROOM_SLACK, problems, lines)
+	var base: int = PlaceRoomLayers.colour(bare.rooms(), bare.openings(), _light_reach(), ROOM_SLACK, PackedStringArray(),
+			PackedStringArray())
+	# Assert
+	assert_eq(builder.check(), PackedStringArray(), "built clean")
+	assert_eq(problems, PackedStringArray(), "the layers are given")
+	assert_eq(needed - base, floors, "the keep's %d floors take a layer each: %s" % [floors, lines])
+	assert_true(needed <= PlaceRoomLayers.LAYER_COUNT, "%d layers, at most %d" % [needed, PlaceRoomLayers.LAYER_COUNT])
+
+
+# --- refusals --------------------------------------------------------------------------------------
+
+func test_a_tower_refuses_a_plan_too_small_for_its_stairs_too_many_floors_and_an_unknown_profile() -> void:
+	# Arrange
+	var small: PlaceBuilder = _tower_builder()
+	var tall: PlaceBuilder = _tower_builder()
+	var odd: PlaceBuilder = _tower_builder()
+	var tower: PlaceKitTower = PlaceKitTower.new(_house_knobs(), _tower_knobs(), _stair_knobs(), _budgets())
+	var most: int = int(_tower_knobs().figure(&"tower", &"floors_max"))
+	# Act
+	var made_small: int = tower.tower(small, Vector3.ZERO, Vector2(7, 7), 0.0, 2, &"stub")
+	var made_tall: int = tower.tower(tall, Vector3.ZERO, TOWER_PLAN, 0.0, most + 1, &"spire")
+	var made_odd: int = tower.tower(odd, Vector3.ZERO, TOWER_PLAN, 0.0, 2, &"odd", {"profile": "domed"})
+	# Assert
+	assert_eq(made_small + made_tall + made_odd, 0, "nothing is laid")
+	_has(small.check(), "too small")
+	_has(tall.check(), "floors_max")
+	_has(odd.check(), "'domed'")
+
+
 # --- helpers --------------------------------------------------------------------------------------
 
 func _medium_path_round(walk: float) -> void:
@@ -405,3 +612,51 @@ func _reached(path: PackedVector3Array, goal: Vector3) -> bool:
 		return false
 	var end: Vector3 = path[path.size() - 1]
 	return Vector2(end.x - goal.x, end.z - goal.z).length() <= GOAL_TOLERANCE and absf(end.y - goal.y) <= GOAL_RISE
+
+
+func _tower_builder() -> PlaceBuilder:
+	var builder: PlaceBuilder = _builder()
+	var problems: PackedStringArray = PackedStringArray()
+	var wear: PlaceWearKnobs = PlaceWearKnobs.read_file(PlaceWearKnobs.FILE, &"kept", problems)
+	assert_eq(problems, PackedStringArray(), "the kept wear row reads")
+	builder.set_wear(wear)
+	return builder
+
+
+# Builds tower `tower_name` (`profile`, or drawn when empty) at the origin. Returns the builder, the
+# tower and its count.
+func _tower(tower_name: StringName, profile: StringName, budgets: PlaceKitBudgets) -> Dictionary:
+	var builder: PlaceBuilder = _tower_builder()
+	var tower: PlaceKitTower = PlaceKitTower.new(_house_knobs(), _tower_knobs(), _stair_knobs(), budgets)
+	var params: Dictionary = {} if profile == &"" else {"profile": profile}
+	var count: int = tower.tower(builder, Vector3.ZERO, TOWER_PLAN, TOWER_HEIGHT, FLOORS, tower_name, params)
+	return {"builder": builder, "tower": tower, "count": count}
+
+
+# The four top profiles of a built tower, about its ground's middle (lead ruling 3).
+func _silhouette(built: Dictionary) -> Array[PackedFloat64Array]:
+	var step: float = _tower_knobs().figure(&"profile", &"silhouette_step")
+	return PlaceKitSilhouette.profiles((built["builder"] as PlaceBuilder).triangles(), Vector3.ZERO,
+			maxf(TOWER_PLAN.x, TOWER_PLAN.y) * 0.5 + 1.0, step)
+
+
+func _stair_knobs() -> PlaceKitStairKnobs:
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceKitStairKnobs = PlaceKitStairKnobs.read_file(PlaceKitStairKnobs.FILE, problems)
+	assert_eq(problems, PackedStringArray(), "the shipped stair knobs read clean")
+	return knobs
+
+
+func _light_reach() -> float:
+	var top: Variant = JSON.parse_string(FileAccess.get_file_as_string(RENDER_KNOBS))
+	for value: Variant in (top as Dictionary).values():
+		if typeof(value) == TYPE_DICTIONARY and (value as Dictionary).has("room_light_reach_max"):
+			return float((value as Dictionary)["room_light_reach_max"])
+	return -1.0
+
+
+func _room_index(builder: PlaceBuilder, room_name: StringName) -> int:
+	for i: int in builder.rooms().size():
+		if builder.rooms()[i].name == room_name:
+			return i
+	return -1

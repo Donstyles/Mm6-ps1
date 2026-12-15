@@ -23,7 +23,9 @@
 ## `along` turned toward up; a switchback's next flight). The place lays that mass (a wall, a retaining
 ## wall, rock), except where the switchback's own plinths stand. With `open_tucked` the open side is
 ## tucked into a mass too (story 091). Every flight is built with `ends_cut` (a floor meets it at both
-## ends). `from`, `to`, `along` and `against` are placed by `frame`.
+## ends). With `back_held` (story 044 ruling 12) every flight holds its back line too: no worn point
+## runs past the back tuck into the mass, as a room's inner face needs. `from`, `to`, `along` and
+## `against` are placed by `frame`.
 ##
 ## The piece's triangles are its flights' and are held to `stair_step`, per step; the landings and
 ## plinths are held to `landing`, per square metre of their laid faces, by a line of their own.
@@ -81,7 +83,8 @@ func _init(knobs: PlaceKitStairKnobs, budgets: PlaceKitBudgets) -> void:
 
 
 ## Builds a straight stair named `piece_name` from `from` to `to`, `width` wide, in place space.
-## `params` may add `against`, `open_tucked` and `shader`. Returns how many triangles its flights made.
+## `params` may add `against`, `open_tucked`, `back_held` and `shader`. Returns how many triangles its
+## flights made.
 func stairs(builder: PlaceBuilder, from: Vector3, to: Vector3, width: float, piece_name: StringName,
 		params: Dictionary = {}) -> int:
 	var all: Dictionary = params.duplicate()
@@ -93,7 +96,8 @@ func stairs(builder: PlaceBuilder, from: Vector3, to: Vector3, width: float, pie
 
 
 ## Builds a switchback named `piece_name` from `from` to `to` in `turns` turns, `width` wide, in place
-## space. `params` may add `along`, `open_tucked` and `shader`. Returns how many triangles its flights made.
+## space. `params` may add `along`, `open_tucked`, `back_held` and `shader`. Returns how many triangles
+## its flights made.
 func switchback(builder: PlaceBuilder, from: Vector3, to: Vector3, width: float, turns: int,
 		piece_name: StringName, params: Dictionary = {}) -> int:
 	var all: Dictionary = params.duplicate()
@@ -198,10 +202,11 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 		builder.add_problem("kit stair '%s': %s" % [piece_name, refusal])
 		return 0
 	var tucked: bool = bool(params.get("open_tucked", false))
+	var back_held: bool = bool(params.get("back_held", false))
 	var made: int = 0
 	for i: int in plan.names.size():
 		made += builder.stair(shader, plan.names[i], plan.feet[i], plan.alongs[i], plan.rises[i], plan.steps[i],
-				plan.going, width, againsts[i], tucked, true)
+				plan.going, width, againsts[i], tucked, true, back_held)
 	var area: float = 0.0
 	for m: PackedVector3Array in masses:
 		plan.mass_triangles += mass(builder, shader, m[0], m[1], m[2], m[3], m[4], k.face_step)

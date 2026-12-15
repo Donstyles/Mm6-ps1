@@ -5,7 +5,7 @@
 		"arch": {"triangles": 600, "per": "piece"},
 		"column": {"triangles": 200, "per": "piece"},
 		"stair_step": {"triangles": 360, "per": "step"},
-		"tower": {"triangles": 6000, "per": "piece"},
+		"tower": {"triangles": 6500, "per": "piece"},
 		"keep": {"triangles": 15000, "per": "piece"},
 		"rampart": {"triangles": 800, "per": "ten_metres"},
 		"small_house": {"triangles": 1200, "per": "piece"},

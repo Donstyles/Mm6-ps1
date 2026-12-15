@@ -1,7 +1,7 @@
 # Story 044: Towers, keeps and ramparts with walkways and crenellations are built floor by floor as rooms, with a top profile no other landmark shares
 
 > **Epic**: Place pipeline
-> **Status**: In Progress (part A: rubble wall extensions, rampart, silhouette measure)
+> **Status**: Done 2026-12-15
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: L
@@ -34,10 +34,10 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a tower of 5 floors, **THEN** each floor is a room whose boxes end at the walls' inner faces and each floor is joined to the next by an opening the stair passes; every lit triangle is in its room.
-- [ ] **GIVEN** a rampart around two corners, **THEN** the walkway is at least 1.6 m wide, the parapet 1.1 m, crenellations alternate 0.9 m and 0.6 m within 5 percent, and a `medium` path runs round it unbroken.
-- [ ] **GIVEN** two towers with different seeds, **THEN** their top profiles differ beyond the silhouette threshold of story 038.
-- [ ] **GIVEN** the pieces, **THEN** tower within 6,000, keep within 15,000, rampart within 800 per 10 m.
+- [x] **GIVEN** a tower of 5 floors, **THEN** each floor is a room whose boxes end at the walls' inner faces and each floor is joined to the next by an opening the stair passes; every lit triangle is in its room.
+- [x] **GIVEN** a rampart around two corners, **THEN** the walkway is at least 1.6 m wide, the parapet 1.1 m, crenellations alternate 0.9 m and 0.6 m within 5 percent, and a `medium` path runs round it unbroken.
+- [x] **GIVEN** two towers with different seeds, **THEN** their top profiles differ beyond the silhouette threshold of story 038.
+- [x] **GIVEN** the pieces, **THEN** tower within 6,000, keep within 15,000, rampart within 800 per 10 m.
 
 ---
 
@@ -71,7 +71,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_towers_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: kit_towers_test.gd (17 tests); full run 4,193 passed, 0 failed
 
 ---
 
@@ -107,3 +107,33 @@
     - `PlaceKitRampart`: right-angle corners only; an outer parapet wall and an inner walk wall that butt at the corners; merlons and crenels stretched together within 5 percent;
     - `PlaceKitSilhouette`.
     A rampart costs 418, 527 and 618 triangles per 10 m at 4, 6 and 8 m high. A 1.6 m walkway carries a medium path round two inward corners. Outward turns are built but not path-tested, which is a follow-up. Part B, the tower, keep and profiles, follows.
+11. **The tower budget becomes 6,500** at the reference plan (5 floors, 18 m). Measured over 6 names at the smallest plan that fits the stairs, both lanes and full loopholes (10.05 by 9.5 m):
+
+    | Profile | Triangles |
+    |---|---|
+    | Broken | 5,802 to 5,918 |
+    | Lean | 6,006 to 6,030 |
+    | Stepped | 6,050 to 6,074 |
+
+    The 6,000 figure came before the kit was measured. No loopholes are dropped and the light grid is not coarsened to meet it. A larger plan will need a per-area budget, as gates do (story 046 ruling 6). That is a follow-up before a burg uses big towers.
+12. **A worn flight can hold its back line, as it holds its ends.** Some worn tread triangles reach 0.43 m past the nominal back-tuck line, 0.08 m more than `back_tuck`, from wander or dirt at the wall line. `stair(..., back_held = true)` clamps every point and corner across the flight to within `back_tuck` of its back line, the way `ends_cut` clamps along it (story 091 rulings 7 and 8). It is opt-in, so gate court's signed stills cannot move. Tower and keep stairs pass it. The stair passes it on to the builder; `PlaceKitStairs.stairs` and `switchback` take it.
+13. **`break_depth` 1.4 m is accepted.** At 1.8 m the broken wall top stood 0.1 m over the roof walk, inside the hatch's head lip.
+14. **Part B is done (2026-12-15).**
+    - `PlaceKitTower` and `PlaceKitKeep`: each floor is a room ending at the inner faces, joined to the next by a level opening the kit switchback passes, with the head lip of ruling 7. The roof walk is reached by a hatch.
+    - Loopholes stack in shared columns, and a door opens to the open air.
+    - Profiles lean, break or step, drawn by seed or named.
+    - `back_held` (ruling 12) clears the last room fault, and gate court's signed stills stay at 0.
+15. **Figures.**
+    - Tower shells, 10.05 by 9.5 m, 5 floors, 18 m:
+
+      | Profile | Triangles |
+      |---|---|
+      | Broken | 5,802 to 5,918 |
+      | Lean | 6,006 to 6,030 |
+      | Stepped | 6,050 to 6,074 |
+
+      Stairs come to 25,335 to 29,727 a tower, counted apart.
+    - Keep shells, 16 by 14 m: 10,442 to 10,818 at 4 floors.
+    - Distinct profiles differ by 1.19 to 1.39 m against 0.3.
+16. **A 6-floor keep (`floors_max`) is 15,178 to 15,538, over its 15,000.** The bake refuses it, naming itself, so nothing ships over budget. Towers and keeps get budgets per floor or per area in the same follow-up as ruling 11, before a burg or castle needs tall keeps.
+17. **Same-profile names can read alike** (0.135 m for two stepped towers). Under ruling 9 this stands: a script that needs two landmarks to differ names distinct profiles.

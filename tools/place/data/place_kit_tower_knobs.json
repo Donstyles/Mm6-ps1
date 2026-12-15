@@ -20,7 +20,9 @@
 		"loophole_width": 0.25,
 		"loophole_sill": 1.1,
 		"loophole_head": 2.1,
-		"loopholes_per_side": 1
+		"loopholes_per_side": 1,
+		"arrival_depth": 1.2,
+		"stair_stand_off": 0.25
 	},
 	"keep": {
 		"wall_thick": 1.4,
@@ -32,13 +34,15 @@
 		"loophole_width": 0.25,
 		"loophole_sill": 1.1,
 		"loophole_head": 2.4,
-		"loopholes_per_side": 3
+		"loopholes_per_side": 3,
+		"arrival_depth": 1.2,
+		"stair_stand_off": 0.25
 	},
 	"profile": {
 		"lean_rise": 1.5,
 		"break_share_min": 0.25,
 		"break_share_max": 0.45,
-		"break_depth": 1.8,
+		"break_depth": 1.4,
 		"stub_jag": 0.4,
 		"step_rise": 2.4,
 		"step_share": 0.4,

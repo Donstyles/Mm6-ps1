@@ -1,7 +1,8 @@
 ## The figures of the kit's fortifications (place pipeline story 044), read from
 ## `tools/place/data/place_kit_tower_knobs.json` by `read_file`: the rampart (`PlaceKitRampart`: its
 ## walkway, parapet and crenellations), the tower and the keep (`PlaceKitTower`, `PlaceKitKeep`: wall
-## thickness, floors, the head lip of lead ruling 7, stairs and loopholes) and the top profiles with
+## thickness, floors, the head lip of lead ruling 7, stairs, the arrival strip each stair heads
+## onto, the stand-off between a stair and the wall it runs beside, and loopholes) and the top profiles with
 ## the silhouette measure (`PlaceKitSilhouette`, lead ruling 3). The rubble of every wall is the house
 ## wall's (`PlaceKitHouseKnobs`' `wall` group); the door is the house door, a scale-giver never
 ## scaled. A bake tool's data, never read at Boot.
@@ -31,9 +32,9 @@ const GROUPS: Dictionary = {
 	"rampart": ["walk_width", "walk_width_min", "parapet_height", "parapet_thick", "merlon_width", "crenel_width",
 			"merlon_height", "crenel_fit"],
 	"tower": ["wall_thick", "floor_height", "floor_thick", "head_lip", "floors_max", "stair_width", "loophole_width",
-			"loophole_sill", "loophole_head", "loopholes_per_side"],
+			"loophole_sill", "loophole_head", "loopholes_per_side", "arrival_depth", "stair_stand_off"],
 	"keep": ["wall_thick", "floor_height", "floor_thick", "head_lip", "floors_max", "stair_width", "loophole_width",
-			"loophole_sill", "loophole_head", "loopholes_per_side"],
+			"loophole_sill", "loophole_head", "loopholes_per_side", "arrival_depth", "stair_stand_off"],
 	"profile": ["lean_rise", "break_share_min", "break_share_max", "break_depth", "stub_jag", "step_rise",
 			"step_share", "silhouette_step", "silhouette_differ_min"],
 }

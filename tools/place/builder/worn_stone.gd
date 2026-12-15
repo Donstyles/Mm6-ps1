@@ -122,6 +122,10 @@ var _uprights_seen: int = 0
 var _run: float = -1.0
 var _run_foot: Vector3 = Vector3.ZERO
 var _run_frame: Basis = Basis.IDENTITY
+# The most `s` across the flight `stair` is building with `back_held` may reach, its back line plus
+# `back_tuck`, metres, or -1 otherwise: `_at` and the corners handed to the builder hold each point
+# there (story 044 ruling 12), as `_run` holds them along the run.
+var _back: float = -1.0
 # Each flight's head-room samples (story 091): [stair name, the stair call's number, its points].
 var _heads: Array[Array] = []
 
@@ -301,7 +305,8 @@ func record(call_name: StringName) -> Dictionary:
 
 ## See `PlaceBuilder.stair`.
 func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vector3, rise: float, steps: int,
-		going: float, width: float, against: Vector3, open_tucked: bool = false, ends_cut: bool = false) -> int:
+		going: float, width: float, against: Vector3, open_tucked: bool = false, ends_cut: bool = false,
+		back_held: bool = false) -> int:
 	var u_dir: Vector3 = Vector3(along.x, 0.0, along.z)
 	var a_dir: Vector3 = Vector3(against.x, 0.0, against.z)
 	if steps < 1 or rise <= 0.0 or going <= 0.0 or width <= 0.0 or u_dir.length() < EPS or a_dir.length() < EPS:
@@ -382,9 +387,12 @@ func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vec
 	_run = f.fronts[steps] if ends_cut else -1.0
 	_run_foot = foot
 	_run_frame = Basis(u_dir, Vector3.UP, a_dir)
+	# Held across only on request too (story 044 ruling 12).
+	_back = f.half + w.back_tuck if back_held else -1.0
 	var made: int = _build_flight(shader, f, foot, u_dir, a_dir, rng)
 	_heads.append([stair_name, int(_b.get(&"_call_number")), _head_points(f, foot, Basis(u_dir, Vector3.UP, a_dir))])
 	_run = -1.0
+	_back = -1.0
 	return made
 
 
@@ -865,9 +873,9 @@ func _walked_flight(f: Flight, s_lists: Array[PackedFloat64Array], u_lists: Arra
 			if a == 0 and i > 0:
 				# Tread i - 1's open corner lies on this strip's first edge: the strip is split there,
 				# so the side shares that edge with tread i - 1's side and the riser.
-				made += int(_b.call(&"walked_tri", side_foot[0], side_foot[1], bottom[0], -frame.z))
-				made += int(_b.call(&"walked_tri", bottom[0], side_foot[1], high_b, -frame.z))
-				made += int(_b.call(&"walked_tri", bottom[0], high_b, high_a, -frame.z))
+				made += _walked_tri(side_foot[0], side_foot[1], bottom[0], -frame.z)
+				made += _walked_tri(bottom[0], side_foot[1], high_b, -frame.z)
+				made += _walked_tri(bottom[0], high_b, high_a, -frame.z)
 			else:
 				made += _walked_quad(side_foot[a], side_foot[a + 1], high_b, high_a, -frame.z)
 	# The far end, from the sunk foot up to the top tread's back edge.
@@ -921,10 +929,10 @@ func _walked_zip(top: PackedVector3Array, top_s: PackedFloat64Array, bottom: Pac
 	while a < top.size() - 1 or b < bottom.size() - 1:
 		var take_top: bool = b >= bottom.size() - 1 or (a < top.size() - 1 and top_s[a + 1] <= bottom_s[b + 1])
 		if take_top:
-			made += int(_b.call(&"walked_tri", top[a], top[a + 1], bottom[b], toward))
+			made += _walked_tri(top[a], top[a + 1], bottom[b], toward)
 			a += 1
 		else:
-			made += int(_b.call(&"walked_tri", top[a], bottom[b + 1], bottom[b], toward))
+			made += _walked_tri(top[a], bottom[b + 1], bottom[b], toward)
 			b += 1
 	return made
 
@@ -1565,11 +1573,15 @@ func _at(foot: Vector3, frame: Basis, u: float, y: float, s: float) -> Vector3:
 	var q: Vector3 = Vector3(p.x, 0.0, p.z) * WANDER_SCALE
 	var moved: Vector3 = (_b.call(&"warp", q, _wear.line_wander / _warp_reach) as Vector3) - q
 	var flat: Vector3 = Vector3(moved.x, 0.0, moved.z)
+	var moved_p: Vector3 = p + flat
 	if _run > 0.0:
 		# Story 091 ruling 7: the wander never carries a point past the foot or the far end. One the
 		# flight lays past an end on purpose keeps its own place.
-		return _held(p + flat, foot, frame, minf(u, 0.0), maxf(u, _run))
-	return p + flat
+		moved_p = _held(moved_p, foot, frame, minf(u, 0.0), maxf(u, _run))
+	if _back > 0.0:
+		# Story 044 ruling 12: nor past the back line's tuck, across the flight, on the same terms.
+		moved_p = _backed(moved_p, foot, frame, maxf(s, _back))
+	return moved_p
 
 
 # `p` moved along the run, if it must be, so its distance along the run from `foot` is between `lo`
@@ -1586,7 +1598,17 @@ func _held(p: Vector3, foot: Vector3, frame: Basis, lo: float, hi: float) -> Vec
 # a corner worked out from wandered points (a clip, a lean) can run on a fraction of a millimetre
 # past the end that `_at` held them to.
 func _corner(p: Vector3) -> Vector3:
-	return _held(p, _run_foot, _run_frame, 0.0, _run)
+	return _backed(_held(p, _run_foot, _run_frame, 0.0, _run), _run_foot, _run_frame, _back)
+
+
+# `p` moved across the flight toward its middle line, if it must be, so its distance across from
+# `foot` toward the wall is at most `hi` (story 044 ruling 12). Outside a `back_held` stair it is `p`.
+func _backed(p: Vector3, foot: Vector3, frame: Basis, hi: float) -> Vector3:
+	if _back <= 0.0:
+		return p
+	var across: Vector3 = Vector3(frame.z.x, 0.0, frame.z.z).normalized()
+	var s: float = (p - foot).dot(across)
+	return p - across * maxf(s - hi, 0.0)
 
 
 # `count` values about `mean`, each at most `spread` from it, summing to exactly `count * mean`:
@@ -1653,6 +1675,10 @@ func _tri(shader: StringName, a: Vector3, b: Vector3, c: Vector3, toward: Vector
 
 func _walked_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> int:
 	return int(_b.call(&"walked_quad", _corner(a), _corner(b), _corner(c), _corner(d), toward))
+
+
+func _walked_tri(a: Vector3, b: Vector3, c: Vector3, toward: Vector3) -> int:
+	return int(_b.call(&"walked_tri", _corner(a), _corner(b), _corner(c), toward))
 
 
 func _refuse(what: String) -> void:

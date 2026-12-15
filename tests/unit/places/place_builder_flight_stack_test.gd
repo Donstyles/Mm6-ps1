@@ -1,7 +1,7 @@
 ## A worn flight in stacked rooms (place pipeline story 091): the clearance check does not read a
 ## flight's own treads as lying under each other, its ends never pass its run, a flight tucked on its
-## open side leaves no slit against the mass, and the builder's check names a flight with too little
-## head room.
+## open side leaves no slit against the mass, a flight that holds its back line never passes its
+## back tuck (story 044 ruling 12), and the builder's check names a flight with too little head room.
 extends "res://tests/support/test_case.gd"
 
 const SHADER: StringName = &"spatial_env_baked"
@@ -17,6 +17,8 @@ const WALKABLE_Y: float = 0.5
 const NEAR: float = 1e-4
 const SEEDS: Array[int] = [1, 2, 3, 7]
 const ROWS: Array[StringName] = [&"kept", &"unworn"]
+## The rows whose wander and dirt can carry a point toward the wall (story 044 ruling 12).
+const WANDER_ROWS: Array[StringName] = [&"kept", &"yielding"]
 ## The second flight of the stacked pair stands this far over the first, with this rise.
 const STACK_LIFT: float = 1.5
 const STACK_RISE: float = 1.2
@@ -78,6 +80,33 @@ func test_a_flights_ends_never_pass_its_run_under_any_wear_row() -> void:
 			assert_eq(builder.errors(), PackedStringArray(), "row %s seed %d: the flight is built" % [row, place_seed])
 			assert_true(least >= -NEAR, "row %s seed %d: nothing stands before the foot (%.4f m)" % [row, place_seed, least])
 			assert_true(most <= run + NEAR, "row %s seed %d: nothing passes the run %.3f m (%.4f m)" % [row, place_seed, run, most])
+
+
+func test_a_flight_holding_its_back_line_never_passes_its_back_tuck_under_kept_or_yielding() -> void:
+	# A flight built with `ends_cut` and `back_held`, as a tower's or a keep's is (story 044 ruling 12).
+	for row: StringName in WANDER_ROWS:
+		var knobs: PlaceWearKnobs = _row(row)
+		for place_seed: int in SEEDS:
+			# Arrange
+			var builder: PlaceBuilder = _builder(knobs, place_seed)
+			var back_line: float = FOOT.z + WIDTH * 0.5
+			# Act
+			builder.stair(SHADER, &"flight", FOOT, Vector3.RIGHT, RISE, STEPS, GOING, WIDTH, Vector3.BACK, false,
+					true, true)
+			# Assert: no point, walked or drawn, lies past the back line and its tuck (the wall is +z).
+			var most: float = -INF
+			var walked_most: float = -INF
+			for t: BuilderTriangle in _made_by(builder, &"stair"):
+				for p: Vector3 in [t.a, t.b, t.c]:
+					most = maxf(most, p.z - back_line)
+					if t.walked_only:
+						walked_most = maxf(walked_most, p.z - back_line)
+			assert_eq(builder.errors(), PackedStringArray(), "row %s seed %d: the flight is built" % [row, place_seed])
+			assert_true(walked_most <= knobs.back_tuck + NEAR,
+					"row %s seed %d: no walked point passes the back tuck %.3f m (%.4f m)"
+					% [row, place_seed, knobs.back_tuck, walked_most])
+			assert_true(most <= knobs.back_tuck + NEAR, "row %s seed %d: no point passes the back tuck %.3f m (%.4f m)"
+					% [row, place_seed, knobs.back_tuck, most])
 
 
 func test_a_flight_tucked_on_its_open_side_leaves_no_slit_against_the_mass() -> void:
