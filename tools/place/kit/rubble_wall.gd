@@ -201,7 +201,10 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 		for hole: int in holes:
 			extra.append(float(_opens[hole]["sill"]))
 			extra.append(float(_opens[hole]["head"]))
-		var ys: PackedFloat64Array = _rows(foot, minf(t0, t1), _joints, extra)
+		# The top joint (the eaves) is left out of every column, so a gable's columns, whose tops pass
+		# it, are cut at the same joints as its end columns, whose tops stand on it: a vertex at the
+		# eaves on one side of a column edge and none on the other was a T-junction (story 026 ruling 8).
+		var ys: PackedFloat64Array = _rows(foot, minf(t0, t1), _joints.slice(0, _joints.size() - 1), extra)
 		for j: int in ys.size():
 			var last: bool = j == ys.size() - 1
 			var y1a: float = t0 if last else ys[j + 1]

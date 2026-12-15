@@ -65,6 +65,12 @@ const FILL_STEPS: int = 4000
 const OFFSET_SPARE: float = 0.001
 ## The tolerance on a joint's position, metres.
 const EPS: float = 1e-6
+## How near, metres, a squared stone's outline point is to a bed's height to lie on it (as
+## `PlaceKitStones` reads its beds).
+const BED_NEAR: float = 1e-4
+## The least distance, metres, a core step is kept from a core block's end; a nearer one is left
+## out, so no sliver of core is cut.
+const CORE_CUT_LEAST: float = 0.05
 
 
 ## One stone of the wall last laid.
@@ -165,6 +171,8 @@ var _builder: PlaceBuilder = null
 var _frame: Transform3D = Transform3D.IDENTITY
 var _shader: StringName = &""
 var _batter_tan: float = 0.0
+# Every x the mortar core's faces are cut at (`_core_cut_set`), shared by all its blocks.
+var _core_cuts: PackedFloat64Array = PackedFloat64Array()
 
 
 ## Makes a wall laid by `knobs` and held to `budgets`; its arched openings by `arch_knobs`.
@@ -290,6 +298,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var stones: PlaceKitStones = PlaceKitStones.new(builder, _shader, _placed, frame.basis, k.bevel)
 	var t: float = thick * 0.5
 	var made: int = 0
+	_core_cuts = _core_cut_set(_layout)
 	var sides: Array[int] = [1, -1]
 	if front_only:
 		sides = [1]
@@ -410,7 +419,88 @@ func _lay(length: float, height: float, thick: float, ring: PlaceKitArch.Ring, a
 						-k.foot_sink, ring.spring, 0, 1, 1]))
 		if length >= least:
 			layout.cores.append(PackedFloat64Array([k.face_back, length - k.face_back, ring.key_top, top, 1, 1, 1]))
+	_settle_beds(layout)
+	_share_ends(layout)
 	return layout
+
+
+# Settles the squared stones' beds (story 026 lead ruling 8): every bed under another stone gets
+# its side face, and a stone's bottom bed is left open, its chamfers meeting the face beneath, only
+# where the squared stones of the course below cover it whole (the foot's, which the ground closes,
+# is kept). So no two open chamfers meet along a bed, each split at its own joints, where the weld
+# would leave a T-junction on the bend of the wall; one open chamfer lies on a closed face.
+func _settle_beds(layout: Layout) -> void:
+	for stone: Stone in layout.stones:
+		if not stone.squared or stone.beds.is_empty():
+			continue
+		var kept: PackedFloat64Array = PackedFloat64Array()
+		for h: float in stone.beds:
+			if absf(h - stone.y1) < BED_NEAR:
+				continue
+			if absf(h - stone.y0) >= BED_NEAR:
+				kept.append(h)
+				continue
+			var spans: Array[Vector2] = []
+			for other: Stone in layout.stones:
+				if other.squared and other.course == stone.course - 1:
+					spans.append(_bed_span(other.shape, h))
+			if _covered(_bed_span(stone.shape, h), spans):
+				kept.append(h)
+		stone.beds = kept
+
+
+# Splits every upright end of a squared stone at the corners of the squared stones beside it (story
+# 026 lead ruling 8). Two pier stones of the top course meet on one joint with their own tops, so the
+# taller's end runs past the shorter's top corner; cut there, the two ends and their chamfers share
+# that vertex, with no T-junction for the weld to leave.
+func _share_ends(layout: Layout) -> void:
+	for stone: Stone in layout.stones:
+		if not stone.squared:
+			continue
+		var outline: PackedVector2Array = stone.shape
+		var split: PackedVector2Array = PackedVector2Array()
+		for i: int in outline.size():
+			var a: Vector2 = outline[i]
+			var b: Vector2 = outline[(i + 1) % outline.size()]
+			split.append(a)
+			if absf(a.x - b.x) >= EPS:
+				continue
+			var heights: PackedFloat64Array = PackedFloat64Array()
+			for other: Stone in layout.stones:
+				if other == stone or not other.squared:
+					continue
+				for p: Vector2 in other.shape:
+					var inside: bool = p.y > minf(a.y, b.y) + BED_NEAR and p.y < maxf(a.y, b.y) - BED_NEAR
+					if absf(p.x - a.x) < EPS and inside and not heights.has(p.y):
+						heights.append(p.y)
+			heights.sort()
+			if b.y < a.y:
+				heights.reverse()
+			for y: float in heights:
+				split.append(Vector2(a.x, y))
+		stone.shape = split
+
+
+# The least and most x of `outline`'s points at height `h`; (INF, -INF) when it has none there.
+static func _bed_span(outline: PackedVector2Array, h: float) -> Vector2:
+	var span: Vector2 = Vector2(INF, -INF)
+	for p: Vector2 in outline:
+		if absf(p.y - h) < BED_NEAR:
+			span = Vector2(minf(span.x, p.x), maxf(span.y, p.x))
+	return span
+
+
+# True when the union of `spans` (each least x, most x) covers `span` from end to end.
+static func _covered(span: Vector2, spans: Array[Vector2]) -> bool:
+	if span.y <= span.x:
+		return false
+	spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var reached: float = span.x
+	for s: Vector2 in spans:
+		if s.x > reached + BED_NEAR:
+			break
+		reached = maxf(reached, s.y)
+	return reached >= span.y - BED_NEAR
 
 
 # The runs of course `c`: the whole wall; or, beside an opening, a run each side of it, ending at
@@ -836,7 +926,10 @@ func _core_block(side: int, block: PackedFloat64Array) -> int:
 	var s: float = float(side)
 	var zc: float = s * (_layout.thick * 0.5 - k.face_back)
 	var top: float = block[3]
-	var xs: PackedFloat64Array = _steps(block[0], block[1])
+	var xs: PackedFloat64Array = PackedFloat64Array()
+	for x: float in _core_cuts:
+		if x >= block[0] and x <= block[1]:
+			xs.append(x)
 	var ys: PackedFloat64Array = _steps(block[2], top)
 	var out: Vector3 = Vector3(0.0, 0.0, s)
 	var made: int = 0
@@ -875,6 +968,30 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> i
 # placed by the frame.
 func _placed(p: Vector3) -> Vector3:
 	return _frame * Vector3(p.x, p.y, p.z + out_of_true(p.x, p.y) - p.y * _batter_tan)
+
+
+# The x every block of `layout`'s mortar core is cut at, sorted (story 026 lead ruling 8): every
+# block's two ends, and the steps of at most `core_step` along the whole core that lie at least
+# `CORE_CUT_LEAST` from each end. Each block is cut at all of them within it, so two blocks one on
+# another share every vertex along the course line between them, with no T-junction for the weld to
+# leave.
+func _core_cut_set(layout: Layout) -> PackedFloat64Array:
+	var ends: PackedFloat64Array = PackedFloat64Array()
+	for block: PackedFloat64Array in layout.cores:
+		for x: float in [block[0], block[1]]:
+			if not ends.has(x):
+				ends.append(x)
+	var cuts: PackedFloat64Array = ends.duplicate()
+	if not ends.is_empty():
+		ends.sort()
+		for x: float in _steps(ends[0], ends[ends.size() - 1]):
+			var clear: bool = true
+			for e: float in ends:
+				clear = clear and absf(x - e) >= CORE_CUT_LEAST
+			if clear:
+				cuts.append(x)
+	cuts.sort()
+	return cuts
 
 
 # `lo` to `hi` in equal steps of at most `core_step`.

@@ -9,7 +9,7 @@
 			"corner_min": 1.1,
 			"corner_max": 1.5,
 			"joint_offset_min": 0.15,
-			"joint_half": 0.01,
+			"joint_half": 0.0125,
 			"bevel": 0.025,
 			"face_back": 0.04,
 			"bed_sink": 0.02,

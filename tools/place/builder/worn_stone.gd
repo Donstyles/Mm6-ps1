@@ -27,9 +27,13 @@ const CHIP_STEEP: float = 2.0
 const CHIP_END: float = 0.01
 ## How far below the floor a dirt wedge's outer edge is laid, so it never floats on a tilted tread.
 const DIRT_BURY: float = 0.02
-## How far into the riser above a tread's dirt runs, and into the wall behind, metres.
+## How far into the riser above a tread's dirt runs, metres.
 const DIRT_RISER_INSET: float = 0.03
-const DIRT_WALL_INSET: float = 0.35
+## How far short of the tread's tucked back edge (`back_tuck` into the wall behind) a tread's dirt
+## runs into that wall, metres: more than `PlaceOpenEdges.CRACK_REACH`, so the dirt's buried top edge
+## is not read as a crack along the tread's buried back edge (story 026 ruling 8; at 0.35, the
+## shipped `back_tuck`, it lay 4 to 15 mm off it).
+const DIRT_WALL_SHORT: float = 0.05
 ## A dirt run's taper: its height grows along the corner at most this share of `dirt_slope_max_deg`'s
 ## gradient, so the taper and the top slope together stay under it.
 const DIRT_TAPER_SHARE: float = 0.45
@@ -549,7 +553,7 @@ func _build_flight(shader: StringName, f: Flight, foot: Vector3, u_dir: Vector3,
 			var wall_line: PackedVector3Array = PackedVector3Array()
 			for u: float in [f.front(i) + f.lip_back, f.fronts[i + 1] - 0.05]:
 				wall_line.append(_at(foot, frame, u, f.h(i, u, f.half), f.half))
-			made += _dirt(shader, rng, wall_line, -a_dir, DIRT_WALL_INSET)
+			made += _dirt(shader, rng, wall_line, -a_dir, maxf(w.back_tuck - DIRT_WALL_SHORT, DIRT_RISER_INSET))
 		_b.set(&"_ground", ground)
 	return made
 
@@ -1500,14 +1504,21 @@ func _dirt(shader: StringName, rng: RandomNumberGenerator, line: PackedVector3Ar
 					marks.append(d)
 			marks.sort()
 			var rows: Array[PackedVector3Array] = []
+			var pressed: bool = false
 			for d: float in marks:
 				var p: Vector3 = _along(line, lengths, d)
 				p += out * _face_push(p, out, faces)
 				var lift: float = high * minf(minf(d - at, end - d) / taper, 1.0) if taper > 0.0 else high
-				rows.append(PackedVector3Array([p - out * inset + Vector3.UP * lift, p + Vector3.UP * lift,
+				var room: float = _dirt_room(p, out)
+				pressed = pressed or room <= 0.0
+				rows.append(PackedVector3Array([p - out * minf(inset, room) + Vector3.UP * lift, p + Vector3.UP * lift,
 						p + out * width - Vector3.UP * DIRT_BURY]))
 				line_corners.append(p + Vector3.UP * lift)
-			for k: int in rows.size() - 1:
+			# A run whose wall line stands at or past a `back_held` flight's tuck would be pressed flat
+			# on its back line, along the tread's buried back edge (a crack, story 026 ruling 8): it is
+			# not laid, and the draws after it are as before.
+			var laid: int = 0 if pressed else rows.size() - 1
+			for k: int in laid:
 				made += _quad(shader, rows[k][0], rows[k + 1][0], rows[k + 1][1], rows[k][1], Vector3.UP)
 				made += _quad(shader, rows[k][1], rows[k + 1][1], rows[k + 1][2], rows[k][2], Vector3.UP)
 		at = end + run * w.dirt_gap_share / maxf(1.0 - w.dirt_gap_share, 0.05) * rng.randf_range(0.5, 1.5)
@@ -1609,6 +1620,17 @@ func _backed(p: Vector3, foot: Vector3, frame: Basis, hi: float) -> Vector3:
 	var across: Vector3 = Vector3(frame.z.x, 0.0, frame.z.z).normalized()
 	var s: float = (p - foot).dot(across)
 	return p - across * maxf(s - hi, 0.0)
+
+
+# How far behind `p` (toward the wall, against `out`) a dirt shelf may run in a `back_held` flight:
+# to `DIRT_WALL_SHORT` short of its back line's tuck, so `_backed` never presses it onto that line.
+# Outside one, INF.
+func _dirt_room(p: Vector3, out: Vector3) -> float:
+	if _back <= 0.0:
+		return INF
+	var across: Vector3 = Vector3(_run_frame.z.x, 0.0, _run_frame.z.z).normalized()
+	var s: float = (p - _run_foot).dot(across)
+	return (_back - DIRT_WALL_SHORT - s) / maxf(-out.dot(across), EPS)
 
 
 # `count` values about `mean`, each at most `spread` from it, summing to exactly `count * mean`:

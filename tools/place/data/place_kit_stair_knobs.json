@@ -11,7 +11,7 @@
 		"landing_depth_min": 1.6,
 		"flight_gap": 0.7,
 		"mark_reach": 0.1,
-		"mass_sink": 0.3,
+		"mass_sink": 0.25,
 		"face_step": 0.5,
 		"level_depth_min": 3.0,
 		"batter_deg": 5.0,
