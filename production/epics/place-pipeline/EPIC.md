@@ -151,7 +151,7 @@ Build order for 021 and 022 (they keep their numbers so earlier references stay 
 | 046 | [Gates are open diagonal lattices with a ring, portcullises and drawbridges are parts at rest, and each declares the opening it closes](story-046-gates-portcullis-drawbridge-geometry.md) | Logic | Done 2026-12-15 | 2 | ADR-0001, ADR-0010 |
 | 047 | [Houses come in three sizes with boards-on-rafters roofs, a door on the street side, and a room only when marked enterable](story-047-roofs-and-houses-three-sizes.md) | Logic | Done 2026-12-15 | 2 | ADR-0001, ADR-0002 |
 | 048 | [Any piece can be kept, yielding or swallowed, changing its outline first, and a ruin never closes a route its kept form had](story-048-ruin-and-weathering-variants.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
-| 049 | [Light in the vertices is darker in inner corners and where things meet the ground, and open ground is unchanged](story-049-corner-and-base-darkening-baked.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 049 | [Light in the vertices is darker in inner corners and where things meet the ground, and open ground is unchanged](story-049-corner-and-base-darkening-baked.md) | Logic | Done 2026-12-15 (off in shipped places until 066) | 2 | ADR-0001, ADR-0002 |
 
 ### Moving parts and puzzles (050 to 055)
 

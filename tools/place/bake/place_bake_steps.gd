@@ -322,6 +322,43 @@ class StepLight:
 		context.write(&"light_hash", inputs)
 
 
+## The cavity term (story 049), after the light and before the splits for `s`: light in the
+## vertices darkened in recesses and where things meet the ground (`PlaceCavity`). Its strength is
+## the light knobs' `cavity_strength` unless the place script set its own
+## (`PlaceBuilder.set_cavity_strength`); at 0 it changes nothing and casts no ray. Its line in the
+## report gives its figures and its time.
+class StepCavity:
+	extends BakeStep
+
+	## Returns `cavity`.
+	func step_name() -> StringName:
+		return &"cavity"
+
+	## Reads the builder, the mesh and the light bake, whose light it darkens in place.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"light"] as Array[StringName]
+
+	## Darkens.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		var light: PlaceLightBake = context.read(&"light")
+		if builder == null or mesh == null or light == null or context.light_knobs == null:
+			return
+		var start: int = Time.get_ticks_usec()
+		var knobs: PlaceLightKnobs = context.light_knobs
+		var own: float = builder.cavity_strength(-1.0)
+		var strength: float = own if own >= 0.0 else knobs.cavity_strength
+		var source: String = "place script" if own >= 0.0 else "light knobs"
+		var cavity: PlaceCavity = PlaceCavity.apply(mesh, builder.triangles(), builder.parts(), light, knobs, strength)
+		var seconds: float = (Time.get_ticks_usec() - start) / 1000000.0
+		if cavity == null:
+			context.report.note("cavity: strength %s (%s): off, nothing changed; %.3f s" % [strength, source, seconds])
+			return
+		context.report.note("cavity: strength %s (%s), reach %s m, %d rays over the sphere; %d samples, %d rays; %.3f s"
+				% [strength, source, knobs.cavity_reach, knobs.cavity_rays, cavity.samples, cavity.rays, seconds])
+
+
 ## Step 5 (Decision 6): walkable edges across which `s` changes split to `sun_share_edge`. The
 ## mesh is changed in place; the cut's triangle lists by cell are rebuilt by step 9.
 class StepSunSplitWalkable:

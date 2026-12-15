@@ -20,6 +20,10 @@
 		"shadow_keep_default": 0.32,
 		"shade_light_default": 0.3,
 		"room_box_slack": 0.5,
-		"room_nudge": 0.05
+		"room_nudge": 0.05,
+		"cavity_reach": 1.5,
+		"cavity_rays": 32,
+		"cavity_strength": 0.0,
+		"cavity_min": 0.15
 	}
 }

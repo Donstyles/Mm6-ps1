@@ -63,6 +63,8 @@ var _grain_noise: FastNoiseLite = null
 # The worn-stone figures and the calls that use them (story 087), made by `set_wear`.
 var _wear: PlaceWearKnobs = null
 var _worn: WornStone = null
+# The place's own cavity strength (story 049), set by `set_cavity_strength`; -1 when the script set none.
+var _cavity_strength: float = -1.0
 
 # The layers and joins (story 020), the climb placements its ladders leave, and how a join reads a
 # mark: a Callable(StringName) -> Transform3D, `PlaceLayout.anchor` in a bake (`set_mark_reader`).
@@ -787,6 +789,23 @@ func walked_tri(a: Vector3, b: Vector3, c: Vector3, toward: Vector3) -> int:
 ## Returns the worn-stone figures handed to `set_wear`, or null.
 func wear_knobs() -> PlaceWearKnobs:
 	return _wear
+
+
+## Sets the place's own `cavity_strength` (story 049), in place of the light knobs' figure: how much
+## of a fully closed-in light sample's light the cavity term takes away, 0 (off) to 1. Refused when
+## it is not a number from 0 to 1.
+func set_cavity_strength(strength: float) -> void:
+	_begin(&"set_cavity_strength")
+	if is_nan(strength) or strength < 0.0 or strength > 1.0:
+		_refuse("cavity strength %s is not from 0 to 1" % strength)
+		return
+	_cavity_strength = strength
+
+
+## Returns the strength `set_cavity_strength` set, or `fallback` (the light knobs' figure) when the
+## script set none.
+func cavity_strength(fallback: float) -> float:
+	return _cavity_strength if _cavity_strength >= 0.0 else fallback
 
 
 ## Returns what worn call `call_name` worked out (`WornStone.record`), or an empty dictionary.

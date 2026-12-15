@@ -1,13 +1,13 @@
 # Story 049: Light in the vertices is darker in inner corners and where things meet the ground, and open ground is unchanged
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done 2026-12-15
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,9 +34,9 @@ The concept's soft baked light 'darkest in recesses and where things meet the gr
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** an inner corner of two walls, **THEN** its vertices are darker than mid-wall by at least `cavity_min` (data) and a wall's foot is darker than 1 m up.
-- [ ] **GIVEN** open flat ground, **THEN** no vertex changes by more than 1/255, `s` is unchanged and `shadow_keep` is the same as without the term.
-- [ ] **GIVEN** the same sources twice, **THEN** identical; the report gives the term's time.
+- [x] **GIVEN** an inner corner of two walls, **THEN** its vertices are darker than mid-wall by at least `cavity_min` (data) and a wall's foot is darker than 1 m up.
+- [x] **GIVEN** open flat ground, **THEN** no vertex changes by more than 1/255, `s` is unchanged and `shadow_keep` is the same as without the term.
+- [x] **GIVEN** the same sources twice, **THEN** identical; the report gives the term's time.
 
 ---
 
@@ -70,7 +70,7 @@ The concept's soft baked light 'darkest in recesses and where things meet the gr
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/place_cavity_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: place_cavity_test.gd (6 tests); full run 4,199 passed, 0 failed
 
 ---
 
@@ -83,3 +83,22 @@ The concept's soft baked light 'darkest in recesses and where things meet the gr
 ## Lead note (2026-12-14, from story 079)
 
 - If this story darkens light after the bake's `shadow_tones` step, it must keep each corner's `sun_keep` (ADR-0001 Decision 6, revised 2026-12-14) consistent with the darkened light.
+
+## Lead rulings (2026-12-15, at start)
+
+1. **The term is built here and switched on per place.** `cavity_strength` is a knob in the light knobs data, which a place's script may override. Gate court's signed stills (story 018) must not move in this story, so gate court and proving_stack keep strength 0 until story 066. Story 066 turns it on, re-keeps the stills with a written reason, and has the art director sign the masonry in light.
+2. The term's tests use their own fixtures at a strength above 0: an inner corner, a wall's foot, and open flat ground.
+3. The bake report gives the term's time. The 60 s place budget (story 090 ruling 23) still holds for gate court.
+
+## Lead rulings (2026-12-15, at close)
+
+4. **How the term works.**
+   - A fixed golden-angle spiral of `cavity_rays` (32) directions is cast from each sample on its normal's side, cosine-weighted.
+   - A hit at distance t counts 1 - t/`cavity_reach`, and the light is multiplied by 1 - strength × closed.
+   - Rays start lifted along the vertex's open side and are cast against the light's own triangle mesh.
+   - At strength 0 the step casts nothing.
+   - A place script overrides the strength with `builder.set_cavity_strength(x)`.
+5. **`cavity_min` is measured at strength 1**, as the extra share of light an inner corner loses compared with mid-wall. At strength 1 the fixture's corners keep 0.50 to 0.56 of their light, mid-wall keeps all of it, and a wall's foot keeps 0.53.
+6. **The term darkens the sun part as well as the sky.** Story 066 decides by eye whether a sunlit corner should darken; keeping it to the sky is a two-line change.
+7. **Cost.** At strength 0.6 the step takes 4.5 s on gate court, bringing its steps to 37.5 s (62.6 percent of the 60 s place budget). Story 066 takes this into account.
+8. The four cavity knobs are optional in the light knobs reader and default to off, so hand-written knob rows in older tests stay valid.

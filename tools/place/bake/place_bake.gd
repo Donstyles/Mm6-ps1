@@ -4,7 +4,7 @@
 ##
 ## **The order.** `ORDER` is Decision 6's numbered steps with the bake's checks between them:
 ## build (1), the walked surface's fit (`proxy_fit`, Amendment 2026-12-14 (e) 3), the id check (Decision 9), weld (2), the open-edge check (story 087 ruling 38), cut (3), the room check (Decision 12), light
-## and `s` (4), the walkable `s` split (5), collision with its probes and the outer bound (made
+## and `s` (4), the cavity term (story 049), the walkable `s` split (5), collision with its probes and the outer bound (made
 ## from the builder triangles of step 5, Decision 14; story 012), navigation per size class with the
 ## rule-25 report and the arrival check (Decision 15; story 013b), each part's shape from the same
 ## triangles (Decision 8; story 014), the marks set on the ground and the placement checks
@@ -22,7 +22,7 @@ extends RefCounted
 ## it, so the writer need not name this class (story 084: no class-name loop).
 const TOOL_VERSION: String = PlaceManifestWriter.TOOL_VERSION
 ## Every step name, in the order the bake runs them.
-const ORDER: Array[StringName] = [&"build", &"proxy_fit", &"ids", &"weld", &"open_edges", &"cut", &"rooms", &"light",
+const ORDER: Array[StringName] = [&"build", &"proxy_fit", &"ids", &"weld", &"open_edges", &"cut", &"rooms", &"light", &"cavity",
 		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"snap", &"placement_checks", &"world_measure", &"routes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
 		&"haze_colour", &"cells", &"pieces", &"route_classes", &"route_reach", &"visibility", &"parts"]
 ## Where a place's sources live by default; `%s` is the place's name.
@@ -42,7 +42,7 @@ const RENDER_KNOBS_PATH: String = "res://assets/data/render/render_knobs.json"
 static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepProxyFit.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepOpenEdges.new(), PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
-			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(),
+			PlaceBakeSteps.StepCavity.new(), PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(),
 			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(),
 			PlaceWorldMeasureStep.new(), PlaceBakeSteps.StepRoutes.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),

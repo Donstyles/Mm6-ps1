@@ -94,6 +94,10 @@ var raw_sky: PackedColorArray = PackedColorArray()
 var raw_sun: PackedColorArray = PackedColorArray()
 var raw_buried: PackedByteArray = PackedByteArray()
 var fill_round: PackedByteArray = PackedByteArray()
+## The cavity term (story 049) once `apply_cavity` has run: a `Callable(position: Vector3, normal:
+## Vector3) -> float` giving the factor a sample's sky and sun parts are multiplied by (`s` is never
+## touched). Invalid until then: no term, the bake before story 049.
+var cavity_factor: Callable = Callable()
 
 var _scene: TriangleMesh = null
 var _sky_local: PackedVector3Array = PackedVector3Array()
@@ -237,6 +241,22 @@ func keep_state(mesh: BakeMesh, share: PackedFloat32Array, sky: PackedColorArray
 	_state_corners = mesh.corners.duplicate()
 	_state_sources = mesh.sources.duplicate()
 	_state_vertices = mesh.positions.size()
+
+
+## Multiplies the sky and sun parts of every sample worked so far by `factor` (see `cavity_factor`),
+## keeps `factor` for every sample worked after (the sun splits' new vertices), and bakes `mesh` (lit
+## by this bake, its corner state this mesh's) again from the kept samples, so each corner and the
+## buried corners' fill read the darkened light exactly as if the term had been part of the first
+## bake. Casts no light ray. Story 049: run once, after the light and before the splits.
+func apply_cavity(mesh: BakeMesh, triangles: Array[BuilderTriangle], factor: Callable) -> void:
+	cavity_factor = factor
+	for v: int in _cache:
+		var p: Vector3 = mesh.positions[v]
+		for sample: Array in _cache[v]:
+			var k: float = float(factor.call(p, sample[0] as Vector3))
+			sample[1] = _scaled(sample[1] as Color, k)
+			sample[2] = _scaled(sample[2] as Color, k)
+	bake(mesh, triangles)
 
 
 ## Returns the sample at vertex `v` (position `p`) for the smoothed normal `n`, worked once and kept:
@@ -539,6 +559,10 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 		s = float(lit) / float(knobs.sun_rays)
 		var colour: Color = knobs.sun_colour()
 		sun_part = Color(colour.r * facing_sun, colour.g * facing_sun, colour.b * facing_sun, 1.0)
+	if cavity_factor.is_valid():
+		var k: float = float(cavity_factor.call(p, n))
+		sky_part = _scaled(sky_part, k)
+		sun_part = _scaled(sun_part, k)
 	_cast_from = origin
 	_cast_normal = n
 	var sample: Array = [n, sky_part, sun_part, s, is_buried(origin)]
@@ -572,6 +596,11 @@ static func _frame(n: Vector3) -> Basis:
 	var x: Vector3 = helper.cross(n).normalized()
 	var z: Vector3 = n.cross(x).normalized()
 	return Basis(x, n, z)
+
+
+# `c` with its three channels times `k` (alpha 1).
+static func _scaled(c: Color, k: float) -> Color:
+	return Color(c.r * k, c.g * k, c.b * k, 1.0)
 
 
 # The sum of a colour's three channels.
