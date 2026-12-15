@@ -84,3 +84,13 @@
 - Depends on: `production/epics/place-pipeline/story-047-roofs-and-houses-three-sizes.md`
 - Depends on: `production/epics/place-pipeline/story-056-layout-generator-contract.md`
 - Unlocks: `story-058-hill-town-baked-and-walked.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **Pure and seeded.** `PlaceTownGenerator.generate_town(seed, terrain_field, params) -> Array[PlaceLayoutItem]` (`tools/place/generate/town.gd`) with `PlaceStreetGraph` (`street_graph.gd`) beside it. `terrain_field` is the height field of story 023 (`tools/place/terrain/height_field.gd`), read for heights only. Chance comes from seeded streams by name, as story 056's test generator draws it; no global RNG, no clock.
+2. **Every figure is a knob** in a new `tools/place/data/place_town_knobs.json` with a loader that validates it: gate count 2 to 4, wall radius range, street and lane widths, market size, lot sizes for the kit's small, medium and large houses (read the house kit's knobs for footprints, never retype them), frontage reach 3 m, footprint gap 1.5 m, detour limit 1.5, dead-end limit 25 m, `enterable_max`, and the criteria's 5 m and 3 m.
+3. **Order of work:** wall circuit (a closed loop round the hill fitted to the ground, not a circle) and gates on it; the temple on the highest ground inside the wall; main streets from each gate to a crossing, bent toward gentler ground; the market at the crossing; lanes off the main streets; house lots along streets and lanes, biggest first; towers at gates and along the wall.
+4. **What it returns:** marks (gates, market, temple, each house lot with its size and facing, towers, a `start` at the first gate, landmarks at long lane ends) and lines (wall circuit, each street and lane), all with stable names from role and place along the street (`house_main_a_03`), never from a running count over everything, so deleting one house does not rename the rest (story 056 ruling 4).
+5. **The 18-layer cap** is counted by story 009's sharing rule from the enterable houses' rooms; over the cap the generator lowers `enterable` (largest houses kept enterable first) and returns a line saying so beside the items.
+6. **Tests check the criteria over at least 20 seeds on two different height fields** (a single hill, a ridge with a saddle), plus identical items for the same seed. Also add the run entry story 056 left: `tools/generate_layout.gd` (`-s`, `-- --place <name> --seed <n> --kind town`) calling the writer, only if it stays small; otherwise it comes with story 058.
+7. **Original layouts only.** Nothing reproduces an existing game's or real town's plan.
