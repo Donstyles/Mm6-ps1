@@ -169,7 +169,7 @@ Build order for 021 and 022 (they keep their numbers so earlier references stay 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
 | 056 | [A layout generator writes marks from a seed into a layout without ever moving or deleting what the owner has done](story-056-layout-generator-contract.md) | Integration | Done | 4 | ADR-0001 |
-| 057 | [A town is generated from a street graph: gates, a main street, a market at the crossing, a temple on the height, lanes, houses fronting streets and walls](story-057-town-layout-generator.md) | Logic | Ready | 4 | ADR-0001, ADR-0010 |
+| 057 | [A town is generated from a street graph: gates, a main street, a market at the crossing, a temple on the height, lanes, houses fronting streets and walls](story-057-town-layout-generator.md) | Logic | Done | 4 | ADR-0001, ADR-0010 |
 | 058 | [`hill_town`, a real walled town on a hill, is generated, scripted from the kit, baked within budget and walked from gate to temple](story-058-hill-town-baked-and-walked.md) | Integration | Ready | 4 | ADR-0001, ADR-0008, ADR-0013 |
 | 059 | [A tiered burg is generated as a route graph with loops, shortcuts that open from the far side, and a landmark ahead and one behind at every tier](story-059-vertical-burg-route-generator.md) | Logic | Ready | 4 | ADR-0001, ADR-0010 |
 | 060 | [`high_burg`, a real tiered burg, is generated, built from the kit, baked within budget and walked up through a shortcut that opens from the far side](story-060-high-burg-baked-and-walked.md) | Integration | Ready | 4 | ADR-0001, ADR-0008, ADR-0013 |

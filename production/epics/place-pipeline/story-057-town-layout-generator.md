@@ -1,13 +1,13 @@
 # Story 057: A town is generated from a street graph: gates, a main street, a market at the crossing, a temple on the height, lanes, houses fronting streets and walls
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: L
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,11 +34,11 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a seed, **THEN** every gate is joined by the main street, the market sits within 5 m of the street crossing and the temple on the highest point inside the wall within 3 m.
-- [ ] **GIVEN** the houses, **THEN** each frontage touches a street within 3 m, no two footprints are closer than 1.5 m and none overlaps a street or lane.
-- [ ] **GIVEN** the street graph, **THEN** the route from each gate to the market is at most 1.5 times the straight distance and no lane dead-ends beyond 25 m unless it ends in a landmark mark.
-- [ ] **GIVEN** the layers needed by the enterable houses by story 009's rule, **THEN** at most 18 or the generator reduces `enterable` and says so.
-- [ ] **GIVEN** the same seed, **THEN** identical marks.
+- [x] **GIVEN** a seed, **THEN** every gate is joined by the main street, the market sits within 5 m of the street crossing and the temple on the highest point inside the wall within 3 m.
+- [x] **GIVEN** the houses, **THEN** each frontage touches a street within 3 m, no two footprints are closer than 1.5 m and none overlaps a street or lane.
+- [x] **GIVEN** the street graph, **THEN** the route from each gate to the market is at most 1.5 times the straight distance and no lane dead-ends beyond 25 m unless it ends in a landmark mark.
+- [x] **GIVEN** the layers needed by the enterable houses by story 009's rule, **THEN** at most 18 or the generator reduces `enterable` and says so.
+- [x] **GIVEN** the same seed, **THEN** identical marks.
 
 ---
 
@@ -72,7 +72,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/generate_town_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/unit/places/generate_town_test.gd` (7 tests, 40 towns over two grounds); full suite 4368 passed.
 
 ---
 
@@ -94,3 +94,12 @@
 5. **The 18-layer cap** is counted by story 009's sharing rule from the enterable houses' rooms; over the cap the generator lowers `enterable` (largest houses kept enterable first) and returns a line saying so beside the items.
 6. **Tests check the criteria over at least 20 seeds on two different height fields** (a single hill, a ridge with a saddle), plus identical items for the same seed. Also add the run entry story 056 left: `tools/generate_layout.gd` (`-s`, `-- --place <name> --seed <n> --kind town`) calling the writer, only if it stays small; otherwise it comes with story 058.
 7. **Original layouts only.** Nothing reproduces an existing game's or real town's plan.
+
+## Lead rulings (2026-12-15, at close)
+
+8. **"Highest point inside the wall" is read `temple_inset` (12 m) inside the wall line**, so the terrace fits; confirmed.
+9. **House names are `house_<way>_<side><metres along>`** (`house_main_a_l17`): stable under deletion, which is what ruling 4 asks.
+10. **An enterable house faces the place axis nearest its street** (story 047 refuses off-axis enterable houses); others face their street squarely.
+11. **Layers** are counted with `PlaceRoomLayers.colour`, the open air one room and each doored or windowed house wall a whole-wall opening (conservative). With shipped knobs the cap never bound: 0 to 5 of 18 over 40 towns.
+12. **Figures over seeds 5701 to 5720 on a hill and a saddled ridge:** gates 2 to 4; houses 18 to 81; enterable 0 to 8; worst detour 1.148 of 1.5; longest dead end without a landmark 24.0 m of 25; 73 to 230 ms a town.
+13. **Follow-ups for story 058:** the run entry `tools/generate_layout.gd`; house density (some towns are sparse); a street falling back to a straight line could cross the temple terrace (no test); the frontage assert was not seen failing on its own; move `PARENT_SHARE`, `FRONT_SAMPLES` and `CURVE_PIECES_LEAST` into the knobs file; the wall is near-circular on a symmetric hill.
