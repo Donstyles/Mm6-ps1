@@ -87,6 +87,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var kept_tile: String = builder.current_tile()
 	builder.part(String(piece_name), PART_KIND, false, travels)
 	builder.travel(up_move)
+	builder.move_seconds(_knobs.lift_seconds)
 	builder.pose(String(piece_name), UP, Transform3D(Basis.IDENTITY, up_move))
 	builder.open_poses([PlacePart.REST, UP] as Array[StringName])
 	builder.tile(k.timber_tile)

@@ -105,6 +105,14 @@ var use_ground_reach: float = 0.0
 var weight_gap: float = 0.0
 var weight_head: float = 0.0
 var pair_tolerance: float = 0.0
+## Each piece's time for a full move between two of its poses, seconds (place pipeline story 054
+## lead ruling 3): `PlacePart.move_seconds`, which the run's `PuzzleRunner` moves the part by.
+var lift_seconds: float = 0.0
+var door_seconds: float = 0.0
+var bridge_seconds: float = 0.0
+var plate_seconds: float = 0.0
+var lever_seconds: float = 0.0
+var weight_seconds: float = 0.0
 
 
 ## Returns the field names, in file order.
@@ -117,7 +125,8 @@ static func fields() -> Array[StringName]:
 			&"frame_depth", &"head_height", &"deck_thick", &"deck_arc_sides", &"pier_width", &"landing_gap",
 			&"bridge_turn", &"plate_sink", &"plate_thick", &"plate_gap", &"plate_kerb", &"plate_ground", &"lever_post",
 			&"lever_pivot", &"lever_bar", &"lever_gap", &"lever_throw", &"use_reach", &"use_lift",
-			&"use_ground_reach", &"weight_gap", &"weight_head", &"pair_tolerance"] as Array[StringName]
+			&"use_ground_reach", &"weight_gap", &"weight_head", &"pair_tolerance", &"lift_seconds", &"door_seconds",
+			&"bridge_seconds", &"plate_seconds", &"lever_seconds", &"weight_seconds"] as Array[StringName]
 
 
 ## Builds knobs from the file's `mechanism` object `row`, appending one line to `problems` for each

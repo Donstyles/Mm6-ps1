@@ -1,2 +1,4 @@
 gate_court/arrival/road live arrival
 gate_court/gate/main live gate
+gate_court/lever/gate live lever
+gate_court/puzzle/gate live puzzle

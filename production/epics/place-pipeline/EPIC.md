@@ -161,7 +161,7 @@ Build order for 021 and 022 (they keep their numbers so earlier references stay 
 | 051 | [Pressure plates, levers and counterweights are placements and parts that name what they drive, and a bad name fails the bake](story-051-plates-levers-counterweights.md) | Logic | Done | 4 | ADR-0001, ADR-0010 |
 | 052 | [A place script declares a puzzle's elements, states, rules and goal, and the manifest carries it](story-052-puzzle-declaration-in-the-place-script.md) | Logic | Done | 4 | ADR-0001 |
 | 053 | [The bake searches every declared puzzle's states and fails one that cannot be solved or can leave the party stuck, naming the state](story-053-puzzle-solvable-and-never-stuck.md) | Logic | Done | 4 | ADR-0001, ADR-0010 |
-| 054 | [At run time a puzzle's state moves its parts through their poses, a lever opens `gate_court`'s gate, and the solver's solution reaches the goal](story-054-puzzle-state-drives-parts.md) | Integration | Ready | 4 | ADR-0001, ADR-0010, ADR-0004 |
+| 054 | [At run time a puzzle's state moves its parts through their poses, a lever opens `gate_court`'s gate, and the solver's solution reaches the goal](story-054-puzzle-state-drives-parts.md) | Integration | Done | 4 | ADR-0001, ADR-0010, ADR-0004 |
 | 055 | [A puzzle's state is saved and restored, and a re-baked place keeps the party's solved shortcuts](story-055-puzzle-state-in-the-save.md) | Integration | Blocked | 4 | ADR-0003, ADR-0001 |
 
 ### Layout generators and the first real places of each kind (056 to 062)

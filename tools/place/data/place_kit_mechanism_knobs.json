@@ -52,6 +52,12 @@
 		"use_ground_reach": 0.1,
 		"weight_gap": 0.08,
 		"weight_head": 0.3,
-		"pair_tolerance": 0.01
+		"pair_tolerance": 0.01,
+		"lift_seconds": 6.0,
+		"door_seconds": 1.5,
+		"bridge_seconds": 4.0,
+		"plate_seconds": 0.25,
+		"lever_seconds": 0.5,
+		"weight_seconds": 6.0
 	}
 }

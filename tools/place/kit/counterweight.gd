@@ -83,6 +83,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	builder.part(String(piece_name), PART_KIND)
 	var fall: Vector3 = -frame.basis.y.normalized() * drop
 	builder.travel(fall)
+	builder.move_seconds(_knobs.weight_seconds)
 	builder.pose(String(piece_name), DOWN, Transform3D(Basis.IDENTITY, fall))
 	builder.tile(k.iron_tile)
 	made += PlaceKitIron.block(builder, shader, frame, Vector3(-width * 0.5, bottom, -depth * 0.5),

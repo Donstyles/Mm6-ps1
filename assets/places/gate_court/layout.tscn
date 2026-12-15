@@ -121,6 +121,13 @@ value = 30.0
 min_value = 5.0
 max_value = 90.0
 
+[sub_resource type="Resource" id="Resource_g54ss"]
+script = ExtResource("2_p8px7")
+name = &"gate_seconds"
+value = 3.0
+min_value = 1.0
+max_value = 10.0
+
 [sub_resource type="Curve3D" id="Curve3D_7abdt"]
 _data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, 9, 0, 55, 0, 0, 0, 0, 0, 0, 17, 0, 45, 0, 0, 0, 0, 0, 0, 27, 0, 35.5, 0, 0, 0, 0, 0, 0, 38, 0, 31),
@@ -132,7 +139,7 @@ point_count = 4
 script = ExtResource("1_acfla")
 place_name = &"gate_court"
 place_seed = 1709
-knobs = Array[ExtResource("2_p8px7")]([SubResource("Resource_70pao"), SubResource("Resource_iuqh1"), SubResource("Resource_amtll"), SubResource("Resource_rxidr"), SubResource("Resource_jfiqi"), SubResource("Resource_dxelw"), SubResource("Resource_jqlq5"), SubResource("Resource_374cm"), SubResource("Resource_58ugm"), SubResource("Resource_hj5wq"), SubResource("Resource_082bk"), SubResource("Resource_kskvu"), SubResource("Resource_hnxra"), SubResource("Resource_hjjcn"), SubResource("Resource_m3dmk"), SubResource("Resource_5bg5x"), SubResource("Resource_owbye")])
+knobs = Array[ExtResource("2_p8px7")]([SubResource("Resource_70pao"), SubResource("Resource_iuqh1"), SubResource("Resource_amtll"), SubResource("Resource_rxidr"), SubResource("Resource_jfiqi"), SubResource("Resource_dxelw"), SubResource("Resource_jqlq5"), SubResource("Resource_374cm"), SubResource("Resource_58ugm"), SubResource("Resource_hj5wq"), SubResource("Resource_082bk"), SubResource("Resource_kskvu"), SubResource("Resource_hnxra"), SubResource("Resource_hjjcn"), SubResource("Resource_m3dmk"), SubResource("Resource_5bg5x"), SubResource("Resource_owbye"), SubResource("Resource_g54ss")])
 
 [node name="court" type="Node3D" parent="." unique_id=1600627159]
 
@@ -167,6 +174,20 @@ snap = false
 [node name="window" type="Marker3D" parent="court" unique_id=736783207]
 editor_description = "The lit window's middle, on the gatehouse's court face."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 5.2, 34.5)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="lever" type="Marker3D" parent="court" unique_id=540541054]
+editor_description = "The gate's lever on the walkway, west of the stair's head: the post's foot; it is worked from the court side (the mark's +z, south)."
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 73, 4.2, 48)
+script = ExtResource("3_kgkld")
+role = 0
+snap = false
+
+[node name="start" type="Marker3D" parent="court" unique_id=540541055]
+editor_description = "Where the bake's puzzle search starts the party: inside the court, by the passage (the gate is barred from the road)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, 31)
 script = ExtResource("3_kgkld")
 role = 0
 snap = false

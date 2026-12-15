@@ -85,6 +85,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 			_ends.append(Vector3(out.x, 0.0, out.z).normalized())
 	var kept_tile: String = builder.current_tile()
 	builder.part(String(piece_name), PART_KIND)
+	builder.move_seconds(_knobs.bridge_seconds)
 	var spin: Transform3D = Transform3D(Basis(Vector3.UP, turn), Vector3.ZERO)
 	builder.pose(String(piece_name), TURNED, frame * spin * frame.affine_inverse())
 	builder.open_poses([TURNED] as Array[StringName])

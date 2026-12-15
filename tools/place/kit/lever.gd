@@ -87,6 +87,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var throw: Transform3D = Transform3D(Basis.IDENTITY, pin) * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(k.lever_throw)),
 			Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pin)
 	builder.part(String(piece_name), PART_KIND)
+	builder.move_seconds(_knobs.lever_seconds)
 	builder.travel(frame.basis.z.normalized() * 2.0 * reach * sin(lean))
 	builder.pose(String(piece_name), ON, frame * throw * frame.affine_inverse())
 	var b: float = k.lever_bar * 0.5

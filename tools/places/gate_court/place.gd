@@ -10,9 +10,14 @@
 ## Rooms: the open air (`outside`) and the gate passage (`gate_passage`), joined by one opening at
 ## the passage's outer mouth, whose door is the portcullis.
 ##
+## **The gate's puzzle** (story 054): the portcullis has poses `rest` (shut) and `open` (raised by
+## the passage's crown height) at `gate_seconds` a move; the kit lever `gate_court/lever/gate` on
+## the walkway opens it from inside, by the puzzle `gate_court/puzzle/gate`.
+##
 ## Every position a person may want to move is a mark of `assets/places/gate_court/layout.tscn`:
 ## the court's corners (`court_sw`, `court_ne`), the gate's outer mouth (`gate`), the stair's foot
-## (`stair_foot`), the lit window (`window`), the ground's extent (`ground_sw`, `ground_ne`) and the
+## (`stair_foot`), the lit window (`window`), the walkway's lever (`lever`, story 054), the party's
+## start for the bake's puzzle search (`start`, inside the court), the ground's extent (`ground_sw`, `ground_ne`) and the
 ## road (`road`); every size is a knob. This script holds no position of its own.
 ##
 ## **The look** (story 018). No long edge is dead straight and no top dead level (art bible Section 3,
@@ -118,6 +123,8 @@ const CONTACT_FAR: float = 20.0
 ## How far the wall-foot dirt runs back into a wall (past its warp, `warp_reach` 0.34 m), and how
 ## far the rampart's dirt stops short of the stair's ends, metres.
 const DIRT_INSET: float = 0.4
+## The portcullis's raised pose (story 054), its `open_poses`.
+const OPEN: StringName = &"open"
 const DIRT_CLEAR: float = 0.3
 
 var _b: PlaceBuilder
@@ -195,11 +202,43 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	builder.ground(&"stone")
 	_passage()
 	builder.part("gate_court/gate/main", &"gate")
+	# Story 054 ruling 5: shut at rest; `open` raised by the passage's height at its crown, so the
+	# whole passage stands clear for any body that fits it; at `gate_seconds` a full move.
+	builder.pose("gate_court/gate/main", OPEN, Transform3D(Basis.IDENTITY, Vector3(0.0, crown, 0.0)))
+	builder.open_poses([OPEN] as Array[StringName])
+	builder.move_seconds(layout.knob(&"gate_seconds"))
 	builder.ground(&"wood")
 	builder.tile(TIMBER_TILE)
 	_portcullis()
 	builder.tile("")
 	builder.end_part()
+	builder.room(&"outside")
+	builder.ground(&"stone")
+	_lever(builder, layout, problems)
+
+
+# The lever on the walkway that opens the gate from inside (story 054 ruling 5: a far-side gate,
+# barred from the road), at the `lever` mark, its working side toward the mark's +z; and the puzzle
+# it drives: lever `on` opens the gate, back at `rest` shuts it; the goal is the gate open.
+func _lever(builder: PlaceBuilder, layout: PlaceLayout, problems: PackedStringArray) -> void:
+	var knobs: PlaceKitMechanismKnobs = PlaceKitMechanismKnobs.read_file(PlaceKitMechanismKnobs.FILE, problems)
+	var budgets: PlaceKitBudgets = PlaceKitBudgets.read_file(PlaceKitBudgets.FILE, problems)
+	if knobs == null or budgets == null:
+		for line: String in problems:
+			builder.add_problem("gate_court: %s" % line)
+		return
+	var lever: PlaceKitLever = PlaceKitLever.new(knobs, budgets)
+	lever.lever("gate_court/lever/gate", builder, layout.anchor(&"lever"), {
+		"drives": [{"part": "gate_court/gate/main", "pose": String(OPEN)}],
+		"mode": "toggle",
+	})
+	builder.puzzle("gate_court/puzzle/gate").element("gate_court/lever/gate").element("gate_court/gate/main") \
+			.state("gate", ["shut", "open"]) \
+			.rule({"element": "gate_court/lever/gate", "pose": "on"},
+					{"set": {"gate": "open"}, "move": {"gate_court/gate/main": String(OPEN)}}) \
+			.rule({"element": "gate_court/lever/gate", "pose": "rest"},
+					{"set": {"gate": "shut"}, "move": {"gate_court/gate/main": "rest"}}) \
+			.goal({"gate": "open"})
 
 
 # --- the ground -----------------------------------------------------------------------------------
@@ -488,14 +527,20 @@ func _passage() -> void:
 	_grid(Vector3(lo, 0, p0), Vector3(length, 0, 0), Vector3(0, _spring, 0), Vector3.BACK)
 	_grid(Vector3(lo, 0, p1), Vector3(length, 0, 0), Vector3(0, _spring, 0), Vector3.FORWARD)
 	var columns: int = maxi(1, ceili(length / FACE_STEP))
+	# The portcullis's slot (story 054): the vault's column the leaf rises through is drawn but
+	# collides with nothing, so the leaf runs up into the masonry above the crown, as a real one
+	# runs up its slot; no body reaches the vault's height in the passage.
+	var slot_lo: float = _mouth.x + GATE_IN
+	var slot_hi: float = slot_lo + GATE_THICK
 	for i: int in columns:
 		var x0: float = lo + length * i / columns
 		var x1: float = lo + length * (i + 1) / columns
+		var solid: bool = x1 <= slot_lo or x0 >= slot_hi
 		for k: int in VAULT_SEGMENTS:
 			var a0: Vector3 = _arch(x0, k)
 			var b0: Vector3 = _arch(x0, k + 1)
 			var inward: Vector3 = Vector3(0, _spring, _mouth.z) - Vector3(0, (a0.y + b0.y) * 0.5, (a0.z + b0.z) * 0.5)
-			_b.quad(SHADER, a0, b0, _arch(x1, k + 1), _arch(x1, k), inward)
+			_b.quad(SHADER, a0, b0, _arch(x1, k + 1), _arch(x1, k), inward, solid)
 
 
 # The portcullis, a closed timber leaf `GATE_IN` in from the outer mouth and `GATE_THICK` through,

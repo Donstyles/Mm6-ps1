@@ -13,7 +13,8 @@
 ## A lever `toggle` swaps `rest` and `on`; a `latch` goes `rest` to `on` only. A `hold` plate goes
 ## `down` when used and back to `rest` when the party leaves its piece, firing its `rest` rules.
 ##
-## **Firing** an element's arrival at a pose applies every rule of that element and pose whose
+## **Firing** is `PuzzleEval`'s (place pipeline story 054 lead ruling 2), the run's own rules, so
+## the search and the run agree: an element's arrival at a pose applies every rule of that element and pose whose
 ## conditions hold on the variables as they stood when it arrived, in call order (so a pair of rules
 ## that open a shut gate and shut an open one do not undo each other); a `move` sets the part's pose,
 ## and a counterweight whose partner moves follows to its paired pose and fires its own rules.
@@ -35,9 +36,9 @@ const PREFIX: String = "puzzle solve"
 ## A lever's thrown pose and a plate's pose under weight, as the kit names them.
 const LEVER_ON: StringName = &"on"
 const PLATE_DOWN: StringName = &"down"
-## The most arrivals one use may fire, counterweights following included. Not a tuning value: a
-## guard against rules that drive each other for ever; past it the use is a fault.
-const EVENTS_MAX: int = 64
+## The most arrivals one use may fire, counterweights following included: `PuzzleEval`'s, which
+## fires every use (place pipeline story 054 lead ruling 2); past it the use is a fault.
+const EVENTS_MAX: int = PuzzleEval.EVENTS_MAX
 ## The largest key a state may encode to.
 const KEY_MAX: int = 1 << 62
 
@@ -60,17 +61,11 @@ var _elem_poses: Array[Array] = []
 var _elem_kind: Array[StringName] = []
 var _elem_mode: PackedStringArray = PackedStringArray()
 var _elem_piece: PackedInt32Array = PackedInt32Array()
-var _cw_partner: PackedInt32Array = PackedInt32Array()
-var _cw_pairs: Array[Dictionary] = []
+# The puzzle's evaluator: its names resolved to indices, and its firing.
+var _eval: PuzzleEval = null
 # Per gate: -1 always open, -2 always shut, else the element whose pose opens it.
 var _gate_elem: PackedInt32Array = PackedInt32Array()
 var _gate_open: Array[PackedByteArray] = []
-# Rules: element, pose, then [var, value, ...] conditions, sets, and [element, pose, ...] moves.
-var _rule_elem: PackedInt32Array = PackedInt32Array()
-var _rule_pose: PackedInt32Array = PackedInt32Array()
-var _rule_if: Array[PackedInt32Array] = []
-var _rule_set: Array[PackedInt32Array] = []
-var _rule_move: Array[PackedInt32Array] = []
 var _goal: PackedInt32Array = PackedInt32Array()
 var _radix: PackedInt64Array = PackedInt64Array()
 var _graph: RouteGraph = null
@@ -117,11 +112,7 @@ func solve(puzzle: PuzzleInfo, graph: RouteGraph, gate_parts: Array[StringName],
 	_graph = graph
 	_drops = drops
 	_resolve(puzzle, gate_parts, parts, triggers, trigger_pieces, in_any)
-	var start: PackedInt32Array = PackedInt32Array()
-	for v: int in _var_names.size():
-		start.append(0)
-	for e: int in _elem_ids.size():
-		start.append(maxi(_elem_poses[e].find(PlacePart.REST), 0))
+	var start: PackedInt32Array = _eval.start_state()
 	var piece: int = start_piece
 	if piece < 0:
 		for e: int in _elem_ids.size():
@@ -150,51 +141,19 @@ func solve(puzzle: PuzzleInfo, graph: RouteGraph, gate_parts: Array[StringName],
 # Resolves the puzzle's names to indices.
 func _resolve(puzzle: PuzzleInfo, gate_parts: Array[StringName], parts: Array[PlacePart],
 		triggers: Array[PlacementInfo], trigger_pieces: Dictionary[String, int], in_any: Dictionary[String, bool]) -> void:
-	_var_names = PackedStringArray()
-	_var_values = []
-	for state: PuzzleState in puzzle.states:
-		_var_names.append(state.name)
-		_var_values.append(state.values)
-	_elem_ids = PackedStringArray()
-	_elem_poses = []
-	_elem_kind = []
-	_elem_mode = PackedStringArray()
+	_eval = PuzzleEval.new(puzzle, parts, triggers)
+	_var_names = _eval.var_names
+	_var_values = _eval.var_values
+	_elem_ids = _eval.element_ids
+	_elem_poses = _eval.element_poses
+	_elem_kind = _eval.element_kinds
+	_elem_mode = _eval.element_modes
 	_elem_piece = PackedInt32Array()
-	_cw_partner = PackedInt32Array()
-	_cw_pairs = []
 	var by_part: Dictionary[String, PlacePart] = {}
 	for part: PlacePart in parts:
 		by_part[String(part.id)] = part
-	var by_trigger: Dictionary[String, PlacementInfo] = {}
-	for info: PlacementInfo in triggers:
-		by_trigger[info.id] = info
-	for element: String in puzzle.elements:
-		if not by_part.has(element) or _elem_ids.has(element):
-			continue
-		var names: Array[StringName] = by_part[element].pose_names()
-		if not names.has(PlacePart.REST):
-			names.push_front(PlacePart.REST)
-		_elem_ids.append(element)
-		_elem_poses.append(names)
-		var info: PlacementInfo = by_trigger.get(element)
-		_elem_kind.append(info.kind if info != null else &"")
-		_elem_mode.append(str(info.data.get("mode", "")) if info != null else "")
-		_elem_piece.append(trigger_pieces.get(element, -1) if info != null else -1)
 	for e: int in _elem_ids.size():
-		var partner: int = -1
-		var pairs: Dictionary = {}
-		if _elem_kind[e] == &"counterweight":
-			var info: PlacementInfo = by_trigger[_elem_ids[e]]
-			partner = _elem_ids.find(str(info.data.get("partner", "")))
-			var given: Variant = info.data.get("pairs", {})
-			if partner >= 0 and given is Dictionary:
-				for own: Variant in given:
-					var mine: int = _elem_poses[e].find(StringName(str(own)))
-					var theirs: int = _elem_poses[partner].find(StringName(str((given as Dictionary)[own])))
-					if mine >= 0 and theirs >= 0:
-						pairs[theirs] = mine
-		_cw_partner.append(partner)
-		_cw_pairs.append(pairs)
+		_elem_piece.append(trigger_pieces.get(_elem_ids[e], -1) if _elem_kind[e] != &"" else -1)
 	_gate_elem = PackedInt32Array()
 	_gate_open = []
 	for gate_id: StringName in gate_parts:
@@ -210,43 +169,7 @@ func _resolve(puzzle: PuzzleInfo, gate_parts: Array[StringName], parts: Array[Pl
 		else:
 			_gate_elem.append(-1)
 		_gate_open.append(mask)
-	_rule_elem = PackedInt32Array()
-	_rule_pose = PackedInt32Array()
-	_rule_if = []
-	_rule_set = []
-	_rule_move = []
-	for rule: PuzzleRule in puzzle.rules:
-		var e: int = _elem_ids.find(rule.element)
-		var p: int = _elem_poses[e].find(StringName(rule.pose)) if e >= 0 else -1
-		var conditions: PackedInt32Array = _settings(rule.conditions)
-		var sets: PackedInt32Array = _settings(rule.sets)
-		var moves: PackedInt32Array = PackedInt32Array()
-		var whole: bool = e >= 0 and p >= 0 and conditions.size() == rule.conditions.size() * 2 \
-				and sets.size() == rule.sets.size() * 2
-		for move: PuzzleSetting in rule.moves:
-			var m: int = _elem_ids.find(move.key)
-			var q: int = _elem_poses[m].find(StringName(move.value)) if m >= 0 else -1
-			whole = whole and q >= 0
-			moves.append_array([m, q])
-		if not whole:
-			continue
-		_rule_elem.append(e)
-		_rule_pose.append(p)
-		_rule_if.append(conditions)
-		_rule_set.append(sets)
-		_rule_move.append(moves)
-	_goal = _settings(puzzle.goal)
-
-
-# The settings as [variable, value, ...]; one left out names no variable or value.
-func _settings(settings: Array[PuzzleSetting]) -> PackedInt32Array:
-	var out: PackedInt32Array = PackedInt32Array()
-	for setting: PuzzleSetting in settings:
-		var v: int = _var_names.find(setting.key)
-		var value: int = _var_values[v].find(setting.value) if v >= 0 else -1
-		if value >= 0:
-			out.append_array([v, value])
-	return out
+	_goal = _eval.goal
 
 
 # The layered 0-1 search from `start`, then the checks of ruling 7.
@@ -469,42 +392,11 @@ func _leave(state: PackedInt32Array, from: int, to: int) -> void:
 			_fire(state, e, rest)
 
 
-# Fires element `element` arriving at pose `pose` in `state`: its rules, and the counterweights
-# that follow the parts they move.
+# Fires element `element` arriving at pose `pose` in `state` through the evaluator: its rules, and
+# the counterweights that follow the parts they move; past `EVENTS_MAX` arrivals a fault.
 func _fire(state: PackedInt32Array, element: int, pose: int) -> void:
-	var base: int = _var_names.size()
-	var events: PackedInt32Array = PackedInt32Array([element, pose])
-	var head: int = 0
-	while head < events.size():
-		if head / 2 >= EVENTS_MAX:
-			_fire_fault = true
-			return
-		var e: int = events[head]
-		var p: int = events[head + 1]
-		head += 2
-		var before: PackedInt32Array = state.slice(0, base)
-		for r: int in _rule_elem.size():
-			if _rule_elem[r] != e or _rule_pose[r] != p:
-				continue
-			var holds: bool = true
-			var conditions: PackedInt32Array = _rule_if[r]
-			for c: int in conditions.size() / 2:
-				holds = holds and before[conditions[c * 2]] == conditions[c * 2 + 1]
-			if not holds:
-				continue
-			var sets: PackedInt32Array = _rule_set[r]
-			for c: int in sets.size() / 2:
-				state[sets[c * 2]] = sets[c * 2 + 1]
-			var moves: PackedInt32Array = _rule_move[r]
-			for c: int in moves.size() / 2:
-				var m: int = moves[c * 2]
-				state[base + m] = moves[c * 2 + 1]
-				for w: int in _elem_ids.size():
-					if _cw_partner[w] == m and _cw_pairs[w].has(moves[c * 2 + 1]):
-						var own: int = _cw_pairs[w][moves[c * 2 + 1]]
-						if state[base + w] != own:
-							state[base + w] = own
-							events.append_array([w, own])
+	if not _eval.fire(state, element, pose):
+		_fire_fault = true
 
 
 # True when every goal setting holds in `state`.

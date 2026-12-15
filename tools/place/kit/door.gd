@@ -84,6 +84,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	made += PlaceKitIron.block(builder, shader, frame, Vector3(-hw, height, -fd), Vector3(hw, top, fd), k.face_step)
 	var kept_tile: String = builder.current_tile()
 	builder.part(String(piece_name), PART_KIND)
+	builder.move_seconds(_knobs.door_seconds)
 	builder.travel((frame.basis.z.normalized() - frame.basis.x.normalized()) * (width - 2.0 * g))
 	var hinge: Vector3 = Vector3(-hw + g, 0.0, t * 0.5)
 	var swing: Transform3D = Transform3D(Basis(Vector3.UP, -deg_to_rad(k.door_swing)), Vector3.ZERO)

@@ -82,6 +82,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	builder.part(String(piece_name), PART_KIND)
 	var sink: Vector3 = -frame.basis.y.normalized() * k.plate_sink
 	builder.travel(sink)
+	builder.move_seconds(_knobs.plate_seconds)
 	builder.pose(String(piece_name), DOWN, Transform3D(Basis.IDENTITY, sink))
 	builder.tile(k.iron_tile)
 	builder.ground(StringName(k.plate_ground))

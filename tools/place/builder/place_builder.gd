@@ -263,6 +263,20 @@ func open_poses(pose_names: Array[StringName]) -> void:
 	_parts[_part].open_poses = pose_names.duplicate()
 
 
+## Declares the open part's time for a full move between two of its poses, seconds (place pipeline
+## story 054 lead ruling 3): `PlacePart.move_seconds`, which the run moves it by. A kit piece sets
+## it from its knobs. Refused when no part is open or `seconds` is not above 0.
+func move_seconds(seconds: float) -> void:
+	_begin(&"move_seconds")
+	if _part < 0:
+		_refuse("no part is open")
+		return
+	if not seconds > 0.0:
+		_refuse("part '%s': move_seconds %s is not above 0" % [_parts[_part].id, seconds])
+		return
+	_parts[_part].move_seconds = seconds
+
+
 ## Records pose `pose_name` of part `part_id` (place pipeline story 050, lead ruling 1): `move`
 ## is the rigid move, in the place's space, that takes the part from where it is built to that pose
 ## (a door's swing about its hinge, a lift's climb). The part bake turns it into

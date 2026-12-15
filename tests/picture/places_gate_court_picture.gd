@@ -579,7 +579,7 @@ func _draw(from: Vector3, to: Vector3, gate_open: bool, lift: float = 0.0, figur
 		if part_scene != null:
 			var node: Node3D = part_scene.instantiate() as Node3D
 			node.transform = part.rest_transform
-			if gate_open:
+			if gate_open and part.id == &"gate_court/gate/main":
 				node.transform.origin += Vector3.UP * lift
 			viewport.add_child(node)
 	if figure != Vector3.ZERO:

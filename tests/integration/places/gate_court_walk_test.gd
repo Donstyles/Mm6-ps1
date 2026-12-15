@@ -45,6 +45,7 @@ const LISTED_WARNINGS: Array[String] = [
 ## The ids the manifest must hold.
 const GATE_ID: StringName = &"gate_court/gate/main"
 const ARRIVAL_ID: String = "gate_court/arrival/road"
+const LEVER_ID: StringName = &"gate_court/lever/gate"
 ## The walk: one world step, the walking speed (m/s) and the steps a leg may take at most.
 const STEP: float = 1.0 / 60.0
 const SPEED: float = 3.0
@@ -132,10 +133,13 @@ func test_the_gate_court_bakes_with_exit_0_no_unlisted_warning_and_the_manifests
 	ids.sort()
 	assert_eq(ids, ["0_0", "1_0"] as Array[String], "the cells either side of x = 64")
 	assert_eq(manifest.nav_classes.size(), 4, "4 size classes")
-	assert_eq(manifest.parts.size(), 1, "1 part")
-	if manifest.parts.size() == 1:
+	# Place pipeline story 054: the gate's lever on the walkway is the second part.
+	assert_eq(manifest.parts.size(), 2, "2 parts")
+	if manifest.parts.size() == 2:
 		assert_eq(manifest.parts[0].id, GATE_ID, "the gate")
 		assert_eq(manifest.parts[0].style, PlacePart.Style.MOVER, "the gate is a mover")
+		assert_eq(manifest.parts[1].id, LEVER_ID, "the gate's lever")
+		assert_eq(manifest.parts[1].kind, &"lever", "the lever is a lever")
 	assert_eq(manifest.rooms.size(), 2, "2 rooms")
 	assert_eq(manifest.openings.size(), 1, "1 opening")
 	var arrivals: Array[String] = []

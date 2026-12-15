@@ -49,6 +49,11 @@ enum Style {
 ## pose its deck spans the way in. Empty for a part whose piece names none. The puzzle search reads
 ## it: a gated edge is open while its part, a puzzle element, stands in one of these poses.
 @export var open_poses: Array[StringName] = []
+## The time, seconds, for a full move between two of its poses (place pipeline story 054 lead ruling
+## 3), set by its kit piece from its knobs (or by its place script from a layout knob): the run's
+## owner moves it along `pose_between` by `delta / move_seconds` a frame. Zero for a part with no
+## pose but rest. Baked data, saved in the manifest.
+@export var move_seconds: float = 0.0
 
 ## The name of the pose a part is built in.
 const REST: StringName = &"rest"
