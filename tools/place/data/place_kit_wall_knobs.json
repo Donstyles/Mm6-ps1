@@ -1,0 +1,31 @@
+{
+	"schema": 1,
+	"rows": {
+		"kept": {
+			"course_min": 0.3,
+			"course_max": 0.5,
+			"stone_min": 0.55,
+			"stone_max": 1.05,
+			"corner_min": 1.1,
+			"corner_max": 1.5,
+			"joint_offset_min": 0.15,
+			"joint_half": 0.01,
+			"bevel": 0.025,
+			"face_back": 0.04,
+			"bed_sink": 0.02,
+			"proud_spread": 0.015,
+			"corner_jitter": 0.015,
+			"foot_sink": 0.3,
+			"lean_max": 0.01,
+			"bulge_min": 0.003,
+			"bulge_max": 0.01,
+			"out_of_true_max": 0.02,
+			"top_spread": 0.04,
+			"top_tilt_max_deg": 3.0,
+			"break_share": 0.2,
+			"break_drop_min": 0.2,
+			"break_drop_max": 0.4,
+			"core_step": 1.5
+		}
+	}
+}

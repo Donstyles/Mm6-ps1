@@ -843,9 +843,21 @@ func call_count(method: StringName) -> int:
 	return _counts.get(method, 0)
 
 
-## Returns one line for each refused call, in call order.
+## Returns one line for each refused call and each `add_problem` line, in call order.
 func errors() -> PackedStringArray:
 	return _errors.duplicate()
+
+
+## Adds `line` to `errors()` and so to `check()`, failing the bake by it: a kit piece over its
+## triangle budget names itself and its count here (place pipeline story 041).
+func add_problem(line: String) -> void:
+	_errors.append(line)
+
+
+## Returns the name of the current room, or "" when none is current: what a call that lays faces
+## in other rooms (a kit wall between two rooms, story 041) makes current again when it is done.
+func current_room() -> StringName:
+	return _rooms[_room].name if _room >= 0 else &""
 
 
 ## Returns every refusal, then each flight with too little head room (`WornStone.head_room`), then
