@@ -195,7 +195,7 @@ func floor_body() -> NavClass:
 ## slopes into `lines`, casting in `space` against `collision`'s bodies (after `add_bodies`).
 func run(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, cells: Array[Vector2i],
 		place_cell_size: float, space: RID, parts: Array[PlacePart] = []) -> void:
-	var faces: PackedVector3Array = PlaceNavBake.ground_faces(triangles)
+	var faces: PackedVector3Array = PlaceNavBake.ground_faces(triangles, _nav.left_out)
 	var state: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(space)
 	var mask: int = PlaceCollisionBake.LAYER_CHUNK | PlaceCollisionBake.LAYER_BODY_ONLY
 	var cell_triangles: int = 0

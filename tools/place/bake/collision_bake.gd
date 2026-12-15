@@ -117,6 +117,50 @@ func build(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 			_add_chunk(mesh, cell, group, unknown)
 
 
+## Adds `faces` (three corners a triangle; the deep water's edge walls, story 027) as `body_only`
+## chunks (ADR-0010 Decision 7: layer 3), one a cell of their middles in cell order, each with the
+## one ground kind `kind`, no `face_light` and no builder triangle behind its faces (-1). A cell
+## with no other collision is added to `cells`; more than `collision_chunk_max` faces in a cell
+## are split as `halve` would not (walls carry no mesh), so they fail like any chunk over the cap.
+func add_body_only(faces: PackedVector3Array, kind: StringName) -> void:
+	var lists: Dictionary[Vector2i, PackedVector3Array] = {}
+	for f: int in faces.size() / 3:
+		var mid: Vector3 = (faces[f * 3] + faces[f * 3 + 1] + faces[f * 3 + 2]) / 3.0
+		var cell: Vector2i = Vector2i(floori(mid.x / _cell_size), floori(mid.z / _cell_size))
+		if not lists.has(cell):
+			lists[cell] = PackedVector3Array()
+		lists[cell].append_array(faces.slice(f * 3, f * 3 + 3))
+	var order: Array[Vector2i] = lists.keys()
+	order.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.x < q.x or (p.x == q.x and p.y < q.y))
+	for cell: Vector2i in order:
+		var list: PackedVector3Array = lists[cell]
+		var count: int = list.size() / 3
+		if count > _chunk_max:
+			errors.append("collision: cell %s has %d edge-wall triangles, over collision_chunk_max %d"
+					% [PlaceCellWriter.cell_id(cell), count, _chunk_max])
+		if not cells.has(cell):
+			cells.append(cell)
+			cells.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.x < q.x or (p.x == q.x and p.y < q.y))
+		place_cells[cell] = true
+		var chunk: CellChunk = CellChunk.new()
+		chunk.body_only = true
+		chunk.ground_kinds = [kind] as Array[StringName]
+		chunk.ground_face_ends = PackedInt32Array([count])
+		chunk.triangle_count = count
+		var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(list)
+		var none: PackedInt32Array = PackedInt32Array()
+		none.resize(count)
+		none.fill(-1)
+		chunk_cells.append(cell)
+		chunks.append(chunk)
+		shapes.append(shape)
+		face_triangles.append(none)
+		face_sources.append(none.duplicate())
+		triangle_count += count
+
+
 ## Returns the indices into `chunks` of `cell`'s chunks, in order.
 func chunks_of(cell: Vector2i) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
@@ -221,7 +265,11 @@ func free_bodies() -> void:
 ## collision and no candidate is a fault naming it.
 func choose_probes(space: RID) -> void:
 	for cell: Vector2i in cells:
-		var probe: CellProbe = PlaceProbes.choose(space, chunks_of(cell), bodies, shapes)
+		var own: PackedInt32Array = PackedInt32Array()
+		for j: int in chunks_of(cell):
+			if not chunks[j].body_only:
+				own.append(j)
+		var probe: CellProbe = PlaceProbes.choose(space, own, bodies, shapes)
 		if probe == null:
 			errors.append("collision: cell %s has collision and no probe: no triangle whose ray from %s m out hits it first, %s m inside its edges, with nothing behind it (ADR-0001 Decision 14)"
 					% [PlaceCellWriter.cell_id(cell), PlaceProbes.OUT, PlaceProbes.INSIDE])

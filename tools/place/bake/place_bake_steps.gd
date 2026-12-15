@@ -441,6 +441,11 @@ class StepCollision:
 		if walked > 0:
 			context.report.note("walked light: %d walked-only corners took the drawn surface's light (ADR-0001 Amendment 2026-12-14 (e))" % walked)
 		collision.build(mesh, builder.triangles())
+		var walls: PackedVector3Array = builder.edge_walls()
+		collision.add_body_only(walls, PlaceTerrainWater.DEEP)
+		if not walls.is_empty():
+			context.report.note("collision: %d edge-wall triangles on deep water's edge, body only (ADR-0010 Decision 7)"
+					% (walls.size() / 3))
 		if collision.errors.is_empty():
 			collision.add_bodies(context.space)
 			collision.choose_probes(context.space)
@@ -489,10 +494,12 @@ class StepNav:
 		var problems: PackedStringArray = PackedStringArray()
 		var nav: PlaceNavBake = PlaceNavBake.read_file(PlaceNavBake.FILE, problems)
 		var refused: Array[StringName] = PlaceNavBake.refused_kinds(GROUND_KINDS_PATH, problems)
+		var left_out: Array[StringName] = PlaceWorldMeasureCheck.kinds_with(GROUND_KINDS_PATH, "cannot_stand", problems)
 		for line: String in problems:
 			context.report.fail(line)
 		if nav == null or not problems.is_empty():
 			return
+		nav.left_out = left_out
 		var cells: Array[Vector2i] = collision.place_cells.keys()
 		cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
 		var size: float = context.bake_knobs.cell_size

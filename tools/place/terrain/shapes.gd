@@ -35,11 +35,11 @@ class_name PlaceTerrainShape
 extends RefCounted
 
 ## What a shape does.
-enum Kind { RIDGE, VALLEY, PASS, BASIN, CLIFF, CRAG, ROAD }
+enum Kind { RIDGE, VALLEY, PASS, BASIN, CLIFF, CRAG, ROAD, POND, RIVER }
 
 ## The `shape` setting's words, in `Kind` order.
 const KIND_NAMES: Array[StringName] = [&"ridge", &"valley", &"pass", &"basin", &"cliff", &"crag",
-		&"road"]
+		&"road", &"pond", &"river"]
 ## The settings every shape must carry.
 const REQUIRED: Array[StringName] = [&"shape", &"width", &"height", &"falloff"]
 ## The optional setting only a cliff or crag may carry.
@@ -53,11 +53,19 @@ const SHOULDER: StringName = &"shoulder"
 const ROAD_REQUIRED: Array[StringName] = [&"shape", &"width", &"ground"]
 ## The ground kinds a road may name (story 025, lead ruling 3): rows of `world_ground_kinds.json`.
 const ROAD_KINDS: Array[StringName] = [&"dirt_road", &"flagstone_path"]
+## The settings a pond must carry (story 027): its outline's points are the line's, closed.
+const POND_REQUIRED: Array[StringName] = [&"shape", &"surface", &"depth"]
+## The settings a river must carry (story 027): it flows from the line's first point to its last.
+const RIVER_REQUIRED: Array[StringName] = [&"shape", &"width", &"depth"]
 ## Two points nearer than this in plan are one point, metres.
 const SAME_POINT: float = 1e-6
 
 ## The line's or mark's name.
 var shape_name: StringName = &""
+## A pond's surface height, metres (story 027); a river's is read from its banks.
+var surface: float = 0.0
+## A pond's or river's deepest bed under its surface, metres (story 027).
+var depth: float = 0.0
 ## What it does.
 var kind: Kind = Kind.RIDGE
 ## Its width, metres: across the line for most shapes, from the line for a cliff.
@@ -124,6 +132,8 @@ static func from_settings(name_of: StringName, points: PackedVector3Array, setti
 		shape.kind = KIND_NAMES.find(StringName(word)) as Kind
 	if shape.kind == Kind.ROAD and problems.size() == before:
 		return _road_from_settings(shape, points, settings, knobs, problems)
+	if (shape.kind == Kind.POND or shape.kind == Kind.RIVER) and problems.size() == before:
+		return _water_from_settings(shape, points, settings, problems)
 	for field: StringName in [&"width", &"height", &"falloff"] as Array[StringName]:
 		var value: Variant = settings.get(String(field))
 		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
@@ -222,6 +232,31 @@ func is_cliff() -> bool:
 ## Returns true for a road (story 025), which the field lays after every other shape.
 func is_road() -> bool:
 	return kind == Kind.ROAD
+
+
+## Returns true for a pond or a river (story 027), which the field lays after the roads.
+func is_water() -> bool:
+	return kind == Kind.POND or kind == Kind.RIVER
+
+
+## Returns true when (`x`, `z`) lies inside the line's points taken as a closed outline (a pond's).
+func encloses(x: float, z: float) -> bool:
+	if x < min_x or x > max_x or z < min_z or z > max_z:
+		return false
+	var inside: bool = false
+	var count: int = _xs.size()
+	var j: int = count - 1
+	for i: int in count:
+		if (_zs[i] > z) != (_zs[j] > z) \
+				and x < (_xs[j] - _xs[i]) * (z - _zs[i]) / (_zs[j] - _zs[i]) + _xs[i]:
+			inside = not inside
+		j = i
+	return inside
+
+
+## Returns how far (`x`, `z`) is from the line, metres.
+func distance_to(x: float, z: float) -> float:
+	return _distance(x, z)
 
 
 ## Returns the line's segment count: one less than its points.
@@ -415,6 +450,51 @@ static func _road_from_settings(shape: PlaceTerrainShape, points: PackedVector3A
 	shape._reach = shape._half + shape.shoulder
 	shape._set_bounds()
 	return shape
+
+
+# A pond's or river's settings (story 027): a pond `shape`, `surface` and `depth`, its outline closed
+# back to its first point; a river `shape`, `width` and `depth`. The reach is set by
+# `PlaceTerrainWater`, which knows the bank.
+static func _water_from_settings(shape: PlaceTerrainShape, points: PackedVector3Array,
+		settings: Dictionary, problems: PackedStringArray) -> PlaceTerrainShape:
+	var before: int = problems.size()
+	var head: String = "terrain shape '%s':" % shape.shape_name
+	var pond: bool = shape.kind == Kind.POND
+	var wanted: Array[StringName] = POND_REQUIRED if pond else RIVER_REQUIRED
+	for field: StringName in wanted:
+		if field == &"shape":
+			continue
+		var value: Variant = settings.get(String(field))
+		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+			problems.append("%s '%s' is missing or not a number" % [head, field])
+		elif field != &"surface" and float(value) <= 0.0:
+			problems.append("%s '%s' is %s, not above 0" % [head, field, value])
+		else:
+			shape.set(field, float(value))
+	for key: Variant in settings:
+		if not wanted.has(StringName(str(key))):
+			problems.append("%s '%s' is not a %s setting" % [head, key, "pond" if pond else "river"])
+	var line: PackedVector3Array = points.duplicate()
+	if pond and line.size() > 0:
+		line.append(line[0])
+	shape._set_points(line)
+	if pond and shape._xs.size() < 4:
+		problems.append("%s a pond needs three points or more" % head)
+	elif not pond and shape._xs.size() < 2:
+		problems.append("%s a river needs two points or more" % head)
+	if problems.size() != before:
+		return null
+	shape._half = shape.width * 0.5
+	shape._inner = shape._half
+	shape._reach = shape._half
+	shape._set_bounds()
+	return shape
+
+
+## Sets how far past its line the water reaches, its bank included, and its bounds from it.
+func set_water_reach(reach_metres: float) -> void:
+	_reach = reach_metres
+	_set_bounds()
 
 
 # 1 within the flat middle, a smoothstep down to 0 at `_half`, 0 beyond.

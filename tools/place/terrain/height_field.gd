@@ -6,7 +6,9 @@
 ## The order: every ridge, valley, basin, cliff and crag is added, in the list's order; then each
 ## pass presses its saddle ceiling on that sum, in order; then the base and the noise are added;
 ## then each road (story 025, `PlaceTerrainRoad`) lays its strip and shoulders on that, in order,
-## its profile read from the ground the roads before it left.
+## its profile read from the ground the roads before it left; then each pond and river (story 027,
+## `PlaceTerrainWater`) cuts its bed and lays its bank on that, in order, a river's surface read
+## from the ground the roads and the waters before it left.
 ##
 ## **A pass grades its approaches** (story 023 ruling 3, story 024 ruling 1). Along its line the
 ## ground is the sum pressed by the saddle (the cut); where that profile climbs steeper than
@@ -41,6 +43,7 @@ var _passes: Array[PlaceTerrainShape] = []
 var _fills: Array[PackedFloat64Array] = []
 var _all_passes: PackedInt32Array = PackedInt32Array()
 var _roads: Array[PlaceTerrainRoad] = []
+var _waters: Array[PlaceTerrainWater] = []
 # The noise: its strength, each layer's frequency, weight (summing to 1) and 32-bit seed.
 var _amp: float = 0.0
 var _freqs: PackedFloat64Array = PackedFloat64Array()
@@ -56,7 +59,7 @@ func _init(shapes: Array[PlaceTerrainShape], knobs: PlaceTerrainKnobs, base_heig
 	_knobs = knobs
 	_shapes = shapes.duplicate()
 	for shape: PlaceTerrainShape in shapes:
-		if shape.is_road():
+		if shape.is_road() or shape.is_water():
 			continue
 		if shape.is_pass():
 			_passes.append(shape)
@@ -86,9 +89,19 @@ func _init(shapes: Array[PlaceTerrainShape], knobs: PlaceTerrainKnobs, base_heig
 		var road: PlaceTerrainRoad = PlaceTerrainRoad.new(shape, knobs)
 		var ground: PackedFloat64Array = PackedFloat64Array()
 		for at: Vector2 in road.sample_points():
-			ground.append(_height_of(at.x, at.y, _adds, _all_passes, _roads))
+			ground.append(_height_of(at.x, at.y, _adds, _all_passes, _roads, _waters))
 		road.set_ground(ground)
 		_roads.append(road)
+	for shape: PlaceTerrainShape in shapes:
+		if not shape.is_water():
+			continue
+		var water: PlaceTerrainWater = PlaceTerrainWater.new(shape, knobs)
+		if water.is_river():
+			var banks: PackedFloat64Array = PackedFloat64Array()
+			for at: Vector2 in water.bank_points():
+				banks.append(_height_of(at.x, at.y, _adds, _all_passes, _roads, _waters))
+			water.set_banks(banks)
+		_waters.append(water)
 
 
 ## Reads every terrain shape of `layout`: each line whose node metadata carries `shape`, then
@@ -119,7 +132,7 @@ static func shapes_from_layout(layout: PlaceLayout, knobs: PlaceTerrainKnobs, se
 
 ## Returns the ground's height at (`x`, `z`), metres.
 func height(x: float, z: float) -> float:
-	return _height_of(x, z, _adds, _all_passes, _roads)
+	return _height_of(x, z, _adds, _all_passes, _roads, _waters)
 
 
 ## Returns the height's rise per metre along x and z at (`x`, `z`), measured across
@@ -164,8 +177,12 @@ func sample_grid(origin_x: float, origin_z: float, step: float, count_x: int,
 		for road: PlaceTerrainRoad in _roads:
 			if z >= road.shape.min_z and z <= road.shape.max_z:
 				roads.append(road)
+		var waters: Array[PlaceTerrainWater] = []
+		for water: PlaceTerrainWater in _waters:
+			if z >= water.shape.min_z and z <= water.shape.max_z:
+				waters.append(water)
 		for i: int in count_x:
-			out[at] = _height_of(origin_x + i * step, z, adds, passes, roads)
+			out[at] = _height_of(origin_x + i * step, z, adds, passes, roads, waters)
 			at += 1
 	return out
 
@@ -178,6 +195,21 @@ func shapes() -> Array[PlaceTerrainShape]:
 ## Returns the roads (story 025), in order.
 func roads() -> Array[PlaceTerrainRoad]:
 	return _roads.duplicate()
+
+
+## Returns the ponds and rivers (story 027), in order.
+func waters() -> Array[PlaceTerrainWater]:
+	return _waters.duplicate()
+
+
+## Returns how deep water stands over a point at height `y` at (`x`, `z`): the surface's height
+## less `y`, for the last water whose surface is drawn there; -INF where none is.
+func water_depth(x: float, z: float, y: float) -> float:
+	var out: float = -INF
+	for water: PlaceTerrainWater in _waters:
+		if water.drawn_over(x, z):
+			out = water.level(x, z) - y
+	return out
 
 
 ## Returns the terrain knobs the field was made with.
@@ -208,10 +240,12 @@ func noise(x: float, z: float) -> float:
 
 
 func _height_of(x: float, z: float, adds: Array[PlaceTerrainShape], passes: PackedInt32Array,
-		roads: Array[PlaceTerrainRoad]) -> float:
+		roads: Array[PlaceTerrainRoad], waters: Array[PlaceTerrainWater]) -> float:
 	var y: float = _base + _shaped(x, z, adds, passes) + noise(x, z)
 	for road: PlaceTerrainRoad in roads:
 		y = road.height(x, z, y)
+	for water: PlaceTerrainWater in waters:
+		y = water.height(x, z, y)
 	return y
 
 

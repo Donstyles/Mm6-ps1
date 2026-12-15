@@ -46,6 +46,20 @@ _data = {
 }
 point_count = 2
 
+[sub_resource type="Curve3D" id="Curve3D_mere"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 95, 0, 6, 0, 0, 0, 0, 0, 0, 115, 0, 6, 0, 0, 0, 0, 0, 0, 115, 0, 20, 0, 0, 0, 0, 0, 0, 95, 0, 20),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_brook"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 44, 0, 12, 0, 0, 0, 0, 0, 0, 26, 0, 10, 0, 0, 0, 0, 0, 0, 6, 0, 14),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
 [node name="layout" type="Node3D"]
 script = ExtResource("1_proot")
 place_name = &"terrain_proving"
@@ -106,3 +120,19 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 14, 
 script = ExtResource("3_pmark")
 id = "terrain_proving/arrival/start"
 kind = &"arrival"
+
+[node name="mere" type="Path3D" parent="."]
+editor_description = "A shelving pond in the north-east (story 027): 20 by 14 m, its surface 0.4 m under the base, 1.5 m deep at most. A deck 0.5 m up crosses its west edge line, a bridge 1.8 m up its east."
+curve = SubResource("Curve3D_mere")
+script = ExtResource("4_pline")
+metadata/shape = "pond"
+metadata/surface = -0.4
+metadata/depth = 1.5
+
+[node name="brook" type="Path3D" parent="."]
+editor_description = "A river in the north-west (story 027), flowing west from the ridge's foot: 6 m wide, 0.9 m deep at most, its surface read from its banks."
+curve = SubResource("Curve3D_brook")
+script = ExtResource("4_pline")
+metadata/shape = "river"
+metadata/width = 6.0
+metadata/depth = 0.9

@@ -37,6 +37,15 @@
 		"road_step": 0.5,
 		"road_shoulder": 1.0,
 		"road_grade_max": 25.0,
-		"sun_road_clear": 20.0
+		"sun_road_clear": 20.0,
+		"water_shelf": 0.25,
+		"water_bank": 3.0,
+		"water_overlap": 0.5,
+		"water_step": 1.0,
+		"river_freeboard": 0.3,
+		"river_grade_max": 8.0,
+		"edge_wall_rise": 2.0,
+		"edge_wall_under_span": 0.01,
+		"edge_wall_sink": 0.1
 	}
 }

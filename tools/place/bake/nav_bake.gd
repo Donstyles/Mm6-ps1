@@ -63,6 +63,9 @@ var cell_height: float = 0.0
 ## The classes, in file order.
 var classes: Array[NavClass] = []
 ## One line a fault; the bake fails on any.
+## The ground kinds navigation never stands on (`cannot_stand`: deep water's surface and the bed
+## under it; ADR-0010 Decision 7, story 027), kept solid but wound to face down. Set before `bake`.
+var left_out: Array[StringName] = []
 var errors: PackedStringArray = PackedStringArray()
 ## The report's lines: navigation triangles per class.
 var lines: PackedStringArray = PackedStringArray()
@@ -158,7 +161,7 @@ func bake(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, cell
 	errors.append_array(check())
 	if not errors.is_empty():
 		return
-	var faces: PackedVector3Array = ground_faces(triangles)
+	var faces: PackedVector3Array = ground_faces(triangles, left_out)
 	var sorted: Array[Vector2i] = cells.duplicate()
 	sorted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
 	var counts: PackedInt64Array = PackedInt64Array()
@@ -192,14 +195,21 @@ func mesh_of(cell: Vector2i, k: int) -> NavigationMesh:
 	return row[k] if k < row.size() else null
 
 
-## Returns the faces of every triangle that collides, as `add_faces` takes them (corners a, b, c).
-static func ground_faces(triangles: Array[BuilderTriangle]) -> PackedVector3Array:
+## Returns the faces of every triangle that collides, as `add_faces` takes them (corners a, b, c),
+## but those of a ground kind in `left_out` (deep water, ADR-0010 Decision 7) wound the other way
+## (a, c, b): facing down they are never walkable, yet still solid, so no polygon stands on them
+## nor on any ground too little under them for the class's height (the wading bed under the deep
+## surface where the two cut the `wade_depth` line apart, story 027).
+static func ground_faces(triangles: Array[BuilderTriangle],
+		left_out: Array[StringName] = []) -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
 	for tri: BuilderTriangle in triangles:
-		if PlaceCollisionBake.collides(tri):
-			out.append(tri.a)
-			out.append(tri.b)
-			out.append(tri.c)
+		if not PlaceCollisionBake.collides(tri):
+			continue
+		var never: bool = left_out.has(tri.ground_kind)
+		out.append(tri.a)
+		out.append(tri.c if never else tri.b)
+		out.append(tri.b if never else tri.c)
 	return out
 
 

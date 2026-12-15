@@ -115,6 +115,27 @@ var road_grade_max: float = 0.0
 ## How near a road segment's plan direction may lie to the sun's ground direction, either way
 ## along it, before the bake warns, degrees (period-rendering story 016, ruling 2).
 var sun_road_clear: float = 0.0
+## How fast a pond's or river's bed falls from its water edge, metres down a metre in (story 027):
+## the shelf the edge walls stand on where it passes Movement's `wade_depth`.
+var water_shelf: float = 0.0
+## How wide the bank is that blends from a water's edge, at its surface, back into the ground, metres.
+var water_bank: float = 0.0
+## How far a water's drawn surface reaches past its edge, under the bank, metres, so no gap shows.
+var water_overlap: float = 0.0
+## The side of the grid a water's surface is meshed on, metres.
+var water_step: float = 0.0
+## How far a river's surface lies under the running minimum of its banks, metres (lead ruling 4).
+var river_freeboard: float = 0.0
+## The steepest a river's surface may fall along its line, degrees: a steeper stretch fails the
+## bake (a fall is a waterfall, story 030).
+var river_grade_max: float = 0.0
+## How high an edge wall stands above the water's surface, metres (ADR-0010 Decision 7).
+var edge_wall_rise: float = 0.0
+## How far under the lowest face of anything spanning the edge line an edge wall ends, metres
+## (ADR-0010 Decision 7).
+var edge_wall_under_span: float = 0.0
+## How far under the bed an edge wall's foot goes, metres, so the bed's own triangles leave no gap.
+var edge_wall_sink: float = 0.0
 
 
 ## Returns the field names, in file order.
@@ -127,7 +148,9 @@ static func fields() -> Array[StringName]:
 			&"terrain_line_reach", &"terrain_fine_step", &"terrain_tolerance", &"cliff_fine_reach",
 			&"rock_deg", &"rim_height", &"terrain_edge_clear", &"road_cross_fall", &"road_fall_side",
 			&"road_smooth_length", &"road_step", &"road_shoulder", &"road_grade_max",
-			&"sun_road_clear"] as Array[StringName]
+			&"sun_road_clear", &"water_shelf", &"water_bank", &"water_overlap", &"water_step",
+			&"river_freeboard", &"river_grade_max", &"edge_wall_rise", &"edge_wall_under_span",
+			&"edge_wall_sink"] as Array[StringName]
 
 
 ## Returns how many halvings take `big` to `small`, or -1 when no whole number of at most
@@ -202,6 +225,8 @@ static func from_dict(top: Dictionary, problems: PackedStringArray) -> PlaceTerr
 		problems.append("place_terrain_knobs: 'road_grade_max' is not under 'max_slope'")
 	if knobs.sun_road_clear >= 90.0:
 		problems.append("place_terrain_knobs: 'sun_road_clear' is not under 90")
+	if knobs.river_grade_max >= knobs.max_slope:
+		problems.append("place_terrain_knobs: 'river_grade_max' is not under 'max_slope'")
 	if halvings(knobs.terrain_step, knobs.terrain_line_step) < 0 \
 			or halvings(knobs.terrain_line_step, knobs.terrain_fine_step) < 0:
 		problems.append("place_terrain_knobs: 'terrain_step', 'terrain_line_step' and 'terrain_fine_step' are not each the last halved 0 to %d times" % MAX_HALVINGS)

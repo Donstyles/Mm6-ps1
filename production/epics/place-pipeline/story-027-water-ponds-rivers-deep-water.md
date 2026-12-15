@@ -1,13 +1,13 @@
 # Story 027: Ponds and rivers are water planes on shelving banks, deep water is a collision top with edge walls, and a river only runs downhill
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: L
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,10 +34,10 @@ Decision 14's deep water and ADR-0010 Decision 7: the script builds water under 
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a shelving pool, **THEN** deep faces have kind `deep_water`, the edge walls stand on the `wade_depth` line, and navigation has no polygon over the deep part.
-- [ ] **GIVEN** a deck 0.5 m above the water crossing the edge line, **THEN** the wall ends 0.01 m below the deck's lowest face there and 2 m above the surface beside it.
-- [ ] **GIVEN** a river line, **THEN** its surface height never rises along the flow and the bank meets it within 0.1 m; a pond's surface is flat.
-- [ ] **GIVEN** a body wading under a bridge, **THEN** it is stopped at the edge; one on the deck meets nothing.
+- [x] **GIVEN** a shelving pool, **THEN** deep faces have kind `deep_water`, the edge walls stand on the `wade_depth` line, and navigation has no polygon over the deep part.
+- [x] **GIVEN** a deck 0.5 m above the water crossing the edge line, **THEN** the wall ends 0.01 m below the deck's lowest face there and 2 m above the surface beside it.
+- [x] **GIVEN** a river line, **THEN** its surface height never rises along the flow and the bank meets it within 0.1 m; a pond's surface is flat.
+- [x] **GIVEN** a body wading under a bridge, **THEN** it is stopped at the edge; one on the deck meets nothing.
 
 ---
 
@@ -71,7 +71,7 @@ Decision 14's deep water and ADR-0010 Decision 7: the script builds water under 
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/terrain_water_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: terrain_water_test.gd (10 tests: the cut, the running minimum, criteria 1 to 4 on the baked terrain_proving, criterion 4 by the real walker); full run 4,277 passed, 0 failed; bake_all 4 of 4; picture and culling checks passed
 
 ---
 
@@ -90,3 +90,10 @@ Decision 14's deep water and ADR-0010 Decision 7: the script builds water under 
 4. **A river never rises downstream.** Its surface height along the line is the running minimum of the bank heights, less a freeboard knob; the bank meets it within 0.1 m. A pond's surface is flat.
 5. **Prove it baked.** A test-only fixture with a shelving pool, a river, and a deck 0.5 m over the water crossing the edge line bakes through every step. Prefer adding to `terrain_proving` if its bake time and cell budgets allow; otherwise a new `water_proving`. Criterion 4 drives the real walker (`CylinderWalker`) on the baked collision, as ADR-0010's P9 spike did: wading under the deck is stopped at the edge; walking the deck meets nothing.
 6. Knobs (freeboard, river grade, anything new) live in `place_terrain_knobs.json`.
+
+## Lead rulings (2026-12-15, at close)
+
+7. **Edge walls are built at the collision step, not as builder triangles.** The builder records the `wade_depth` line in `water()`; the collision step builds the walls from it once the script is done, so a deck laid later is seen, and adds them as `body_only` chunks of kind `deep_water`. Nothing drawn, lit or navigated sees them.
+8. **`left_out` means never walkable, not absent.** Navigation keeps `cannot_stand` faces as solid but wound downward, so they are never walkable and nothing under them with less room than the agent's height is either. Dropping them left a wade-bed polygon under a deep surface where the bed's coarser mesh and the surface's 1 m grid cut the `wade_depth` line apart. Accepted: deep water is out of navigation from above and below.
+9. **Measured:** pond deep surface 238.4 m2 and wade 291.6 m2; wall tops 2 m over the surface, 0.01 m under each deck; the river falls 0.030 m over 38.5 m, banks within 0.0097 m; terrain_proving bakes in 19.9 s with 0 breaks of rule 25 and its largest collision chunk 2,270 of 2,500.
+10. **Follow-ups.** The decks are 0.1 m thick so the low deck's end is no riser; a real bridge comes from story 045. The bed's line and the walls can be a few centimetres apart (bed on the terrain mesh, walls on the surface grid); harmless today, watch it when water meets kit walls.

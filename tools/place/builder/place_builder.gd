@@ -76,6 +76,11 @@ var _test_only: bool = false
 var _mark_reader: Callable = Callable()
 # The zones and their boundaries (story 026), checked by the bake's `zones` step.
 var _zones: PlaceZones = PlaceZones.new()
+# The deep water's edge line (story 027): stretches at the surface, two points each, the bed's
+# height under each point, and the terrain knobs the walls take their figures from.
+var _water_edges: PackedVector3Array = PackedVector3Array()
+var _water_beds: PackedFloat64Array = PackedFloat64Array()
+var _water_knobs: PlaceTerrainKnobs = null
 
 
 ## Builds an empty builder for a place with seed `place_seed` and haze colour `place_haze`. Only
@@ -840,18 +845,35 @@ func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightFie
 		if not _ground_kinds.has(kind):
 			_refuse("terrain '%s': ground kind '%s' is not in world_ground_kinds.json" % [terrain_name, kind])
 			return 0
+	var wade_depth: float = 0.0
+	if not field.waters().is_empty():
+		var problems: PackedStringArray = PackedStringArray()
+		wade_depth = PlaceTerrainWater.read_wade_depth(PlaceTerrainWater.MOVEMENT_FILE, problems)
+		for line: String in problems:
+			_refuse("terrain '%s': %s" % [terrain_name, line])
+		if not problems.is_empty():
+			return 0
+		for water: PlaceTerrainWater in field.waters():
+			for line: String in water.grade_problems():
+				add_problem("terrain #%d '%s': %s" % [_call_number, terrain_name, line])
 	var was: StringName = _ground
 	var made: int = 0
 	var per_cell: Dictionary[Vector2i, int] = {}
 	for t: int in mesh.triangle_count():
 		var c: PackedVector3Array = mesh.corners(t)
-		_ground = mesh.kinds[t]
-		if _record(shader, c[0], c[1], c[2], true) == 0:
-			continue
-		made += 1
-		var mid: Vector3 = (c[0] + c[1] + c[2]) / 3.0
-		var cell: Vector2i = Vector2i(floori(mid.x / cell_size), floori(mid.z / cell_size))
-		per_cell[cell] = per_cell.get(cell, 0) + 1
+		var pieces: Array[PackedVector3Array] = [c]
+		var kinds: Array[StringName] = [mesh.kinds[t]]
+		if wade_depth > 0.0:
+			_bed_pieces(field, c, mesh.kinds[t], wade_depth, pieces, kinds)
+		for n: int in pieces.size():
+			var p: PackedVector3Array = pieces[n]
+			_ground = kinds[n]
+			if _record(shader, p[0], p[1], p[2], true) == 0:
+				continue
+			made += 1
+			var mid: Vector3 = (p[0] + p[1] + p[2]) / 3.0
+			var cell: Vector2i = Vector2i(floori(mid.x / cell_size), floori(mid.z / cell_size))
+			per_cell[cell] = per_cell.get(cell, 0) + 1
 	_ground = was
 	var most: int = budgets.limit(TERRAIN_BUDGET, 1.0)
 	var cells: Array[Vector2i] = []
@@ -862,6 +884,89 @@ func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightFie
 			add_problem("terrain #%d '%s': cell %d_%d has %d terrain triangles, over its budget of %d (%s)"
 					% [_call_number, terrain_name, cell.x, cell.y, per_cell[cell], most, TERRAIN_BUDGET])
 	return made
+
+
+# Replaces `pieces` and `kinds` (the terrain triangle `corners` of kind `kind`) with the triangle cut
+# on the `wade_depth` line under the field's water (story 027, lead ruling 2): a piece deeper than
+# it is `deep_water`, a shallower one under the surface `wade`, the rest keeps `kind`.
+func _bed_pieces(field: PlaceHeightField, corners: PackedVector3Array, kind: StringName,
+		wade_depth: float, pieces: Array[PackedVector3Array], kinds: Array[StringName]) -> void:
+	var depths: PackedFloat64Array = PackedFloat64Array()
+	var wet: bool = false
+	for p: Vector3 in corners:
+		var d: float = field.water_depth(p.x, p.z, p.y)
+		depths.append(d)
+		wet = wet or d > 0.0
+	if not wet:
+		return
+	var bed: PlaceTerrainWater.Cut = PlaceTerrainWater.cut(corners, depths, wade_depth)
+	pieces.clear()
+	kinds.clear()
+	for n: int in bed.pieces.size():
+		var p: PackedVector3Array = bed.pieces[n]
+		var mid: Vector3 = (p[0] + p[1] + p[2]) / 3.0
+		pieces.append(p)
+		if bed.deeper[n] == 1:
+			kinds.append(PlaceTerrainWater.DEEP)
+		elif field.water_depth(mid.x, mid.z, mid.y) > 0.0:
+			kinds.append(PlaceTerrainWater.WADE)
+		else:
+			kinds.append(kind)
+
+
+## Lays the surface of each of `field`'s ponds and rivers (story 027, lead rulings 1 to 3), drawn
+## with `shader` (`spatial_env_water`, whose look is period-rendering's) in the current room and
+## tile: meshed on the `water_step` grid and cut on Movement's `wade_depth` line (read from
+## `movement_tuning.json`), the deeper pieces solid with ground kind `deep_water`, the shallower
+## drawn only. The cuts' segments are kept as the edge line, for `edge_walls`. The current kind is
+## kept for the calls after. Refused: no field, or no `wade_depth`. Returns how many triangles it
+## made.
+func water(shader: StringName, water_name: StringName, field: PlaceHeightField) -> int:
+	_begin(&"water")
+	if not _shader_ok(shader):
+		return 0
+	if field == null:
+		_refuse("water '%s': no field" % water_name)
+		return 0
+	var problems: PackedStringArray = PackedStringArray()
+	var wade_depth: float = PlaceTerrainWater.read_wade_depth(PlaceTerrainWater.MOVEMENT_FILE, problems)
+	for line: String in problems:
+		_refuse("water '%s': %s" % [water_name, line])
+	if not problems.is_empty():
+		return 0
+	if not _ground_kinds.has(PlaceTerrainWater.DEEP) or not _ground_kinds.has(PlaceTerrainWater.WADE):
+		_refuse("water '%s': ground kinds '%s' and '%s' must be in world_ground_kinds.json"
+				% [water_name, PlaceTerrainWater.DEEP, PlaceTerrainWater.WADE])
+		return 0
+	_water_knobs = field.knobs()
+	var was: StringName = _ground
+	var made: int = 0
+	for body: PlaceTerrainWater in field.waters():
+		var surface: PlaceTerrainWater.Surface = body.surface_mesh(field.height, wade_depth)
+		for t: int in surface.deep.size():
+			var deep: bool = surface.deep[t] == 1
+			_ground = PlaceTerrainWater.DEEP if deep else PlaceTerrainWater.WADE
+			made += _record(shader, surface.corners[t * 3], surface.corners[t * 3 + 1],
+					surface.corners[t * 3 + 2], deep)
+		_water_edges.append_array(surface.edges)
+		_water_beds.append_array(surface.beds)
+	_ground = was
+	return made
+
+
+## Returns the deep water's edge line laid by `water`: stretches at the surface, two points each.
+func water_edges() -> PackedVector3Array:
+	return _water_edges
+
+
+## Returns the edge walls' faces (three corners a triangle; ADR-0010 Decision 7) on the edge line
+## laid by `water`, lowered under every solid face built so far that spans it
+## (`PlaceTerrainWater.edge_walls`): called by the collision step after the script, so a deck built
+## after the water is seen. Empty with no water.
+func edge_walls() -> PackedVector3Array:
+	if _water_knobs == null:
+		return PackedVector3Array()
+	return PlaceTerrainWater.edge_walls(_water_edges, _water_beds, _triangles, _water_knobs)
 
 
 ## Adds one bake line for each edge of `area` (west, east, north, south) that lies within `clear`

@@ -91,6 +91,8 @@ func test_a_cell_over_its_terrain_budget_fails_naming_the_cell_and_the_count() -
 	assert_eq(shipped.check(), PackedStringArray(), "the fixture keeps within the shipped budget")
 	var counts: Dictionary[String, int] = {}
 	for t: BuilderTriangle in shipped.triangles():
+		if t.call_name != &"terrain":
+			continue
 		var mid: Vector3 = t.middle()
 		var id: String = "%d_%d" % [floori(mid.x / CELL_SIZE), floori(mid.z / CELL_SIZE)]
 		counts[id] = counts.get(id, 0) + 1
@@ -112,6 +114,10 @@ func test_a_cell_over_its_terrain_budget_fails_naming_the_cell_and_the_count() -
 
 # --- criterion 3: ground kinds --------------------------------------------------------------------
 
+## Story 027: a bed face whose middle lies this near the wade_depth line in depth is not judged here.
+const WET_SLACK: float = 0.02
+
+
 func test_steep_faces_are_rock_gentle_faces_take_their_shapes_tag_and_the_rest_grass() -> void:
 	var builder: PlaceBuilder = _built_fixture()
 	var field: PlaceHeightField = _field(-1.0, false)
@@ -119,13 +125,23 @@ func test_steep_faces_are_rock_gentle_faces_take_their_shapes_tag_and_the_rest_g
 	var track: PlaceTerrainRoad = field.roads()[0]
 	var counts: Dictionary[StringName, int] = {}
 	var wrong: PackedStringArray = PackedStringArray()
+	var wade_depth: float = PlaceTerrainWater.read_wade_depth(PlaceTerrainWater.MOVEMENT_FILE, PackedStringArray())
 	for t: BuilderTriangle in builder.triangles():
+		if t.call_name != &"terrain":
+			continue
 		var n: Vector3 = (t.c - t.a).cross(t.b - t.a).normalized()
 		var steep: bool = rad_to_deg(acos(clampf(n.y, -1.0, 1.0))) > ROCK_DEG
 		var mid: Vector3 = t.middle()
 		var want: StringName = &"rock" if steep else (&"earth" if saddle.covers(mid.x, mid.z) else &"grass")
 		if track.inside(mid.x, mid.z):
 			want = track.shape.ground
+		# Story 027: the bed under the fixture's pond and river is wade or deep water, cut on the
+		# wade_depth line (terrain_water_test proves the cut; a piece beside the line is not judged).
+		var wet: float = field.water_depth(mid.x, mid.z, mid.y)
+		if wet > 0.0:
+			if absf(wet - wade_depth) < WET_SLACK:
+				continue
+			want = &"deep_water" if wet > wade_depth else &"wade"
 		counts[t.ground_kind] = counts.get(t.ground_kind, 0) + 1
 		if t.ground_kind != want and wrong.size() < 5:
 			wrong.append("%s at %s is %s, not %s" % [t.call_label(), PlaceBuilder.point_text(mid), t.ground_kind, want])
