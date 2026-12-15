@@ -1,0 +1,50 @@
+{
+	"schema": 1,
+	"timber_tile": "res://assets/art/world/tiles/timber.png",
+	"sizes": {
+		"small": {"front": 4.0, "depth": 5.0, "wall_height": 2.7, "thick": 0.5, "front_windows": 1, "side_windows": 0,
+				"back_windows": 0, "chimneys": 1},
+		"medium": {"front": 6.0, "depth": 8.0, "wall_height": 3.2, "thick": 0.55, "front_windows": 2, "side_windows": 1,
+				"back_windows": 1, "chimneys": 1},
+		"large": {"front": 9.0, "depth": 12.0, "wall_height": 3.8, "thick": 0.6, "front_windows": 2, "side_windows": 2,
+				"back_windows": 2, "chimneys": 2}
+	},
+	"wall": {
+		"course_min": 0.55,
+		"course_max": 0.8,
+		"face_step": 1.5,
+		"foot_sink": 0.3,
+		"lean_max": 0.012,
+		"bulge_max": 0.035,
+		"joint_jitter": 0.012,
+		"true_taper": 0.9,
+		"dressed_proud": 0.03,
+		"dressed_depth": 0.1,
+		"quoin_long": 0.55,
+		"jamb_long": 0.3,
+		"jamb_short": 0.2,
+		"jamb_rise_max": 1.1,
+		"lintel_height": 0.3,
+		"lintel_reach": 0.2,
+		"sill_height": 0.1,
+		"sill_proud": 0.06,
+		"sill_reach": 0.1,
+		"pier_min": 0.6
+	},
+	"door": {"width": 1.0, "height": 2.1, "thick": 0.07, "recess": 0.18, "gap": 0.02, "clear": 0.08},
+	"window": {"width": 0.6, "sill": 1.0, "head": 1.7, "thick": 0.05, "recess": 0.15},
+	"roof": {
+		"rafter_width": 0.12,
+		"rafter_depth": 0.16,
+		"rafter_spacing": 1.5,
+		"eave": 0.45,
+		"verge": 0.35,
+		"ridge_size": 0.2,
+		"ceiling_thick": 0.12,
+		"floor_lift": 0.03,
+		"thatch_share": 0.5
+	},
+	"slab": {"pitch_deg": 35, "thick": 0.07, "course": 0.7, "lap": 0.15, "length_min": 2.5, "length_max": 6.0},
+	"thatch": {"pitch_deg": 45, "thick": 0.2, "course": 0.9, "lap": 0.3, "length_min": 2.5, "length_max": 6.0},
+	"chimney": {"width": 0.7, "depth": 0.6, "above": 0.7, "cap_reach": 0.06, "cap_height": 0.12, "spread": 0.6}
+}
