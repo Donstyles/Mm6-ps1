@@ -102,7 +102,8 @@ func test_a_cell_over_its_terrain_budget_fails_naming_the_cell_and_the_count() -
 	var small: PlaceKitBudgets = PlaceKitBudgets.from_dict(row["budgets"], problems)
 	assert_eq(problems, PackedStringArray(), "the small budget reads")
 	var builder: PlaceBuilder = _builder()
-	builder.terrain(&"spatial_env_baked", &"ground", _field(-1.0, false), _area(), small, CELL_SIZE)
+	builder.terrain(&"spatial_env_baked", &"ground", _field(-1.0, false), _area(), small, CELL_SIZE,
+			[] as Array[PackedVector2Array], _layout().knob(&"sun_yaw"))
 	var lines: PackedStringArray = builder.check()
 	assert_eq(lines.size(), 2, "one line a cell: %s" % lines)
 	for id: String in counts:
@@ -115,6 +116,7 @@ func test_steep_faces_are_rock_gentle_faces_take_their_shapes_tag_and_the_rest_g
 	var builder: PlaceBuilder = _built_fixture()
 	var field: PlaceHeightField = _field(-1.0, false)
 	var saddle: PlaceTerrainShape = _shape_named(field, &"saddle")
+	var track: PlaceTerrainRoad = field.roads()[0]
 	var counts: Dictionary[StringName, int] = {}
 	var wrong: PackedStringArray = PackedStringArray()
 	for t: BuilderTriangle in builder.triangles():
@@ -122,11 +124,13 @@ func test_steep_faces_are_rock_gentle_faces_take_their_shapes_tag_and_the_rest_g
 		var steep: bool = rad_to_deg(acos(clampf(n.y, -1.0, 1.0))) > ROCK_DEG
 		var mid: Vector3 = t.middle()
 		var want: StringName = &"rock" if steep else (&"earth" if saddle.covers(mid.x, mid.z) else &"grass")
+		if track.inside(mid.x, mid.z):
+			want = track.shape.ground
 		counts[t.ground_kind] = counts.get(t.ground_kind, 0) + 1
 		if t.ground_kind != want and wrong.size() < 5:
 			wrong.append("%s at %s is %s, not %s" % [t.call_label(), PlaceBuilder.point_text(mid), t.ground_kind, want])
 	assert_eq(wrong, PackedStringArray(), "every face takes its kind")
-	for kind: StringName in [&"rock", &"earth", &"grass"] as Array[StringName]:
+	for kind: StringName in [&"rock", &"earth", &"grass", &"dirt_road"] as Array[StringName]:
 		assert_true(counts.get(kind, 0) > 0, "some faces are %s: %s" % [kind, counts])
 
 
@@ -185,7 +189,8 @@ func test_the_rim_closed_by_a_cliff_passes_the_outer_bound_check_and_a_low_rim_f
 	_collision = null
 
 	var low: PlaceBuilder = _builder()
-	low.terrain(&"spatial_env_baked", &"ground", _field(LOW_RIM, false), _area(), _budgets(), CELL_SIZE)
+	low.terrain(&"spatial_env_baked", &"ground", _field(LOW_RIM, false), _area(), _budgets(), CELL_SIZE,
+			[] as Array[PackedVector2Array], _layout().knob(&"sun_yaw"))
 	assert_eq(low.check(), PackedStringArray(), "the low rim builds")
 	_baked(low)
 	_collision.check_outer_bound(_world.space)

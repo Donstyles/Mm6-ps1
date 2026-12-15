@@ -30,6 +30,13 @@
 		"cliff_fine_reach": 0.5,
 		"rock_deg": 40.0,
 		"rim_height": 6.0,
-		"terrain_edge_clear": 0.5
+		"terrain_edge_clear": 0.5,
+		"road_cross_fall": 0.02,
+		"road_fall_side": 1,
+		"road_smooth_length": 16.0,
+		"road_step": 0.5,
+		"road_shoulder": 1.0,
+		"road_grade_max": 25.0,
+		"sun_road_clear": 20.0
 	}
 }

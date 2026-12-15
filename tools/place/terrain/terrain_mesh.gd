@@ -18,6 +18,13 @@
 ## (times the cliff's end fade), so the top edge stands `overhang` out past the foot. Corners on the
 ## area's edge never move.
 ##
+## **Roads as strips** (story 025, lead ruling 2). Squares within a road's reach (its strip and
+## shoulders) are split to `terrain_line_step`. A corner within 0.34 of `terrain_fine_step` of a
+## strip's edge (half its width from its line) is moved onto it, across the line; then each ground
+## triangle the edge crosses is cut along it, the cut corners standing on the edge at the field's
+## height and shared by the triangles on both sides, so the strip's edges are mesh edges and no
+## edge carries a T-junction. A road must stay inside the area, its reach clear of the area's edge.
+##
 ## **The rim.** The area's four edges are closed by a cliff: from each edge corner an apron drops
 ## `RIM_DROP` over `RIM_GAP` outward (too steep to walk), and from its foot a face rises to
 ## `rim_height` over the ground at that corner, looking in; at the area's corners the faces run on
@@ -25,9 +32,10 @@
 ## walkable face at its edge. The rim stays within `RIM_GAP` of the area, so an area set inside its
 ## cells' borders keeps its rim in those cells.
 ##
-## **Ground kinds.** A face steeper than `rock_deg` (the rim and every overhang among them) is
-## `ROCK`. A gentler face takes the `ground` tag of the last shape whose reach covers its middle,
-## else `DEFAULT_GROUND`.
+## **Ground kinds.** A face whose middle lies inside a road's strip takes the road's kind (the last
+## road's, where two overlap). Else a face steeper than `rock_deg` (the rim and every overhang among
+## them) is `ROCK`. A gentler face takes the `ground` tag of the last shape (not a road) whose reach
+## covers its middle, else `DEFAULT_GROUND`.
 ##
 ## Triangles are in the builder's front-face order, up (or, for the rim, in) to the front.
 ##
@@ -50,6 +58,10 @@ const RIM_GAP: float = 0.05
 const RIM_DROP: float = 0.2
 ## Within this of a whole number of steps, an area's side is a whole number of them, metres.
 const STEP_SLACK: float = 1e-6
+## Within this of a road's strip edge, a corner is on it: neither side, metres.
+const ON_EDGE: float = 1e-6
+## The halvings that find where a triangle's side crosses a road's strip edge.
+const CUT_HALVINGS: int = 40
 
 ## Every corner, in the place's space.
 var positions: PackedVector3Array = PackedVector3Array()
@@ -72,6 +84,9 @@ var _stride: int = 0
 var _cliffs: Array[PlaceTerrainShape] = []
 var _tagged: Array[PlaceTerrainShape] = []
 var _lines: Array[PackedVector2Array] = []
+var _roads: Array[PlaceTerrainRoad] = []
+# Each cut corner on a road's strip edge, by the road and the side's two corners.
+var _cuts: Dictionary[Vector3i, int] = {}
 var _index: Dictionary[int, int] = {}
 var _used: Dictionary[int, bool] = {}
 
@@ -103,8 +118,17 @@ static func build(field: PlaceHeightField, area: Rect2, lines: Array[PackedVecto
 			mesh._cliffs.append(shape)
 		if shape.is_pass():
 			mesh._lines.append(shape.plan_points())
-		if shape.ground != &"":
+		if shape.ground != &"" and not shape.is_road():
 			mesh._tagged.append(shape)
+	mesh._roads = field.roads()
+	for road: PlaceTerrainRoad in mesh._roads:
+		var held: Rect2 = area.grow(-STEP_SLACK)
+		if road.shape.min_x < held.position.x or road.shape.max_x > held.end.x \
+				or road.shape.min_z < held.position.y or road.shape.max_z > held.end.y:
+			mesh.problems.append("road '%s' reaches past the area's edge: its line and %s m reach must stay inside %s"
+					% [road.shape.shape_name, road.reach(), area])
+	if not mesh.problems.is_empty():
+		return mesh
 	mesh._lines.append_array(lines)
 	var leaves: Array[Vector3i] = mesh._leaves(per_square, per_line)
 	mesh._lay(leaves)
@@ -173,6 +197,9 @@ func _must_split(square: Vector3i, per_line: int) -> bool:
 		for line: PackedVector2Array in _lines:
 			if _to_line(centre, line) < _knobs.terrain_line_reach + spread:
 				return true
+		for road: PlaceTerrainRoad in _roads:
+			if road.shape.line_frame(centre.x, centre.y)[2] < road.reach() + spread:
+				return true
 	return _stray(square) > _knobs.terrain_tolerance
 
 
@@ -239,15 +266,81 @@ func _lay(leaves: Array[Vector3i]) -> void:
 
 
 func _triangle(a: int, b: int, c: int) -> void:
-	triangles.append_array(PackedInt32Array([a, b, c]))
-	kinds.append(_kind_of(positions[a], positions[b], positions[c]))
+	_cut(a, b, c, 0)
+
+
+# Lays a, b, c cut along the strip edges of road `k` and every road after it.
+func _cut(a: int, b: int, c: int, k: int) -> void:
+	if k == _roads.size():
+		triangles.append_array(PackedInt32Array([a, b, c]))
+		kinds.append(_kind_of(positions[a], positions[b], positions[c]))
+		return
+	var road: PlaceTerrainRoad = _roads[k]
+	var ring: PackedInt32Array = PackedInt32Array([a, b, c])
+	var sides: PackedInt32Array = PackedInt32Array()
+	for v: int in ring:
+		sides.append(_edge_side(road, positions[v]))
+	if not (sides.has(-1) and sides.has(1)):
+		_cut(a, b, c, k + 1)
+		return
+	var inner: PackedInt32Array = PackedInt32Array()
+	var outer: PackedInt32Array = PackedInt32Array()
+	for i: int in 3:
+		var j: int = (i + 1) % 3
+		if sides[i] <= 0:
+			inner.append(ring[i])
+		if sides[i] >= 0:
+			outer.append(ring[i])
+		if sides[i] * sides[j] < 0:
+			var at: int = _cut_corner(k, ring[i], ring[j])
+			inner.append(at)
+			outer.append(at)
+	for poly: PackedInt32Array in [inner, outer]:
+		for j: int in range(1, poly.size() - 1):
+			_cut(poly[0], poly[j], poly[j + 1], k + 1)
+
+
+# -1 inside road's strip, 1 outside, 0 on its edge (within ON_EDGE).
+func _edge_side(road: PlaceTerrainRoad, p: Vector3) -> int:
+	var g: float = road.shape.line_frame(p.x, p.z)[2] - road.half_width()
+	if g < -ON_EDGE:
+		return -1
+	return 1 if g > ON_EDGE else 0
+
+
+# The corner where the side from corner `p` to corner `q` crosses road `k`'s strip edge: made once
+# for the side whichever way it is walked, at the field's height.
+func _cut_corner(k: int, p: int, q: int) -> int:
+	var key: Vector3i = Vector3i(k, mini(p, q), maxi(p, q))
+	if _cuts.has(key):
+		return _cuts[key]
+	var road: PlaceTerrainRoad = _roads[k]
+	var from: Vector2 = Vector2(positions[key.y].x, positions[key.y].z)
+	var to: Vector2 = Vector2(positions[key.z].x, positions[key.z].z)
+	var in_first: bool = road.shape.line_frame(from.x, from.y)[2] < road.half_width()
+	var lo: float = 0.0
+	var hi: float = 1.0
+	for n: int in CUT_HALVINGS:
+		var mid: float = (lo + hi) * 0.5
+		var at: Vector2 = from.lerp(to, mid)
+		if (road.shape.line_frame(at.x, at.y)[2] < road.half_width()) == in_first:
+			lo = mid
+		else:
+			hi = mid
+	var cut: Vector2 = from.lerp(to, (lo + hi) * 0.5)
+	positions.append(Vector3(cut.x, _field.height(cut.x, cut.y), cut.y))
+	_cuts[key] = positions.size() - 1
+	return positions.size() - 1
 
 
 func _kind_of(a: Vector3, b: Vector3, c: Vector3) -> StringName:
+	var mid: Vector3 = (a + b + c) / 3.0
+	for k: int in range(_roads.size() - 1, -1, -1):
+		if _roads[k].inside(mid.x, mid.z):
+			return _roads[k].shape.ground
 	var n: Vector3 = (c - a).cross(b - a)
 	if n.length_squared() <= 0.0 or rad_to_deg(acos(clampf(n.normalized().y, -1.0, 1.0))) > _knobs.rock_deg:
 		return ROCK
-	var mid: Vector3 = (a + b + c) / 3.0
 	for k: int in range(_tagged.size() - 1, -1, -1):
 		if _tagged[k].covers(mid.x, mid.z):
 			return _tagged[k].ground
@@ -280,6 +373,11 @@ func _vertex(i: int, j: int) -> int:
 				u = run
 			if cliff.overhang > 0.0 and u > 0.0 and u <= run:
 				lean -= out * (cliff.overhang * frame[3] * u / run)
+		for road: PlaceTerrainRoad in _roads:
+			var near: PackedFloat64Array = road.shape.nearest(at.x, at.y)
+			if near[0] > 1e-9 and absf(near[0] - road.half_width()) < reach:
+				var foot: Vector2 = Vector2(near[2], near[3])
+				at = foot + (at - foot) * (road.half_width() / near[0])
 	var y: float = _field.height(at.x, at.y)
 	positions.append(Vector3(at.x + lean.x, y, at.y + lean.y))
 	_index[key] = positions.size() - 1

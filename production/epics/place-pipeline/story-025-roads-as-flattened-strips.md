@@ -1,13 +1,13 @@
 # Story 025: A road line becomes a flattened strip with shoulders and cross-fall, its ground kind is the road's, and a road along the sun's line warns
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,9 +34,9 @@ A `PlaceLine` with `shape` `road`: width, cross-fall 2 percent, shoulders blende
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a road across a hill, **THEN** the strip's width is constant within 0.05 m, its centre follows the line within 0.1 m in plan, the faces under it have the road's kind and its grade is under `road_grade_max` or the bake fails naming the stretch.
-- [ ] **GIVEN** the shoulders, **THEN** the ground beside the strip meets it with no step over 0.05 m.
-- [ ] **GIVEN** the sun yaw 10 degrees off a road segment, **THEN** the report warns naming the segment; at 25 degrees it does not.
+- [x] **GIVEN** a road across a hill, **THEN** the strip's width is constant within 0.05 m, its centre follows the line within 0.1 m in plan, the faces under it have the road's kind and its grade is under `road_grade_max` or the bake fails naming the stretch.
+- [x] **GIVEN** the shoulders, **THEN** the ground beside the strip meets it with no step over 0.05 m.
+- [x] **GIVEN** the sun yaw 10 degrees off a road segment, **THEN** the report warns naming the segment; at 25 degrees it does not.
 
 ---
 
@@ -70,7 +70,7 @@ A `PlaceLine` with `shape` `road`: width, cross-fall 2 percent, shoulders blende
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/terrain_road_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: terrain_road_test.gd (6 tests), place_terrain_road_grade_shipped_test.gd, a kinds row test in world_ground_kinds_shipped_test.gd; full run 4,234 passed, 0 failed; bake_all 3 of 3; picture and culling checks passed
 
 ---
 
@@ -87,3 +87,10 @@ A `PlaceLine` with `shape` `road`: width, cross-fall 2 percent, shoulders blende
 4. **Knobs live in `place_terrain_knobs.json`**: road cross-fall, smoothing length, default shoulder, `road_grade_max` 25 (checked under Movement's `max_slope` by a shipped-data test, as `rock_deg` is), and `sun_road_clear` 20 degrees.
 5. **The sun warning** uses the layout's `sun_yaw` (the same knob the light bake reads through `PlaceLightBake.sun_direction`). Each straight segment of a road whose plan direction lies within `sun_road_clear` of the sun's ground direction, either way along it, is a warning (`add_warning`) naming the road and the segment's index. It is a warning, not a failure (period-rendering story 016 ruling 2).
 6. **The proving fixture gets a road.** `terrain_proving` gains a road across its hill and over its pass, so the road is baked through the real steps; the fixture's bake must keep 0 breaks of rule 25 and stay within its cell budgets. If a cell goes over, report it; do not raise the budget.
+
+## Lead rulings (2026-12-15, at close)
+
+7. **Builder's choices accepted:** a road needs `ground` (one of the two road kinds), `width` at least twice `terrain_line_step`, round ends, cross-fall across its nearest segment, a profile sampled every `road_step` (a new knob, 0.5 m) smoothed by a centred mean over `road_smooth_length` (16 m), a smoothstep shoulder, and a reach inside the area. Where strips overlap, the last road's kind wins.
+8. **A terrain with a road and no `sun_yaw` is refused**, not quietly unchecked: a check that can be skipped by leaving a value out is not a check.
+9. **Measured:** width and centre errors 0.000 m, shoulder step at most 0.0002 m, the fixture's road at most 20.1 degrees; terrain_proving bakes in 24.5 s with 0 breaks of rule 25 and its cells under budget.
+10. **Follow-ups.** At a bend the inside of the turn can step where the nearest segment changes: a bent road needs a test and a fix before a place uses one (story 029 or the first place with a bent road). Where a road cuts a saddle the 1 m shoulder leaves rock banks; widen the default shoulder if a place reads badly.

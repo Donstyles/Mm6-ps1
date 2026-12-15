@@ -28,3 +28,16 @@ func test_every_kind_the_terrain_lays_on_its_own_has_a_shipped_row() -> void:
 		ids.append(kind.id)
 	for wanted: StringName in [PlaceTerrainMesh.ROCK, PlaceTerrainMesh.DEFAULT_GROUND] as Array[StringName]:
 		assert_true(ids.has(wanted), "'%s' has a row in world_ground_kinds.json: %s" % [wanted, ids])
+
+
+# Place pipeline story 025, lead ruling 3: every kind a road may name has a shipped row, so a road's
+# strip is never refused for its kind.
+func test_every_kind_a_road_may_name_has_a_shipped_row() -> void:
+	var catalog: DataCatalog = DataCatalog.new(ResDataSource.new(), Log.new(RecordingLogSink.new()), false)
+	catalog.load_all("res://assets/data", RealSchemas.all())
+	var ids: Array[StringName] = []
+	for kind: GroundKind in catalog.records(CollisionSchema.GROUND_KINDS):
+		ids.append(kind.id)
+	assert_eq(PlaceTerrainRoad.ROAD_KINDS, [&"dirt_road", &"flagstone_path"] as Array[StringName], "the road kinds")
+	for wanted: StringName in PlaceTerrainRoad.ROAD_KINDS:
+		assert_true(ids.has(wanted), "'%s' has a row in world_ground_kinds.json: %s" % [wanted, ids])

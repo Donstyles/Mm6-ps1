@@ -30,7 +30,8 @@ const WEAR_PROXY: Dictionary = {"proxy_above_max": 0.015, "proxy_below_max": 0.0
 
 ## Returns the fixture ground kinds, standing in for `world_ground_kinds.json`.
 static func ground_kinds() -> Array[StringName]:
-	return [&"stone", &"grass", &"wade", &"deep_water", &"wood", &"earth", &"rock"] as Array[StringName]
+	return [&"stone", &"grass", &"wade", &"deep_water", &"wood", &"earth", &"rock", &"dirt_road",
+			&"flagstone_path"] as Array[StringName]
 
 
 ## Returns knobs with the look test's figures.

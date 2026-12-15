@@ -49,7 +49,8 @@ func test_the_starting_rows_load_clean_into_sealed_records() -> void:
 	for record: Object in harness.catalog.records(TABLE):
 		ids.append(record.get("id"))
 		assert_true(record.get("_sealed"), "sealed: %s" % record.get("id"))
-	assert_eq(ids, [&"stone", &"earth", &"grass", &"wood", &"wade", &"deep_water", &"rock"] as Array[StringName])
+	assert_eq(ids, [&"stone", &"earth", &"grass", &"wood", &"wade", &"deep_water", &"rock", &"dirt_road",
+			&"flagstone_path"] as Array[StringName])
 
 
 func test_wade_and_deep_water_carry_their_flags() -> void:

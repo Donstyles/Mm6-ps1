@@ -775,9 +775,15 @@ func corner_dirt(dirt_name: StringName, line: PackedVector3Array, side: Vector3,
 ## naming the terrain, the cell and its count. Refused: no field or budgets, a bad area, or a
 ## ground kind not in the place's list; nothing is laid. An area with an edge within the field's
 ## `terrain_edge_clear` of a cell border (lead ruling 8) adds a bake line naming the edge and the
-## border, and nothing is laid. Returns how many triangles it made.
+## border, and nothing is laid.
+## Roads (story 025): each of the field's roads steeper than `road_grade_max` along a stretch fails
+## the bake, one line a stretch naming the road and where the stretch starts and ends along it.
+## With `sun_yaw` (the layout's knob, degrees), each road segment within `sun_road_clear` of the
+## sun's ground direction is a warning naming the road and the segment; a field with a road and no
+## `sun_yaw` (NAN) is refused, so no road goes unchecked. Returns how many triangles it made.
 func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightField, area: Rect2,
-		budgets: PlaceKitBudgets, cell_size: float, lines: Array[PackedVector2Array] = []) -> int:
+		budgets: PlaceKitBudgets, cell_size: float, lines: Array[PackedVector2Array] = [],
+		sun_yaw: float = NAN) -> int:
 	_begin(&"terrain")
 	if not _shader_ok(shader):
 		return 0
@@ -786,6 +792,15 @@ func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightFie
 		return 0
 	if not _terrain_edges_clear(terrain_name, area, cell_size, field.knobs().terrain_edge_clear):
 		return 0
+	var roads: Array[PlaceTerrainRoad] = field.roads()
+	if not roads.is_empty() and is_nan(sun_yaw):
+		_refuse("terrain '%s': it has roads and no sun_yaw to hold them off the sun's line" % terrain_name)
+		return 0
+	for road: PlaceTerrainRoad in roads:
+		for line: String in road.grade_problems():
+			add_problem("terrain #%d '%s': %s" % [_call_number, terrain_name, line])
+		for line: String in road.sun_warnings(sun_yaw):
+			add_warning("terrain #%d '%s': %s" % [_call_number, terrain_name, line])
 	var mesh: PlaceTerrainMesh = PlaceTerrainMesh.build(field, area, lines)
 	for line: String in mesh.problems:
 		_refuse("terrain '%s': %s" % [terrain_name, line])

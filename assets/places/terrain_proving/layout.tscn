@@ -39,6 +39,13 @@ _data = {
 }
 point_count = 2
 
+[sub_resource type="Curve3D" id="Curve3D_track"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 8, 0, 32, 0, 0, 0, 0, 0, 0, 120, 0, 32),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
 [node name="layout" type="Node3D"]
 script = ExtResource("1_proot")
 place_name = &"terrain_proving"
@@ -73,6 +80,14 @@ metadata/width = 10.0
 metadata/height = 5.0
 metadata/falloff = 0.4
 metadata/overhang = 1.0
+
+[node name="track" type="Path3D" parent="."]
+editor_description = "A dirt road west to east across the ridge, over the pass along its saddle: 3 m wide, its shoulders the knob's."
+curve = SubResource("Curve3D_track")
+script = ExtResource("4_pline")
+metadata/shape = "road"
+metadata/width = 3.0
+metadata/ground = "dirt_road"
 
 [node name="tor" type="Marker3D" parent="."]
 editor_description = "A crag in the south-east: 6 m of broken ledges, 24 m across."

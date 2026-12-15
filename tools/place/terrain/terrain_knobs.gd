@@ -10,7 +10,9 @@
 ## `cliff_face_deg` over `max_slope` and under 90, `crag_ledge_jitter` under 0.5, `crag_break`
 ## under 1, `crag_ledges_min` at most `crag_ledges_max`, `pass_grade_deg` under `max_slope`,
 ## `rock_deg` under 90, and `terrain_line_step` and then `terrain_fine_step` each the step before
-## halved a whole number of times (story 024). A bad field adds one line a fault.
+## halved a whole number of times (story 024). Roads (story 025): `road_fall_side` is 1 or -1,
+## `road_cross_fall` under 1, `road_grade_max` under `max_slope`, `sun_road_clear` under 90. A bad
+## field adds one line a fault.
 ##
 ## Example: `var knobs := PlaceTerrainKnobs.read_file(PlaceTerrainKnobs.FILE, problems)`.
 class_name PlaceTerrainKnobs
@@ -26,6 +28,8 @@ const WHOLE: Array[StringName] = [&"noise_octaves", &"crag_ledges_min", &"crag_l
 const MAX_HALVINGS: int = 6
 ## Fields that may be 0.
 const MAY_BE_ZERO: Array[StringName] = [&"noise_amp", &"overhang_max"]
+## Fields that are 1 or -1: a side.
+const SIDES: Array[StringName] = [&"road_fall_side"]
 
 ## The most the slow noise moves the ground, top to bottom, metres (the art bible: about a third
 ## of a metre). With no shapes the field's range is at most this.
@@ -90,6 +94,27 @@ var rim_height: float = 0.0
 ## The least a terrain area's edge may stand from a cell border, metres (story 024, lead ruling 8):
 ## `builder.terrain` refuses an edge nearer, so the rim and its apron stay in the edge's own cell.
 var terrain_edge_clear: float = 0.0
+## A road's cross-fall, rise over run across its strip (story 025): the strip is flat across but
+## for this.
+var road_cross_fall: float = 0.0
+## The side a road's strip falls to: 1 the right-hand side walking from its first point to its
+## last (+y up), -1 the left.
+var road_fall_side: float = 0.0
+## The length a road's centre profile is smoothed over along it, metres: a moving mean of the
+## ground under its line across this length.
+var road_smooth_length: float = 0.0
+## The spacing of a road's profile along its line, metres: where it is sampled, smoothed and its
+## grade read.
+var road_step: float = 0.0
+## A road's shoulder when its line names none, metres: how far beyond the strip it blends back
+## into the ground.
+var road_shoulder: float = 0.0
+## The steepest a road may climb along its line, degrees: a steeper stretch fails the bake. Under
+## `max_slope`, and under Movement's (a shipped-data test).
+var road_grade_max: float = 0.0
+## How near a road segment's plan direction may lie to the sun's ground direction, either way
+## along it, before the bake warns, degrees (period-rendering story 016, ruling 2).
+var sun_road_clear: float = 0.0
 
 
 ## Returns the field names, in file order.
@@ -100,7 +125,9 @@ static func fields() -> Array[StringName]:
 			&"crag_riser_share", &"crag_break", &"crag_break_scale", &"overhang_max",
 			&"normal_step", &"pass_grade_deg", &"pass_grade_step", &"terrain_step", &"terrain_line_step",
 			&"terrain_line_reach", &"terrain_fine_step", &"terrain_tolerance", &"cliff_fine_reach",
-			&"rock_deg", &"rim_height", &"terrain_edge_clear"] as Array[StringName]
+			&"rock_deg", &"rim_height", &"terrain_edge_clear", &"road_cross_fall", &"road_fall_side",
+			&"road_smooth_length", &"road_step", &"road_shoulder", &"road_grade_max",
+			&"sun_road_clear"] as Array[StringName]
 
 
 ## Returns how many halvings take `big` to `small`, or -1 when no whole number of at most
@@ -130,6 +157,12 @@ static func from_dict(top: Dictionary, problems: PackedStringArray) -> PlaceTerr
 			problems.append("place_terrain_knobs: '%s' is missing or not a number" % field)
 			continue
 		var number: float = float(value)
+		if SIDES.has(field):
+			if number != 1.0 and number != -1.0:
+				problems.append("place_terrain_knobs: '%s' is %s, not 1 or -1" % [field, value])
+				continue
+			knobs.set(field, number)
+			continue
 		if WHOLE.has(field):
 			if number < 1.0 or number != floorf(number):
 				problems.append("place_terrain_knobs: '%s' is %s, not a whole number of at least 1" % [field, value])
@@ -163,6 +196,12 @@ static func from_dict(top: Dictionary, problems: PackedStringArray) -> PlaceTerr
 		problems.append("place_terrain_knobs: 'pass_grade_deg' is not under 'max_slope'")
 	if knobs.rock_deg >= 90.0:
 		problems.append("place_terrain_knobs: 'rock_deg' is not under 90")
+	if knobs.road_cross_fall >= 1.0:
+		problems.append("place_terrain_knobs: 'road_cross_fall' is not under 1")
+	if knobs.road_grade_max >= knobs.max_slope:
+		problems.append("place_terrain_knobs: 'road_grade_max' is not under 'max_slope'")
+	if knobs.sun_road_clear >= 90.0:
+		problems.append("place_terrain_knobs: 'sun_road_clear' is not under 90")
 	if halvings(knobs.terrain_step, knobs.terrain_line_step) < 0 \
 			or halvings(knobs.terrain_line_step, knobs.terrain_fine_step) < 0:
 		problems.append("place_terrain_knobs: 'terrain_step', 'terrain_line_step' and 'terrain_fine_step' are not each the last halved 0 to %d times" % MAX_HALVINGS)

@@ -1,8 +1,8 @@
-## One authored terrain shape (place pipeline story 023): a ridge, valley, pass, basin, cliff or
-## crag, drawn as a `PlaceLine` (or a mark, one point) with its settings as node metadata
-## (`shape`, `width`, `height`, `falloff`, and `overhang` for a cliff or crag; ADR-0001 amendment
-## b). Only the plan matters: a point's x and z, its y left out. Every height is above the field's
-## base. A shape is fixed once made, and answers a pure function of (x, z).
+## One authored terrain shape (place pipeline story 023): a ridge, valley, pass, basin, cliff,
+## crag or road (story 025), drawn as a `PlaceLine` (or a mark, one point) with its settings as
+## node metadata (`shape`, `width`, `height`, `falloff`, and `overhang` for a cliff or crag;
+## ADR-0001 amendment b). Only the plan matters: a point's x and z, its y left out. Every height
+## is above the field's base. A shape is fixed once made, and answers a pure function of (x, z).
 ##
 ## The distance `d` is to the nearest point of the line; `half` is half the width, and the flat
 ## middle runs to `half * (1 - falloff)`, after which the shape falls to nothing at `half` with a
@@ -20,6 +20,11 @@
 ##   each end. At least two points.
 ## - crag: raises like a ridge, then terraced into seeded ledges with steep risers, the ledges'
 ##   edges pushed in and out by slow seeded noise so they read broken.
+## - road (story 025): a flattened strip, applied after every other shape; its figures and its
+##   height are the road class's (`road.gd`). Its settings differ: `shape`, `width` (the strip's, at
+##   least twice `terrain_line_step`), `ground` (required, one of `ROAD_KINDS`) and
+##   optionally `shoulder` (metres, else the knob `road_shoulder`); no `height` or `falloff`. At
+##   least two points.
 ##
 ## A bad setting is refused: `from_settings` adds one line a fault naming the shape and returns
 ## null, so the bake fails by the line's name.
@@ -30,10 +35,11 @@ class_name PlaceTerrainShape
 extends RefCounted
 
 ## What a shape does.
-enum Kind { RIDGE, VALLEY, PASS, BASIN, CLIFF, CRAG }
+enum Kind { RIDGE, VALLEY, PASS, BASIN, CLIFF, CRAG, ROAD }
 
 ## The `shape` setting's words, in `Kind` order.
-const KIND_NAMES: Array[StringName] = [&"ridge", &"valley", &"pass", &"basin", &"cliff", &"crag"]
+const KIND_NAMES: Array[StringName] = [&"ridge", &"valley", &"pass", &"basin", &"cliff", &"crag",
+		&"road"]
 ## The settings every shape must carry.
 const REQUIRED: Array[StringName] = [&"shape", &"width", &"height", &"falloff"]
 ## The optional setting only a cliff or crag may carry.
@@ -41,6 +47,12 @@ const OVERHANG: StringName = &"overhang"
 ## The optional setting any shape may carry: the ground kind its gentle faces take (story 024), a
 ## row of `world_ground_kinds.json`, checked when the terrain is laid.
 const GROUND: StringName = &"ground"
+## The optional setting only a road may carry: its shoulder, metres (story 025).
+const SHOULDER: StringName = &"shoulder"
+## The settings a road must carry (story 025).
+const ROAD_REQUIRED: Array[StringName] = [&"shape", &"width", &"ground"]
+## The ground kinds a road may name (story 025, lead ruling 3): rows of `world_ground_kinds.json`.
+const ROAD_KINDS: Array[StringName] = [&"dirt_road", &"flagstone_path"]
 ## Two points nearer than this in plan are one point, metres.
 const SAME_POINT: float = 1e-6
 
@@ -56,8 +68,11 @@ var height: float = 0.0
 var falloff: float = 0.0
 ## How far a cliff or crag overhangs, metres: for the mesh step's wall; the field ignores it.
 var overhang: float = 0.0
-## The ground kind its gentle faces take (story 024), or "" for the terrain's default.
+## The ground kind its gentle faces take (story 024), or "" for the terrain's default; a road's
+## strip's kind.
 var ground: StringName = &""
+## A road's shoulder, metres: how far beyond its strip it blends back into the ground; 0 for others.
+var shoulder: float = 0.0
 ## Its bounds in plan, its reach included: what the field reads to skip it.
 var min_x: float = 0.0
 var max_x: float = 0.0
@@ -107,6 +122,8 @@ static func from_settings(name_of: StringName, points: PackedVector3Array, setti
 		problems.append("%s 'shape' '%s' is not one of %s" % [head, word, KIND_NAMES])
 	else:
 		shape.kind = KIND_NAMES.find(StringName(word)) as Kind
+	if shape.kind == Kind.ROAD and problems.size() == before:
+		return _road_from_settings(shape, points, settings, knobs, problems)
 	for field: StringName in [&"width", &"height", &"falloff"] as Array[StringName]:
 		var value: Variant = settings.get(String(field))
 		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
@@ -200,6 +217,47 @@ func is_pass() -> bool:
 ## Returns true for a cliff.
 func is_cliff() -> bool:
 	return kind == Kind.CLIFF
+
+
+## Returns true for a road (story 025), which the field lays after every other shape.
+func is_road() -> bool:
+	return kind == Kind.ROAD
+
+
+## Returns the line's segment count: one less than its points.
+func segment_count() -> int:
+	return _dxs.size()
+
+
+## Returns segment `i`'s direction in plan, (dx, dz), not unit.
+func segment_direction(i: int) -> Vector2:
+	return Vector2(_dxs[i], _dzs[i])
+
+
+## Returns how (`x`, `z`) stands to the line: `[u, along, distance]`. `distance` is to the nearest
+## point of the line; `along` is that point's distance along the line from its first point; `u` is
+## the offset across the nearest segment's own straight line (unclamped past its ends), positive on
+## its right-hand side walking from the first point to the last (+y up). A mark answers `u` 0.
+func line_frame(x: float, z: float) -> PackedFloat64Array:
+	if _dxs.is_empty():
+		return PackedFloat64Array([0.0, 0.0, Vector2(x - _xs[0], z - _zs[0]).length()])
+	var best: float = INF
+	var seg: int = 0
+	var seg_t: float = 0.0
+	for i: int in _dxs.size():
+		var px: float = x - _xs[i]
+		var pz: float = z - _zs[i]
+		var t: float = clampf((px * _dxs[i] + pz * _dzs[i]) * _inv_len2[i], 0.0, 1.0)
+		var ex: float = px - _dxs[i] * t
+		var ez: float = pz - _dzs[i] * t
+		var d2: float = ex * ex + ez * ez
+		if d2 < best:
+			best = d2
+			seg = i
+			seg_t = t
+	# The right-hand normal of (dx, dz) with +y up is (-dz, dx).
+	var u: float = ((x - _xs[seg]) * -_dzs[seg] + (z - _zs[seg]) * _dxs[seg]) / _seg_len[seg]
+	return PackedFloat64Array([u, _along[seg] + seg_t * _seg_len[seg], sqrt(best)])
 
 
 ## Returns the line's length in plan, metres.
@@ -314,6 +372,49 @@ func cut(x: float, z: float, under: float) -> float:
 	if weight <= 0.0:
 		return under
 	return under - weight * (under - height)
+
+
+# The road's settings (story 025): `shape`, `width`, `ground` and optionally `shoulder`.
+static func _road_from_settings(shape: PlaceTerrainShape, points: PackedVector3Array,
+		settings: Dictionary, knobs: PlaceTerrainKnobs, problems: PackedStringArray) -> PlaceTerrainShape:
+	var before: int = problems.size()
+	var head: String = "terrain shape '%s':" % shape.shape_name
+	var value: Variant = settings.get("width")
+	if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+		problems.append("%s 'width' is missing or not a number" % head)
+	elif float(value) < 2.0 * knobs.terrain_line_step:
+		problems.append("%s 'width' is %s, under twice terrain_line_step (%s m)" % [head, value,
+				2.0 * knobs.terrain_line_step])
+	else:
+		shape.width = float(value)
+	var tag: Variant = settings.get(String(GROUND))
+	if typeof(tag) != TYPE_STRING and typeof(tag) != TYPE_STRING_NAME:
+		problems.append("%s 'ground' is missing or not a word: a road names its kind" % head)
+	elif not ROAD_KINDS.has(StringName(str(tag))):
+		problems.append("%s 'ground' '%s' is not a road's kind, one of %s" % [head, tag,
+				ROAD_KINDS])
+	else:
+		shape.ground = StringName(str(tag))
+	shape.shoulder = knobs.road_shoulder
+	if settings.has(String(SHOULDER)):
+		var wide: Variant = settings[String(SHOULDER)]
+		if (typeof(wide) != TYPE_FLOAT and typeof(wide) != TYPE_INT) or float(wide) <= 0.0:
+			problems.append("%s 'shoulder' is %s, not above 0" % [head, wide])
+		else:
+			shape.shoulder = float(wide)
+	for key: Variant in settings:
+		if not ROAD_REQUIRED.has(StringName(str(key))) and StringName(str(key)) != SHOULDER:
+			problems.append("%s '%s' is not a road setting" % [head, key])
+	shape._set_points(points)
+	if shape._xs.size() < 2:
+		problems.append("%s a road needs two points or more" % head)
+	if problems.size() != before:
+		return null
+	shape._half = shape.width * 0.5
+	shape._inner = shape._half
+	shape._reach = shape._half + shape.shoulder
+	shape._set_bounds()
+	return shape
 
 
 # 1 within the flat middle, a smoothstep down to 0 at `_half`, 0 beyond.

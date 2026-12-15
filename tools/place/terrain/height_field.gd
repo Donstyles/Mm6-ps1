@@ -4,7 +4,9 @@
 ## mountain: with no shapes the field's range is at most `noise_amp`.
 ##
 ## The order: every ridge, valley, basin, cliff and crag is added, in the list's order; then each
-## pass presses its saddle ceiling on that sum, in order; then the base and the noise are added.
+## pass presses its saddle ceiling on that sum, in order; then the base and the noise are added;
+## then each road (story 025, `PlaceTerrainRoad`) lays its strip and shoulders on that, in order,
+## its profile read from the ground the roads before it left.
 ##
 ## **A pass grades its approaches** (story 023 ruling 3, story 024 ruling 1). Along its line the
 ## ground is the sum pressed by the saddle (the cut); where that profile climbs steeper than
@@ -38,6 +40,7 @@ var _passes: Array[PlaceTerrainShape] = []
 # Each pass's fill along its line, every `pass_grade_step`, in `_passes` order.
 var _fills: Array[PackedFloat64Array] = []
 var _all_passes: PackedInt32Array = PackedInt32Array()
+var _roads: Array[PlaceTerrainRoad] = []
 # The noise: its strength, each layer's frequency, weight (summing to 1) and 32-bit seed.
 var _amp: float = 0.0
 var _freqs: PackedFloat64Array = PackedFloat64Array()
@@ -53,6 +56,8 @@ func _init(shapes: Array[PlaceTerrainShape], knobs: PlaceTerrainKnobs, base_heig
 	_knobs = knobs
 	_shapes = shapes.duplicate()
 	for shape: PlaceTerrainShape in shapes:
+		if shape.is_road():
+			continue
 		if shape.is_pass():
 			_passes.append(shape)
 		else:
@@ -75,6 +80,15 @@ func _init(shapes: Array[PlaceTerrainShape], knobs: PlaceTerrainKnobs, base_heig
 	for k: int in _passes.size():
 		_fills.append(_grade(k))
 		_all_passes.append(k)
+	for shape: PlaceTerrainShape in shapes:
+		if not shape.is_road():
+			continue
+		var road: PlaceTerrainRoad = PlaceTerrainRoad.new(shape, knobs)
+		var ground: PackedFloat64Array = PackedFloat64Array()
+		for at: Vector2 in road.sample_points():
+			ground.append(_height_of(at.x, at.y, _adds, _all_passes, _roads))
+		road.set_ground(ground)
+		_roads.append(road)
 
 
 ## Reads every terrain shape of `layout`: each line whose node metadata carries `shape`, then
@@ -105,7 +119,7 @@ static func shapes_from_layout(layout: PlaceLayout, knobs: PlaceTerrainKnobs, se
 
 ## Returns the ground's height at (`x`, `z`), metres.
 func height(x: float, z: float) -> float:
-	return _height_of(x, z, _adds, _all_passes)
+	return _height_of(x, z, _adds, _all_passes, _roads)
 
 
 ## Returns the height's rise per metre along x and z at (`x`, `z`), measured across
@@ -146,8 +160,12 @@ func sample_grid(origin_x: float, origin_z: float, step: float, count_x: int,
 		for k: int in _passes.size():
 			if z >= _passes[k].min_z and z <= _passes[k].max_z:
 				passes.append(k)
+		var roads: Array[PlaceTerrainRoad] = []
+		for road: PlaceTerrainRoad in _roads:
+			if z >= road.shape.min_z and z <= road.shape.max_z:
+				roads.append(road)
 		for i: int in count_x:
-			out[at] = _height_of(origin_x + i * step, z, adds, passes)
+			out[at] = _height_of(origin_x + i * step, z, adds, passes, roads)
 			at += 1
 	return out
 
@@ -155,6 +173,11 @@ func sample_grid(origin_x: float, origin_z: float, step: float, count_x: int,
 ## Returns the shapes, in order.
 func shapes() -> Array[PlaceTerrainShape]:
 	return _shapes.duplicate()
+
+
+## Returns the roads (story 025), in order.
+func roads() -> Array[PlaceTerrainRoad]:
+	return _roads.duplicate()
 
 
 ## Returns the terrain knobs the field was made with.
@@ -184,8 +207,12 @@ func noise(x: float, z: float) -> float:
 	return _amp * (clampf(total, 0.0, 1.0) - 0.5)
 
 
-func _height_of(x: float, z: float, adds: Array[PlaceTerrainShape], passes: PackedInt32Array) -> float:
-	return _base + _shaped(x, z, adds, passes) + noise(x, z)
+func _height_of(x: float, z: float, adds: Array[PlaceTerrainShape], passes: PackedInt32Array,
+		roads: Array[PlaceTerrainRoad]) -> float:
+	var y: float = _base + _shaped(x, z, adds, passes) + noise(x, z)
+	for road: PlaceTerrainRoad in roads:
+		y = road.height(x, z, y)
+	return y
 
 
 # The shapes' sum at (x, z), the passes `passes` (indices into `_passes`) pressed and filled on it.
