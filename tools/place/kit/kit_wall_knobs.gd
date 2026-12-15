@@ -21,10 +21,10 @@ const SCHEMA: int = 1
 ## Fields that must be above 0; every other may be 0.
 const MUST_BE_ABOVE_ZERO: Array[StringName] = [&"course_min", &"stone_min", &"corner_min",
 		&"joint_offset_min", &"joint_half", &"bevel", &"face_back", &"bed_sink", &"bulge_min",
-		&"out_of_true_max", &"top_spread", &"core_step"]
+		&"out_of_true_max", &"top_spread", &"core_step", &"pier_min"]
 ## Fields that are shares, at most 1.
 const SHARES: Array[StringName] = [&"lean_max", &"bulge_min", &"bulge_max", &"out_of_true_max",
-		&"break_share", &"break_drop_min", &"break_drop_max"]
+		&"break_share", &"break_drop_min", &"break_drop_max", &"pier_joint_spread"]
 ## Each pair's first field may not pass its second.
 const PAIRS: Array[Array] = [[&"course_min", &"course_max"], [&"stone_min", &"stone_max"],
 		[&"corner_min", &"corner_max"], [&"bulge_min", &"bulge_max"], [&"break_drop_min", &"break_drop_max"]]
@@ -71,6 +71,11 @@ var break_drop_min: float = 0.0
 var break_drop_max: float = 0.0
 ## The mortar core's square, metres: rows and columns that follow the lean and bulge.
 var core_step: float = 0.0
+## The shortest run of wall, metres: a pier, or the run beside an opening (story 042). A run under
+## two corner stones and a field stone is laid of dressed stones only.
+var pier_min: float = 0.0
+## How far a pier's joint moves from an even split, as a share of its stone's length; under 0.5.
+var pier_joint_spread: float = 0.0
 
 
 ## Returns the field names, in file order.
@@ -79,7 +84,7 @@ static func fields() -> Array[StringName]:
 			&"joint_offset_min", &"joint_half", &"bevel", &"face_back", &"bed_sink", &"proud_spread",
 			&"corner_jitter", &"foot_sink", &"lean_max", &"bulge_min", &"bulge_max", &"out_of_true_max",
 			&"top_spread", &"top_tilt_max_deg", &"break_share", &"break_drop_min", &"break_drop_max",
-			&"core_step"] as Array[StringName]
+			&"core_step", &"pier_min", &"pier_joint_spread"] as Array[StringName]
 
 
 ## How far a stone's back sits behind its face, metres: `face_back` and `bed_sink`.
@@ -131,6 +136,10 @@ static func from_dict(row: Dictionary, row_name: StringName, problems: PackedStr
 		problems.append("%s 'break_drop_max' leaves a broken stone no face above the core" % head)
 	if knobs.course_min - knobs.top_spread <= 2.0 * joint:
 		problems.append("%s 'top_spread' leaves a top stone no face" % head)
+	if knobs.pier_min <= 2.0 * joint or knobs.pier_min > knobs.corner_min:
+		problems.append("%s 'pier_min' is not over twice 'joint_half' and 'bevel' and at most 'corner_min'" % head)
+	if knobs.pier_joint_spread >= 0.5:
+		problems.append("%s 'pier_joint_spread' is not under 0.5" % head)
 	if knobs.lean_max + knobs.bulge_max > knobs.out_of_true_max:
 		problems.append("%s 'lean_max' and 'bulge_max' pass 'out_of_true_max'" % head)
 	return knobs if problems.size() == before else null

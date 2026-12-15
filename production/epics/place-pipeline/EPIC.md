@@ -144,7 +144,7 @@ Build order for 021 and 022 (they keep their numbers so earlier references stay 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
 | 041 | [Every kit piece is built through one contract with a triangle budget, and ashlar walls have irregular seeded courses and blocks](story-041-kit-contract-and-ashlar-walls.md) | Logic | Done 2026-12-15 | 2 | ADR-0001, ADR-0002, ADR-0013 |
-| 042 | [Round arches, arcades and columns are built from seeded voussoirs and drums, and an arch between rooms declares its opening from its clear rectangle](story-042-arches-arcades-columns.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 042 | [Round arches, arcades and columns are built from seeded voussoirs and drums, and an arch between rooms declares its opening from its clear rectangle](story-042-arches-arcades-columns.md) | Logic | Done 2026-12-15 | 2 | ADR-0001, ADR-0002 |
 | 043 | [Stairs and switchbacks rise between two marks at equal risers, and terraces step ground up behind battered retaining walls](story-043-stairs-switchbacks-terraces-retaining-walls.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
 | 044 | [Towers, keeps and ramparts with walkways and crenellations are built floor by floor as rooms, with a top profile no other landmark shares](story-044-towers-keeps-ramparts.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0010 |
 | 045 | [Stone bridges on piers span long and high, rope-and-plank bridges sag, and every deck collides on both faces and keeps its underside clear](story-045-bridges-on-piers-and-rope-bridges.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |

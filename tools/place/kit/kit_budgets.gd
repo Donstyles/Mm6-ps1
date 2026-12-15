@@ -5,8 +5,8 @@
 ## The file is `{"schema": 1, "budgets": {"<kind>": {"triangles": <number>, "per": "<unit>"}}}`.
 ## Every kind in `KINDS` is required and no other; `triangles` must be a number above 0 and `per`
 ## one of `UNITS`. A piece's measure (`PlaceKitPiece.measure`) counts its units: square metres of face
-## for a wall (each broad face counted), steps for a stair, tens of metres for a rampart, and 1 for
-## a kind budgeted per piece. A bad file adds one line a fault, naming the kind and field.
+## for a wall (each broad face counted), steps for a stair, tens of metres for a rampart, bays for an
+## arcade (story 042), and 1 for a kind budgeted per piece. A bad file adds one line a fault, naming the kind and field.
 ##
 ## Example: `var budgets := PlaceKitBudgets.read_file(PlaceKitBudgets.FILE, problems)`.
 class_name PlaceKitBudgets
@@ -17,10 +17,10 @@ const FILE: String = "res://tools/place/data/place_kit_budgets.json"
 ## The schema number the file must carry.
 const SCHEMA: int = 1
 ## The units a budget may be counted in.
-const UNITS: Array[StringName] = [&"piece", &"square_metre_of_face", &"step", &"ten_metres"]
+const UNITS: Array[StringName] = [&"piece", &"square_metre_of_face", &"step", &"ten_metres", &"bay"]
 ## Every kind of kit piece the file must budget.
 const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"tower", &"keep",
-		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_span"]
+		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_span", &"arcade"]
 
 var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}

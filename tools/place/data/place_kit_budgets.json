@@ -11,6 +11,7 @@
 		"small_house": {"triangles": 1200, "per": "piece"},
 		"medium_house": {"triangles": 2500, "per": "piece"},
 		"large_house": {"triangles": 4500, "per": "piece"},
-		"bridge_span": {"triangles": 3000, "per": "piece"}
+		"bridge_span": {"triangles": 3000, "per": "piece"},
+		"arcade": {"triangles": 800, "per": "bay"}
 	}
 }

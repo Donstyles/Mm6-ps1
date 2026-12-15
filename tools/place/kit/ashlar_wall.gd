@@ -22,9 +22,30 @@
 ## meet at the wall's middle), every triangle solid, and the room current before is current after.
 ## Without them, everything is laid in the current room and through stones are whole.
 ##
-## Refused, by a line in `builder.check()`: a wall too short for two corner stones and a field
-## stone, lower than one course, or too thin for its stones' backs; one room named without the
-## other. Every face is a builder `quad` (story 041 lead ruling 3).
+## An opening (story 042): `params["opening"]` is `{"at": <metres along the wall to its middle>,
+## "span": <metres>, "spring": <metres up>}` (`spring` defaults to the arch figures' `clear_least`).
+## It is a round arch (`PlaceKitArch`): under the springing the wall stands as two runs, each ending
+## at the opening's side; the courses stop at the springing, and the ring's voussoirs (its first
+## and last, the springers, bedded on that line) fill the arch. The courses between the springing
+## and the keystone's flat top stop at the ring: the stone beside it in each course is dressed, as
+## long as a corner stone at its narrowest and cut to the ring's edge exactly, so nothing shows
+## through and nothing reaches into the ring. Over the keystone the courses run whole. The
+## keystone's top rises from `keystone_rise_min` to `keystone_rise_max` over the extrados, to the
+## first height whole courses fill above it. The ring's joints are drawn from `seed_for` on
+## `<piece_name>/arch`. `arch_opening(room_a, room_b)` declares the opening and returns its
+## rectangle. An arch with less clear height than `clear_least` at its springing warns.
+##
+## A run shorter than two of the longest corner stones and a field stone (a pier, a short run beside
+## an opening, or a short wall) is laid of dressed stones only (story 042, from story 041 ruling 7): as few as
+## keep each at most a corner stone long with room for two joint offsets, each through the wall, squared and chamfered
+## (`PlaceKitStones`), its joints near the even split (`pier_joint_spread`), no stone over a corner
+## stone's length, and offset as any other.
+##
+## Refused, by a line in `builder.check()`: a wall shorter than `pier_min`, lower than one course,
+## or too thin for its stones' backs; one room named without the other; an opening with no arch
+## figures, whose ring leaves a run under `pier_min` beside it, whose springing no whole courses
+## fill, or with too little wall over its keystone. Every face is a builder `quad` or `tri` (story
+## 041 lead ruling 3).
 class_name AshlarWall
 extends PlaceKitPiece
 
@@ -62,6 +83,15 @@ class Stone extends RefCounted:
 	## A field stone's face corners moved off true (bottom start, bottom end, top start, top end),
 	## the z share outward.
 	var jitter: PackedVector3Array = PackedVector3Array()
+	## A corner stone whose end (wrapped, or cut to an opening) is at `x0`; else at `x1`.
+	var start_end: bool = false
+	## A dressed stone laid squared (a pier's, or one cut to an arch's ring): its outline in the
+	## wall's elevation, `shape`. For one cut to the ring, `x0` to `x1` is its narrowest.
+	var squared: bool = false
+	var shape: PackedVector2Array = PackedVector2Array()
+	## A pier stone's beds that other squared stones (or the ground) close: no side face is laid on
+	## them.
+	var beds: PackedFloat64Array = PackedFloat64Array()
 
 	## Returns its length along the wall, metres.
 	func length() -> float:
@@ -89,19 +119,62 @@ class Layout extends RefCounted:
 	## The lean at the top and the bulge's crown, as shares of the height (signed).
 	var lean: float = 0.0
 	var bulge: float = 0.0
+	## The arched opening's ring, or null; its middle along the wall, its springing and its
+	## keystone's top, metres; the ring's left and right edges and its voussoirs in the wall's
+	## elevation.
+	var ring: PlaceKitArch.Ring = null
+	var at: float = 0.0
+	var spring: float = 0.0
+	var key_top: float = 0.0
+	var left_edge: PackedVector2Array = PackedVector2Array()
+	var right_edge: PackedVector2Array = PackedVector2Array()
+	var voussoirs: Array[PackedVector2Array] = []
+	## The mortar core's blocks: x0, x1, y0, y1, then 1 or 0 for a top, a start end and a finish end.
+	var cores: Array[PackedFloat64Array] = []
 
+
+## A stretch of one course between two ends: the wall's, an opening's side, or the ring's edge
+## (`start_edge` or `finish_edge`, bottom to top, empty for a straight end).
+class Run extends RefCounted:
+	## Where it starts and finishes along the wall, metres (at the ring's edge, its narrowest).
+	var a: float = 0.0
+	var b: float = 0.0
+	var start_edge: PackedVector2Array = PackedVector2Array()
+	var finish_edge: PackedVector2Array = PackedVector2Array()
+
+	func _init(from: float, to: float) -> void:
+		a = from
+		b = to
+
+
+## How finely the keystone's top is raised looking for whole courses over it, metres.
+const KEY_STEP: float = 0.005
 
 var _knobs: PlaceKitWallKnobs = null
+var _arch_knobs: PlaceKitArchKnobs = null
+var _arch: PlaceKitArch = null
 var _layout: Layout = null
 var _builder: PlaceBuilder = null
 var _frame: Transform3D = Transform3D.IDENTITY
 var _shader: StringName = &""
 
 
-## Makes a wall laid by `knobs` and held to `budgets`.
-func _init(knobs: PlaceKitWallKnobs, budgets: PlaceKitBudgets) -> void:
+## Makes a wall laid by `knobs` and held to `budgets`; its arched openings by `arch_knobs`.
+func _init(knobs: PlaceKitWallKnobs, budgets: PlaceKitBudgets, arch_knobs: PlaceKitArchKnobs = null) -> void:
 	super(budgets)
 	_knobs = knobs
+	_arch_knobs = arch_knobs
+	if arch_knobs != null:
+		_arch = PlaceKitArch.new(arch_knobs, budgets)
+
+
+## Declares the opening through the arch of the wall last built, from `room_a` on its front to
+## `room_b` behind, and returns its rectangle (`PlaceKitArch.arch_opening`); null for a wall with no
+## opening.
+func arch_opening(room_a: StringName, room_b: StringName) -> OpeningRect:
+	if _arch == null or _layout == null or _layout.ring == null:
+		return null
+	return _arch.arch_opening(room_a, room_b)
 
 
 ## Returns `KIND`.
@@ -109,9 +182,24 @@ func kind() -> StringName:
 	return KIND
 
 
-## Returns the square metres of the wall's two broad faces: what its budget is counted in.
+## Returns the square metres of the wall's two broad faces: what its budget is counted in. A wall
+## laid wholly as a pier (shorter than `_least_coursed`) stands free and shows its two ends as
+## well, so they are counted too (story 042).
 func measure(params: Dictionary) -> float:
-	return 2.0 * float(params.get("length", 0.0)) * float(params.get("height", 0.0))
+	var length: float = float(params.get("length", 0.0))
+	var height: float = float(params.get("height", 0.0))
+	if _knobs != null and params.get("opening", {}).is_empty() and length < _least_coursed() - EPS:
+		return 2.0 * (length + float(params.get("thick", 0.0))) * height
+	return 2.0 * length * height
+
+
+## Returns the shortest run laid in courses of corner and field stones, metres: two of the longest
+## corner stones and a field stone, so each corner stone has its whole range to keep its joint off
+## the course below's. A shorter run is laid as a pier, of dressed stones only (story 042: from
+## 2.75 m, two corner stones and a field stone, to this, the three-stone course could not keep its
+## joints offset).
+func _least_coursed() -> float:
+	return 2.0 * _knobs.corner_max + _knobs.stone_min
 
 
 ## Returns the plan of the wall last laid, or null before the first.
@@ -139,7 +227,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var thick: float = float(params.get("thick", 0.0))
 	var room_front: StringName = StringName(str(params.get("room_front", "")))
 	var room_back: StringName = StringName(str(params.get("room_back", "")))
-	var least_length: float = 2.0 * k.corner_min + k.stone_min
+	var least_length: float = k.pier_min
 	var least_thick: float = 2.0 * (k.depth() + k.joint_half + k.bevel)
 	if length < least_length or height < k.course_min or thick <= least_thick:
 		builder.add_problem("kit wall '%s': %.2f m long, %.2f m high and %.2f m thick; the least is %.2f m long, %.2f m high and over %.2f m thick"
@@ -148,7 +236,18 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	if (room_front == &"") != (room_back == &""):
 		builder.add_problem("kit wall '%s': names one room of the two it stands between" % piece_name)
 		return 0
-	_layout = _lay(length, height, thick, PlaceKitDraws.new(builder.seed_for(StringName("%s/layout" % piece_name))))
+	var opening: Dictionary = params.get("opening", {})
+	var ring: PlaceKitArch.Ring = null
+	var at: float = 0.0
+	if not opening.is_empty():
+		var refusal: String = _plan_opening(builder, frame, opening, length, height, piece_name)
+		if refusal != "":
+			builder.add_problem("kit wall '%s': %s" % [piece_name, refusal])
+			return 0
+		ring = _arch.last_ring()
+		at = float(opening.get("at", length * 0.5))
+	_layout = _lay(length, height, thick, ring, at,
+			PlaceKitDraws.new(builder.seed_for(StringName("%s/layout" % piece_name))))
 	var bend: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(StringName("%s/true" % piece_name)))
 	_layout.lean = bend.between(-k.lean_max, k.lean_max)
 	_layout.bulge = bend.between(k.bulge_min, k.bulge_max) * (1.0 if bend.next() < 0.5 else -1.0)
@@ -157,16 +256,24 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	_shader = StringName(str(params.get("shader", DEFAULT_SHADER)))
 	var split: bool = room_front != &""
 	var kept: StringName = builder.current_room()
+	var stones: PlaceKitStones = PlaceKitStones.new(builder, _shader, _placed, frame.basis, k.bevel)
+	var t: float = thick * 0.5
 	var made: int = 0
 	for side: int in [1, -1]:
 		if split:
 			builder.room(room_front if side == 1 else room_back)
+		var part: int = side if split else 0
 		for stone: Stone in _layout.stones:
 			if stone.face == side:
 				made += _field(stone)
 			elif stone.face == 0 and (split or side == 1):
-				made += _through(stone, side if split else 0)
-		made += _core(side)
+				made += stones.prism(stone.shape, -t, t, part, stone.beds) if stone.squared else _through(stone, part)
+		if _layout.ring != null and (split or side == 1):
+			for i: int in _layout.voussoirs.size():
+				var z: float = t + _layout.ring.proud[i]
+				made += stones.prism(_layout.voussoirs[i], -z, z, part)
+		for block: PackedFloat64Array in _layout.cores:
+			made += _core_block(side, block)
 	if split and kept != &"":
 		builder.room(kept)
 	_builder = null
@@ -175,50 +282,240 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 
 # --- the plan -----------------------------------------------------------------------------------
 
-# Lays out the courses, joints and stones of a wall `length` by `height`, `thick` through.
-func _lay(length: float, height: float, thick: float, draws: PlaceKitDraws) -> Layout:
+# Plans the arched opening `opening` in a wall `length` by `height` with the wall's arch, standing in
+# `frame`. Returns "" when it is sound, else why it is refused.
+func _plan_opening(builder: PlaceBuilder, frame: Transform3D, opening: Dictionary, length: float,
+		height: float, piece_name: StringName) -> String:
+	if _arch == null:
+		return "has an opening and no arch figures"
+	var k: PlaceKitWallKnobs = _knobs
+	var ak: PlaceKitArchKnobs = _arch_knobs
+	var at: float = float(opening.get("at", length * 0.5))
+	var span: float = float(opening.get("span", 0.0))
+	var spring: float = float(opening.get("spring", ak.clear_least))
+	var outer: float = span * 0.5 + ak.ring_depth
+	if span <= 4.0 * ak.bevel:
+		return "an opening %.2f m wide; it must be over %.2f m" % [span, 4.0 * ak.bevel]
+	if at - outer < k.pier_min - EPS or length - at - outer < k.pier_min - EPS:
+		return "its arch's ring leaves %.2f m of wall before it and %.2f m after; the least is %.2f m" \
+				% [at - outer, length - at - outer, k.pier_min]
+	if not _fillable(spring):
+		return "its arch springs %.2f m up, which no whole courses fill" % spring
+	var key_top: float = -1.0
+	var steps: int = floori((ak.keystone_rise_max - ak.keystone_rise_min) / KEY_STEP + EPS)
+	for i: int in steps + 1:
+		var top: float = spring + outer + ak.keystone_rise_min + i * KEY_STEP
+		if _fillable(height - top):
+			key_top = top
+			break
+	if key_top < 0.0:
+		return "%.2f m of wall over its arch's extrados; whole courses over the keystone need more" \
+				% (height - spring - outer)
+	if spring < ak.clear_least - EPS:
+		builder.add_warning("kit wall '%s': its arch has %.2f m clear at its springing, under %.2f m"
+				% [piece_name, spring, ak.clear_least])
+	var ring: PlaceKitArch.Ring = _arch.plan(span, ak.ring_depth, spring, key_top,
+			PlaceKitDraws.new(builder.seed_for(StringName("%s/arch" % piece_name))))
+	_arch.hold(builder, frame * Transform3D(Basis.IDENTITY, Vector3(at, 0.0, 0.0)), ring)
+	return ""
+
+
+# True when whole courses from `course_min` to `course_max` fill a height `h`.
+func _fillable(h: float) -> bool:
+	var k: PlaceKitWallKnobs = _knobs
+	return h >= k.course_min - EPS and ceili(h / k.course_max - EPS) <= floori(h / k.course_min + EPS)
+
+
+# Lays out the courses, joints and stones of a wall `length` by `height`, `thick` through, with the
+# arched opening `ring` (or null) at `at` along it.
+func _lay(length: float, height: float, thick: float, ring: PlaceKitArch.Ring, at: float,
+		draws: PlaceKitDraws) -> Layout:
 	var k: PlaceKitWallKnobs = _knobs
 	var layout: Layout = Layout.new()
 	layout.length = length
 	layout.height = height
 	layout.thick = thick
-	layout.courses = _course_heights(height, draws)
+	if ring == null:
+		layout.courses = _course_heights(height, draws)
+	else:
+		layout.ring = ring
+		layout.at = at
+		layout.spring = ring.spring
+		layout.key_top = ring.key_top
+		layout.left_edge = _shifted(ring.left_edge(), at)
+		layout.right_edge = _shifted(ring.right_edge(), at)
+		for outline: PackedVector2Array in ring.stones:
+			layout.voussoirs.append(_shifted(outline, at))
+		for h: float in [ring.spring, ring.key_top - ring.spring, height - ring.key_top]:
+			layout.courses.append_array(_course_heights(h, draws))
 	var y: float = 0.0
 	for h: float in layout.courses:
 		layout.bottoms.append(y)
 		y += h
 	var last: int = layout.courses.size() - 1
-	var below_front: PackedFloat64Array = PackedFloat64Array()
-	var below_back: PackedFloat64Array = PackedFloat64Array()
+	var below: PackedFloat64Array = PackedFloat64Array()
 	for c: int in layout.courses.size():
-		var both: PackedFloat64Array = below_front.duplicate()
-		both.append_array(below_back)
-		var start_hi: float = minf(k.corner_max, length - k.corner_min - k.stone_min)
-		var start: float = _pick(k.corner_min, start_hi, draws.between(k.corner_min, start_hi), both)
-		var finish_lo: float = maxf(length - k.corner_max, start + k.stone_min)
-		var finish: float = _pick(finish_lo, length - k.corner_min,
-				draws.between(finish_lo, length - k.corner_min), both)
-		var front: PackedFloat64Array = PackedFloat64Array([start])
-		front.append_array(_fill(start, finish, both, draws))
-		front.append(finish)
-		var back: PackedFloat64Array = front.duplicate()
-		layout.front_joints.append(front)
-		layout.back_joints.append(back)
-		var y0: float = layout.bottoms[c]
-		var y1: float = y0 + layout.courses[c]
-		layout.stones.append(_stone_record(0, c, 0.0, start, y0, y1, true, c == last, draws))
-		if c == last:
-			for i: int in front.size() - 1:
-				layout.stones.append(_stone_record(0, c, front[i], front[i + 1], y0, y1, false, true, draws))
-		else:
-			for i: int in front.size() - 1:
-				layout.stones.append(_stone_record(1, c, front[i], front[i + 1], y0, y1, false, false, draws))
-			for i: int in back.size() - 1:
-				layout.stones.append(_stone_record(-1, c, back[i], back[i + 1], y0, y1, false, false, draws))
-		layout.stones.append(_stone_record(0, c, finish, length, y0, y1, true, c == last, draws))
-		below_front = front
-		below_back = back
+		var both: PackedFloat64Array = below.duplicate()
+		both.append_array(below)
+		var joints: PackedFloat64Array = PackedFloat64Array()
+		for run: Run in _runs(layout, c):
+			joints.append_array(_lay_run(layout, c, run, both, draws, c == last))
+		layout.front_joints.append(joints)
+		layout.back_joints.append(joints.duplicate())
+		below = joints
+	var least: float = _least_coursed() - EPS
+	var top: float = layout.bottoms[last] + k.face_back
+	if ring == null:
+		if length >= least:
+			layout.cores.append(PackedFloat64Array([k.face_back, length - k.face_back, -k.foot_sink, top, 1, 1, 1]))
+	else:
+		var half: float = ring.radius
+		for run: Array in [[0.0, at - half], [at + half, length]]:
+			if float(run[1]) - float(run[0]) >= least:
+				layout.cores.append(PackedFloat64Array([float(run[0]) + k.face_back, float(run[1]) - k.face_back,
+						-k.foot_sink, ring.spring, 0, 1, 1]))
+		if length >= least:
+			layout.cores.append(PackedFloat64Array([k.face_back, length - k.face_back, ring.key_top, top, 1, 1, 1]))
 	return layout
+
+
+# The runs of course `c`: the whole wall; or, beside an opening, a run each side of it, ending at
+# its sides under the springing and at the ring's edges above.
+func _runs(layout: Layout, c: int) -> Array[Run]:
+	var y0: float = layout.bottoms[c]
+	var y1: float = y0 + layout.courses[c]
+	if layout.ring == null or y0 >= layout.key_top - EPS:
+		return [Run.new(0.0, layout.length)]
+	if y1 <= layout.spring + EPS:
+		return [Run.new(0.0, layout.at - layout.ring.radius), Run.new(layout.at + layout.ring.radius, layout.length)]
+	var nearest: float = INF
+	for p: Vector2 in _clip(layout.left_edge, y0, y1):
+		nearest = minf(nearest, p.x)
+	var left: Run = Run.new(0.0, nearest)
+	left.finish_edge = layout.left_edge
+	nearest = -INF
+	for p: Vector2 in _clip(layout.right_edge, y0, y1):
+		nearest = maxf(nearest, p.x)
+	var right: Run = Run.new(nearest, layout.length)
+	right.start_edge = layout.right_edge
+	return [left, right]
+
+
+# Lays run `run` of course `c` (the top course when `top_course`), its joints clear of `below`.
+# Returns its joints, its ends left out.
+func _lay_run(layout: Layout, c: int, run: Run, below: PackedFloat64Array, draws: PlaceKitDraws,
+		top_course: bool) -> PackedFloat64Array:
+	var k: PlaceKitWallKnobs = _knobs
+	var a: float = run.a
+	var b: float = run.b
+	var y0: float = layout.bottoms[c]
+	var y1: float = y0 + layout.courses[c]
+	var joints: PackedFloat64Array = PackedFloat64Array()
+	var none: PackedVector2Array = PackedVector2Array()
+	if b - a >= _least_coursed() - EPS:
+		var start_hi: float = minf(k.corner_max, b - a - k.corner_min - k.stone_min)
+		var longer: float = 2.0 * (k.joint_offset_min + OFFSET_SPARE)
+		var start: float = _pick(a + k.corner_min, a + start_hi, draws.between(a + k.corner_min, a + start_hi), below,
+				a + k.corner_min, minf(a + start_hi + longer, b - k.corner_min - k.stone_min))
+		var finish_lo: float = maxf(b - k.corner_max, start + k.stone_min)
+		var finish: float = _pick(finish_lo, b - k.corner_min, draws.between(finish_lo, b - k.corner_min), below,
+				maxf(finish_lo - longer, start + k.stone_min), b - k.corner_min)
+		joints.append(start)
+		joints.append_array(_fill(start, finish, below, draws))
+		joints.append(finish)
+		var first: Stone = _stone_record(0, c, a, start, y0, y1, true, top_course, draws)
+		first.start_end = true
+		_shape(layout, first, run.start_edge, none, false)
+		layout.stones.append(first)
+		if top_course:
+			for i: int in joints.size() - 1:
+				layout.stones.append(_stone_record(0, c, joints[i], joints[i + 1], y0, y1, false, true, draws))
+		else:
+			for i: int in joints.size() - 1:
+				layout.stones.append(_stone_record(1, c, joints[i], joints[i + 1], y0, y1, false, false, draws))
+			for i: int in joints.size() - 1:
+				layout.stones.append(_stone_record(-1, c, joints[i], joints[i + 1], y0, y1, false, false, draws))
+		var end: Stone = _stone_record(0, c, finish, b, y0, y1, true, top_course, draws)
+		_shape(layout, end, none, run.finish_edge, false)
+		layout.stones.append(end)
+		if not run.finish_edge.is_empty():
+			layout.cores.append(PackedFloat64Array([a + k.face_back, finish, y0, y1, 0, 1, 0]))
+		if not run.start_edge.is_empty():
+			layout.cores.append(PackedFloat64Array([start, b - k.face_back, y0, y1, 0, 0, 1]))
+		return joints
+	var count: int = maxi(1, ceili((b - a + 2.0 * (k.joint_offset_min + OFFSET_SPARE)) / k.corner_max - EPS))
+	var cuts: PackedFloat64Array = PackedFloat64Array([a])
+	for i: int in range(1, count):
+		var even: float = a + (b - a) * i / count
+		var reach: float = (b - a) / count * k.pier_joint_spread
+		var lo: float = maxf(even - reach, b - (count - i) * k.corner_max)
+		var hi: float = minf(even + reach, cuts[i - 1] + k.corner_max)
+		var cut: float = _pick(lo, hi, draws.between(lo, hi), below)
+		cuts.append(cut)
+		joints.append(cut)
+	cuts.append(b)
+	for i: int in count:
+		var stone: Stone = _stone_record(0, c, cuts[i], cuts[i + 1], y0, y1, true, top_course, draws)
+		stone.start_end = i == 0
+		_shape(layout, stone, run.start_edge if i == 0 else none, run.finish_edge if i == count - 1 else none, true)
+		stone.beds = PackedFloat64Array([_foot(stone)])
+		if not top_course:
+			stone.beds.append(y1)
+		layout.stones.append(stone)
+	return joints
+
+
+# Makes `stone` a squared stone when `squared` or when an end is the ring's edge (`start_edge`,
+# `finish_edge`): its outline runs along its bed, up its ends (the ring's edge cut exactly, or
+# straight) and along its top (a top stone's own tilt).
+func _shape(layout: Layout, stone: Stone, start_edge: PackedVector2Array, finish_edge: PackedVector2Array,
+		squared: bool) -> void:
+	if not squared and start_edge.is_empty() and finish_edge.is_empty():
+		return
+	var bottom: float = _foot(stone)
+	var top_course: bool = stone.course == layout.courses.size() - 1
+	var left: PackedVector2Array = _clip(start_edge, stone.y0, stone.y1) if not start_edge.is_empty() \
+			else PackedVector2Array([Vector2(stone.x0, bottom),
+			Vector2(stone.x0, stone.top_at(stone.x0) if top_course else stone.y1)])
+	var right: PackedVector2Array = _clip(finish_edge, stone.y0, stone.y1) if not finish_edge.is_empty() \
+			else PackedVector2Array([Vector2(stone.x1, bottom),
+			Vector2(stone.x1, stone.top_at(stone.x1) if top_course else stone.y1)])
+	var outline: PackedVector2Array = PackedVector2Array([left[0]])
+	outline.append_array(right)
+	for i: int in range(left.size() - 1, 0, -1):
+		outline.append(left[i])
+	stone.squared = true
+	stone.shape = outline
+
+
+# The part of `edge` (its height rising along it) from height `y0` to `y1`: its points between them
+# and the points where it crosses them.
+static func _clip(edge: PackedVector2Array, y0: float, y1: float) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array([_edge_at(edge, y0)])
+	for p: Vector2 in edge:
+		if p.y > y0 + EPS and p.y < y1 - EPS:
+			out.append(p)
+	out.append(_edge_at(edge, y1))
+	return out
+
+
+# The point of `edge` (its height rising along it) at height `y`, held to its ends.
+static func _edge_at(edge: PackedVector2Array, y: float) -> Vector2:
+	if y <= edge[0].y:
+		return Vector2(edge[0].x, y)
+	for i: int in edge.size() - 1:
+		if y <= edge[i + 1].y:
+			var u: float = (y - edge[i].y) / maxf(edge[i + 1].y - edge[i].y, EPS)
+			return edge[i].lerp(edge[i + 1], u)
+	return Vector2(edge[edge.size() - 1].x, y)
+
+
+# A copy of `points` moved `by` along the wall.
+static func _shifted(points: PackedVector2Array, by: float) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in points:
+		out.append(Vector2(p.x + by, p.y))
+	return out
 
 
 # Returns the course heights from the foot up: between `course_min` and `course_max`, summing to
@@ -311,9 +608,14 @@ func _clear_points(lo: float, hi: float, want: float, below: PackedFloat64Array)
 
 
 # Returns the point from `lo` to `hi` nearest `want` that keeps `joint_offset_min` from every one of
-# `below`, or `want` itself when none does (only a wall whose figures cannot be met comes to that).
-func _pick(lo: float, hi: float, want: float, below: PackedFloat64Array) -> float:
+# `below`; when none does, the nearest from `wide_lo` to `wide_hi` (a corner stone made up to two
+# joint offsets longer: two joints below can close a corner stone's whole range beside an arch);
+# else `want` itself (only a wall whose figures cannot be met comes to that).
+func _pick(lo: float, hi: float, want: float, below: PackedFloat64Array, wide_lo: float = INF,
+		wide_hi: float = -INF) -> float:
 	var clear: PackedFloat64Array = _clear_points(lo, hi, want, below)
+	if clear.is_empty() and wide_lo <= wide_hi and (wide_lo < lo or wide_hi > hi):
+		clear = _clear_points(wide_lo, wide_hi, want, below)
 	return want if clear.is_empty() else clear[0]
 
 
@@ -367,8 +669,8 @@ func _through(stone: Stone, part: int) -> int:
 	var zi: float = t - _knobs.depth()
 	var top_course: bool = stone.course == _layout.courses.size() - 1
 	if stone.corner:
-		var at_start: bool = stone.x0 < EPS
-		var end_x: float = 0.0 if at_start else _layout.length
+		var at_start: bool = stone.start_end
+		var end_x: float = stone.x0 if at_start else stone.x1
 		var joint_x: float = stone.x1 if at_start else stone.x0
 		var in_x: float = end_x + (_knobs.depth() if at_start else -_knobs.depth())
 		var plan: PackedVector2Array = PackedVector2Array([Vector2(joint_x, t), Vector2(end_x, t),
@@ -493,23 +795,27 @@ func _stone(outer0: PackedVector3Array, outer1: PackedVector3Array, inner0: Pack
 	return made
 
 
-# The mortar core's face on `side`, and that side's half of its top and of its two ends.
-func _core(side: int) -> int:
+# One block of the mortar core on `side`: its face, and that side's half of its top and ends where
+# `block` asks for them (x0, x1, y0, y1, top, start end, finish end).
+func _core_block(side: int, block: PackedFloat64Array) -> int:
 	var k: PlaceKitWallKnobs = _knobs
 	var s: float = float(side)
 	var zc: float = s * (_layout.thick * 0.5 - k.face_back)
-	var top: float = _layout.bottoms[_layout.bottoms.size() - 1] + k.face_back
-	var xs: PackedFloat64Array = _steps(k.face_back, _layout.length - k.face_back)
-	var ys: PackedFloat64Array = _steps(-k.foot_sink, top)
+	var top: float = block[3]
+	var xs: PackedFloat64Array = _steps(block[0], block[1])
+	var ys: PackedFloat64Array = _steps(block[2], top)
 	var out: Vector3 = Vector3(0.0, 0.0, s)
 	var made: int = 0
 	for i: int in xs.size() - 1:
 		for j: int in ys.size() - 1:
 			made += _quad(Vector3(xs[i], ys[j], zc), Vector3(xs[i + 1], ys[j], zc),
 					Vector3(xs[i + 1], ys[j + 1], zc), Vector3(xs[i], ys[j + 1], zc), out)
-		made += _quad(Vector3(xs[i], top, 0.0), Vector3(xs[i + 1], top, 0.0), Vector3(xs[i + 1], top, zc),
-				Vector3(xs[i], top, zc), Vector3.UP)
+		if block[4] > 0.0:
+			made += _quad(Vector3(xs[i], top, 0.0), Vector3(xs[i + 1], top, 0.0), Vector3(xs[i + 1], top, zc),
+					Vector3(xs[i], top, zc), Vector3.UP)
 	for end: int in 2:
+		if block[5 + end] <= 0.0:
+			continue
 		var x: float = xs[0] if end == 0 else xs[xs.size() - 1]
 		var toward: Vector3 = Vector3.LEFT if end == 0 else Vector3.RIGHT
 		for j: int in ys.size() - 1:

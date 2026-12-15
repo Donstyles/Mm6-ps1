@@ -22,7 +22,7 @@ const WALL_ROW: Dictionary = {"course_min": 0.3, "course_max": 0.5, "stone_min":
 		"face_back": 0.04, "bed_sink": 0.02, "proud_spread": 0.015, "corner_jitter": 0.015, "foot_sink": 0.3,
 		"lean_max": 0.01, "bulge_min": 0.003, "bulge_max": 0.01, "out_of_true_max": 0.02, "top_spread": 0.04,
 		"top_tilt_max_deg": 3.0, "break_share": 0.2, "break_drop_min": 0.2, "break_drop_max": 0.4,
-		"core_step": 1.5}
+		"core_step": 1.5, "pier_min": 0.6, "pier_joint_spread": 0.25}
 ## Seeds tried where one seed could pass by luck.
 const SEEDS: Array[int] = [7, 11, 404, 9001, 123456]
 
@@ -218,7 +218,7 @@ func test_far_detail_builds_the_near_form_until_story_038() -> void:
 func test_a_wall_too_short_or_naming_one_room_is_refused_by_check() -> void:
 	var builder: PlaceBuilder = _builder(7)
 	var short: Dictionary = _params()
-	short["length"] = 2.0
+	short["length"] = 0.4
 	var one_room: Dictionary = _params()
 	one_room["room_front"] = &"south"
 

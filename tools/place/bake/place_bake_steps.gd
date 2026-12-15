@@ -46,6 +46,8 @@ class StepBuild:
 		place.call(&"build", builder, layout)
 		for line: String in builder.check():
 			context.report.fail("build: %s" % line)
+		for line: String in builder.warnings():
+			context.report.warn("build: %s" % line)
 		for line: String in layout.errors():
 			context.report.fail("layout: %s" % line)
 		if String(layout.place_name()) != context.place_name and layout.errors().is_empty():

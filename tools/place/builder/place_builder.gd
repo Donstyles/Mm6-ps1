@@ -42,6 +42,7 @@ var _rooms: Array[RoomInfo] = []
 var _openings: Array[OpeningInfo] = []
 var _parts: Array[PlacePart] = []
 var _errors: PackedStringArray = PackedStringArray()
+var _warnings: PackedStringArray = PackedStringArray()
 var _counts: Dictionary[StringName, int] = {}
 var _seed_names: Array[StringName] = []
 
@@ -852,6 +853,17 @@ func errors() -> PackedStringArray:
 ## triangle budget names itself and its count here (place pipeline story 041).
 func add_problem(line: String) -> void:
 	_errors.append(line)
+
+
+## Adds `line` to `warnings()`: the bake reports it and goes on (place pipeline story 042: an arch
+## with less clear height at its springing than the kit's least).
+func add_warning(line: String) -> void:
+	_warnings.append(line)
+
+
+## Returns each `add_warning` line, in call order.
+func warnings() -> PackedStringArray:
+	return _warnings.duplicate()
 
 
 ## Returns the name of the current room, or "" when none is current: what a call that lays faces
