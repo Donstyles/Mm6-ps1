@@ -19,6 +19,8 @@
 		"gate_lattice": {"triangles": 480, "per": "piece"},
 		"portcullis": {"triangles": 400, "per": "piece"},
 		"drawbridge": {"triangles": 670, "per": "piece"},
-		"terrain_cell": {"triangles": 8000, "per": "cell"}
+		"terrain_cell": {"triangles": 8000, "per": "cell"},
+		"rock_mass": {"triangles": 400, "per": "piece"},
+		"cliff_face": {"triangles": 1200, "per": "ten_metres"}
 	}
 }

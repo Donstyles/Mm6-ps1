@@ -5,6 +5,7 @@
 ## outer face being flush with the other wall's end), also leave no seen face keeping its buried
 ## corners' own light (`PlaceLightBake.unfilled_faults`), so no joint shows a black patch. Ruling
 ## 11: the face met by an end is a bonded T (`abutted`), laying no joint where that end meets it.
+## Story 028: rock masses and a cliff face with its ledge, on the ground, pass both checks too.
 extends "res://tests/support/test_case.gd"
 
 ## The shader a lone roof is drawn with.
@@ -202,6 +203,42 @@ func test_a_rampart_a_tower_and_a_keep_alone_have_no_crack() -> void:
 		PlaceKitKeep.new(_house_knobs(), _tower_knobs(), _stair_knobs(), _budgets()).keep(keep_builder, Vector3.ZERO,
 				Vector2(16.0, 14.0), 4, &"kit/keep", {"profile": profile})
 		_assert_no_crack(keep_builder, "the %s keep" % profile)
+
+
+func test_rock_masses_and_a_cliff_with_its_ledge_on_the_ground_have_no_crack_and_no_buried_light() -> void:
+	# Story 028: each piece is a closed convex solid, so pieces sunk into each other and into the
+	# ground weld with no crack and leave no seen face with its buried corners' own light.
+	for place_seed: int in SEEDS:
+		var builder: PlaceBuilder = _builder(place_seed)
+		_ground(builder, Rect2(-12.0, -14.0, 44.0, 28.0))
+		var rock: PlaceRock = PlaceRock.new(builder, _rock_knobs(), _budgets())
+		rock.rock_mass(&"kit/boulder", Vector3(-6.0, 0.0, 6.0), Vector3(6.0, 3.0, 4.5), 12)
+		rock.rock_mass(&"kit/knuckle", Vector3(24.0, 0.0, 7.0), Vector3(3.0, 2.4, 2.6), 9)
+		rock.rock_mass(&"kit/tor", Vector3(8.0, 0.0, -9.0), Vector3(9.0, 4.5, 6.0), 16)
+		rock.cliff_face(&"kit/crags", PackedVector3Array([Vector3(0, 0, 0), Vector3(16, 0, 0)]), 5.0,
+				PackedVector3Array([Vector3(0, 0.3, -0.9), Vector3(16, 2.3, -0.9)]))
+		_assert_no_crack(builder, "the rocks and the cliff, seed %d" % place_seed)
+		_assert_lit(builder, "the rocks and the cliff, seed %d" % place_seed)
+
+
+# Lays level ground over `area` (x, z) at height 0 in 2 m squares, as a terrain lies under rock.
+func _ground(builder: PlaceBuilder, area: Rect2) -> void:
+	var step: float = 2.0
+	var x: float = area.position.x
+	while x < area.end.x - 1e-6:
+		var z: float = area.position.y
+		while z < area.end.y - 1e-6:
+			builder.quad(SHADER, Vector3(x, 0, z), Vector3(x + step, 0, z), Vector3(x + step, 0, z + step),
+					Vector3(x, 0, z + step), Vector3.UP)
+			z += step
+		x += step
+
+
+func _rock_knobs() -> PlaceRockKnobs:
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceRockKnobs = PlaceRockKnobs.read_file(PlaceRockKnobs.FILE, problems)
+	assert_eq(problems.size(), 0, "the shipped rock knobs read clean: %s" % [problems])
+	return knobs
 
 
 # Welds `builder`'s triangles and fails once for each crack, naming `what`. A piece over its

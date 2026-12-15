@@ -115,7 +115,7 @@ Build order for 021 and 022 (they keep their numbers so earlier references stay 
 | 025 | [A road line becomes a flattened strip with shoulders and cross-fall, its ground kind is the road's, and a road along the sun's line warns](story-025-roads-as-flattened-strips.md) | Logic | Done | 2 | ADR-0001, ADR-0010 |
 | 026 | [An area's parts are zones with declared boundaries, every boundary has a treatment, and a zone leaks only through its thresholds](story-026-zones-and-readable-boundaries.md) | Logic | Done | 2 | ADR-0001, ADR-0010 |
 | 027 | [Ponds and rivers are water planes on shelving banks, deep water is a collision top with edge walls, and a river only runs downhill](story-027-water-ponds-rivers-deep-water.md) | Integration | Done | 2 | ADR-0001, ADR-0010, ADR-0002 |
-| 028 | [Rock is built as large chunky faceted masses and cliff faces, seeded, flat-shaded, with a walkable ledge where a trail runs](story-028-rock-masses-and-faceted-cliffs.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 028 | [Rock is built as large chunky faceted masses and cliff faces, seeded, flat-shaded, with a walkable ledge where a trail runs](story-028-rock-masses-and-faceted-cliffs.md) | Logic | Done | 2 | ADR-0001, ADR-0002 |
 | 029 | [Ground kinds blend softly into each other on the blend shader with at most three tiles a triangle, from a kind-to-texture table](story-029-ground-blends-and-photo-textures.md) | Integration | Ready | 2 | ADR-0001, ADR-0002 |
 | 030 | [A waterfall is a scrolling sheet from lip to foot with a mist card at its foot, scrolled by `world_time` and never by `TIME`](story-030-waterfall-sheet-and-mist-card.md) | Integration | Ready | 2 | ADR-0001, ADR-0002 |
 

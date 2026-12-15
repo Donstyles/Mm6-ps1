@@ -4,7 +4,9 @@
 ## of broken ledges, a dirt road across the ridge over the pass (story 025, lead ruling 6), a
 ## shelving pond and a river (story 027, lead ruling 5) with a wooden deck 0.5 m over the pond
 ## crossing its west edge line and a bridge 1.8 m over it crossing its east, and the rim closed by
-## a cliff, so the outer-bound check passes. Its look is not judged. It declares itself `test_only`, so the player-facing catalogue never offers it.
+## a cliff, so the outer-bound check passes. Rock masses and a cliff face with a trail along its
+## ledge (story 028, lead ruling 7: the owner's reference is a rocky trail) stand west of the ridge.
+## Its look is not judged. It declares itself `test_only`, so the player-facing catalogue never offers it.
 ##
 ## Its shapes are lines and a mark in `assets/places/terrain_proving/layout.tscn`, with their
 ## settings as metadata (story 023); this script reads them into a `PlaceHeightField` and lays it
@@ -38,8 +40,17 @@ const AIR_MARGIN: float = 2.0
 const AIR_BELOW: float = 10.0
 const AIR_ABOVE: float = 40.0
 
+## A layout mark or line is rock (story 028) when its `rock` setting is one of these: a mass (a mark
+## with `width`, `height`, `depth` and `facets`) or a cliff (a line with `height` and `trail`, the
+## name of the line its ledge's trail is drawn on, each trail point's y its height over the ground).
+const ROCK_MASS: String = "mass"
+const ROCK_CLIFF: String = "cliff"
+
 ## The field the script laid, kept for tests.
 var field: PlaceHeightField = null
+## The cliffs laid, kept for tests: each name's line and trail as laid, on the ground.
+var cliff_lines: Dictionary[StringName, PackedVector3Array] = {}
+var cliff_trails: Dictionary[StringName, PackedVector3Array] = {}
 
 
 ## Builds the place on `builder` from the shapes in `layout`.
@@ -76,3 +87,41 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 		var under: float = surface + DECK_ABOVE[k]
 		builder.box(SHADER, Vector3(plan.position.x, under, plan.position.y),
 				Vector3(plan.end.x, under + DECK_THICK, plan.end.y), true, 0.0)
+	_rocks(builder, layout, budgets)
+
+
+# Lays the layout's rock masses and cliffs (story 028) on the field.
+func _rocks(builder: PlaceBuilder, layout: PlaceLayout, budgets: PlaceKitBudgets) -> void:
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceRockKnobs = PlaceRockKnobs.read_file(PlaceRockKnobs.FILE, problems)
+	for line: String in problems:
+		builder.add_problem("terrain_proving: %s" % line)
+	if knobs == null:
+		return
+	var rock: PlaceRock = PlaceRock.new(builder, knobs, budgets)
+	for row: PlaceLayout.MarkRow in layout.marks():
+		if str(row.meta.get("rock", "")) != ROCK_MASS:
+			continue
+		var at: Vector3 = row.transform.origin
+		at.y = field.height(at.x, at.z)
+		rock.rock_mass(row.name, at, Vector3(float(row.meta.get("width", 0.0)), float(row.meta.get("height", 0.0)),
+				float(row.meta.get("depth", 0.0))), int(row.meta.get("facets", 0)))
+	for line_name: StringName in layout.line_names():
+		var meta: Dictionary = layout.line_meta(line_name)
+		if str(meta.get("rock", "")) != ROCK_CLIFF:
+			continue
+		var line: PackedVector3Array = _on_ground(layout.line(line_name), false)
+		var trail: PackedVector3Array = PackedVector3Array()
+		if meta.has("trail"):
+			trail = _on_ground(layout.line(StringName(str(meta["trail"]))), true)
+		cliff_lines[line_name] = line
+		cliff_trails[line_name] = trail
+		rock.cliff_face(line_name, line, float(meta.get("height", 0.0)), trail)
+
+
+# `points` set on the field's ground, each raised by its own y when `over`.
+func _on_ground(points: PackedVector3Array, over: bool) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for p: Vector3 in points:
+		out.append(Vector3(p.x, field.height(p.x, p.z) + (p.y if over else 0.0), p.z))
+	return out

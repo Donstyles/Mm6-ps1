@@ -60,6 +60,20 @@ _data = {
 }
 point_count = 3
 
+[sub_resource type="Curve3D" id="Curve3D_crags"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 34, 0, 40, 0, 0, 0, 0, 0, 0, 10, 0, 40),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_goat_trail"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 34, 0.2, 40.9, 0, 0, 0, 0, 0, 0, 10, 3.2, 40.9),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
 [node name="layout" type="Node3D"]
 script = ExtResource("1_proot")
 place_name = &"terrain_proving"
@@ -136,3 +150,52 @@ script = ExtResource("4_pline")
 metadata/shape = "river"
 metadata/width = 6.0
 metadata/depth = 0.9
+
+[node name="crags" type="Path3D" parent="."]
+editor_description = "A cliff face west of the ridge (story 028): 24 m of broken rock facets, 6 m high, its face to the north, with a ledge along goat_trail."
+curve = SubResource("Curve3D_crags")
+script = ExtResource("4_pline")
+metadata/rock = "cliff"
+metadata/height = 6.0
+metadata/trail = "goat_trail"
+
+[node name="goat_trail" type="Path3D" parent="."]
+editor_description = "The trail along the crags' ledge (story 028), drawn 0.9 m behind the cliff's line: from 0.2 m over the ground in the east to 3.2 m in the west. Each point's y is its height over the ground."
+curve = SubResource("Curve3D_goat_trail")
+script = ExtResource("4_pline")
+
+[node name="boulder" type="Marker3D" parent="."]
+editor_description = "A rock mass east of the crags (story 028): 6 by 4.5 m, 3 m high, 12 facets."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 40)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/rock = "mass"
+metadata/width = 6.0
+metadata/height = 3.0
+metadata/depth = 4.5
+metadata/facets = 12
+
+[node name="knuckle" type="Marker3D" parent="."]
+editor_description = "A small rock mass west of the crags (story 028): 3 by 2.6 m, 2.4 m high, 9 facets."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 41)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/rock = "mass"
+metadata/width = 3.0
+metadata/height = 2.4
+metadata/depth = 2.6
+metadata/facets = 9
+
+[node name="old_tor" type="Marker3D" parent="."]
+editor_description = "A great rock mass between the brook and the road (story 028): 9 by 6 m, 4.5 m high, 16 facets."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 24)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/rock = "mass"
+metadata/width = 9.0
+metadata/height = 4.5
+metadata/depth = 6.0
+metadata/facets = 16

@@ -9,7 +9,10 @@
 ## arcade (story 042), square metres of laid face for a stair's landings and plinths and for a
 ## terrace's earth (story 043), and 1 for a kind budgeted per piece (a gate's frame and each of its
 ## leaves, story 046, among them). A terrain's
-## triangles are budgeted per bake cell (`terrain_cell`, story 024), held by `PlaceBuilder.terrain`. A bad file adds one line a fault, naming the kind and field.
+## triangles are budgeted per bake cell (`terrain_cell`, story 024), held by `PlaceBuilder.terrain`.
+## A rock mass is budgeted per piece (`rock_mass`) and a cliff face per ten metres of its line
+## (`cliff_face`), both held by `PlaceRock` (story 028). A bad file adds one line a fault, naming the
+## kind and field.
 ##
 ## Example: `var budgets := PlaceKitBudgets.read_file(PlaceKitBudgets.FILE, problems)`.
 class_name PlaceKitBudgets
@@ -25,7 +28,8 @@ const UNITS: Array[StringName] = [&"piece", &"square_metre_of_face", &"step", &"
 ## Every kind of kit piece the file must budget.
 const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"tower", &"keep",
 		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_span", &"arcade", &"landing", &"terrace",
-		&"gate_frame", &"gate_lattice", &"portcullis", &"drawbridge", &"terrain_cell"]
+		&"gate_frame", &"gate_lattice", &"portcullis", &"drawbridge", &"terrain_cell", &"rock_mass",
+		&"cliff_face"]
 
 var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}

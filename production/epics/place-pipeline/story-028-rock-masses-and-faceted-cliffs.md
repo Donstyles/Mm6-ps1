@@ -1,13 +1,13 @@
 # Story 028: Rock is built as large chunky faceted masses and cliff faces, seeded, flat-shaded, with a walkable ledge where a trail runs
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,9 +34,9 @@ From the owner's references (a rocky trail among big faceted rocks): `rock_mass(
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a seed, **THEN** the rock is bit-identical on rebuild and differs under another; every facet is planar within 1e-3.
-- [ ] **GIVEN** a rock mass, **THEN** it has at least 8 facets whose edges turn more than 20 degrees, and its triangle count is within the budget or the bake fails naming it.
-- [ ] **GIVEN** a trail line along a cliff, **THEN** a ledge at least 1.0 m wide with risers under 0.4 m is made and the `small` path runs along it; the facets collide on both faces.
+- [x] **GIVEN** a seed, **THEN** the rock is bit-identical on rebuild and differs under another; every facet is planar within 1e-3.
+- [x] **GIVEN** a rock mass, **THEN** it has at least 8 facets whose edges turn more than 20 degrees, and its triangle count is within the budget or the bake fails naming it.
+- [x] **GIVEN** a trail line along a cliff, **THEN** a ledge at least 1.0 m wide with risers under 0.4 m is made and the `small` path runs along it; the facets collide on both faces.
 
 ---
 
@@ -70,7 +70,7 @@ From the owner's references (a rocky trail among big faceted rocks): `rock_mass(
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/terrain_rock_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: terrain_rock_test.gd (11 tests), terrain_rock_bake_test.gd (the ledge path on the baked small nav, rays from inside a rock), a rock test in kit_open_edges_test.gd; full run 4,291 passed, 0 failed; bake_all 4 of 4; picture and culling checks passed
 
 ---
 
@@ -89,3 +89,9 @@ From the owner's references (a rocky trail among big faceted rocks): `rock_mass(
 5. **Budgets in `place_kit_budgets.json`**: `rock_mass` 400 triangles, `cliff_face` 1,200 per 10 m of line. Over is a bake problem naming the piece.
 6. **"Collide on both faces"**: a rock's faces stop a body from inside as well as outside (so a body pushed into a rock is pushed out, not trapped behind a one-sided face). Use the collision bake's existing back-face setting if it serves; say which.
 7. **Prove it baked.** Rock masses and a cliff face with its trail go in `terrain_proving` (the owner's reference is a rocky trail), within its cell and collision budgets and with 0 breaks of rule 25; if the place's bake time or budgets will not take them, a new test-only `rock_proving`.
+
+## Lead rulings (2026-12-15, at close)
+
+8. **Built as ruled:** pieces are boxes clipped by seeded half-spaces in the builder's own clip (the engine reference does not cover `Geometry3D.compute_convex_mesh_points`, and it returns points, not faces); every facet is a fan round its middle, so a seen middle carries its own light; ledge blocks' two pieces share plumb end planes; smoothing and back faces are the existing `smooth_degrees` 50 and `backface_collision`.
+9. **Measured** on terrain_proving: masses of 42 to 216 triangles (9 to 42 facets), the 24 m cliff at 422.5 triangles per 10 m, 16 treads with the worst step 0.190 m; the place bakes in 34.0 s (56.6% of 60 s) with 0 breaks of rule 25, no crack and no light fault.
+10. **Follow-ups.** (a) The light check's buried test reads a point inside a sunk piece just above the ground as not buried (rays downward meet the ground's front face first); `cliff_overlap` 0.15 clears every case found but proves nothing for other seeds. A story for the check's buried test near the ground. (b) The crack half of the kit rock test was never seen failing on its own. (c) terrain_proving now takes 34 s; split it or move rock to its own fixture before it nears 60.
