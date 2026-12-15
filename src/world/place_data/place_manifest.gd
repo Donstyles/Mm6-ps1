@@ -55,6 +55,13 @@ extends Resource
 @export var seen_bits: PackedByteArray = PackedByteArray()
 ## The hex SHA-256 of what `seen_bits` was made from (story 021); empty until the bake writes it.
 @export var visibility_hash: String = ""
+## The route graph of each size class (ADR-0020 Decision 6; place pipeline story 069), in
+## `nav_classes` order and then the party's rule-25 class: CSR arrays of the edges leaving each piece
+## and the same edges reversed. Empty until the bake writes it.
+@export var route_classes: Array[RouteGraph] = []
+## The parts whose swept volume or join gates a route edge, in `parts` order; a route edge's gate
+## index names one here (story 069).
+@export var gate_parts: Array[StringName] = []
 ## The world camera's `far` for this place, in metres: the longest step-3 ray plus 5 percent, 300 to
 ## 4,000 (ADR-0020 Decision 4). 0 until the bake writes it; the render bridge then keeps the knob's.
 @export var view_far: float = 0.0

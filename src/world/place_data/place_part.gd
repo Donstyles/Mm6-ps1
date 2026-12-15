@@ -35,3 +35,15 @@ enum Style {
 ## The part's box in its own frame (story 014): what World structure hands
 ## `PartRegistrar.add_part` as `local_box` (ADR-0010 Decision 6 step 3).
 @export var local_box: AABB = AABB()
+## How far the part's box moves from rest to its farthest pose, in the place's space (place
+## pipeline story 069): a portcullis's rise, a door's swing as the reach of its free edge, a lift's
+## climb, a drawbridge's fall. Zero for a part that stays where it stands.
+@export var travel: Vector3 = Vector3.ZERO
+
+
+## The part's swept volume, in the place's space: its rest box (`local_box` placed by
+## `rest_transform`) grown over its travel, the box joined with itself moved by `travel`
+## (ADR-0020 Decision 6, gated edges).
+func swept_box() -> AABB:
+	var rest: AABB = rest_transform * local_box
+	return rest.merge(AABB(rest.position + travel, rest.size))

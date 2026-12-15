@@ -13,8 +13,11 @@
 ## `sees`, `sees_far`, `row_of` and `row_byte_count` allocate nothing. With no table, or one of the
 ## wrong size (an older manifest), every valid piece sees every valid piece and far form, so nothing
 ## is hidden that the table cannot prove hidden (story 021 lead ruling 8); an invalid one sees nothing.
-## The route graph (story 069) and the far forms (story 070) add their queries here; until the
-## manifest carries far forms `far_form_count()` is 0.
+## The route graph (story 069): `edges_from` and `edges_into` read one size class's graph (the
+## manifest's `route_classes`, in `nav_classes` order and then the party's rule-25 class), return a
+## count and grow their output arrays only when too short, so they allocate nothing after the first
+## call; `gate_part_id` names a gate's part. The far forms (story 070) add their queries here; until
+## the manifest carries far forms `far_form_count()` is 0.
 ##
 ## Usage:
 ## [codeblock]
@@ -42,6 +45,9 @@ var _far_forms: int = 0
 var _seen: PackedByteArray = PackedByteArray()
 # Rises by one with every `refill` (story 022).
 var _fill_serial: int = 0
+# The manifest's route graphs, one a size class, and its gates' parts (story 069).
+var _routes: Array[RouteGraph] = []
+var _gate_parts: Array[StringName] = []
 
 
 ## Holds `manifest`'s pieces, replacing the last place's; null holds none. The same object
@@ -56,8 +62,12 @@ func refill(manifest: PlaceManifest) -> void:
 	_cell_size = 0.0
 	_far_forms = 0
 	_seen = PackedByteArray()
+	_routes.clear()
+	_gate_parts.clear()
 	if manifest == null:
 		return
+	_routes = manifest.route_classes.duplicate()
+	_gate_parts = manifest.gate_parts.duplicate()
 	_pieces = manifest.pieces.duplicate()
 	_seen = manifest.seen_bits.duplicate()
 	_lookup = manifest.piece_lookup.duplicate()
@@ -167,6 +177,38 @@ func row_of(a: int, into: PackedByteArray) -> bool:
 	for k: int in row:
 		into[k] = 0xFF if (k + 1) * 8 <= bits else (1 << (bits - k * 8)) - 1
 	return true
+
+
+## How many size classes have a route graph in the held place; 0 with none held or none baked.
+func route_class_count() -> int:
+	return _routes.size()
+
+
+## The route edges of size class `nav_class` leaving `piece`: fills the first `count` entries of
+## `to_out` (the piece reached), `cost_out` (metres of path) and `gate_out` (a gate index for
+## `gate_part_id`, or -1), growing them only when too short, and returns `count`; 0 for a class or
+## piece the held place lacks. Allocates nothing once the arrays have held a piece's most edges.
+func edges_from(nav_class: int, piece: int, to_out: PackedInt32Array, cost_out: PackedFloat32Array,
+		gate_out: PackedInt32Array) -> int:
+	if nav_class < 0 or nav_class >= _routes.size() or _routes[nav_class] == null:
+		return 0
+	return _routes[nav_class].edges_from(piece, to_out, cost_out, gate_out)
+
+
+## The route edges of size class `nav_class` arriving at `piece` (the graph reversed, creature to
+## party; story 069 lead ruling): fills `from_out` (the piece each edge leaves), `cost_out` and
+## `gate_out` as `edges_from` does and returns the count. Allocates nothing after the first call.
+func edges_into(nav_class: int, piece: int, from_out: PackedInt32Array, cost_out: PackedFloat32Array,
+		gate_out: PackedInt32Array) -> int:
+	if nav_class < 0 or nav_class >= _routes.size() or _routes[nav_class] == null:
+		return 0
+	return _routes[nav_class].edges_into(piece, from_out, cost_out, gate_out)
+
+
+## The part id of gate `gate` (an edge's gate index), for `RouteGates.is_open`; `&""` for no such
+## gate.
+func gate_part_id(gate: int) -> StringName:
+	return _gate_parts[gate] if gate >= 0 and gate < _gate_parts.size() else &""
 
 
 # True when the held table is one row a piece.

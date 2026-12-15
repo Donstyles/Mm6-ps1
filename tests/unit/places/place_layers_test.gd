@@ -367,10 +367,10 @@ func test_the_manifest_writer_writes_the_joins_and_appends_the_climbs_to_the_pla
 
 # --- the bake step ------------------------------------------------------------------------------
 
-func test_the_routes_step_runs_after_the_world_measure_and_before_the_route_reach() -> void:
+func test_the_routes_step_runs_after_the_world_measure_and_before_the_haze_cuts() -> void:
 	var at: int = PlaceBake.ORDER.find(&"routes")
 	assert_eq(PlaceBake.ORDER[at - 1], &"world_measure", "after world_measure")
-	assert_eq(PlaceBake.ORDER[at + 1], &"route_reach", "before route_reach")
+	assert_eq(PlaceBake.ORDER[at + 1], &"haze_cuts", "before the haze cuts (route_reach moved after route_classes: story 081 lead ruling 1, story 069)")
 	assert_eq(PlaceBake.check_order(PlaceBake.steps()), PackedStringArray(), "every key it reads is written earlier")
 
 

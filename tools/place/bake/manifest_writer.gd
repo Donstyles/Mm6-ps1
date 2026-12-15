@@ -78,6 +78,9 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 	if context.has_value(&"pieces"):
 		manifest.pieces = context.value(&"pieces")
 		manifest.piece_lookup = context.value(&"piece_lookup")
+	if context.has_value(&"route_classes"):
+		manifest.route_classes = context.value(&"route_classes")
+		manifest.gate_parts = context.value(&"gate_parts")
 	if context.has_value(&"seen_bits"):
 		manifest.seen_bits = context.value(&"seen_bits")
 		manifest.visibility_hash = context.value(&"visibility_hash")

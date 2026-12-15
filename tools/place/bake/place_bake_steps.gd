@@ -716,10 +716,9 @@ class StepRoutes:
 
 
 ## The report's route reach and job frames (story 081; ADR-0020 amendment 2026-12-14 (b)): for each
-## size class, the most pieces any piece reaches within `route_reach_max` and the frames an activity
-## job from it takes, warned past `activity_job_frames_warn`; `PlaceRouteReach`. It reads no key yet:
-## no step writes the pieces or the route graph until place pipeline stories 068 and 069, so the
-## line says so; story 069 adds its graph to `inputs()` and hands it to `PlaceRouteReach.measure`.
+## size class, the most pieces any piece reaches within `route_reach_max` over the baked route graph
+## (story 069) and the frames an activity job from it takes, warned past `activity_job_frames_warn`;
+## `PlaceRouteReach`, every gate open. Runs after `route_classes` (story 081 lead ruling 1).
 class StepRouteReach:
 	extends BakeStep
 
@@ -727,20 +726,101 @@ class StepRouteReach:
 	func step_name() -> StringName:
 		return &"route_reach"
 
-	## Reads nothing yet (the route graph is story 069's).
+	## Reads the pieces and the route graphs.
 	func inputs() -> Array[StringName]:
-		return [] as Array[StringName]
+		return [&"pieces", &"route_classes"] as Array[StringName]
 
 	## Writes nothing: a report line.
 	func outputs() -> Array[StringName]:
 		return [] as Array[StringName]
 
-	## Reports the reach, or that no route graph is baked.
+	## Reports the reach of each class, or that no route graph is baked.
 	func run(context: BakeContext) -> void:
 		if context.report_knobs == null:
 			context.report.note("route reach: no report knobs were read, so the line is left out")
 			return
-		PlaceRouteReach.report_none(context.report, context.report_knobs)
+		var pieces: Variant = context.read(&"pieces")
+		var graphs: Variant = context.read(&"route_classes")
+		if pieces == null or graphs == null:
+			PlaceRouteReach.report_none(context.report, context.report_knobs)
+			return
+		var names: PackedStringArray = PackedStringArray()
+		var offsets: Array[PackedInt32Array] = []
+		var targets: Array[PackedInt32Array] = []
+		var costs: Array[PackedFloat32Array] = []
+		for graph: RouteGraph in (graphs as Array[RouteGraph]):
+			names.append(String(graph.nav_class))
+			offsets.append(graph.offsets)
+			targets.append(graph.to)
+			costs.append(graph.cost)
+		var reach: PlaceRouteReach = PlaceRouteReach.measure(context.place_name, names,
+				(pieces as PackedInt32Array).size() / 2, offsets, targets, costs, context.report_knobs)
+		reach.report_into(context.report)
+
+
+## The route graph of each size class (ADR-0020 Decision 6; place pipeline story 069): the four
+## navigation classes and then the party's rule-25 class, nodes the pieces, edges where the class's
+## polygons of two pieces share an edge, gated by the parts whose swept volume crosses it, with the
+## lift and ladder joins; `PlaceClassRoutes`. Written into the manifest as `route_classes` and
+## `gate_parts` on every bake.
+class StepRouteClasses:
+	extends BakeStep
+
+	## Returns `route_classes`.
+	func step_name() -> StringName:
+		return &"route_classes"
+
+	## Reads the builder (its parts), the part bake (their boxes), the navigation and the rule-25
+	## report (the meshes), the joins, the cell records and the pieces.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"part_bake", &"nav", &"rule25", &"joins", &"place_cells", &"pieces", &"piece_lookup"] as Array[StringName]
+
+	## Writes the manifest's `route_classes` and `gate_parts`.
+	func outputs() -> Array[StringName]:
+		return [&"route_classes", &"gate_parts"] as Array[StringName]
+
+	## Builds and reports the graphs.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var nav: PlaceNavBake = context.read(&"nav")
+		var rule25: PlaceRule25Report = context.read(&"rule25")
+		var joins: Variant = context.read(&"joins")
+		var records: Variant = context.read(&"place_cells")
+		var pieces: Variant = context.read(&"pieces")
+		var lookup: Variant = context.read(&"piece_lookup")
+		var _boxes_set: Variant = context.read(&"part_bake")
+		if builder == null or nav == null or rule25 == null or joins == null or records == null \
+				or pieces == null or lookup == null:
+			return
+		var scratch: PlaceManifest = PlaceManifest.new()
+		scratch.cells = records as Array[PlaceCell]
+		scratch.pieces = pieces as PackedInt32Array
+		scratch.piece_lookup = lookup as PackedInt32Array
+		var table: PieceTable = PieceTable.new()
+		table.refill(scratch)
+		var names: PackedStringArray = PackedStringArray()
+		var climbs: PackedFloat64Array = PackedFloat64Array()
+		var meshes: Array[Dictionary] = []
+		for k: int in nav.classes.size():
+			names.append(String(nav.classes[k].name))
+			climbs.append(nav.classes[k].agent_max_climb)
+			var by_cell: Dictionary[Vector2i, NavigationMesh] = {}
+			for cell: Vector2i in nav.meshes:
+				by_cell[cell] = nav.mesh_of(cell, k)
+			meshes.append(by_cell)
+		names.append(String(PlaceClassRoutes.RULE_25))
+		climbs.append(PlaceRule25Report.CLIMB)
+		meshes.append(rule25.meshes)
+		var routes: PlaceClassRoutes = PlaceClassRoutes.new(builder.parts(), joins as Array[JoinInfo],
+				context.bake_knobs.ladders_traversable)
+		routes.build(names, climbs, meshes, context.bake_knobs.cell_size, table, PlaceNavBake.ground_faces(builder.triangles()))
+		table.refill(null)
+		for line: String in routes.errors:
+			context.report.fail(line)
+		for line: String in routes.lines:
+			context.report.note(line)
+		context.write(&"route_classes", routes.graphs)
+		context.write(&"gate_parts", routes.gate_parts)
 
 
 ## Step 6 (Decision 6, Decision 13; story 010): triangles near openings cut for the haze fade and

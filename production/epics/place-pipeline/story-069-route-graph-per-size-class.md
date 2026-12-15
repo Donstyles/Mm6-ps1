@@ -1,13 +1,13 @@
 # Story 069: The bake writes a route graph per size class, pieces joined where navigation polygons meet, and every edge a part's swept box crosses is a gate open only while that part's owner says its way is open
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done 2026-12-15
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`, `src/world/route_gates.gd`)
 > **Type**: Logic
 > **Estimate**: L
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,14 +34,14 @@ Creature activity asks one question of a place: can this creature walk to the pa
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** two pieces joined by a 12 m corridor, **WHEN** baked, **THEN** each class that fits the corridor has an edge each way with a cost within 0.1 m of the fixture's measured walk, and a class too large for it has none.
-- [ ] **GIVEN** a corridor crossing a cell border, **THEN** its pieces are joined as the joined navigation maps are.
-- [ ] **GIVEN** a door, a portcullis, a lift and a drawbridge part whose swept volume (rest box grown over its travel) overlaps a shared edge, **THEN** that edge carries the part's gate index and `gate_part_id(gate)` gives the part's id; an edge no swept volume touches carries none.
-- [ ] **GIVEN** a walkable edge the rule-25 report lists as a drop deeper than `step_height`, **THEN** no creature edge crosses it; **AND** a `ladder` join is an edge only while `ladders_traversable` is true (lead ruling 7).
-- [ ] **GIVEN** the four ADR-0010 classes and the party's rule-25 class, **THEN** `route_classes` holds five CSR graphs (offsets, to, cost, gate) and `edges_from(class, piece, ...)` fills the three arrays without allocating after the first call.
-- [ ] **GIVEN** the same sources baked twice, **THEN** the graph bytes are identical; the report gives edges a class and the bytes, and a 1,000-piece fixture stays under 200 KB.
-- [ ] **GIVEN** gate court baked with its graph, **THEN** its report gives story 081's route-reach line per class (most pieces within `route_reach_max`, the piece, the job frames), and the reach search's time at the 1,000-piece fixture is reported (story 081 lead rulings 1 and 5).
-- [ ] **GIVEN** `FakeRouteGates`, **THEN** `is_open` answers per part and `serial()` rises by one on every open or close and never otherwise.
+- [x] **GIVEN** two pieces joined by a 12 m corridor, **WHEN** baked, **THEN** each class that fits the corridor has an edge each way with a cost within 0.1 m of the fixture's measured walk, and a class too large for it has none.
+- [x] **GIVEN** a corridor crossing a cell border, **THEN** its pieces are joined as the joined navigation maps are.
+- [x] **GIVEN** a door, a portcullis, a lift and a drawbridge part whose swept volume (rest box grown over its travel) overlaps a shared edge, **THEN** that edge carries the part's gate index and `gate_part_id(gate)` gives the part's id; an edge no swept volume touches carries none.
+- [x] **GIVEN** a walkable edge the rule-25 report lists as a drop deeper than `step_height`, **THEN** no creature edge crosses it; **AND** a `ladder` join is an edge only while `ladders_traversable` is true (lead ruling 7).
+- [x] **GIVEN** the four ADR-0010 classes and the party's rule-25 class, **THEN** `route_classes` holds five CSR graphs (offsets, to, cost, gate) and `edges_from(class, piece, ...)` fills the three arrays without allocating after the first call.
+- [x] **GIVEN** the same sources baked twice, **THEN** the graph bytes are identical; the report gives edges a class and the bytes, and a 1,000-piece fixture stays under 200 KB.
+- [x] **GIVEN** gate court baked with its graph, **THEN** its report gives story 081's route-reach line per class (most pieces within `route_reach_max`, the piece, the job frames), and the reach search's time at the 1,000-piece fixture is reported (story 081 lead rulings 1 and 5).
+- [x] **GIVEN** `FakeRouteGates`, **THEN** `is_open` answers per part and `serial()` rises by one on every open or close and never otherwise.
 
 ---
 
@@ -80,7 +80,7 @@ Creature activity asks one question of a place: can this creature walk to the pa
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/place_route_graph_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created; 19 tests pass in a full run of 4,093 passed, 0 failed
 
 ---
 
@@ -95,3 +95,24 @@ Creature activity asks one question of a place: can this creature walk to the pa
 ## Lead ruling (2026-12-14, from creature-behaviour story 102)
 
 Creature activity searches from the party outward over reversed edges, through `ActivityPlace.edges_into(piece, out_targets, out_costs) -> int`. This story writes the reversed graph alongside `edges_from` (routes can be one-way, so an edge is not assumed both ways), and both reads take the same form: they return a count and grow their output arrays only when too short, so a search allocates nothing per frame.
+
+## Lead rulings (2026-12-15, at close)
+
+1. **Story 020 keeps its own graph.** Its nodes are layer areas on the rule-25 mesh and answer loops, one-way joins and reach by layer. This story's nodes are pieces per class and answer creature reach. They ask different questions, so the implementation note's "020 reads this graph" is withdrawn. The per-class bake lives in `tools/place/bake/class_routes.gd` (`PlaceClassRoutes`).
+2. **The 200 KB budget covers the four forward arrays the criterion names.** It comes from ADR-0020's estimate, which had no reversed graph. The reversed reads (`into_offsets`, `into_edge`) get their own budget of 100 KB at 1,000 pieces. Today the forward arrays come to 194,170 B and the whole graph to 291,590 B. Pack pieces to 16 bits only when a real place nears the budget; ADR-0020's next amendment records this.
+3. **A gate inside a piece gates nothing yet.** ADR-0020 gates shared edges only. Gate court's portcullis stands inside the passage piece and has no `travel`, so gate court's graph has no gates. The fix belongs to the pieces, not the graph: a gate part whose swept volume crosses a walk should sit on a piece border. Follow-up: the piece cut honours gate parts, and the place scripts declare `travel` (with story 054). Until then, a creature reaches through a closed portcullis by route; sight and hearing are unchanged.
+4. **The builder's smaller choices stand:**
+   - `travel` is a `PlacePart` field set by the builder's `travel(offset)`.
+   - Gates take one byte per edge (0 means none), so at most 255 gates a place; the bake fails past that.
+   - Ladders and lifts serve all five classes; `drop` and `shaft` are never edges.
+   - `far_side_gate` adds no edge.
+   - When two parts touch one edge, the first in manifest order wins.
+   - The drop threshold is rule 25's 0.4 m `step_height`, read on the walkable collision faces every 0.2 m along each leg. A check on shared edges alone missed a riser that the 0.125 m voxels round to climbable.
+   - A pair no anchor-to-anchor walk joins is costed from any point of the two pieces and counted in the report.
+5. **Route reads stay on `PieceTable`**, as ADR-0020's Key Interfaces list them. `ActivityPlace.edges_into` gets its real adapter in creature-behaviour story 102.
+6. **Figures at close:**
+   - 1,000-piece grid: 3,870 edges a class.
+   - Reach from every piece takes 0.64 s a class, about 3.2 s for five. A 4,096-piece place comes to about 13 s against the 60 s place budget, so story 081's reach line needs no sampling.
+   - Gate court: `route_classes` step 2.07 s, graphs 394 B, no gates.
+   - Proving stack: `route_classes` step 1.7 s, graphs 500 B.
+   - Manifest bytes are identical across two bakes.

@@ -112,10 +112,11 @@ func test_place_pieces_max_is_4096_in_the_shipped_bake_data_and_0_is_refused() -
 	assert_eq(refused.size(), 1, str(refused))
 
 
-func test_the_pieces_step_runs_after_the_cells_and_before_the_visibility_table() -> void:
+func test_the_pieces_step_runs_after_the_cells_and_before_the_route_graphs_and_the_visibility_table() -> void:
 	var at: int = PlaceBake.ORDER.find(&"pieces")
 	assert_eq(PlaceBake.ORDER[at - 1], &"cells", "after cells")
-	assert_eq(PlaceBake.ORDER[at + 1], &"visibility", "before the visibility table (story 021)")
+	assert_eq(PlaceBake.ORDER.slice(at + 1, at + 4), [&"route_classes", &"route_reach", &"visibility"] as Array[StringName],
+			"before the route graphs (story 069), their reach (story 081) and the visibility table (story 021)")
 	assert_eq(PlaceBake.check_order(PlaceBake.steps()), PackedStringArray(), "every key it reads is written earlier")
 
 

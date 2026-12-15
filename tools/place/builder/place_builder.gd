@@ -222,6 +222,17 @@ func part(id: String, kind: StringName, shades: bool = false, travels: bool = fa
 	_part_label = "part #%d" % _call_number
 
 
+## Declares how far the open part's box moves from rest to its farthest pose, in the place's space
+## (place pipeline story 069): its swept volume is its rest box joined with that box moved by
+## `offset`, and a route edge it overlaps is gated by the part. Refused when no part is open.
+func travel(offset: Vector3) -> void:
+	_begin(&"travel")
+	if _part < 0:
+		_refuse("no part is open")
+		return
+	_parts[_part].travel = offset
+
+
 ## Ends the current part. Refused when no part is open.
 func end_part() -> void:
 	_begin(&"end_part")

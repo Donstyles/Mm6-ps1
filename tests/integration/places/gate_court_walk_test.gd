@@ -145,6 +145,30 @@ func test_the_gate_court_bakes_with_exit_0_no_unlisted_warning_and_the_manifests
 	assert_eq(arrivals, [ARRIVAL_ID] as Array[String], "the arrival")
 
 
+# Place pipeline story 069 -----------------------------------------------------------------------
+
+func test_story_069_the_report_gives_route_reach_a_class_over_the_five_baked_graphs() -> void:
+	# Arrange
+	var output: String = _baked_output()
+	if output.is_empty():
+		return
+	# Act
+	var manifest: PlaceManifest = _catalog().manifest_of(PLACE)
+	# Assert
+	for name_value: String in ["small", "medium", "large", "huge", "rule_25"]:
+		assert_true(output.contains("Line: route reach: class %s: piece " % name_value), "the reach line of class %s" % name_value)
+	assert_true(output.contains("Line: route graphs: "), "the graphs' line")
+	assert_false(output.contains("no route graph is baked yet"), "no 'no graph' line")
+	if not assert_not_null(manifest, "the manifest loads"):
+		return
+	var names: Array[StringName] = []
+	for graph: RouteGraph in manifest.route_classes:
+		names.append(graph.nav_class)
+		assert_eq(graph.piece_count(), manifest.pieces.size() / 2, "%s: one offset a piece" % graph.nav_class)
+		assert_eq(graph.into_edge.size(), graph.to.size(), "%s: every edge reversed" % graph.nav_class)
+	assert_eq(names, [&"small", &"medium", &"large", &"huge", &"rule_25"] as Array[StringName], "five graphs in class order")
+
+
 # Criterion 2 ---------------------------------------------------------------------------------
 
 func test_the_gate_court_loads_through_threaded_files_queryable_probed_nav_ready_and_announced() -> void:
