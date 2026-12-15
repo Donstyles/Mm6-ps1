@@ -1,7 +1,7 @@
 # Story 091: A worn flight stands in stacked rooms: under a lintel, past its own head, and against tuck masses, without bake faults
 
 > **Epic**: Place pipeline
-> **Status**: In Progress (criteria 1 to 4 done; 5 open)
+> **Status**: Done 2026-12-15
 > **Layer**: Foundation (`tools/place/builder/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -24,7 +24,7 @@ Story 090 tried to build two worn flights inside a three-layer test place and me
 - [x] **GIVEN** a flight with a floor cut exactly at its run's end, **THEN** the drawn end never passes the run, under any wear row. Wander is clamped at the ends.
 - [x] **GIVEN** a flight whose side meets a closed mass, **THEN** rule 25 finds no slit, under the `kept` row and the `unworn` row.
 - [x] **GIVEN** a flight whose mouth has less than the agent height plus 0.3 m of clear height above it, **THEN** the builder's check fails, naming the flight and the height, before the navigation bake drops the mouth.
-- [ ] **GIVEN** story 090's proving place with its ramps swapped back to worn flights, **THEN** it bakes clean.
+- [x] **GIVEN** story 090's proving place with its ramps swapped back to worn flights, **THEN** it bakes clean.
 
 ## Files
 
@@ -37,7 +37,7 @@ Story 090 tried to build two worn flights inside a three-layer test place and me
 **Story Type**: Logic
 **Required evidence**: unit tests under `tests/unit/places/`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: tests/unit/places/place_builder_flight_stack_test.gd (6 tests) and proving_stack_test.gd; full run 4,099 passed, 0 failed
 
 ## Dependencies
 
@@ -59,3 +59,11 @@ Story 090 ruling 20 fixed an edge-sampling fault in the clearance check. Re-run 
 6. **Fault 1 was ruling 20's edge fault (2026-12-15).** It no longer occurs on today's code, so there is no same-call skip. The C1 test now uses a 0.5 m going, which puts every tread joint on the 0.25 m sample grid. With ruling 20's fix undone, it fails.
 7. **The fade is replaced by a clamp (supersedes ruling 2).** The fade moved two of story 018's signed stills: 03 by 11 in 255 and 04 by 86 in 255, against a 1 in 255 limit. Signed stills are not re-signed for a builder fix. So the wander is no longer faded. Instead, each point's distance along the run is clamped to the range from 0 to the run, which moves only points that passed an end. If the stills still move, the clamp is applied only when the flight is built with an opt-in argument (a floor cut at its ends), and gate court does not use it.
 8. **The clamp is opt-in (2026-12-15).** Applied to every flight, the clamp still moved signed still 03 by 4 in 255. So it now applies only to `stair(..., ends_cut = true)`, and gate court does not pass that, which leaves all 7 signed stills at 0. Corners handed to the builder are held too: a corner worked out from clamped points still ran 0.4 mm past the run. Criteria 1 to 4 are done: the full run gives 4,099 passed and 0 failed, and the pictures, spine and selfcheck pass. The head-room check flags no existing place. Criterion 5 goes to a fresh builder: proving_stack goes back to flights, with `ends_cut` wherever a floor is cut at a flight's end and `open_tucked` wherever a flight's side meets a mass.
+9. **Criterion 5 is done (2026-12-15).** proving_stack has two worn flights again, on the `unworn` row:
+   - `cellar_flight`: 2.9 m in 10 risers, with `open_tucked` and `ends_cut`.
+   - `loft_flight`: 4.0 m in 13 risers, with `ends_cut` only.
+   It bakes clean: no rule-25 faults, clearance at least 2.30 m, and no route or head-room faults. The figures hold: 5 pieces, 3 layers, 4 of 10 pairs hidden, and the same route edges. The culling check differs on 0 pixels over 501 eyes, with 208 pieces hidden. The place's bake steps take 19.1 s, against 12.2 s with ramps.
+10. **Follow-ups, not blocking:**
+    - (a) For an `open_tucked` flight, the head-room points start on the walked open line, inside the mass. Over the cellar flight's top tread, one point reads exactly 2.30 m. Start them at the flight's drawn side when tucked.
+    - (b) Rule 25's gap check does not count a wall standing exactly at the far floor's edge as blocking. The place works around this with floor under the masses (story 090 ruling 7). Fix it in the check.
+    - (c) In one full run under load, `app_builds_heroes_test` (party driven down enters defeat) and `render_bridge_shader_hold_test` (teardown releases every held shader) failed. Both passed alone and in the next full run. Watch them for flakiness.

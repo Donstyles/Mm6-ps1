@@ -6,13 +6,13 @@
 ## Three layers on one cell (cell 0_0):
 ## - **yard** (floor 0): a walled yard, 28 by 24 m inside walls `WALL_THICK` thick.
 ## - **cellar** (floor `CELLAR_FLOOR`, flat ceiling `CELLAR_CEILING`): under the yard's north-east,
-##   reached by a ramp down through a walled stairhead whose walls stand `PARAPET_HEIGHT` over the
-##   yard and whose mouth faces south. A kerbed shaft in the yard over the cellar is the drop: from
+##   reached by a worn flight down through a walled stairhead whose walls stand `PARAPET_HEIGHT` over
+##   the yard and whose mouth faces south. A kerbed shaft in the yard over the cellar is the drop: from
 ##   its open south lip straight down to the cellar floor, one way, 2.9 m (inside
 ##   `hits_tuning.json`'s `safe_fall`, 3.0 m).
 ## - **loft** (floor `LOFT_FLOOR`): over the gate room of a squat gatehouse in the yard's north-west
-##   corner, reached by a ramp along the gate room's east wall through a hole `HOLE_SPARE` wider than
-##   the ramp on its open side, railed. The gate room's only door faces south.
+##   corner, reached by a worn flight along the gate room's east wall through a hole `HOLE_SPARE` wider
+##   than the flight on its open side, railed. The gate room's only door faces south.
 ##
 ## Rooms: the open air (`outside`), `stairhead`, `cellar`, `gate_room` and `loft`.
 ##
@@ -25,11 +25,16 @@
 ## stay under the loft layer (`YARD_WALL_HEIGHT`). The gatehouse's hollow walls stand on a floor laid
 ## in the open air (ruling 7).
 ##
-## **The ramps** (story 090 lead ruling 18): each join between layers is a ramp, a closed wedge
-## standing on the lower floor (`_ramp`), its walked top no steeper than `RAMP_MAX_DEGREES`, its
-## sides laid as walls, and the lower floor cut round its footprint. A wall the ramp runs along
-## stands on the ramp's top (`_column_x`), so no wall face is buried in the wedge. The joins keep
-## the kind `stairs`.
+## **The flights** (story 091, criterion 5): each join between layers is the builder's worn `stair`
+## at the `WEAR_ROW` row (the look is not judged). Each is built with `ends_cut`: a floor is cut
+## exactly at its foot and at its far end, and no floor runs under it. The cellar flight fills its
+## well wall to wall: its back runs `back_tuck` into the well's east side and, with `open_tucked`,
+## its open side into the west side; both sides stand full height and the treads run through them.
+## The loft flight's back runs into the gate room's east wall; its open side stands free. Where a
+## flight's treads run into a mass, its room's box takes in that mass (the stairhead's walls'
+## thickness, the gate room's east wall), so every face the flight lays is in its own room; the
+## ground under those walls is laid in that room, less the strip the treads run over, so no floor
+## lies under a tread.
 ##
 ## Marks (`assets/places/proving_stack/layout.tscn`): the join ends and the arrival. The plan's
 ## figures are this script's own (bake-only, story 090), so the layout holds marks only.
@@ -39,8 +44,9 @@ extends RefCounted
 const SHADER: StringName = &"spatial_env_baked"
 ## The builder's grid (`row_step`), metres: every face is cut on it.
 const CELL_STEP: float = 0.5
-## The steepest a ramp's walked top may be, degrees (story 090 lead ruling 18).
-const RAMP_MAX_DEGREES: float = 25.0
+## The flights' row of `place_wear_knobs.json`: no spread, tilt, lip wear or wander (story 090 lead
+## ruling 14), since the place's look is not judged.
+const WEAR_ROW: StringName = &"unworn"
 
 ## The yard's inside, x and z (metres), its walls' thickness and height (under the loft layer's
 ## floor less `PlaceLayers.LAYER_SLACK`, with the walls' top wobble).
@@ -54,19 +60,21 @@ const CELLAR_FLOOR: float = -2.9
 const CELLAR_CEILING: float = -0.6
 const CELLAR_LO: Vector2 = Vector2(28.0, 14.0)
 const CELLAR_HI: Vector2 = Vector2(38.0, 26.0)
-## The stairhead's well below the yard, x and z: the cellar ramp's width, and from the cellar's south
-## face to the ramp's head. 3.0 m wide, centred on x 30.25 where the join marks stand, so the clear
-## passage less rule 25's 0.5 m radius each side is above `MIN_PASSAGE`.
+## The stairhead's well below the yard, x and z: the cellar flight's width, and from the cellar's
+## south face to the flight's far end. 3.0 m wide, centred on x 30.25 where the join marks stand, so
+## the clear passage less rule 25's 0.5 m radius each side is above `MIN_PASSAGE`.
 const HATCH_LO: Vector2 = Vector2(28.75, 26.0)
 const HATCH_HI: Vector2 = Vector2(31.75, 33.0)
-## The least clear passage, metres, the rule-25 navigation keeps on the cellar ramp (story 090 lead
-## ruling 9).
+## The least clear passage, metres, the rule-25 navigation keeps on the cellar flight (story 090
+## lead ruling 9).
 const MIN_PASSAGE: float = 1.6
-## How far the cellar ramp's foot stands south of the cellar's south face: the ramp rises only once
-## the lintel over the mouth is behind it, so the head room under the lintel is the cellar's.
-const CELLAR_RAMP_SET: float = 0.5
+## The cellar flight: its risers (2.9 m over 10, 0.29 m each) and its treads' going, the wear row's
+## `going_min` (story 090 lead ruling 5). Its far end is the well's south end, so its foot stands
+## 2.5 m south of the lintel over the cellar's mouth, and nothing stands over its treads.
+const CELLAR_STEPS: int = 10
+const CELLAR_GOING: float = 0.45
 ## The stairhead's walls over the yard: thickness, inner height, and how far they run on past the
-## ramp's head, so the head landing is between them.
+## flight's far end, so the head landing is between them.
 const PARAPET_THICK: float = 0.6
 const PARAPET_HEIGHT: float = 1.8
 const PARAPET_PAST: float = 0.6
@@ -83,8 +91,8 @@ const KERB_HEIGHT: float = 0.6
 
 ## The gatehouse's footprint (x and z), its walls' thickness (the east wall thinner), the gate
 ## room's ceiling, the loft's floor and ceiling, the roof's top and the eaves' height on the outer
-## faces. It is 16 m deep so the loft ramp's run fits between a landing at its head and room at
-## its foot.
+## faces. It is 16 m deep (story 090's ramp needed the room), so the loft flight's run fits between
+## a landing at its head and room at its foot.
 const GATEHOUSE_LO: Vector2 = Vector2(12.0, 12.0)
 const GATEHOUSE_HI: Vector2 = Vector2(23.0, 28.0)
 const GATE_WALL: float = 1.5
@@ -97,15 +105,19 @@ const EAVE: float = ROOF_TOP - GATE_WALL * TOP_RISE
 ## The gate room's door in the south face: x from and to, and its head.
 const DOOR_X: Vector2 = Vector2(14.5, 16.5)
 const DOOR_HEAD: float = 2.5
-## The loft ramp: along the gate room's east wall, rising north. Its width, its foot's z and its run
-## (its head at `LOFT_RAMP_FOOT_Z - LOFT_RAMP_RUN`, the hole's north edge), and the hole in the
-## ceiling over it, z from the ramp's head to where the head room over the ramp under the ceiling
-## is still well above rule 25's 2 m (2.56 m).
-const LOFT_RAMP_WIDTH: float = 2.0
-const LOFT_RAMP_FOOT_Z: float = 24.5
-const LOFT_RAMP_RUN: float = 9.0
+## The loft flight: along the gate room's east wall, rising north to the hole's north edge. Its
+## width, its risers (4.0 m over 13, 0.31 m each) and its treads' going, the wear row's `going_min`
+## (story 090 lead ruling 5), so its foot is at z 21.35. The hole in the ceiling over it, z from the
+## flight's far end to 2.15 m past its foot (kept from story 090's ramp): every tread stands under
+## the hole, with the loft's ceiling 2.5 m over the top tread.
+const LOFT_FLIGHT_WIDTH: float = 2.0
+const LOFT_STEPS: int = 13
+const LOFT_GOING: float = 0.45
 const LOFT_HOLE_Z: Vector2 = Vector2(15.5, 23.5)
-## How much wider the hole is than the loft ramp, on its open (west) side, so the open side looks
+## How far north of the hole the gate room's box reaches between its ceiling and the loft floor:
+## the loft flight's far end face stands up to the loft floor there, inside the floor's slab.
+const END_REACH: float = 0.5
+## How much wider the hole is than the loft flight, on its open (west) side, so the open side looks
 ## down to the gate room's floor and leaves no slit (rule 25).
 const HOLE_SPARE: float = 1.5
 ## The rail round the hole's west and south sides in the loft: thickness and height.
@@ -135,6 +147,8 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	builder.layer(&"cellar", CELLAR_FLOOR)
 	builder.layer(&"yard", 0.0)
 	builder.layer(&"loft", LOFT_FLOOR)
+	var problems: PackedStringArray = PackedStringArray()
+	builder.set_wear(PlaceWearKnobs.read_file(PlaceWearKnobs.FILE, WEAR_ROW, problems), problems)
 
 	_yard()
 	_kerb()
@@ -160,20 +174,26 @@ func _rooms() -> void:
 			Vector3(CELLAR_HI.x, CELLAR_CEILING, CELLAR_HI.y))] as Array[AABB])
 	var head_z: float = HATCH_HI.y + PARAPET_PAST
 	var well: Vector2 = Vector2(HATCH_LO.x, HATCH_HI.x)
-	# Below the yard the ramp's well; above, the air between its walls.
+	# Below the yard the flight's well; above, the air between its walls. Both take in the walls'
+	# thickness, which the flight's treads run into (`back_tuck` each side).
+	var wide: Vector2 = Vector2(well.x - PARAPET_THICK, well.y + PARAPET_THICK)
 	_b.room(&"stairhead", [
-		_aabb(Vector3(well.x, CELLAR_FLOOR - BOX_BELOW, HATCH_LO.y), Vector3(well.y, 0.0, head_z)),
-		_aabb(Vector3(well.x, 0.0, HATCH_LO.y), Vector3(well.y, PARAPET_HEIGHT, head_z)),
+		_aabb(Vector3(wide.x, CELLAR_FLOOR - BOX_BELOW, HATCH_LO.y), Vector3(wide.y, 0.0, head_z)),
+		_aabb(Vector3(wide.x, 0.0, HATCH_LO.y), Vector3(wide.y, PARAPET_HEIGHT, head_z)),
 	] as Array[AABB])
 	var inner_lo: Vector2 = _inner_lo()
 	var inner_hi: Vector2 = _inner_hi()
 	var hole_x: float = _hole_x()
 	var hole_top: float = LOFT_FLOOR + HEAD_TUCK
+	# The room and its hole take in the east wall, which the loft flight's treads run into.
+	var east: float = GATEHOUSE_HI.x
 	_b.room(&"gate_room", [
-		_aabb(Vector3(inner_lo.x, -BOX_BELOW, inner_lo.y), Vector3(inner_hi.x, ROOM_CEILING, inner_hi.y)),
+		_aabb(Vector3(inner_lo.x, -BOX_BELOW, inner_lo.y), Vector3(east, ROOM_CEILING, inner_hi.y)),
 		_aabb(Vector3(DOOR_X.x, -BOX_BELOW, inner_hi.y), Vector3(DOOR_X.y, DOOR_HEAD, GATEHOUSE_HI.y)),
-		# The hole up to the loft, to just over the ramp's head (which is laid in this room).
-		_aabb(Vector3(hole_x, ROOM_CEILING, LOFT_HOLE_Z.x), Vector3(inner_hi.x, hole_top, LOFT_HOLE_Z.y)),
+		# The hole up to the loft, to just over the flight's head tread (which is laid in this room).
+		_aabb(Vector3(hole_x, ROOM_CEILING, LOFT_HOLE_Z.x), Vector3(east, hole_top, LOFT_HOLE_Z.y)),
+		# North of the hole, inside the loft floor's slab, where the flight's far end face stands.
+		_aabb(Vector3(hole_x, ROOM_CEILING, LOFT_HOLE_Z.x - END_REACH), Vector3(east, LOFT_FLOOR, LOFT_HOLE_Z.x)),
 	] as Array[AABB])
 	# The loft's air, less the gate room's hole box.
 	_b.room(&"loft", [
@@ -190,7 +210,7 @@ func _rooms() -> void:
 			Vector3.DOWN, Vector3.RIGHT, Vector3.BACK, half_x, (head_z - HATCH_LO.y) * 0.5))
 	_b.opening(&"stairhead", &"outside", _rect(Vector3(mid_x, PARAPET_HEIGHT * 0.5, head_z),
 			Vector3.FORWARD, Vector3.RIGHT, Vector3.UP, half_x, PARAPET_HEIGHT * 0.5))
-	# The ramp's foot into the cellar, under the cellar's ceiling.
+	# The well's foot into the cellar, under the cellar's ceiling.
 	_b.opening(&"stairhead", &"cellar", _rect(Vector3(mid_x, (CELLAR_FLOOR + CELLAR_CEILING) * 0.5, HATCH_LO.y),
 			Vector3.BACK, Vector3.RIGHT, Vector3.UP, half_x, (CELLAR_CEILING - CELLAR_FLOOR) * 0.5))
 	# The drop shaft, at the cellar's ceiling.
@@ -229,9 +249,10 @@ func _yard() -> void:
 	var cellar: Rect2 = _plan(CELLAR_LO, CELLAR_HI)
 	var gatehouse: Rect2 = _plan(GATEHOUSE_LO, GATEHOUSE_HI)
 	var well: Vector2 = Vector2(HATCH_LO.x, HATCH_HI.x)
-	var stairhead: Rect2 = _plan(Vector2(well.x, HATCH_LO.y), Vector2(well.y, HATCH_HI.y + PARAPET_PAST))
+	var stairhead: Rect2 = _plan(Vector2(well.x - PARAPET_THICK, HATCH_LO.y),
+			Vector2(well.y + PARAPET_THICK, HATCH_HI.y + PARAPET_PAST))
 	var kerb: Rect2 = _kerb_plan()
-	# The yard's floor runs under the stairhead's walls, which stand on it.
+	# The ground under the stairhead's walls is laid with the stairhead (`_stairhead`).
 	_floor(&"outside", 0.0, YARD_LO, YARD_HI, [gatehouse, stairhead, kerb, cellar] as Array[Rect2], true)
 	# Over the cellar: the slab (the cellar's ceiling under the yard's floor); the cellar's ceiling
 	# alone under the kerb.
@@ -275,10 +296,11 @@ func _cellar() -> void:
 	_wall_z(&"cellar", hi.y, -1.0, lo.x, hi.x, y0, y1, [mouth] as Array[Rect2])
 
 
-# The stairhead: its floor before the ramp, the ramp (its sides laid in the open air beyond the
-# well, under the yard), the well's sides standing on the ramp's top, its north face under the
-# yard, the head landing, and its walls over the yard (each a `slab` between the stairhead and the
-# open air) with their steep tops and ends.
+# The stairhead: its floor before the flight, the flight (wall to wall, tucked into both sides),
+# the well's sides from the cellar's floor to the yard's with the treads run through them, its
+# north face under the yard (the lintel over the cellar's mouth), the head landing, the ground
+# under its walls over the yard less the strips the treads run over, and those walls (each a
+# `slab` between the stairhead and the open air) with their steep tops and ends.
 func _stairhead() -> void:
 	var x0: float = HATCH_LO.x
 	var x1: float = HATCH_HI.x
@@ -287,20 +309,27 @@ func _stairhead() -> void:
 	var t: float = PARAPET_THICK
 	var h: float = PARAPET_HEIGHT
 	var top: float = h + t * TOP_RISE
-	var foot_z: float = z0 + CELLAR_RAMP_SET
+	var foot_z: float = _cellar_foot_z()
+	var tuck: float = _tuck()
 	assert(cellar_passage() >= MIN_PASSAGE - 1e-4)
-	_floor(&"stairhead", CELLAR_FLOOR, Vector2(x0, z0), Vector2(x1, foot_z), [] as Array[Rect2], true)
-	_ramp(&"stairhead", x0, x1, foot_z, HATCH_HI.y, CELLAR_FLOOR, 0.0, 0.0, &"outside", &"outside")
-	var zs: PackedFloat64Array = _cuts(z0, HATCH_HI.y, [Rect2(foot_z, 0, 0, 0)] as Array[Rect2], true, true)
-	for j: int in zs.size() - 1:
-		var bot: Vector2 = Vector2(CELLAR_FLOOR, CELLAR_FLOOR)
-		if zs[j] >= foot_z - 1e-4:
-			bot = Vector2(_ramp_y(zs[j], foot_z, HATCH_HI.y, CELLAR_FLOOR, 0.0),
-					_ramp_y(zs[j + 1], foot_z, HATCH_HI.y, CELLAR_FLOOR, 0.0))
-		_column_x(&"stairhead", x0, 1.0, zs[j], zs[j + 1], bot, Vector2.ZERO)
-		_column_x(&"stairhead", x1, -1.0, zs[j], zs[j + 1], bot, Vector2.ZERO)
+	# The well's floor before the flight runs on under the well's sides as far as the treads run into
+	# them, so the sides stand on it and the first tread's tucked ends look out over floor, not
+	# through the sides' hollow to the cellar (rule 25's gap check; story 090 ruling 7).
+	_floor(&"stairhead", CELLAR_FLOOR, Vector2(x0 - tuck, z0), Vector2(x1 + tuck, foot_z), [] as Array[Rect2], true)
+	_in(&"stairhead")
+	_b.stair(SHADER, &"cellar_flight", Vector3((x0 + x1) * 0.5, CELLAR_FLOOR, foot_z), Vector3.BACK,
+			-CELLAR_FLOOR, CELLAR_STEPS, CELLAR_GOING, x1 - x0, Vector3.RIGHT, true, true)
+	_wall_x(&"stairhead", x0, 1.0, z0, HATCH_HI.y, CELLAR_FLOOR, 0.0)
+	_wall_x(&"stairhead", x1, -1.0, z0, HATCH_HI.y, CELLAR_FLOOR, 0.0)
 	_wall_z(&"stairhead", z0, 1.0, x0, x1, CELLAR_CEILING, 0.0)
 	_floor(&"stairhead", 0.0, Vector2(x0, HATCH_HI.y), Vector2(x1, head_z), [] as Array[Rect2], true)
+	# The walls over the yard stand on ground laid in the stairhead (its box takes them in), but not
+	# over the strips where the treads (and the well's floor before them) run into the sides: the
+	# top tread meets the ground there, and no floor lies over another.
+	var run: float = HATCH_HI.y - z0
+	var treads: Array[Rect2] = [Rect2(x0 - tuck, z0, tuck, run), Rect2(x1, z0, tuck, run)]
+	_floor(&"stairhead", 0.0, Vector2(x0 - t, z0), Vector2(x0, head_z), treads, true)
+	_floor(&"stairhead", 0.0, Vector2(x1, z0), Vector2(x1 + t, head_z), treads, true)
 
 	_b.slab(SHADER, Vector3(x0 - t, 0, z0), Vector3(x0, h, head_z), Vector3.RIGHT, &"outside", &"stairhead")
 	_b.slab(SHADER, Vector3(x1, 0, z0), Vector3(x1 + t, h, head_z), Vector3.RIGHT, &"stairhead", &"outside")
@@ -349,21 +378,26 @@ func _gatehouse_outer() -> void:
 	_patch(&"outside", Vector3(hi.x, EAVE, lo.y), Vector3(hi.x, EAVE, hi.y), Vector3(b.x, ROOF_TOP, b.y),
 			Vector3(b.x, ROOF_TOP, a.y), Vector3(1, 1, 0))
 	# The ground under the wall ring (story 090 lead ruling 7): the hollow walls stand on it, so
-	# rule 25 finds no slit between the yard and the gate room.
+	# rule 25 finds no slit between the yard and the gate room. Under the east wall, inside the gate
+	# room's box, it is laid in the gate room, less the strip the loft flight's treads run over.
 	var passage: Rect2 = Rect2(DOOR_X.x, b.y, DOOR_X.y - DOOR_X.x, hi.y - b.y)
-	_floor(&"outside", 0.0, lo, hi, [_plan(a, b), passage] as Array[Rect2], true)
+	var east: Rect2 = Rect2(b.x, a.y, hi.x - b.x, b.y - a.y)
+	_floor(&"outside", 0.0, lo, hi, [_plan(a, b), passage, east] as Array[Rect2], true)
+	var flight: Rect2 = _loft_flight_plan()
+	_floor(&"gate_room", 0.0, east.position, east.end,
+			[Rect2(b.x, flight.position.y, _tuck(), flight.size.y)] as Array[Rect2], true)
 
 
 # The gate room: floor, walls, door passage, ceiling (the loft floor's `slab` where the two meet),
-# the hole's sides, the loft ramp, and the east wall standing on the ramp's top.
+# the hole's sides, the loft flight, and the east wall with the flight's treads run into it.
 func _gate_room() -> void:
 	var lo: Vector2 = _inner_lo()
 	var hi: Vector2 = _inner_hi()
 	var hole_x: float = _hole_x()
 	var door: Rect2 = Rect2(DOOR_X.x, 0.0, DOOR_X.y - DOOR_X.x, DOOR_HEAD)
-	# The floor less the loft ramp's footprint (rulings 10 and 18): the ramp stands on nothing buried.
-	var ramp: Rect2 = _loft_ramp_plan()
-	_floor(&"gate_room", 0.0, lo, hi, [ramp] as Array[Rect2], true)
+	# The floor less the loft flight's footprint (story 090 ruling 10): no floor runs under a tread.
+	var flight: Rect2 = _loft_flight_plan()
+	_floor(&"gate_room", 0.0, lo, hi, [flight] as Array[Rect2], true)
 	_floor(&"gate_room", 0.0, Vector2(DOOR_X.x, hi.y), Vector2(DOOR_X.y, GATEHOUSE_HI.y), [] as Array[Rect2], true)
 	_wall_x(&"gate_room", lo.x, 1.0, lo.y, hi.y, 0.0, ROOM_CEILING)
 	_wall_z(&"gate_room", lo.y, 1.0, lo.x, hi.x, 0.0, ROOM_CEILING)
@@ -374,36 +408,35 @@ func _gate_room() -> void:
 
 	# The ceiling: under the loft's open floor a `slab` (gate room below, loft above); under the
 	# rails the ceiling alone.
+	# The loft floor's edge over the hole is cut where the flight's head tread's open corner meets
+	# it (the open side leans in by the row's `side_batter_deg` as it rises), so the two share that
+	# vertex.
 	var hole: Rect2 = Rect2(hole_x, LOFT_HOLE_Z.x, hi.x - hole_x, LOFT_HOLE_Z.y - LOFT_HOLE_Z.x)
 	var rails: Array[Rect2] = _rail_plans()
-	_slabs(lo, hi, ROOM_CEILING, LOFT_FLOOR, &"gate_room", &"loft", [hole, rails[0], rails[1]] as Array[Rect2])
+	var batter: float = _b.wear_knobs().side_batter_deg if _b.wear_knobs() != null else 0.0
+	var corner_x: float = flight.position.x + tan(deg_to_rad(batter)) * LOFT_FLOOR
+	var corner: Rect2 = Rect2(corner_x, LOFT_HOLE_Z.x, 0.0, 0.0)
+	_slabs(lo, hi, ROOM_CEILING, LOFT_FLOOR, &"gate_room", &"loft", [hole, rails[0], rails[1], corner] as Array[Rect2])
 	for r: Rect2 in rails:
 		_floor(&"gate_room", ROOM_CEILING, r.position, r.end, [hole] as Array[Rect2], false)
-	# The hole's sides between the ceiling and the loft floor, and up to the hole box's top; its
-	# north side only beside the ramp, whose head fills the rest.
+	# The hole's sides between the ceiling and the loft floor, and up to the hole box's top. Its
+	# north side runs on past where the flight's battered open side meets its far end at the loft
+	# floor (to the grid line at or past it), so no slit opens between them; the flight fills the rest.
 	var hole_top: float = LOFT_FLOOR + HEAD_TUCK
 	_wall_x(&"gate_room", hole_x, 1.0, LOFT_HOLE_Z.x, LOFT_HOLE_Z.y, ROOM_CEILING, hole_top)
 	_wall_z(&"gate_room", LOFT_HOLE_Z.y, -1.0, hole_x, hi.x, ROOM_CEILING, hole_top)
-	_wall_z(&"gate_room", LOFT_HOLE_Z.x, 1.0, hole_x, ramp.position.x, ROOM_CEILING, LOFT_FLOOR)
-	# The ramp: its open side faces the gate room, its side against the east wall faces the wall's
-	# hollow, and its head end faces the gate room under the loft floor's slab.
-	var foot_z: float = ramp.end.y
-	var head_z: float = ramp.position.y
-	_ramp(&"gate_room", ramp.position.x, ramp.end.x, foot_z, head_z, 0.0, LOFT_FLOOR, ROOM_CEILING,
-			&"gate_room", &"outside")
-	# The east wall: on the ramp's top where the ramp runs along it, up to the hole box's top over
-	# the hole and to the ceiling elsewhere.
-	var edges: Array[Rect2] = [Rect2(head_z, 0, foot_z - head_z, 0),
-			Rect2(LOFT_HOLE_Z.x, 0, LOFT_HOLE_Z.y - LOFT_HOLE_Z.x, 0)]
-	var zs: PackedFloat64Array = _cuts(lo.y, hi.y, edges, true, true)
-	for j: int in zs.size() - 1:
-		var mid: float = (zs[j] + zs[j + 1]) * 0.5
-		var bot: Vector2 = Vector2.ZERO
-		if mid > head_z and mid < foot_z:
-			bot = Vector2(_ramp_y(zs[j], foot_z, head_z, 0.0, LOFT_FLOOR),
-					_ramp_y(zs[j + 1], foot_z, head_z, 0.0, LOFT_FLOOR))
-		var y1: float = hole_top if mid > LOFT_HOLE_Z.x and mid < LOFT_HOLE_Z.y else ROOM_CEILING
-		_column_x(&"gate_room", hi.x, -1.0, zs[j], zs[j + 1], bot, Vector2(y1, y1))
+	var north_end: float = ceilf(corner_x / CELL_STEP - 1e-4) * CELL_STEP
+	_wall_z(&"gate_room", LOFT_HOLE_Z.x, 1.0, hole_x, north_end, ROOM_CEILING, LOFT_FLOOR)
+	# The flight: rising north from its foot to the hole's north edge, its back run into the east
+	# wall, its open side free in the gate room, its far end face under the loft floor's slab.
+	_in(&"gate_room")
+	_b.stair(SHADER, &"loft_flight", Vector3(flight.get_center().x, 0.0, flight.end.y), Vector3.FORWARD,
+			LOFT_FLOOR, LOFT_STEPS, LOFT_GOING, LOFT_FLIGHT_WIDTH, Vector3.RIGHT, false, true)
+	# The east wall from the floor: up to the hole box's top over the hole and to the ceiling
+	# elsewhere. The flight's treads run through it.
+	var low: Rect2 = Rect2(lo.y, ROOM_CEILING, LOFT_HOLE_Z.x - lo.y, hole_top - ROOM_CEILING)
+	var high: Rect2 = Rect2(LOFT_HOLE_Z.y, ROOM_CEILING, hi.y - LOFT_HOLE_Z.y, hole_top - ROOM_CEILING)
+	_wall_x(&"gate_room", hi.x, -1.0, lo.y, hi.y, 0.0, hole_top, [low, high] as Array[Rect2])
 
 
 # The loft: its walls, its ceiling (the roof's `slab`: loft below, open air above) and the rails
@@ -445,27 +478,34 @@ func _inner_hi() -> Vector2:
 	return GATEHOUSE_HI - Vector2(GATE_EAST, GATE_WALL)
 
 
-# The hole's west edge: `HOLE_SPARE` west of the loft ramp's open side.
+# The hole's west edge: `HOLE_SPARE` west of the loft flight's open side.
 func _hole_x() -> float:
-	return _loft_ramp_plan().position.x - HOLE_SPARE
+	return _loft_flight_plan().position.x - HOLE_SPARE
 
 
-# The loft ramp's footprint (x and z): from its open side to the gate room's east wall, and from
-# its head to its foot. The gate room's floor is cut round it.
-func _loft_ramp_plan() -> Rect2:
+# The loft flight's footprint (x and z) at the gate room's floor: from its open side to the east
+# wall's face, and from its far end (the hole's north edge) to its foot. The gate room's floor is
+# cut round it.
+func _loft_flight_plan() -> Rect2:
 	var hi: Vector2 = _inner_hi()
-	return Rect2(hi.x - LOFT_RAMP_WIDTH, LOFT_RAMP_FOOT_Z - LOFT_RAMP_RUN, LOFT_RAMP_WIDTH, LOFT_RAMP_RUN)
+	return Rect2(hi.x - LOFT_FLIGHT_WIDTH, LOFT_HOLE_Z.x, LOFT_FLIGHT_WIDTH, LOFT_STEPS * LOFT_GOING)
 
 
-## The clear passage, metres, the rule-25 navigation keeps on the cellar ramp between the well's
+# The cellar flight's foot, z: its run back from the well's south end, where its far end stands.
+func _cellar_foot_z() -> float:
+	return HATCH_HI.y - CELLAR_STEPS * CELLAR_GOING
+
+
+# How far a flight's treads run into a mass beside them: the wear row's `back_tuck`, metres (0
+# with no wear knobs, which the builder's check refuses anyway).
+func _tuck() -> float:
+	return _b.wear_knobs().back_tuck if _b.wear_knobs() != null else 0.0
+
+
+## The clear passage, metres, the rule-25 navigation keeps on the cellar flight between the well's
 ## sides: the well's width less `PlaceRule25Report.RADIUS` each side (ruling 9).
 func cellar_passage() -> float:
 	return HATCH_HI.x - HATCH_LO.x - 2.0 * PlaceRule25Report.RADIUS
-
-
-## The slope, degrees, of a ramp rising `rise` metres over `run` metres.
-static func ramp_degrees(rise: float, run: float) -> float:
-	return rad_to_deg(atan2(absf(rise), absf(run)))
 
 
 # The rails' plans: west, then south.
@@ -489,63 +529,6 @@ static func _plan(lo: Vector2, hi: Vector2) -> Rect2:
 func _in(room_name: StringName) -> void:
 	_b.room(room_name)
 	_b.ground(GROUND_OF[room_name])
-
-
-# A ramp (story 090 lead ruling 18): a closed wedge standing on the floor at `y_foot`, from `x0` to
-# `x1` across, its walked top rising along z from `y_foot` at `z_foot` to `y_head` at `z_head`, cut
-# on the grid. Its top, head end (from the floor to `end_top`, facing on past the head) and
-# underside are laid in `room_name`; its sides, laid as walls from the floor up to the top facing
-# out, in `west_room` (at `x0`) and `east_room` (at `x1`).
-func _ramp(room_name: StringName, x0: float, x1: float, z_foot: float, z_head: float, y_foot: float,
-		y_head: float, end_top: float, west_room: StringName, east_room: StringName) -> void:
-	assert(ramp_degrees(y_head - y_foot, z_head - z_foot) <= RAMP_MAX_DEGREES + 1e-4)
-	var z_lo: float = minf(z_foot, z_head)
-	var z_hi: float = maxf(z_foot, z_head)
-	var zs: PackedFloat64Array = _cuts(z_lo, z_hi, [] as Array[Rect2], true, true)
-	var xs: PackedFloat64Array = _cuts(x0, x1, [] as Array[Rect2], true, true)
-	_in(room_name)
-	for i: int in xs.size() - 1:
-		for j: int in zs.size() - 1:
-			var ya: float = _ramp_y(zs[j], z_foot, z_head, y_foot, y_head)
-			var yb: float = _ramp_y(zs[j + 1], z_foot, z_head, y_foot, y_head)
-			_b.quad(SHADER, Vector3(xs[i], ya, zs[j]), Vector3(xs[i + 1], ya, zs[j]),
-					Vector3(xs[i + 1], yb, zs[j + 1]), Vector3(xs[i], yb, zs[j + 1]), Vector3.UP)
-	for j: int in zs.size() - 1:
-		var bot: Vector2 = Vector2(y_foot, y_foot)
-		var top: Vector2 = Vector2(_ramp_y(zs[j], z_foot, z_head, y_foot, y_head),
-				_ramp_y(zs[j + 1], z_foot, z_head, y_foot, y_head))
-		_column_x(west_room, x0, -1.0, zs[j], zs[j + 1], bot, top)
-		_column_x(east_room, x1, 1.0, zs[j], zs[j + 1], bot, top)
-	_wall_z(room_name, z_head, signf(z_head - z_foot), x0, x1, y_foot, end_top)
-	_floor(room_name, y_foot, Vector2(x0, z_lo), Vector2(x1, z_hi), [] as Array[Rect2], false)
-
-
-# The height of a ramp's top at `z`, the ramp rising from `y_foot` at `z_foot` to `y_head` at `z_head`.
-static func _ramp_y(z: float, z_foot: float, z_head: float, y_foot: float, y_head: float) -> float:
-	return lerpf(y_foot, y_head, clampf((z - z_foot) / (z_head - z_foot), 0.0, 1.0))
-
-
-# A column of a face at `x` facing `toward` x, from `za` to `zb`, standing on `bot` (its height at
-# `za`, then at `zb`) up to `top` (likewise), cut in rows on the grid between the two, so a sloped
-# foot or head meets a ramp's top at the ramp's own vertices.
-func _column_x(room_name: StringName, x: float, toward: float, za: float, zb: float, bot: Vector2,
-		top: Vector2) -> void:
-	_in(room_name)
-	var rows_a: PackedFloat64Array = PackedFloat64Array([bot.x])
-	var rows_b: PackedFloat64Array = PackedFloat64Array([bot.y])
-	var low: float = maxf(bot.x, bot.y)
-	var high: float = minf(top.x, top.y)
-	var i: int = floori(low / CELL_STEP) + 1
-	while i * CELL_STEP < high - 0.01:
-		if i * CELL_STEP > low + 0.01:
-			rows_a.append(i * CELL_STEP)
-			rows_b.append(i * CELL_STEP)
-		i += 1
-	rows_a.append(top.x)
-	rows_b.append(top.y)
-	for r: int in rows_a.size() - 1:
-		_b.quad(SHADER, Vector3(x, rows_a[r], za), Vector3(x, rows_b[r], zb), Vector3(x, rows_b[r + 1], zb),
-				Vector3(x, rows_a[r + 1], za), Vector3(toward, 0.0, 0.0))
 
 
 # A level face at `y` over `lo` to `hi` (x and z) less `holes`, facing up or down, in `room_name`.

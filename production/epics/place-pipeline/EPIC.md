@@ -215,7 +215,7 @@ Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". Th
 | 088 | [A worn flight's treads differ in length, and its open side, back corners and riser ends follow them](story-088-a-worn-flights-treads-differ-in-length.md) | Visual/Feel | Done 2026-12-14 (treads cut up to 0.06 m; art director signed; the upper outline mark missed under creative director ruling 1 (A)) | 2 | ADR-0001, ADR-0020 (D8) |
 | 089 | [The gate court's cold bake keeps a fifth of its 60 s budget spare](story-089-the-gate-courts-cold-bake-keeps-a-fifth-of-its-budget-spare.md) | Logic | Done 2026-12-14 (cold bake 56.8 s to 28.9 s of steps, same output) | 2 | ADR-0001, ADR-0020 (D8) |
 | 090 | [A small layered proving place, baked by CI, whose table hides pieces, so the culling check proves something](story-090-a-layered-proving-place-the-culler-must-hide.md) | Integration | Done 2026-12-14 (proving_stack: 5 pieces, 4 of 10 pairs hidden, 252 hidden over 501 eyes at 0 pixels; nav seam and clearance edge faults fixed) | 2 | ADR-0001, ADR-0020 |
-| 091 | [A worn flight stands in stacked rooms: under a lintel, past its own head, and against tuck masses, without bake faults](story-091-a-worn-flight-stands-in-stacked-rooms.md) | Logic | In Progress (1 to 4 done) | 2 | ADR-0001 |
+| 091 | [A worn flight stands in stacked rooms: under a lintel, past its own head, and against tuck masses, without bake faults](story-091-a-worn-flight-stands-in-stacked-rooms.md) | Logic | Done 2026-12-15 | 2 | ADR-0001 |
 
 
 ### The first playable milestone
