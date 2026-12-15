@@ -1,13 +1,13 @@
 # Story 023: Ground height is made from authored valley, ridge, pass, basin, cliff and crag shapes, and noise alone cannot make a mountain
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done 2026-12-15
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,10 +34,10 @@ The terrain kit's first step. A layout draws the shapes as `PlaceLine`s and mark
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a ridge line 200 m long, height 30 m, width 40 m, **THEN** the field peaks at 30 m plus or minus 0.5 m along the line and falls to the base at the width's edge; a valley and a basin lower, the basin with a flat floor of its radius.
-- [ ] **GIVEN** a pass through a ridge, **THEN** the saddle's walkable width is at least 3 m and its cross slope is within `max_slope` (40 degrees); a cliff makes a step steeper than 70 degrees along its line with a lip; a crag adds seeded broken ledges.
-- [ ] **GIVEN** no shapes at all, **THEN** the field's range is at most `noise_amp`.
-- [ ] **GIVEN** one seed, **THEN** the field is bit-identical at any query order; moving a ridge mark 28 m changes the field only inside its influence.
+- [x] **GIVEN** a ridge line 200 m long, height 30 m, width 40 m, **THEN** the field peaks at 30 m plus or minus 0.5 m along the line and falls to the base at the width's edge; a valley and a basin lower, the basin with a flat floor of its radius.
+- [x] **GIVEN** a pass through a ridge, **THEN** the saddle's walkable width is at least 3 m and its cross slope is within `max_slope` (40 degrees); a cliff makes a step steeper than 70 degrees along its line with a lip; a crag adds seeded broken ledges.
+- [x] **GIVEN** no shapes at all, **THEN** the field's range is at most `noise_amp`.
+- [x] **GIVEN** one seed, **THEN** the field is bit-identical at any query order; moving a ridge mark 28 m changes the field only inside its influence.
 
 ---
 
@@ -71,7 +71,7 @@ The terrain kit's first step. A layout draws the shapes as `PlaceLine`s and mark
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/terrain_height_field_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: terrain_height_field_test.gd (10 tests); full run 4,209 passed, 0 failed
 
 ---
 
@@ -80,3 +80,22 @@ The terrain kit's first step. A layout draws the shapes as `PlaceLine`s and mark
 - Depends on: `production/epics/place-pipeline/story-003-builder-shape-calls.md`
 - Depends on: `production/epics/place-pipeline/story-004-layout-nodes-and-reader.md`
 - Unlocks: `story-024-terrain-mesh-cliffs-ground-kinds.md`
+
+## Lead rulings (2026-12-15, at close)
+
+1. **The field.** `PlaceHeightField` is the base height, plus the sum of ridges, valleys, basins, cliffs and crags, then each pass pressed on in list order, then seeded value noise within `noise_amp`. Each shape's profile falls by smoothstep to exactly 0 at half its width, so the field stays local.
+   Its API for story 024:
+   - `height`, `gradient`, `normal` and `slope_deg`;
+   - `sample_grid`, which is bit-identical to `height`;
+   - `shapes_from_layout`.
+   Settings are read from node metadata through `PlaceLayout.line_meta` and `MarkRow.meta`.
+2. **Any line or non-note mark whose metadata has `shape` is a terrain shape.** Keys starting with `_` belong to the editor and are skipped.
+3. **A pass must be walkable along its axis as well as across it.** Today a pass only cuts the saddle, so its approaches keep the ridge's flank (about 66 degrees for a 30 m ridge 40 m wide). Story 024 adds an approach grade, a cut and fill along the pass line to `max_slope`, checked by a small path, because 024 is where navigation first walks the ground.
+4. **A basin adds depth to the ground under it** and does not set an absolute floor, so a basin on a slope has a tilted floor. An absolute floor waits until a place needs it. The y of line points is ignored, and every height is measured above the one base.
+5. **Figures:**
+   - ridge peak within 0.111 m over 200 m;
+   - basin floor flat (0.0 m without noise);
+   - pass floor 6.2 m wide at 0.23 degrees across;
+   - cliff face 80 degrees;
+   - range with no shapes 0.337 m against 0.35;
+   - `sample_grid` 1,002,001 points in 2.69 s.

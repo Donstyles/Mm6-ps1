@@ -44,6 +44,9 @@ class MarkRow:
 	var snap: bool = false
 	## Where it stands, in the place's space.
 	var transform: Transform3D = Transform3D.IDENTITY
+	## A deep copy of its node metadata, keys starting `_` (the editor's own) left out: a terrain
+	## shape's settings (story 023; ADR-0001 amendment b).
+	var meta: Dictionary = {}
 
 var _source: String = ""
 var _place_name: StringName = &""
@@ -51,6 +54,7 @@ var _place_seed: int = 0
 var _marks: Array[MarkRow] = []
 var _mark_index: Dictionary[StringName, int] = {}
 var _lines: Dictionary[StringName, PackedVector3Array] = {}
+var _line_meta: Dictionary[StringName, Dictionary] = {}
 var _knobs: Dictionary[StringName, PlaceKnob] = {}
 var _asked_ids: Array[StringName] = []
 var _errors: PackedStringArray = PackedStringArray()
@@ -125,6 +129,24 @@ func line(line_name: StringName) -> PackedVector3Array:
 		_fail("line '%s': no line by that name" % line_name)
 		return PackedVector3Array()
 	return _lines[line_name].duplicate()
+
+
+## Returns the names of every line, in the scene's order.
+func line_names() -> Array[StringName]:
+	var names: Array[StringName] = []
+	for line_name: StringName in _lines:
+		names.append(line_name)
+	return names
+
+
+## Returns a copy of the node metadata of the line named `line_name`, keys starting `_` left out:
+## a terrain shape's settings (story 023; ADR-0001 amendment b). A missing line fails by name and
+## answers `{}`.
+func line_meta(line_name: StringName) -> Dictionary:
+	if not _lines.has(line_name):
+		_fail("line_meta '%s': no line by that name" % line_name)
+		return {}
+	return _line_meta[line_name].duplicate(true)
 
 
 ## Returns the knob named `knob_name`. A missing knob fails by name and answers 0; a knob outside
@@ -236,6 +258,7 @@ func _walk(root: Node3D) -> void:
 			row.note = mark.note
 			row.snap = mark.snap
 			row.transform = _in_place(root, mark)
+			row.meta = _meta_of(mark)
 			_mark_index[mark.name] = _marks.size()
 			_marks.append(row)
 		elif node is PlaceLine:
@@ -252,6 +275,16 @@ func _walk(root: Node3D) -> void:
 			for i: int in drawn.curve.point_count:
 				points.append(frame * drawn.curve.get_point_position(i))
 			_lines[drawn.name] = points
+			_line_meta[drawn.name] = _meta_of(drawn)
+
+
+## A deep copy of the node's metadata, keys starting `_` (the editor's own) left out.
+static func _meta_of(node: Node) -> Dictionary:
+	var meta: Dictionary = {}
+	for key: StringName in node.get_meta_list():
+		if not String(key).begins_with("_"):
+			meta[String(key)] = node.get_meta(key)
+	return meta.duplicate(true)
 
 
 ## The node's transform in the root's own frame (the root's transform left out).

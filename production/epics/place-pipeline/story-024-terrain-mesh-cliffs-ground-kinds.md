@@ -82,3 +82,7 @@ Meshing at `terrain_step` (2 m to start, finer along marked lines), cliffs and o
 - Depends on: `production/epics/place-pipeline/story-013-navigation-per-size-class.md`
 - Depends on: `production/epics/place-pipeline/story-023-control-shapes-to-height-field.md`
 - Unlocks: `story-025-roads-as-flattened-strips.md`, `story-026-zones-and-readable-boundaries.md`, `story-027-water-ponds-rivers-deep-water.md`, `story-028-rock-masses-and-faceted-cliffs.md`, `story-029-ground-blends-and-photo-textures.md`, `story-031-vegetation-contract-and-budgets.md`, `story-035-fences-and-headstones.md`, `story-045-bridges-on-piers-and-rope-bridges.md`
+
+## Lead ruling (2026-12-15, from story 023)
+
+1. **A pass grades its approaches.** Story 023 ruling 3: along a pass's line, the ground is cut and filled to within `max_slope` on both approaches. A small path crosses the pass from foot to foot. Add this as a criterion when this story starts.

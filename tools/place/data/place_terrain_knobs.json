@@ -1,0 +1,24 @@
+{
+	"schema": 1,
+	"knobs": {
+		"noise_amp": 0.35,
+		"noise_scale": 36.0,
+		"noise_octaves": 2,
+		"noise_lacunarity": 2.3,
+		"noise_gain": 0.4,
+		"max_slope": 40.0,
+		"pass_floor_min": 3.0,
+		"cliff_face_deg": 80.0,
+		"cliff_lip": 0.6,
+		"cliff_lip_width": 2.0,
+		"cliff_end_taper": 8.0,
+		"crag_ledges_min": 3,
+		"crag_ledges_max": 6,
+		"crag_ledge_jitter": 0.3,
+		"crag_riser_share": 0.3,
+		"crag_break": 0.12,
+		"crag_break_scale": 7.0,
+		"overhang_max": 4.0,
+		"normal_step": 0.1
+	}
+}
