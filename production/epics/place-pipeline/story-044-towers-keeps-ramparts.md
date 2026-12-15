@@ -1,13 +1,13 @@
 # Story 044: Towers, keeps and ramparts with walkways and crenellations are built floor by floor as rooms, with a top profile no other landmark shares
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: In Progress (part A: rubble wall extensions, rampart, silhouette measure)
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: L
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -82,3 +82,28 @@
 - Depends on: `production/epics/place-pipeline/story-042-arches-arcades-columns.md`
 - Depends on: `production/epics/place-pipeline/story-043-stairs-switchbacks-terraces-retaining-walls.md`
 - Unlocks: `story-048-ruin-and-weathering-variants.md`, `story-057-town-layout-generator.md`, `story-059-vertical-burg-route-generator.md`, `story-061-dungeon-and-temple-room-graph-generator.md`, `story-067-look-buildings-bridges-gates.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. Pieces follow `PlaceKitPiece` (story 041 ruling 4), built through builder calls, with sizes and spreads from data. FAR builds the NEAR form until story 038 (story 041 ruling 2).
+2. **Wall form.** Long faces use `PlaceKitRubbleWall` (story 047 ruling 4), with dressed stones at corners and openings. Coursed ashlar costs 30 to 37 triangles a square metre of face, so it cannot meet a rampart's 800 per 10 m. If rubble cannot meet it either, report the measured counts and stop for a ruling. Never thin a rule to fit.
+3. **The silhouette threshold (story 038) is defined here first.** The measure: render each top profile as the upper edge of the piece seen side-on from its four main directions, sampled every 0.1 m. Two profiles differ when their mean absolute height difference exceeds `silhouette_differ_min` from data. Story 038 adopts the same measure for far forms.
+4. **Stairs inside floors** use the kit's stairs or switchbacks (story 043). Floors use builder floors. Each floor is a room (story 009), and the stair passes through an opening in the floor above.
+
+## Lead rulings (2026-12-15, after the first reading)
+
+5. **The tower's and keep's budgets cover the shell:** walls, floors, loopholes, door and crown. Their stairs are separate `PlaceKitStairs` pieces, held to `stair_step` a step and `landing` a square metre (story 043 ruling 4). A worn storey's stair alone (16 to 18 steps) would take up to 5,900 triangles.
+6. **`PlaceKitRubbleWall` may grow, backward compatibly:**
+   - `back_rooms`: bands of `{room, top}`, so one wall lays its back face in each floor's room;
+   - stacked openings in one column, with piers checked only between openings whose heights overlap;
+   - a public `push(x, y)`.
+   The house suite must stay green.
+7. **The head lip is accepted.** Floor k's room box gets a thin `head_lip` box (0.15 m, from data) over its stair hole, so that a worn top tread crowning 0.025 m above the mark stays in the room it is walked from. Floor k+1's room begins above the lip, with boxes round the hole. Boxes never overlap.
+8. **`walk_width` defaults to 2.0 m and refuses anything under 1.6 m.** The path test runs at both. If 1.6 m does not carry a medium path, report it; the criterion is met at the default.
+9. **Silhouettes are tested over a fixed set of names**, with the spread reported. A place script that needs two landmarks to differ names distinct profiles; a guarantee across every pair of seeds is not asked for. `silhouette_differ_min` starts at 0.3 m.
+10. **Part A is done (2026-12-15).** It adds:
+    - `PlaceKitRubbleWall`: `back_rooms`, stacked openings and `push`;
+    - `PlaceKitTowerKnobs` with `place_kit_tower_knobs.json`;
+    - `PlaceKitRampart`: right-angle corners only; an outer parapet wall and an inner walk wall that butt at the corners; merlons and crenels stretched together within 5 percent;
+    - `PlaceKitSilhouette`.
+    A rampart costs 418, 527 and 618 triangles per 10 m at 4, 6 and 8 m high. A 1.6 m walkway carries a medium path round two inward corners. Outward turns are built but not path-tested, which is a follow-up. Part B, the tower, keep and profiles, follows.

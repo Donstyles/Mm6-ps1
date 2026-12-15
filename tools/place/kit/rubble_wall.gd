@@ -24,7 +24,9 @@
 ##   roof's rafters seat on it (default 0).
 ## - `courses`: the joint heights from 0 to `height`; drawn when not given.
 ## - `openings`: an array of `{"at", "width", "sill", "head", "recess"}`: an opening whose middle is
-##   `at` metres along the wall, from `sill` to `head` over the wall's line; `recess` 0 goes through
+##   `at` metres along the wall, from `sill` to `head` over the wall's line (openings may stack in one
+##   column when their heights, lintel and sill stones counted, do not overlap; story 044 ruling 6);
+##   `recess` 0 goes through
 ##   the wall, more is a blind recess that deep, closed at its back. Each has dressed jambs (stones
 ##   alternately `jamb_long` and `jamb_short` long, none taller than `jamb_rise_max`), a dressed
 ##   lintel over it, and, when its sill is above the ground, a dressed sill stone.
@@ -32,14 +34,18 @@
 ##   alternately long along the face (`quoin_long`) and long into the corner's other wall.
 ## - `ends`: lay the faces at the wall's two ends (default true).
 ## - `back`: lay the back face (default true); `room_back` lays it in that room up to `back_top`
-##   (above it, and every other face, in the room current); `back_from` and `back_to` bound it along
-##   the wall (default the whole length), so a corner's share inside the other wall is not laid.
+##   (above it, and every other face, in the room current); `back_rooms`, an array of `{"room", "top"}`
+##   bands, lays it in each band's room from the band under it (or the ground) up to its `top`, so one
+##   wall serves every floor of a tower (story 044 ruling 6; `room_back` is one band to `back_top`, and
+##   the two are not given together); `back_from` and `back_to` bound it along the wall (default the
+##   whole length), so a corner's share inside the other wall is not laid.
 ##
 ## Refused, by a line in `builder.check()`: a wall with no length, height or thickness; an opening
 ## wider than a door ("the round arch for every opening wider than a door", Section 6); an opening
 ## whose head and lintel stand over the wall; a recess not deeper than `dressed_depth`; a pier under
-## `pier_min` between openings, or an end pier under `jamb_long` (with `quoin_long` where a quoin
-## stands); a room behind with no back face. Every face is a builder `quad` (story 041 lead ruling 3).
+## `pier_min` between openings whose heights overlap, or an end pier under `jamb_long` (with `quoin_long` where a quoin
+## stands); a room behind with no back face; a band of `back_rooms` with no room, or tops not
+## rising above 0. Every face is a builder `quad` (story 041 lead ruling 3).
 ##
 ## Example:
 ## ```
@@ -98,6 +104,13 @@ func opening_rects() -> Array[OpeningRect]:
 	return _rects.duplicate()
 
 
+## Returns how far the front face of the wall last built is pushed out of true, metres along its +z,
+## at `x` along it and `y` up it: its lean, bulge and joint jitter, eased to nothing near its ends
+## and openings. A piece laid on the wall's top (a merlon, story 044) sits flush by it.
+func push(x: float, y: float) -> float:
+	return _off(x, y)
+
+
 ## Returns course joints from 0 to `height`: as many courses as keep each near the middle of
 ## `least` to `most`, each drawn from `draws` in that range and all scaled to sum to `height`.
 static func courses(height: float, least: float, most: float, draws: PlaceKitDraws) -> PackedFloat64Array:
@@ -142,7 +155,12 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	if _length <= 0.0 or _height <= 0.0 or _thick <= 2.0 * _w(&"dressed_depth") or _rise < 0.0 or back_rise < 0.0:
 		builder.add_problem("%s %.2f m long, %.2f m high and %.2f m thick is no wall" % [head, _length, _height, _thick])
 		return 0
-	if room_back != &"" and (not lay_back or kept == &""):
+	var bands: Array[Dictionary] = []
+	var band_refusal: String = _bands(params.get("back_rooms", []), room_back, back_top, bands)
+	if band_refusal != "":
+		builder.add_problem("%s %s" % [head, band_refusal])
+		return 0
+	if not bands.is_empty() and (not lay_back or kept == &""):
 		builder.add_problem("%s a room behind needs a back face and a room current" % head)
 		return 0
 	var given: Variant = params.get("openings", [])
@@ -178,9 +196,9 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 		var x1: float = xs[i + 1]
 		var t0: float = _top(x0)
 		var t1: float = _top(x1)
-		var hole: int = _hole((x0 + x1) * 0.5)
+		var holes: Array[int] = _holes((x0 + x1) * 0.5)
 		var extra: Array[float] = []
-		if hole >= 0:
+		for hole: int in holes:
 			extra.append(float(_opens[hole]["sill"]))
 			extra.append(float(_opens[hole]["head"]))
 		var ys: PackedFloat64Array = _rows(foot, minf(t0, t1), _joints, extra)
@@ -188,32 +206,34 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 			var last: bool = j == ys.size() - 1
 			var y1a: float = t0 if last else ys[j + 1]
 			var y1b: float = t1 if last else ys[j + 1]
-			if hole >= 0 and _in_hole(hole, ys[j], minf(y1a, y1b)):
+			if _in_any(holes, ys[j], minf(y1a, y1b)):
 				continue
 			made += builder.quad(shader, _front(x0, ys[j]), _front(x1, ys[j]), _front(x1, y1b), _front(x0, y1a), out)
 		made += builder.quad(shader, _front(x0, t0), _front(x1, t1), _p(x1, t1 + back_rise, zb),
 				_p(x0, t0 + back_rise, zb), frame.basis.y)
 		if not lay_back or x0 < back_from - EPS or x1 > back_to + EPS:
 			continue
-		var through: int = hole if hole >= 0 and float(_opens[hole]["recess"]) <= 0.0 else -1
+		var through: Array[int] = []
 		var back_extra: Array[float] = []
-		if through >= 0:
-			back_extra.append(float(_opens[through]["sill"]))
-			back_extra.append(float(_opens[through]["head"]))
-		if room_back != &"":
-			back_extra.append(back_top)
-		var bottom: float = 0.0 if room_back != &"" else foot
+		for hole: int in holes:
+			if float(_opens[hole]["recess"]) <= 0.0:
+				through.append(hole)
+				back_extra.append(float(_opens[hole]["sill"]))
+				back_extra.append(float(_opens[hole]["head"]))
+		for band: Dictionary in bands:
+			back_extra.append(float(band["top"]))
+		var bottom: float = 0.0 if not bands.is_empty() else foot
 		var bys: PackedFloat64Array = _rows(bottom, minf(t0, t1) + back_rise, PackedFloat64Array(), back_extra)
 		for j: int in bys.size():
 			var last: bool = j == bys.size() - 1
 			var y1a: float = t0 + back_rise if last else bys[j + 1]
 			var y1b: float = t1 + back_rise if last else bys[j + 1]
-			if through >= 0 and _in_hole(through, bys[j], minf(y1a, y1b)):
+			if _in_any(through, bys[j], minf(y1a, y1b)):
 				continue
-			if room_back != &"":
-				builder.room(room_back if bys[j] < back_top - EPS else kept)
+			if not bands.is_empty():
+				builder.room(_band_room(bands, bys[j], kept))
 			made += builder.quad(shader, _p(x0, bys[j], zb), _p(x1, bys[j], zb), _p(x1, y1b, zb), _p(x0, y1a, zb), -out)
-		if room_back != &"":
+		if not bands.is_empty():
 			builder.room(kept)
 	if ends:
 		made += _ends(builder, shader, foot, back_rise)
@@ -330,20 +350,25 @@ func _plan(list: Array, quoin_start: bool, quoin_end: bool) -> String:
 			return "the opening at %.2f m: a recess %.2f m deep is not between the dressed stones' depth and the wall's" % [
 					at, recess]
 		_opens.append(o)
-	var order: Array[Dictionary] = _opens.duplicate()
-	order.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p["a"]) < float(q["a"]))
 	var end_start: float = _w(&"jamb_long") + (_w(&"quoin_long") if quoin_start else 0.0)
 	var end_end: float = _w(&"jamb_long") + (_w(&"quoin_long") if quoin_end else 0.0)
-	for i: int in order.size():
-		var pier: float = float(order[i]["a"]) - (float(order[i - 1]["b"]) if i > 0 else 0.0)
-		var least: float = _w(&"pier_min") if i > 0 else end_start
-		if pier < least - EPS:
-			return "the pier before the opening at %.2f m is %.2f m, under %.2f m" % [
-					(float(order[i]["a"]) + float(order[i]["b"])) * 0.5, pier, least]
-	if not order.is_empty():
-		var pier: float = _length - float(order[order.size() - 1]["b"])
-		if pier < end_end - EPS:
-			return "the pier after the last opening is %.2f m, under %.2f m" % [pier, end_end]
+	for i: int in _opens.size():
+		var o: Dictionary = _opens[i]
+		var mid: float = (float(o["a"]) + float(o["b"])) * 0.5
+		if float(o["a"]) < end_start - EPS:
+			return "the pier before the opening at %.2f m is %.2f m, under %.2f m" % [mid, float(o["a"]), end_start]
+		if _length - float(o["b"]) < end_end - EPS:
+			return "the pier after the opening at %.2f m is %.2f m, under %.2f m" % [mid, _length - float(o["b"]), end_end]
+		for k: int in i:
+			var other: Dictionary = _opens[k]
+			if not _overlap_up(o, other):
+				continue
+			var later: Dictionary = o if float(other["a"]) <= float(o["a"]) else other
+			var earlier: Dictionary = other if float(other["a"]) <= float(o["a"]) else o
+			var pier: float = float(later["a"]) - float(earlier["b"])
+			if pier < _w(&"pier_min") - EPS:
+				return "the pier before the opening at %.2f m is %.2f m, under %.2f m" % [
+						(float(later["a"]) + float(later["b"])) * 0.5, pier, _w(&"pier_min")]
 	return ""
 
 
@@ -404,17 +429,61 @@ func _rows(bottom: float, ceiling: float, joints: PackedFloat64Array, extra: Arr
 	return out
 
 
-# The opening whose sides hold `x` strictly, or -1.
-func _hole(x: float) -> int:
+# Every opening whose sides hold `x` strictly, stacked ones among them.
+func _holes(x: float) -> Array[int]:
+	var out: Array[int] = []
 	for i: int in _opens.size():
 		if x > float(_opens[i]["a"]) and x < float(_opens[i]["b"]):
-			return i
-	return -1
+			out.append(i)
+	return out
 
 
-# True when the row from `y0` to `y1` lies in opening `i`'s height.
-func _in_hole(i: int, y0: float, y1: float) -> bool:
-	return y0 >= float(_opens[i]["sill"]) - EPS and y1 <= float(_opens[i]["head"]) + EPS
+# True when the row from `y0` to `y1` lies in the height of one of openings `holes`.
+func _in_any(holes: Array[int], y0: float, y1: float) -> bool:
+	for i: int in holes:
+		if y0 >= float(_opens[i]["sill"]) - EPS and y1 <= float(_opens[i]["head"]) + EPS:
+			return true
+	return false
+
+
+# True when openings `p` and `q` overlap in height, each from under its sill stone (its sill when
+# it is a door) to over its lintel.
+func _overlap_up(p: Dictionary, q: Dictionary) -> bool:
+	var lo_p: float = float(p["sill"]) - (_w(&"sill_height") if float(p["sill"]) > EPS else 0.0)
+	var lo_q: float = float(q["sill"]) - (_w(&"sill_height") if float(q["sill"]) > EPS else 0.0)
+	var hi_p: float = float(p["head"]) + _w(&"lintel_height")
+	var hi_q: float = float(q["head"]) + _w(&"lintel_height")
+	return lo_p < hi_q - EPS and lo_q < hi_p - EPS
+
+
+# Reads `given` (the `back_rooms` param) into `bands`, lowest first, or `room_back` up to `back_top`
+# as one band. Returns "" when they are sound, else why not.
+func _bands(given: Variant, room_back: StringName, back_top: float, bands: Array[Dictionary]) -> String:
+	var list: Array = given if typeof(given) == TYPE_ARRAY else []
+	if room_back != &"" and not list.is_empty():
+		return "'room_back' and 'back_rooms' are given together"
+	if room_back != &"":
+		bands.append({"room": room_back, "top": back_top})
+		return ""
+	var below: float = 0.0
+	for item: Variant in list:
+		if typeof(item) != TYPE_DICTIONARY or str((item as Dictionary).get("room", "")) == "":
+			return "a band of 'back_rooms' names no room"
+		var top: float = float((item as Dictionary).get("top", 0.0))
+		if top <= below + EPS:
+			return "the band of 'back_rooms' in '%s' tops at %.2f m, not above %.2f m" % [
+					(item as Dictionary)["room"], top, below]
+		bands.append({"room": StringName(str((item as Dictionary)["room"])), "top": top})
+		below = top
+	return ""
+
+
+# The room the back face's row from `y` is laid in: the first band topping over it, else `kept`.
+func _band_room(bands: Array[Dictionary], y: float, kept: StringName) -> StringName:
+	for band: Dictionary in bands:
+		if y < float(band["top"]) - EPS:
+			return band["room"]
+	return kept
 
 
 # The wall's top at `x` along it: its height, and the gable over it.

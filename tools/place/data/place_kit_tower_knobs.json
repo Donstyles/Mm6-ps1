@@ -1,0 +1,48 @@
+{
+	"schema": 1,
+	"rampart": {
+		"walk_width": 2.0,
+		"walk_width_min": 1.6,
+		"parapet_height": 1.1,
+		"parapet_thick": 0.6,
+		"merlon_width": 0.9,
+		"crenel_width": 0.6,
+		"merlon_height": 0.8,
+		"crenel_fit": 0.05
+	},
+	"tower": {
+		"wall_thick": 1.0,
+		"floor_height": 3.6,
+		"floor_thick": 0.3,
+		"head_lip": 0.15,
+		"floors_max": 6,
+		"stair_width": 1.0,
+		"loophole_width": 0.25,
+		"loophole_sill": 1.1,
+		"loophole_head": 2.1,
+		"loopholes_per_side": 1
+	},
+	"keep": {
+		"wall_thick": 1.4,
+		"floor_height": 4.2,
+		"floor_thick": 0.35,
+		"head_lip": 0.15,
+		"floors_max": 6,
+		"stair_width": 1.2,
+		"loophole_width": 0.25,
+		"loophole_sill": 1.1,
+		"loophole_head": 2.4,
+		"loopholes_per_side": 3
+	},
+	"profile": {
+		"lean_rise": 1.5,
+		"break_share_min": 0.25,
+		"break_share_max": 0.45,
+		"break_depth": 1.8,
+		"stub_jag": 0.4,
+		"step_rise": 2.4,
+		"step_share": 0.4,
+		"silhouette_step": 0.1,
+		"silhouette_differ_min": 0.3
+	}
+}
