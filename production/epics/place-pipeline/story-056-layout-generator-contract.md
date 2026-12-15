@@ -80,3 +80,14 @@ The generators (towns, the burg, room graphs) write a layout the owner then move
 - Depends on: `production/epics/place-pipeline/story-005-ids-list-and-part-id-check.md`
 - Depends on: `production/epics/place-pipeline/story-019-apply-marks-and-marking-mode.md`
 - Unlocks: `story-057-town-layout-generator.md`, `story-059-vertical-burg-route-generator.md`, `story-061-dungeon-and-temple-room-graph-generator.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **Not waiting on story 019.** The writer needs only the layout nodes (story 004) and the ids list (story 005); Apply marks is a different writer and stays its own story.
+2. **The contract.** `PlaceLayoutWriter` (`tools/place/generate/layout_writer.gd`) takes a place name, a layout path, an `ids.txt` path and a list of wanted items (marks, lines, knobs: name, role, kind, transform or points, value), made by a generator from a seed. It never runs inside the bake.
+   - No layout: it builds a `PlaceLayoutRoot` scene with every item and saves it; every mark that needs an id gets one by `PlaceIdList.new_placement_id` and is listed `live`.
+   - A layout exists: **add-only**. A node the layout already has by name is left exactly as it is (moved, turned, renamed fields, anything). An item whose id is `retired` in `ids.txt` is not added again. Everything else wanted and missing is added. Nothing is ever moved, changed or deleted, and a knob's value the owner changed stays.
+3. **Generated marks carry a note `generated`** (the mark's note field, or a `PlaceNote` beside it if marks have none: the builder reads `place_mark.gd` and picks the existing field).
+4. **A wanted item is matched by its name**, which the generator makes stable from the seed and the item's role (never from a count that shifts when an earlier item is deleted). A deleted mark is known by its retired id; the writer keeps the name-to-id pairing in `ids.txt`'s note column if it has one, else in a sidecar the builder proposes in the hand-back. Lines and knobs have no id: a deleted line or knob is added again, and the hand-back says so.
+5. **Same bytes.** The same seed on no layout writes byte-identical `layout.tscn` and `ids.txt` twice: nodes in a fixed order, no time, no random uid (if the engine writes a scene uid or unique ids into the `.tscn`, set them from a hash of the place name; check `docs/engine-reference/godot/`).
+6. **Proof** uses a small test generator (a handful of marks, a line, a knob) writing under `user://`; the real generators are stories 057, 059 and 061. A run entry `tools/generate_layout.gd` (`-s`, `-- --place <name> --seed <n>`) is added only if cheap; else it comes with 057.
