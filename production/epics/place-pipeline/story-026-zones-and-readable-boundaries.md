@@ -79,3 +79,13 @@ Large outdoor areas with clear parts: `zone(name, mark_polygon)` and `boundary(z
 - Depends on: `production/epics/place-pipeline/story-013-navigation-per-size-class.md`
 - Depends on: `production/epics/place-pipeline/story-024-terrain-mesh-cliffs-ground-kinds.md`
 - Unlocks: `story-053-puzzle-solvable-and-never-stuck.md`, `story-057-town-layout-generator.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **Zones and boundaries are builder calls on layout marks.** `builder.zone(name, polygon)` takes a polygon from the layout (a closed line); `builder.boundary(zone_a, zone_b, treatment, line)` takes a layout line lying along the two zones' shared border (within a knob's tolerance) and gives that stretch its treatment. Every stretch of every border two zones share must be covered by exactly one boundary; a zone's edge on nothing (the area's own edge) needs none, since the rim (story 024) or the cell's walls close it.
+2. **Treatments are checked, not drawn.** `cliff_lip`, `wall`, `tree_line` and `water` must stop the `small` class: the check is the flood fill, not the treatment's name. A `threshold`'s width is its line's length, at least `threshold_width` (3 m, a knob).
+3. **The check is a bake step after navigation.** It floods the `small` navigation mesh from the point nearest each zone's centre, with every navigation polygon a threshold crosses counted shut, and fails naming the zone if any reached polygon's middle lies outside the zone beyond the tolerance. Opened, the flood must reach exactly the zones the thresholds join. The step's logic takes the navigation graph as an argument, so the unit tests run on a small fake graph without a bake.
+4. **The report** lists every zone with its area in square metres and its thresholds (name, width, the zone across).
+5. **A baked proof.** At least one test-only place declares zones and bakes through the real steps: prefer adding zones to `terrain_proving` (its scarp can be a `cliff_lip`) if its ground fits, else a small new test-only fixture built from kit walls and an arched gap. Keep the extra bake time small.
+6. Knobs (border tolerance, `threshold_width`) live in `tools/place/data/`, in a new or the nearest existing knob file.
+7. **The baked proof is a new test-only fixture, `zone_proving`.** `terrain_proving` does not fit: its scarp's ends are open, so a zone behind it leaks around them, and its ridge crest straddles any border along it. The fixture is one cell: a flat floor, kit outer walls, and a cross wall with a round arch at least 3 m wide. Zones west and east; boundaries `wall`, `threshold`, `wall` along the cross wall.
