@@ -182,6 +182,19 @@ func hold(builder: PlaceBuilder, frame: Transform3D, ring: Ring) -> void:
 	_ring = ring
 
 
+## Returns the rectangle of the clear area of the arch last held (`opening_rect`), declaring
+## nothing; null before the first. A gate frame stands in it (story 046).
+func held_rect() -> OpeningRect:
+	if _ring == null or _held_builder == null:
+		return null
+	return opening_rect(_held_frame, _ring)
+
+
+## Returns the builder that laid the arch last held, or null before the first.
+func held_builder() -> PlaceBuilder:
+	return _held_builder
+
+
 ## Declares the opening through the arch last built, from `room_a` on its front to `room_b` behind,
 ## with the builder that built it, and returns its rectangle (`opening_rect`); null before the first.
 func arch_opening(room_a: StringName, room_b: StringName) -> OpeningRect:

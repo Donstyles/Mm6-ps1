@@ -1,13 +1,13 @@
 # Story 046: Gates are open diagonal lattices with a ring, portcullises and drawbridges are parts at rest, and each declares the opening it closes
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done 2026-12-15
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,9 +34,9 @@ Art bible, shortcut hardware: an open diagonal lattice and a ring in dark iron, 
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a lattice, **THEN** its open fraction seen face on is at least 0.5, no slab triangle covers more than 10 percent of the opening, and the ring is at 1.1 m and visible from both sides.
-- [ ] **GIVEN** a closed gate part, **THEN** it collides on both faces, is left out of navigation and its `OpeningInfo.door` is the part's id.
-- [ ] **GIVEN** the three, **THEN** ids pass the CI id check, each is within budget and the drawbridge's hinge line lies on its frame's sill.
+- [x] **GIVEN** a lattice, **THEN** its open fraction seen face on is at least 0.5, no slab triangle covers more than 10 percent of the opening, and the ring is at 1.1 m and visible from both sides.
+- [x] **GIVEN** a closed gate part, **THEN** it collides on both faces, is left out of navigation and its `OpeningInfo.door` is the part's id.
+- [x] **GIVEN** the three, **THEN** ids pass the CI id check, each is within budget and the drawbridge's hinge line lies on its frame's sill.
 
 ---
 
@@ -70,7 +70,7 @@ Art bible, shortcut hardware: an open diagonal lattice and a ring in dark iron, 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_gates_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: kit_gates_test.gd (13 tests); full run 4,159 passed, 0 failed
 
 ---
 
@@ -79,3 +79,29 @@ Art bible, shortcut hardware: an open diagonal lattice and a ring in dark iron, 
 - Depends on: `production/epics/place-pipeline/story-014-parts-moving-and-baked.md`
 - Depends on: `production/epics/place-pipeline/story-042-arches-arcades-columns.md`
 - Unlocks: `story-050-lifts-doors-rotating-bridges.md`, `story-067-look-buildings-bridges-gates.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. Pieces follow `PlaceKitPiece` (story 041 ruling 4), built through builder calls, with spreads and sizes from data.
+2. **Each gate part declares its travel** through `builder.travel(offset)` (story 069): a lattice swings or slides, a portcullis rises, a drawbridge lowers. That way its swept box gates the route-graph edge it stands on (story 069 ruling 3).
+3. The frame goes into an `AshlarWall` opening (story 042) where the script gives a wall. `gate_frame` returns the opening rectangle that `opening(...)` uses, so a script never holds opening numbers.
+
+## Lead rulings (2026-12-15, at close)
+
+4. **One gate object per opening.**
+   - `PlaceKitGate.gate_frame(wall, span)` returns the clear rectangle.
+   - A leaf (`gate_lattice`, `portcullis` or `drawbridge`) is a part at rest with its travel declared.
+   - `opening(room_a, room_b, rect, door)` defaults its door to the last leaf hung.
+   - A frame holds one leaf. A drawbridge and a lattice in one frame would overlap.
+5. **The builder's choices stand:**
+   - The frame is not a part, and its sill is flush and walked over.
+   - The portcullis uses the lattice's diagonal signature, with no ring.
+   - Every leaf opens toward the frame's front.
+   - The part kinds are `gate`, `portcullis` and `drawbridge`.
+   - `PlaceKitIron` lays closed prisms, never sheets.
+6. **Budgets are per piece**, measured at a 2.4 m frame plus about 10 percent. A much larger gate fails the bake, naming itself. Before a keep or burg uses a larger gate (story 044 or 059), the budgets become per square metre of leaf.
+7. **Follow-ups:**
+   - (a) The portcullis rises through the frame's head. Story 050 ("a swept path that hits nothing") either gives the head a slot or gives a portcullis frame no head.
+   - (b) The lattice's thin rim faces are not cut for light samples. A mover's baked light belongs to the period-rendering stories.
+   - (c) `assets/art/world/tiles/iron.png` is a stand-in tile with a mean of #302820. The art director rules on it in story 067.
+   - (d) Gate court's own portcullis is unchanged. Its route gating is still story 069's ruling 3 follow-up.

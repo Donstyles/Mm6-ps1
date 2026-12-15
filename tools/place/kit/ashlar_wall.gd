@@ -185,6 +185,22 @@ func arch_opening(room_a: StringName, room_b: StringName) -> OpeningRect:
 	return _arch.arch_opening(room_a, room_b)
 
 
+## Returns the rectangle of the arched opening of the wall last built, declaring nothing
+## (`PlaceKitArch.held_rect`), or null for a wall with no opening: what a gate frame stands in
+## (story 046).
+func opening_rect() -> OpeningRect:
+	if _arch == null or _layout == null or _layout.ring == null:
+		return null
+	return _arch.held_rect()
+
+
+## Returns the builder that laid the wall last built with an opening, or null for none.
+func opening_builder() -> PlaceBuilder:
+	if _arch == null or _layout == null or _layout.ring == null:
+		return null
+	return _arch.held_builder()
+
+
 ## Returns `KIND`.
 func kind() -> StringName:
 	return KIND

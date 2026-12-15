@@ -872,6 +872,13 @@ func current_room() -> StringName:
 	return _rooms[_room].name if _room >= 0 else &""
 
 
+## Returns the texture current for the triangles built next (`tile`), or "" for none: what a kit
+## piece that lays its own material (a gate's iron, place pipeline story 046) makes current again
+## when it is done.
+func current_tile() -> String:
+	return _tile
+
+
 ## Returns every refusal, then each flight with too little head room (`WornStone.head_room`), then
 ## each call that built a lit triangle with no room (named once, with its first such triangle's
 ## middle), then a part never ended, then each part a join or a sealed layer names that is never

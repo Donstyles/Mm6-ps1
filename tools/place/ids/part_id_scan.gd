@@ -1,12 +1,14 @@
 ## The CI check on part ids (ADR-0001 Decision 8 and Key Interfaces): reads the text of the place
-## scripts and fails every `part(` call whose first argument is not one of the two accepted forms:
+## scripts and fails every call that makes a part (`CALLS`: `part(`, and the kit gate's
+## `gate_lattice(`, `portcullis(` and `drawbridge(`, place pipeline story 046, whose first argument
+## is the part's id) whose first argument is not one of the two accepted forms:
 ## - a string literal: `part("gorge/lift/east", ...)`;
 ## - a mark's id plus a literal: `part(layout.mark_id(&"east_lift") + "/cage", ...)`, the
 ##   argument of `mark_id` a `&"..."` or `"..."` literal and the suffix a `"..."` literal starting
 ##   with `/`.
 ## A variable, a `%` format, a `str()` call or anything else in that position fails, naming file
-## and line. Comments and the insides of strings are skipped; `end_part(` and `func part(` are not
-## calls of `part(`. Literals are double-quoted and hold no backslash.
+## and line. Comments and the insides of strings are skipped; `end_part(`, `_portcullis(` and
+## `func part(` are not such calls. Literals are double-quoted and hold no backslash.
 ##
 ## Run by `tools/ci/part_id_check.sh`, which starts `part_id_check_run.gd`.
 ##
@@ -16,6 +18,9 @@ extends RefCounted
 
 ## Where the place scripts live: `tools/places/<place_name>/place.gd` (ADR-0001 Decision 3).
 const PLACES_DIR: String = "res://tools/places"
+
+## The calls that make a part, each taking the part's id first.
+const CALLS: Array[String] = ["part", "gate_lattice", "portcullis", "drawbridge"]
 
 const _LITERAL: String = "\"[^\"\\\\\\n]*\""
 const _IDENT: String = "[A-Za-z_][A-Za-z0-9_]*"
@@ -30,7 +35,7 @@ static func scan_dir(dir: String) -> PackedStringArray:
 	return problems
 
 
-## Returns one line `"<file>:<line>: ..."` for each refused `part(` call in `text`.
+## Returns one line `"<file>:<line>: ..."` for each refused call of `CALLS` in `text`.
 static func scan_text(text: String, file: String) -> PackedStringArray:
 	var problems: PackedStringArray = PackedStringArray()
 	var code: PackedByteArray = _code_mask(text)
@@ -44,27 +49,32 @@ static func scan_text(text: String, file: String) -> PackedStringArray:
 	while i < text.length():
 		if text[i] == "\n":
 			line += 1
-		if code[i] == 1 and text.substr(i, 4) == "part" and _call_starts(text, code, i):
-			var open: int = text.find("(", i + 4)
+		var called: String = ""
+		if code[i] == 1:
+			for call: String in CALLS:
+				if text.substr(i, call.length()) == call and _call_starts(text, code, i, call.length()):
+					called = call
+		if not called.is_empty():
+			var open: int = text.find("(", i + called.length())
 			var arg: String = _first_argument(text, code, open + 1).strip_edges()
 			var ok: bool = false
 			for form: RegEx in accepted:
 				if form.search(arg) != null:
 					ok = true
 			if not ok:
-				problems.append("%s:%d: part( takes a literal id or <layout>.mark_id(&\"mark\") + \"/...\", not %s"
-						% [file, line, " ".join(arg.split("\n")).strip_edges()])
-			i += 4
+				problems.append("%s:%d: %s( takes a literal id or <layout>.mark_id(&\"mark\") + \"/...\", not %s"
+						% [file, line, called, " ".join(arg.split("\n")).strip_edges()])
+			i += called.length()
 			continue
 		i += 1
 	return problems
 
 
-## True when `part` at `at` is a whole word followed by `(`, and not `func part(`.
-static func _call_starts(text: String, code: PackedByteArray, at: int) -> bool:
+## True when the name `size` long at `at` is a whole word followed by `(`, and not a `func`.
+static func _call_starts(text: String, code: PackedByteArray, at: int, size: int) -> bool:
 	if at > 0 and _is_word(text.unicode_at(at - 1)):
 		return false
-	var after: int = at + 4
+	var after: int = at + size
 	if after < text.length() and _is_word(text.unicode_at(after)):
 		return false
 	while after < text.length() and (text[after] == " " or text[after] == "\t"):

@@ -14,6 +14,10 @@
 		"bridge_span": {"triangles": 3000, "per": "piece"},
 		"arcade": {"triangles": 800, "per": "bay"},
 		"landing": {"triangles": 12, "per": "square_metre_of_face"},
-		"terrace": {"triangles": 12, "per": "square_metre_of_face"}
+		"terrace": {"triangles": 12, "per": "square_metre_of_face"},
+		"gate_frame": {"triangles": 240, "per": "piece"},
+		"gate_lattice": {"triangles": 480, "per": "piece"},
+		"portcullis": {"triangles": 400, "per": "piece"},
+		"drawbridge": {"triangles": 670, "per": "piece"}
 	}
 }
