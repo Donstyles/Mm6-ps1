@@ -81,3 +81,11 @@
 - Depends on: `production/epics/place-pipeline/story-024-terrain-mesh-cliffs-ground-kinds.md`
 - Depends on: `production/epics/place-pipeline/story-042-arches-arcades-columns.md`
 - Unlocks: `story-050-lifts-doors-rotating-bridges.md`, `story-060-high-burg-baked-and-walked.md`, `story-067-look-buildings-bridges-gates.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **Two kit pieces** in `tools/place/kit/`, on the `PlaceKitPiece` pattern (story 041): `PlaceKitStoneBridge` and `PlaceKitRopeBridge`, knobs in a new `place_kit_bridge_knobs.json` (`bridge_grade_max` 8, sag, plank gap, widths, parapet), budgets in `place_kit_budgets.json` (`bridge_arch_span` 3,000 a span). A `broken` option on each leaves out a declared length.
+2. **The ground below is handed in** as a Callable `ground(x, z) -> float` (a height field's `height`, or a flat one), so each pier's foot meets the ground there and is sunk below it.
+3. **Stone bridges are kit masonry** (ashlar from `kit_stones`/`AshlarWall` where it serves) and must pass `kit_open_edges_test`'s crack and buried-face light checks (story 026's lesson: kit masonry is checked by baking it).
+4. **Plank gaps are walked over.** A rope bridge's gaps of at most 0.1 m are not gaps the party must not cross (rule 25). If world_measure would list them, the rule becomes: a gap narrower than Movement's `body_radius` is not listed, since the body stands across it. Prove with the real walker (`CylinderWalker`) that walking the plank deck end to end never leaves the ground.
+5. **Prove it in-process, not with a new baked place.** A 120 m by 50 m gorge would be a large bake; build the bridges on a builder over a handed-in ground, then weld, collision and navigation in-process as `zone_proving_test` test 3 and `terrain_water_test` do: the small path across the rope bridge, a ray from below stopped by each deck, no collision across a broken gap, and the fall from a deck's edge equal to the drawn height within 0.05 m (by the walker).
