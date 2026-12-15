@@ -1,13 +1,13 @@
 # Story 026: An area's parts are zones with declared boundaries, every boundary has a treatment, and a zone leaks only through its thresholds
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,9 +34,9 @@ Large outdoor areas with clear parts: `zone(name, mark_polygon)` and `boundary(z
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a border segment with no treatment, **THEN** the bake fails naming zone and segment.
-- [ ] **GIVEN** a flood fill on the `small` class from a zone's centre with every threshold counted shut, **THEN** it does not leave the zone; opened, it reaches exactly the zones the thresholds join.
-- [ ] **GIVEN** a threshold narrower than 3 m, **THEN** the bake fails naming it; the report lists every zone, its area and its thresholds.
+- [x] **GIVEN** a border segment with no treatment, **THEN** the bake fails naming zone and segment.
+- [x] **GIVEN** a flood fill on the `small` class from a zone's centre with every threshold counted shut, **THEN** it does not leave the zone; opened, it reaches exactly the zones the thresholds join.
+- [x] **GIVEN** a threshold narrower than 3 m, **THEN** the bake fails naming it; the report lists every zone, its area and its thresholds.
 
 ---
 
@@ -70,7 +70,7 @@ Large outdoor areas with clear parts: `zone(name, mark_polygon)` and `boundary(z
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/terrain_zones_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: terrain_zones_test.gd (9 tests), zone_proving_test.gd (3, one a real bake), kit_open_edges_test.gd (13), new gap tests in place_world_measure_test.gd; full run 4,267 passed, 0 failed; bake_all 4 of 4; picture and culling checks passed
 
 ---
 
@@ -99,3 +99,9 @@ Large outdoor areas with clear parts: `zone(name, mark_polygon)` and `boundary(z
    - **Accepted in place of "stop short":** the core seals the bottom of a through joint, so it cannot stop short; instead it is cut at the middle of every top-course joint, so the mortar seen down a joint has open, lit corners of its own.
    - **To build: a bonded T.** A wall met by another's end takes the meeting positions (`abutted: [{at, thick}]`) and lays no vertical joint within the abutting wall's width plus a margin in any course, as masonry bonds a T. This clears the last light faults of `kit_open_edges_test`'s end-to-face join (a field stone's face or a joint's side inside the abutting wall's footprint). The fixture's cross wall passes its `abutted` positions to the north and south walls.
 12. **A gap is listed only from reached ground.** Ruling 9's "standing" still let a 0.17 m gap between two broken wall tops at a corner (2.71 and 2.55 m up, wide enough for a body, reached by nothing) count. A gap matters where the party can be, and with `both_ways` every gap beside reached ground is found from that side. So the near side must be reached ground, by the same within-a-sample-step, clear-way test. Known limit, as story 016 ruling 3 already says for risers: ground reached only by riding a part is not reached here.
+
+## Lead rulings (2026-12-15, at close)
+
+13. **Done.** `zone_proving` bakes OK in 20.9 s: two zones of 96 m2 joined by the 3.2 m arch, the small flood over 16 polygons, 0 breaks of rule 25, no light or open-edge fault. The zones step takes 0.001 s.
+14. **What the story found beyond zones.** It was the first bake of kit masonry. The kit cracked (fixed, d246664), the gap check listed ground no one could reach (rulings 9 and 12), and kit joins showed buried faces through joints (ruling 11: abutting ends, core cuts, a bonded T). The kit's joins now have their own crack and light tests.
+15. **Follow-ups.** An abutted span inside a corner stone's or pier's narrow joint range is not refused (every use today is mid-wall). A terrace on seeds 23 and 99 has 2 cracks where its stair meets a wall foot. The kit_arch refusal assertion was fixed and passes, but was not seen failing again after the fix.

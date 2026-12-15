@@ -38,6 +38,23 @@ const TERRAIN_PLACE: String = "terrain_proving"
 const WATER_STANDING: int = 4 * 32
 ## Decision 6's walkable ground: normal y above this.
 const WALKABLE_Y: float = 0.5
+## Story 026 ruling 9's ledges: their height over the arrival floor (over `step_height` and
+## `riser_top`, so neither is reached nor a riser), their depth, and the room under the slab over
+## each, under the body's height less `step_height`, so no body stands on them.
+const LEDGE_HEIGHT: float = 1.0
+const LEDGE_DEPTH: float = 0.3
+const LEDGE_ROOM: float = 0.6
+## The joint slot's figures: the block's top over the ledge (under `step_height`), the slot's
+## height, and the far ledge's drop (under `step_height`, so the gap is sought; the block's top is
+## then over `step_height` above it, so no gap is sought from the top) and the room over it (too
+## low for the body, and over the ledge's search ray).
+const SLOT_TOP: float = 0.35
+## The slot's ledge is as deep as a kit face stone's top (0.06 m), and lies between two sample
+## columns' middles (7.875 and 8.125 m at `sample_step` 0.25 m), so it holds no sample of its own.
+const SLOT_LEDGE: float = 0.07
+const SLOT_ROOM: float = 0.03
+const SLOT_FAR_DROP: float = 0.3
+const SLOT_FAR_ROOM: float = 1.1
 ## Story 087's worn fixture: the flight's figures, the sums' tolerance and a walked riser's plumb.
 const WORN_RISE: float = 4.2
 const WORN_STEPS: int = 14
@@ -341,6 +358,66 @@ func test_a_gap_to_a_higher_far_side_over_a_walkable_floor_is_not_listed_and_wit
 	assert_true(open_lines.contains("gap 2.00 m wide"), "with nothing below the gap is listed: %s" % open_lines)
 
 
+# --- place pipeline story 026, lead ruling 9: a gap is listed only where a body could stand -------
+
+func test_a_gap_between_two_ledges_too_narrow_for_the_body_is_not_listed() -> void:
+	# Arrange
+	var builder: PlaceBuilder = _ledge_gap(false, false)
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(1, 0, 2))])
+	# Assert
+	assert_false("\n".join(check.findings).contains("gap"), "no body stands at either ledge: %s" % [check.findings])
+
+
+func test_a_gap_from_a_floor_to_a_narrow_ledge_east_of_it_is_listed_once_from_the_floor() -> void:
+	# Arrange: the floor (quad #2) is built before the ledge (quad #3); an arrival on the floor
+	# reaches it (story 026 ruling 12)
+	var builder: PlaceBuilder = _ledge_gap(true, false)
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(1, 0, 2)),
+			_arrival("west_floor", Vector3(6, LEDGE_HEIGHT, 2))])
+	# Assert
+	assert_eq(_gap_lines(check), 1, "one gap line: %s" % [check.findings])
+	assert_true("\n".join(check.findings).contains("gap 2.00 m wide, under gap_width 3.5 m, nothing below: quad #2 edge"),
+			"found from the floor's side: %s" % [check.findings])
+
+
+func test_a_gap_from_a_narrow_ledge_to_a_floor_east_of_it_is_listed_once_from_the_floor() -> void:
+	# Arrange: the ledge (quad #2, its slab #3) is built before the floor (quad #4); an arrival on
+	# the floor reaches it (story 026 ruling 12)
+	var builder: PlaceBuilder = _ledge_gap(false, true)
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(1, 0, 2)),
+			_arrival("east_floor", Vector3(12, LEDGE_HEIGHT, 2))])
+	# Assert
+	assert_eq(_gap_lines(check), 1, "one gap line: %s" % [check.findings])
+	assert_true("\n".join(check.findings).contains("gap 2.00 m wide, under gap_width 3.5 m, nothing below: quad #4 edge"),
+			"found from the floor's side: %s" % [check.findings])
+
+
+# --- place pipeline story 026, lead ruling 12: a gap is listed only from reached ground ---------
+
+func test_a_gap_between_two_standing_floors_no_arrival_reaches_is_not_listed() -> void:
+	# Arrange: two floors wide enough for the body, `LEDGE_HEIGHT` over the arrival floor (over
+	# `riser_top`), with no way up to either
+	var builder: PlaceBuilder = _ledge_gap(true, true)
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(1, 0, 2))])
+	# Assert
+	assert_true(_standing(check) > _reached(check), "the raised floors stand, unreached: %s" % [check.notes])
+	assert_false("\n".join(check.findings).contains("gap"), "neither floor is reached: %s" % [check.findings])
+
+
+func test_a_gap_from_a_ledge_in_a_slot_under_a_standing_top_is_not_listed() -> void:
+	# Arrange
+	var builder: PlaceBuilder = _slot_gap()
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(1, 0, 2))])
+	# Assert
+	assert_false("\n".join(check.findings).contains("gap"), "the slot's ledge is roofed by the block: %s"
+			% [check.findings])
+
+
 func test_the_terrain_proving_fixture_baked_lists_no_break_of_rule_25() -> void:
 	# Arrange / Act
 	var output: String = _baked_output(TERRAIN_ROOT, TERRAIN_PLACE)
@@ -533,6 +610,63 @@ func _rising_gap(between: bool) -> PlaceBuilder:
 	return builder
 
 
+## An arrival floor at y 0, and `LEDGE_HEIGHT` up a 2 m gap along x (from x 8 to 10) with nothing
+## below it; on each side a 4 m stone floor open above when `west_floor` or `east_floor`, else a
+## `LEDGE_DEPTH` stone ledge under a slab `LEDGE_ROOM` over it, too low for the body. West is built
+## first.
+func _ledge_gap(west_floor: bool, east_floor: bool) -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.ground(&"stone")
+	_floor(builder, Vector3(0, 0, 0), Vector3(3, 0, 8))
+	if west_floor:
+		_floor(builder, Vector3(4, LEDGE_HEIGHT, 0), Vector3(8, LEDGE_HEIGHT, 8))
+	else:
+		_ledge(builder, 8.0 - LEDGE_DEPTH, 8.0)
+	if east_floor:
+		_floor(builder, Vector3(10, LEDGE_HEIGHT, 0), Vector3(14, LEDGE_HEIGHT, 8))
+	else:
+		_ledge(builder, 10.0, 10.0 + LEDGE_DEPTH)
+	assert_eq(builder.errors(), PackedStringArray(), "the ledge gap fixture builds")
+	return builder
+
+
+## A joint slot (story 026 ruling 9, the kit walls' corners): a `SLOT_LEDGE` stone ledge at
+## `LEDGE_HEIGHT`, its east edge `SLOT_ROOM` short of x 8, under a block to x 8 whose standing top is `SLOT_TOP` over the ledge (within
+## `step_height`) and whose underside is `SLOT_ROOM` over it; across a 2 m gap with nothing below,
+## a ledge `SLOT_FAR_DROP` lower under a slab `SLOT_FAR_ROOM` over it, where no body stands.
+func _slot_gap() -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.ground(&"stone")
+	_floor(builder, Vector3(0, 0, 0), Vector3(3, 0, 8))
+	_floor(builder, Vector3(8.0 - SLOT_ROOM - SLOT_LEDGE, LEDGE_HEIGHT, 0), Vector3(8.0 - SLOT_ROOM, LEDGE_HEIGHT, 8))
+	builder.box(SHADER, Vector3(6, LEDGE_HEIGHT + SLOT_ROOM, 0), Vector3(8, LEDGE_HEIGHT + SLOT_TOP, 8), true, 0.0)
+	var far: float = LEDGE_HEIGHT - SLOT_FAR_DROP
+	_floor(builder, Vector3(10, far, 0), Vector3(10.0 + LEDGE_DEPTH, far, 8))
+	var top: float = far + SLOT_FAR_ROOM
+	builder.quad(SHADER, Vector3(10, top, 0), Vector3(10.0 + LEDGE_DEPTH, top, 0), Vector3(10.0 + LEDGE_DEPTH, top, 8),
+			Vector3(10, top, 8), Vector3.DOWN)
+	assert_eq(builder.errors(), PackedStringArray(), "the slot gap fixture builds")
+	return builder
+
+
+## How many of `check`'s lines are gaps.
+func _gap_lines(check: PlaceWorldMeasureCheck) -> int:
+	var count: int = 0
+	for line: String in check.findings:
+		if line.contains(": gap "):
+			count += 1
+	return count
+
+
+## A stone ledge from `x0` to `x1` at `LEDGE_HEIGHT`, 8 m along z, under a down-facing slab
+## `LEDGE_ROOM` over it.
+func _ledge(builder: PlaceBuilder, x0: float, x1: float) -> void:
+	_floor(builder, Vector3(x0, LEDGE_HEIGHT, 0), Vector3(x1, LEDGE_HEIGHT, 8))
+	var top: float = LEDGE_HEIGHT + LEDGE_ROOM
+	builder.quad(SHADER, Vector3(x0, top, 0), Vector3(x1, top, 0), Vector3(x1, top, 8), Vector3(x0, top, 8),
+			Vector3.DOWN)
+
+
 ## Two 8 m stone floors 2 m apart, the far one `rise` higher.
 func _two_floors(rise: float) -> PlaceBuilder:
 	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
@@ -606,6 +740,14 @@ func _standing(check: PlaceWorldMeasureCheck) -> int:
 	for line: String in check.notes:
 		if line.contains(" standing, "):
 			return int(line.get_slice(" standing, ", 0).get_slice(", ", 1))
+	return -1
+
+
+## How many reached samples `check`'s note counts.
+func _reached(check: PlaceWorldMeasureCheck) -> int:
+	for line: String in check.notes:
+		if line.contains(" reached from "):
+			return int(line.get_slice(" reached from ", 0).get_slice(" standing, ", 1))
 	return -1
 
 

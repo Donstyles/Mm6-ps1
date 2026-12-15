@@ -1,0 +1,7 @@
+{
+	"schema": 1,
+	"knobs": {
+		"border_tolerance": 0.25,
+		"threshold_width": 3.0
+	}
+}

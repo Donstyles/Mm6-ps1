@@ -335,8 +335,11 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 ## The ray below the gap's middle starts 0.25 m above the higher of the two sides (the near
 ## edge's middle and the far ground found), so on rising ground it starts over the surface
 ## (place pipeline story 024, lead ruling 10).
+## With `both_ways`, a pair found from each of its two sides is a row each (one row a near call, far
+## call and width), so a caller that keeps only some near sides still sees the other (place
+## pipeline story 026, lead ruling 9); without it, one row a pair whichever side found it first.
 func gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, state: PhysicsDirectSpaceState3D,
-		mask: int, step_height: float, reach: float, part_reach: float) -> Array[Dictionary]:
+		mask: int, step_height: float, reach: float, part_reach: float, both_ways: bool = false) -> Array[Dictionary]:
 	var edges: Dictionary[String, Array] = {}
 	var lowest: float = INF
 	var part_faces: Dictionary[int, PackedVector3Array] = {}
@@ -438,7 +441,8 @@ func gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, stat
 		var other: BuilderTriangle = triangles[far_face]
 		var far_edge: Array[Vector3] = _nearest_edge(other, mid + out * hi)
 		var labels: Array[String] = [near.call_label(), other.call_label()]
-		labels.sort()
+		if not both_ways:
+			labels.sort()
 		var pair: String = "%s|%s|%.2f" % [labels[0], labels[1], hi]
 		if found.has(pair):
 			continue

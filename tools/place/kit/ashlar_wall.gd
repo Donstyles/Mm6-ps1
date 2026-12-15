@@ -48,10 +48,25 @@
 ## middle. Its budget then counts the front face alone (and a pier's two ends). Neither may go with
 ## the two rooms.
 ##
+## A wall laid against another wall's face (story 026 lead ruling 10): `params["abut_start"]` and
+## `params["abut_end"]` (true or false) say its start (x 0) or its end (x `length`) meets the face of
+## a wall `abut_thick` metres through (default its own `thick`), and that end runs on into the wall it
+## meets to its middle line, half `abut_thick`, so no joint slot or proud stone of that wall shows the
+## end, and the laid wall's line runs centreline to centreline. `length` and an opening's `at` stay
+## measured from the face met; the wall's plan (`last_layout`) and its budget count it as laid.
+##
+## A wall met by another's end (a bonded T, story 026 lead ruling 11): `params["abutted"]` is a list
+## of `{"at": <metres along the wall to the abutting wall's middle line>, "thick": <that wall's
+## thickness, metres>}`, `at` measured as an opening's is. In every course no vertical joint falls
+## within half `thick` and `abut_margin` of an `at`, on both faces (their joints are shared): a field
+## stone or a corner stone spans it, a field stone that does being allowed as long as that span and
+## `stone_min` together, so the abutting wall's end meets stone faces and never a joint.
+##
 ## Refused, by a line in `builder.check()`: a wall shorter than `pier_min`, lower than one course,
-## or too thin for its stones' backs; one room named without the other; an opening with no arch
-## figures, whose ring leaves a run under `pier_min` beside it, whose springing no whole courses
-## fill, or with too little wall over its keystone. Every face is a builder `quad` or `tri` (story
+## or too thin for its stones' backs, or abutting one that is; one room named without the other;
+## an abutted position whose span runs past the wall's ends or into an opening's ring;
+## an opening with no arch figures, whose ring leaves a run under `pier_min` beside it, whose
+## springing no whole courses fill, or with too little wall over its keystone. Every face is a builder `quad` or `tri` (story
 ## 041 lead ruling 3).
 class_name AshlarWall
 extends PlaceKitPiece
@@ -144,6 +159,9 @@ class Layout extends RefCounted:
 	var voussoirs: Array[PackedVector2Array] = []
 	## The mortar core's blocks: x0, x1, y0, y1, then 1 or 0 for a top, a start end and a finish end.
 	var cores: Array[PackedFloat64Array] = []
+	## The spans along the wall where no vertical joint falls (each abutted position's, story 026
+	## lead ruling 11): least and most x, metres, as laid.
+	var bonds: Array[Vector2] = []
 
 
 ## A stretch of one course between two ends: the wall's, an opening's side, or the ring's edge
@@ -173,6 +191,8 @@ var _shader: StringName = &""
 var _batter_tan: float = 0.0
 # Every x the mortar core's faces are cut at (`_core_cut_set`), shared by all its blocks.
 var _core_cuts: PackedFloat64Array = PackedFloat64Array()
+# The spans along the wall, as laid, where no vertical joint may fall: each abutted position's.
+var _bonds: Array[Vector2] = []
 
 
 ## Makes a wall laid by `knobs` and held to `budgets`; its arched openings by `arch_knobs`.
@@ -223,7 +243,16 @@ func measure(params: Dictionary) -> float:
 	var faces: float = 1.0 if bool(params.get("front_only", false)) else 2.0
 	if _knobs != null and params.get("opening", {}).is_empty() and length < _least_coursed() - EPS:
 		return faces * (length + float(params.get("thick", 0.0))) * height
-	return faces * length * height
+	return faces * (length + run_in(params, &"abut_start") + run_in(params, &"abut_end")) * height
+
+
+## Returns how far the wall's start (`end` `abut_start`) or end (`abut_end`) runs on into the wall
+## it is laid against, metres: half that wall's thickness (`abut_thick`, default the wall's own
+## `thick`), or 0 when that end is not laid against one.
+static func run_in(params: Dictionary, end: StringName) -> float:
+	if not bool(params.get(end, false)):
+		return 0.0
+	return 0.5 * float(params.get("abut_thick", params.get("thick", 0.0)))
 
 
 ## Returns the shortest run laid in courses of corner and field stones, metres: two of the longest
@@ -261,11 +290,28 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var room_front: StringName = StringName(str(params.get("room_front", "")))
 	var room_back: StringName = StringName(str(params.get("room_back", "")))
 	var least_length: float = k.pier_min
+	_bonds = []
 	var least_thick: float = 2.0 * (k.depth() + k.joint_half + k.bevel)
 	if length < least_length or height < k.course_min or thick <= least_thick:
 		builder.add_problem("kit wall '%s': %.2f m long, %.2f m high and %.2f m thick; the least is %.2f m long, %.2f m high and over %.2f m thick"
 				% [piece_name, length, height, thick, least_length, k.course_min, least_thick])
 		return 0
+	var start_in: float = run_in(params, &"abut_start")
+	var end_in: float = run_in(params, &"abut_end")
+	if (start_in > 0.0 or end_in > 0.0) and 2.0 * maxf(start_in, end_in) <= least_thick:
+		builder.add_problem("kit wall '%s': abuts a wall %.2f m thick; the least is over %.2f m"
+				% [piece_name, 2.0 * maxf(start_in, end_in), least_thick])
+		return 0
+	if start_in > 0.0 or end_in > 0.0:
+		frame = frame * Transform3D(Basis.IDENTITY, Vector3(-start_in, 0.0, 0.0))
+		var face_length: float = length
+		length += start_in + end_in
+		var opening_in: Dictionary = params.get("opening", {})
+		if not opening_in.is_empty():
+			opening_in = opening_in.duplicate()
+			opening_in["at"] = float(opening_in.get("at", face_length * 0.5)) + start_in
+			params = params.duplicate()
+			params["opening"] = opening_in
 	if (room_front == &"") != (room_back == &""):
 		builder.add_problem("kit wall '%s': names one room of the two it stands between" % piece_name)
 		return 0
@@ -284,6 +330,10 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 			return 0
 		ring = _arch.last_ring()
 		at = float(opening.get("at", length * 0.5))
+	var bond_refusal: String = _plan_bonds(params, length, start_in, ring, at)
+	if bond_refusal != "":
+		builder.add_problem("kit wall '%s': %s" % [piece_name, bond_refusal])
+		return 0
 	_layout = _lay(length, height, thick, ring, at,
 			PlaceKitDraws.new(builder.seed_for(StringName("%s/layout" % piece_name))))
 	var bend: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(StringName("%s/true" % piece_name)))
@@ -363,6 +413,25 @@ func _plan_opening(builder: PlaceBuilder, frame: Transform3D, opening: Dictionar
 	return ""
 
 
+# Plans `_bonds` from `params["abutted"]` in a wall `length` long as laid, its start run on by
+# `start_in`, with the arched opening `ring` (or null) at `at`. Returns "" when every span is
+# sound, else why one is refused.
+func _plan_bonds(params: Dictionary, length: float, start_in: float, ring: PlaceKitArch.Ring,
+		at: float) -> String:
+	var abutted: Array = params.get("abutted", [])
+	for row: Variant in abutted:
+		var meet: Dictionary = row if row is Dictionary else {}
+		var half: float = float(meet.get("thick", 0.0)) * 0.5 + _knobs.abut_margin
+		var p: float = float(meet.get("at", -INF)) + start_in
+		var span: Vector2 = Vector2(p - half, p + half)
+		if meet.is_empty() or float(meet.get("thick", 0.0)) <= 0.0 or span.x < 0.0 or span.y > length:
+			return "an abutted position %s runs past the wall's ends or has no thickness" % [row]
+		if ring != null and span.y > at - ring.outer() and span.x < at + ring.outer():
+			return "an abutted position %s runs into its opening's ring" % [row]
+		_bonds.append(span)
+	return ""
+
+
 # True when whole courses from `course_min` to `course_max` fill a height `h`.
 func _fillable(h: float) -> bool:
 	var k: PlaceKitWallKnobs = _knobs
@@ -375,6 +444,7 @@ func _lay(length: float, height: float, thick: float, ring: PlaceKitArch.Ring, a
 		draws: PlaceKitDraws) -> Layout:
 	var k: PlaceKitWallKnobs = _knobs
 	var layout: Layout = Layout.new()
+	layout.bonds = _bonds.duplicate()
 	layout.length = length
 	layout.height = height
 	layout.thick = thick
@@ -693,13 +763,17 @@ func _fill(a: float, b: float, below: PackedFloat64Array, draws: PlaceKitDraws) 
 func _fill_from(x: float, b: float, below: PackedFloat64Array, draws: PlaceKitDraws, out: PackedFloat64Array,
 		steps: Array[int]) -> bool:
 	var k: PlaceKitWallKnobs = _knobs
-	if b - x <= k.stone_max + EPS:
+	var longest: float = k.stone_max
+	for bond: Vector2 in _bonds:
+		if bond.x > x - EPS and bond.x < x + k.stone_max:
+			longest = maxf(longest, bond.y - bond.x + k.stone_min)
+	if b - x <= longest + EPS:
 		return b - x >= k.stone_min - EPS
 	steps[0] -= 1
 	if steps[0] < 0:
 		return false
 	var lo: float = x + k.stone_min
-	var hi: float = minf(x + k.stone_max, b - k.stone_min)
+	var hi: float = minf(x + longest, b - k.stone_min)
 	if hi < lo:
 		return false
 	for at: float in _clear_points(lo, hi, draws.between(lo, hi), below):
@@ -710,14 +784,18 @@ func _fill_from(x: float, b: float, below: PackedFloat64Array, draws: PlaceKitDr
 	return false
 
 
-# Returns the points from `lo` to `hi` that keep `joint_offset_min` from every one of `below`:
-# `want` when it does, and each edge of a joint's reach, nearest `want` first.
+# Returns the points from `lo` to `hi` that keep `joint_offset_min` from every one of `below` and
+# fall in no bond's span: `want` when it does, and each edge of a joint's reach or a bond's span,
+# nearest `want` first.
 func _clear_points(lo: float, hi: float, want: float, below: PackedFloat64Array) -> PackedFloat64Array:
 	var reach: float = _knobs.joint_offset_min + OFFSET_SPARE
 	var candidates: Array[float] = [want]
 	for f: float in below:
 		candidates.append(f - reach)
 		candidates.append(f + reach)
+	for bond: Vector2 in _bonds:
+		candidates.append(bond.x)
+		candidates.append(bond.y)
 	var clear: Array[float] = []
 	for at: float in candidates:
 		if at < lo - EPS or at > hi + EPS:
@@ -725,6 +803,8 @@ func _clear_points(lo: float, hi: float, want: float, below: PackedFloat64Array)
 		var free: bool = true
 		for f: float in below:
 			free = free and absf(at - f) >= reach - OFFSET_SPARE * 0.5
+		for bond: Vector2 in _bonds:
+			free = free and (at <= bond.x + EPS or at >= bond.y - EPS)
 		if free:
 			clear.append(clampf(at, lo, hi))
 	clear.sort_custom(func(p: float, q: float) -> bool: return absf(p - want) < absf(q - want))
@@ -971,8 +1051,10 @@ func _placed(p: Vector3) -> Vector3:
 
 
 # The x every block of `layout`'s mortar core is cut at, sorted (story 026 lead ruling 8): every
-# block's two ends, and the steps of at most `core_step` along the whole core that lie at least
-# `CORE_CUT_LEAST` from each end. Each block is cut at all of them within it, so two blocks one on
+# block's two ends; the middle of every joint of the top course (ruling 10), whose through stones'
+# joints run down to the core's top, so the mortar seen down a joint has its own corners there,
+# lit, and never only corners buried in the stones beside it; and the steps of at most `core_step`
+# along the whole core that lie at least `CORE_CUT_LEAST` from each of those. Each block is cut at all of them within it, so two blocks one on
 # another share every vertex along the course line between them, with no T-junction for the weld to
 # leave.
 func _core_cut_set(layout: Layout) -> PackedFloat64Array:
@@ -984,9 +1066,15 @@ func _core_cut_set(layout: Layout) -> PackedFloat64Array:
 	var cuts: PackedFloat64Array = ends.duplicate()
 	if not ends.is_empty():
 		ends.sort()
+		var kept: PackedFloat64Array = ends.duplicate()
+		if not layout.front_joints.is_empty():
+			for x: float in layout.front_joints[layout.front_joints.size() - 1]:
+				if x > ends[0] + CORE_CUT_LEAST and x < ends[ends.size() - 1] - CORE_CUT_LEAST:
+					cuts.append(x)
+					kept.append(x)
 		for x: float in _steps(ends[0], ends[ends.size() - 1]):
 			var clear: bool = true
-			for e: float in ends:
+			for e: float in kept:
 				clear = clear and absf(x - e) >= CORE_CUT_LEAST
 			if clear:
 				cuts.append(x)

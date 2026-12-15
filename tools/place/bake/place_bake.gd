@@ -23,7 +23,7 @@ extends RefCounted
 const TOOL_VERSION: String = PlaceManifestWriter.TOOL_VERSION
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"proxy_fit", &"ids", &"weld", &"open_edges", &"cut", &"rooms", &"light", &"cavity",
-		&"sun_split_walkable", &"collision", &"nav", &"part_shapes", &"snap", &"placement_checks", &"world_measure", &"routes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
+		&"sun_split_walkable", &"collision", &"nav", &"zones", &"part_shapes", &"snap", &"placement_checks", &"world_measure", &"routes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
 		&"haze_colour", &"cells", &"pieces", &"route_classes", &"route_reach", &"visibility", &"parts"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
@@ -42,7 +42,7 @@ const RENDER_KNOBS_PATH: String = "res://assets/data/render/render_knobs.json"
 static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepProxyFit.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepOpenEdges.new(), PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
-			PlaceBakeSteps.StepCavity.new(), PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(),
+			PlaceBakeSteps.StepCavity.new(), PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(), PlaceBakeSteps.StepZones.new(),
 			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(),
 			PlaceWorldMeasureStep.new(), PlaceBakeSteps.StepRoutes.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),

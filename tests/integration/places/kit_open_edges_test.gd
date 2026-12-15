@@ -1,6 +1,10 @@
 ## Place pipeline story 026 lead ruling 8: every kit piece, built alone with its shipped knobs, and
 ## the kit's walls in the joins a place uses (an L corner, an end abutting another wall's face, an
-## arched opening), weld with no crack: `PlaceOpenEdges.faults` names none.
+## arched opening), weld with no crack: `PlaceOpenEdges.faults` names none. Ruling 10: those joins,
+## the end against a face run into the wall it meets (`abut_start`; an L corner's end is not, its
+## outer face being flush with the other wall's end), also leave no seen face keeping its buried
+## corners' own light (`PlaceLightBake.unfilled_faults`), so no joint shows a black patch. Ruling
+## 11: the face met by an end is a bonded T (`abutted`), laying no joint where that end meets it.
 extends "res://tests/support/test_case.gd"
 
 ## The shader a lone roof is drawn with.
@@ -13,6 +17,9 @@ const PLACE_SEED: int = 7
 const THICK: float = 0.7
 ## Seeds the walls are laid with, since one seed could pass by luck.
 const SEEDS: Array[int] = [7, 11, 404]
+## The sun the light check bakes under, degrees: zone_proving's.
+const SUN_YAW: float = 135.0
+const SUN_PITCH: float = 30.0
 
 
 func test_a_plain_wall_alone_has_no_crack() -> void:
@@ -47,10 +54,47 @@ func test_a_wall_ending_against_another_walls_face_has_no_crack() -> void:
 		var builder: PlaceBuilder = _builder(place_seed)
 		var half: float = THICK * 0.5
 		_wall().build(builder, Transform3D(Basis(), Vector3(-4.0, 0, 0)), {"length": 8.0, "height": 3.0,
-				"thick": THICK}, PlaceKitPiece.Detail.NEAR, &"kit/face")
+				"thick": THICK, "abutted": [{"at": 4.0, "thick": THICK}]}, PlaceKitPiece.Detail.NEAR, &"kit/face")
 		_wall().build(builder, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(0, 0, half)),
-				{"length": 6.0, "height": 3.0, "thick": THICK}, PlaceKitPiece.Detail.NEAR, &"kit/abutting")
+				{"length": 6.0, "height": 3.0, "thick": THICK, "abut_start": true}, PlaceKitPiece.Detail.NEAR,
+				&"kit/abutting")
 		_assert_no_crack(builder, "the end against a face, seed %d" % place_seed)
+
+
+func test_an_abutting_end_runs_into_the_wall_it_meets_to_that_walls_middle() -> void:
+	var wall: AshlarWall = _wall()
+	var builder: PlaceBuilder = _builder(PLACE_SEED)
+	var half: float = THICK * 0.5
+	wall.build(builder, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(0, 0, half)),
+			{"length": 6.0, "height": 3.0, "thick": THICK, "abut_start": true}, PlaceKitPiece.Detail.NEAR,
+			&"kit/abutting")
+	assert_almost_eq(wall.last_layout().length, 6.0 + half, 1e-6, "the abutting start runs on half a wall in")
+	var least_z: float = INF
+	for t: BuilderTriangle in builder.triangles():
+		least_z = minf(least_z, minf(t.a.z, minf(t.b.z, t.c.z)))
+	assert_almost_eq(least_z, 0.0, 0.02, "its end stands at the middle of the wall it meets")
+
+
+func test_the_wall_joins_leave_no_seen_face_with_its_buried_corners_own_light() -> void:
+	for place_seed: int in SEEDS:
+		var half: float = THICK * 0.5
+		var corner: PlaceBuilder = _builder(place_seed)
+		_wall().build(corner, Transform3D(Basis(), Vector3(-half, 0, 0)), {"length": 8.0, "height": 3.0,
+				"thick": THICK}, PlaceKitPiece.Detail.NEAR, &"kit/corner_a")
+		_wall().build(corner, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(0, 0, half)),
+				{"length": 6.0, "height": 3.0, "thick": THICK}, PlaceKitPiece.Detail.NEAR, &"kit/corner_b")
+		_assert_lit(corner, "the L corner, seed %d" % place_seed)
+		var face: PlaceBuilder = _builder(place_seed)
+		_wall().build(face, Transform3D(Basis(), Vector3(-4.0, 0, 0)), {"length": 8.0, "height": 3.0,
+				"thick": THICK, "abutted": [{"at": 4.0, "thick": THICK}]}, PlaceKitPiece.Detail.NEAR, &"kit/face")
+		_wall().build(face, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(0, 0, half)),
+				{"length": 6.0, "height": 5.6, "thick": THICK, "abut_start": true}, PlaceKitPiece.Detail.NEAR,
+				&"kit/abutting")
+		_assert_lit(face, "the end against a face, seed %d" % place_seed)
+		var arched: PlaceBuilder = _builder(place_seed)
+		_wall().build(arched, Transform3D.IDENTITY, {"length": 9.0, "height": 5.6, "thick": THICK,
+				"opening": {"at": 4.5, "span": 3.2, "spring": 2.2}}, PlaceKitPiece.Detail.NEAR, &"kit/wall_arched")
+		_assert_lit(arched, "the arched wall, seed %d" % place_seed)
 
 
 func test_an_arch_an_arcade_and_a_column_alone_have_no_crack() -> void:
@@ -173,6 +217,25 @@ func _assert_no_crack(builder: PlaceBuilder, what: String) -> void:
 	var lines: PackedStringArray = PlaceOpenEdges.faults(PlaceWeld.weld(triangles), triangles)
 	var shown: PackedStringArray = lines.slice(0, 3)
 	assert_eq(lines.size(), 0, "%s has %d cracks: %s" % [what, lines.size(), "\n".join(shown)])
+
+
+# Welds `builder`'s triangles, bakes their light under zone_proving's sun as the light step does,
+# and fails once for each seen face left with its buried corners' own light, naming `what`.
+func _assert_lit(builder: PlaceBuilder, what: String) -> void:
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceLightKnobs = PlaceLightKnobs.read_file(PlaceLightKnobs.FILE, problems)
+	assert_eq(problems.size(), 0, "the shipped light knobs read clean: %s" % [problems])
+	if knobs == null:
+		return
+	var triangles: Array[BuilderTriangle] = builder.triangles()
+	var mesh: BakeMesh = PlaceWeld.weld(triangles)
+	var light: PlaceLightBake = PlaceLightBake.new(PlaceLightBake.sun_direction(SUN_YAW, SUN_PITCH), knobs)
+	light.set_scene(triangles, builder.parts())
+	light.bake(mesh, triangles)
+	var lines: PackedStringArray = light.unfilled_faults(mesh, triangles)
+	assert_true(light.has_state_for(mesh), "%s's light state is its mesh's" % what)
+	assert_eq(lines.size(), 0, "%s has %d faces keeping buried corners' light: %s"
+			% [what, lines.size(), "\n".join(lines.slice(0, 4))])
 
 
 func _wall() -> AshlarWall:

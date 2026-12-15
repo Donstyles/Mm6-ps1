@@ -516,6 +516,62 @@ class StepNav:
 		context.write(&"rule25", rule25)
 
 
+## The zones and their boundaries (place pipeline story 026 lead rulings 1 to 4), after
+## navigation: every shared border's cover and every threshold's width (`PlaceZones.check_borders`),
+## then the flood over the `small` class's meshes (`PlaceZones.check_flood`), each fault failing the
+## bake by name; the report lists every zone, its area and its thresholds. A place that declares no
+## zone skips the work with one line. The knobs are `place_zone_knobs.json`.
+class StepZones:
+	extends BakeStep
+
+	## Returns `zones`.
+	func step_name() -> StringName:
+		return &"zones"
+
+	## Reads the builder (its zones) and the navigation.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"nav"] as Array[StringName]
+
+	## Writes nothing: faults and report lines.
+	func outputs() -> Array[StringName]:
+		return [] as Array[StringName]
+
+	## Checks the zones and reports them.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var nav: PlaceNavBake = context.read(&"nav")
+		if builder == null or nav == null:
+			return
+		var zones: PlaceZones = builder.zones()
+		if zones.is_empty():
+			context.report.note("zones: none declared, so no zone is checked")
+			return
+		var problems: PackedStringArray = PackedStringArray()
+		var knobs: PlaceZones.Knobs = PlaceZones.Knobs.read_file(PlaceZones.FILE, problems)
+		var k: int = -1
+		for i: int in nav.classes.size():
+			if nav.classes[i].name == PlaceZones.NAV_CLASS:
+				k = i
+		if k < 0:
+			problems.append("zones: no navigation class '%s' to flood" % PlaceZones.NAV_CLASS)
+		for line: String in problems:
+			context.report.fail(line)
+		if not problems.is_empty():
+			return
+		var meshes: Dictionary = {}
+		for cell: Vector2i in nav.meshes:
+			meshes[cell] = nav.mesh_of(cell, k)
+		var graph: PlaceZones.NavGraph = PlaceZones.graph_from_meshes(meshes, context.bake_knobs.cell_size,
+				nav.classes[k].agent_max_climb)
+		zones.errors.clear()
+		zones.check_borders(knobs)
+		zones.check_flood(graph, knobs)
+		for line: String in zones.errors:
+			context.report.fail(line)
+		for line: String in zones.report_lines(graph.middles.size()):
+			context.report.note(line)
+
+
 ## Each part's shape (Decision 8; story 014), made from the builder triangles after step 5 as the
 ## cells' collision is: its frame, box, kind runs and `ConcavePolygonShape3D`; a part face of a
 ## `cannot_stand` or `wade` kind, a part with nothing that collides and two ids giving one file

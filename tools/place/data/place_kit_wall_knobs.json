@@ -27,7 +27,8 @@
 			"break_drop_max": 0.4,
 			"core_step": 1.5,
 			"pier_min": 0.6,
-			"pier_joint_spread": 0.25
+			"pier_joint_spread": 0.25,
+			"abut_margin": 0.1
 		}
 	}
 }

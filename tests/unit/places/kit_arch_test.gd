@@ -35,7 +35,7 @@ const WALL_ROW: Dictionary = {"course_min": 0.3, "course_max": 0.5, "stone_min":
 		"face_back": 0.04, "bed_sink": 0.02, "proud_spread": 0.015, "corner_jitter": 0.015, "foot_sink": 0.3,
 		"lean_max": 0.01, "bulge_min": 0.003, "bulge_max": 0.01, "out_of_true_max": 0.02, "top_spread": 0.04,
 		"top_tilt_max_deg": 3.0, "break_share": 0.2, "break_drop_min": 0.2, "break_drop_max": 0.4,
-		"core_step": 1.5, "pier_min": 0.6, "pier_joint_spread": 0.25}
+		"core_step": 1.5, "pier_min": 0.6, "pier_joint_spread": 0.25, "abut_margin": 0.1}
 ## Seeds tried where one seed could pass by luck.
 const SEEDS: Array[int] = [7, 11, 404, 9001, 123456]
 ## The test wall with an opening: 9 m by 6 m, 0.7 m thick, a 3 m arch springing at 2.2 m.
@@ -423,6 +423,19 @@ func test_a_wall_too_short_beside_its_opening_or_too_low_over_it_is_refused() ->
 
 
 # --- the data -----------------------------------------------------------------------------------
+
+func test_an_abutted_position_reaching_into_the_openings_ring_is_refused() -> void:
+	# Story 026 lead ruling 11: another wall's end may not meet this wall within its arch's ring.
+	var builder: PlaceBuilder = _builder(7)
+	var params: Dictionary = OPENING_WALL.duplicate(true)
+	params["abutted"] = [{"at": 6.6, "thick": 0.7}]
+
+	assert_eq(_wall().build(builder, Transform3D.IDENTITY, params, PlaceKitPiece.Detail.NEAR, &"t_in_ring"), 0,
+			"refused")
+	assert_eq(builder.check().size(), 1, "one problem: %s" % [builder.check()])
+	assert_true(" ".join(builder.check()).contains("ring"), "it names the ring: %s" % [builder.check()])
+	assert_eq(builder.triangles().size(), 0, "nothing laid")
+
 
 func test_the_shipped_arch_knobs_and_budgets_read_clean_with_the_story_figures() -> void:
 	var problems: PackedStringArray = PackedStringArray()

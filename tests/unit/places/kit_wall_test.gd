@@ -22,7 +22,7 @@ const WALL_ROW: Dictionary = {"course_min": 0.3, "course_max": 0.5, "stone_min":
 		"face_back": 0.04, "bed_sink": 0.02, "proud_spread": 0.015, "corner_jitter": 0.015, "foot_sink": 0.3,
 		"lean_max": 0.01, "bulge_min": 0.003, "bulge_max": 0.01, "out_of_true_max": 0.02, "top_spread": 0.04,
 		"top_tilt_max_deg": 3.0, "break_share": 0.2, "break_drop_min": 0.2, "break_drop_max": 0.4,
-		"core_step": 1.5, "pier_min": 0.6, "pier_joint_spread": 0.25}
+		"core_step": 1.5, "pier_min": 0.6, "pier_joint_spread": 0.25, "abut_margin": 0.1}
 ## Seeds tried where one seed could pass by luck.
 const SEEDS: Array[int] = [7, 11, 404, 9001, 123456]
 
@@ -225,6 +225,49 @@ func test_a_wall_too_short_or_naming_one_room_is_refused_by_check() -> void:
 	assert_eq(_wall().build(builder, Transform3D.IDENTITY, short, PlaceKitPiece.Detail.NEAR, &"short"), 0, "too short")
 	assert_eq(_wall().build(builder, Transform3D.IDENTITY, one_room, PlaceKitPiece.Detail.NEAR, &"half"), 0, "one room")
 	assert_eq(builder.check().size(), 2, "two problems: %s" % [builder.check()])
+	assert_eq(builder.triangles().size(), 0, "nothing laid")
+
+
+func test_a_wall_met_by_another_walls_end_lays_no_joint_within_its_width_and_margin_in_any_course() -> void:
+	# Story 026 lead ruling 11: a bonded T. The second wall's start abuts a face too, so its
+	# abutted position is measured from the face it meets, as an opening's `at` is.
+	var margin: float = _knobs().abut_margin
+	for place_seed: int in SEEDS:
+		for start_in: float in [0.0, THICK * 0.5]:
+			var wall: AshlarWall = _wall()
+			var builder: PlaceBuilder = _builder(place_seed)
+			var params: Dictionary = _params()
+			params["abutted"] = [{"at": 4.8, "thick": THICK}, {"at": 8.1, "thick": 0.5}]
+			params["abut_start"] = start_in > 0.0
+			wall.build(builder, Transform3D.IDENTITY, params, PlaceKitPiece.Detail.NEAR, &"test_wall")
+			var layout: AshlarWall.Layout = wall.last_layout()
+
+			var what: String = "seed %d, start run in %.2f m" % [place_seed, start_in]
+			assert_eq(builder.check().size(), 0, "%s: built clean: %s" % [what, builder.check()])
+			for meet: Array in [[4.8, THICK], [8.1, 0.5]]:
+				var keep: float = float(meet[1]) * 0.5 + margin
+				var nearest: float = INF
+				for faces: Array[PackedFloat64Array] in [layout.front_joints, layout.back_joints]:
+					for joints: PackedFloat64Array in faces:
+						for j: float in joints:
+							nearest = minf(nearest, absf(j - (float(meet[0]) + start_in)))
+				assert_ge(nearest, keep - 1e-6, "%s: the nearest joint to the T at %.2f m is %.4f m off"
+						% [what, meet[0], nearest])
+			var least: float = _least_joint_offset(layout)
+			assert_ge(least, JOINT_OFFSET_LEAST, "%s: least joint offset %.4f m" % [what, least])
+
+
+func test_an_abutted_position_past_the_walls_ends_or_with_no_thickness_is_refused_by_check() -> void:
+	var builder: PlaceBuilder = _builder(7)
+	var cases: Array = [[{"at": 0.2, "thick": THICK}], [{"at": LENGTH - 0.3, "thick": THICK}],
+			[{"at": 5.0, "thick": 0.0}]]
+
+	for i: int in cases.size():
+		var params: Dictionary = _params()
+		params["abutted"] = cases[i]
+		assert_eq(_wall().build(builder, Transform3D.IDENTITY, params, PlaceKitPiece.Detail.NEAR,
+				StringName("abutted_%d" % i)), 0, "case %d is refused" % i)
+	assert_eq(builder.check().size(), cases.size(), "one problem each: %s" % [builder.check()])
 	assert_eq(builder.triangles().size(), 0, "nothing laid")
 
 

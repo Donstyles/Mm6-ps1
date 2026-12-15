@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_proot"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_pknob"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_pmark"]
+[ext_resource type="Script" path="res://tools/place/layout/place_line.gd" id="4_pline"]
+
+[sub_resource type="Resource" id="Resource_sunyaw"]
+script = ExtResource("2_pknob")
+name = &"sun_yaw"
+value = 135.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_sunpitch"]
+script = ExtResource("2_pknob")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[sub_resource type="Curve3D" id="Curve3D_west"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 24, 0, 26, 0, 0, 0, 0, 0, 0, 32, 0, 26, 0, 0, 0, 0, 0, 0, 32, 0, 38, 0, 0, 0, 0, 0, 0, 24, 0, 38, 0, 0, 0, 0, 0, 0, 24, 0, 26),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_east"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 32, 0, 26, 0, 0, 0, 0, 0, 0, 40, 0, 26, 0, 0, 0, 0, 0, 0, 40, 0, 38, 0, 0, 0, 0, 0, 0, 32, 0, 38, 0, 0, 0, 0, 0, 0, 32, 0, 26),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_cwn"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 32, 0, 26, 0, 0, 0, 0, 0, 0, 32, 0, 30.4),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_arch"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 32, 0, 30.4, 0, 0, 0, 0, 0, 0, 32, 0, 33.6),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_cws"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 32, 0, 33.6, 0, 0, 0, 0, 0, 0, 32, 0, 38),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="layout" type="Node3D"]
+script = ExtResource("1_proot")
+place_name = &"zone_proving"
+place_seed = 2626
+knobs = Array[ExtResource("2_pknob")]([SubResource("Resource_sunyaw"), SubResource("Resource_sunpitch")])
+
+[node name="zones" type="Node3D" parent="."]
+
+[node name="west" type="Path3D" parent="zones"]
+editor_description = "Zone 'west': the yard's west half, from the west wall's line to the cross wall's, closed."
+curve = SubResource("Curve3D_west")
+script = ExtResource("4_pline")
+
+[node name="east" type="Path3D" parent="zones"]
+editor_description = "Zone 'east': the yard's east half, from the cross wall's line to the east wall's, closed."
+curve = SubResource("Curve3D_east")
+script = ExtResource("4_pline")
+
+[node name="cross_wall_north" type="Path3D" parent="zones"]
+editor_description = "Boundary 'wall' between west and east: the cross wall north of the arch."
+curve = SubResource("Curve3D_cwn")
+script = ExtResource("4_pline")
+
+[node name="arch" type="Path3D" parent="zones"]
+editor_description = "Boundary 'threshold' between west and east: the round arch through the cross wall, its span the line's 3.2 m."
+curve = SubResource("Curve3D_arch")
+script = ExtResource("4_pline")
+
+[node name="cross_wall_south" type="Path3D" parent="zones"]
+editor_description = "Boundary 'wall' between west and east: the cross wall south of the arch."
+curve = SubResource("Curve3D_cws")
+script = ExtResource("4_pline")
+
+[node name="arrival" type="Marker3D" parent="."]
+editor_description = "Where a test arrives: the west zone, looking east to the arch."
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 27, 0, 32)
+script = ExtResource("3_pmark")
+id = "zone_proving/arrival/start"
+kind = &"arrival"

@@ -44,8 +44,17 @@
 ##   ground across and `gap_width`, or `gap_width_mover` where a part is a side; no gap is marked.
 ##   Two gaps are left out (place pipeline story 024, lead ruling 9): one whose two edges' faces
 ##   are both of the terrain's `ROCK_KIND`, and one whose first face below its middle (its
-##   `below_face`) is of `ROCK_KIND` and too steep to walk. Any other gap is listed, a kit gap
-##   among them.
+##   `below_face`) is of `ROCK_KIND` and too steep to walk. A gap is listed only where the party
+##   can be at it (place pipeline story 026, lead rulings 9 and 12): the side its search starts
+##   from (its near edge) is reached ground, a reached sample within one `sample_step` across and
+##   `step_height` up or down of that edge, the way from it to the edge clear (across just over
+##   the higher of the two, then down to the edge). Standing ground no arrival reaches, such as two
+##   broken wall tops at a corner, is no such side. The candidates are sought from both sides
+##   (`both_ways`), so a gap between reached ground and a ledge or an unreached top is found from
+##   the reached side, and one line is kept a pair of sides and width. The beds and tops of kit
+##   stones in their joint slots are no such side. Any other gap is listed, a kit gap among them.
+##   Known limit (story 016, lead ruling 3, as for risers): ground reached only by riding a part
+##   is not reached here, so a gap beside it alone is not listed.
 ## - **Arrivals.** An arrival point whose ground below is a part, no ground, a `cannot_stand` or
 ##   `wade` kind, steeper than `max_slope`, or with no room for the body.
 ## - **Faces with no ground kind.** Every walkable face of the cells or of a part: one line a call.
@@ -590,8 +599,9 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, rul
 	for tri: BuilderTriangle in triangles:
 		if tri.part >= 0:
 			on_part[tri.call_label()] = true
+	var listed: Dictionary[String, bool] = {}
 	for row: Dictionary in rule25.gaps(triangles, collision, state, mask, _figures.step_height, _figures.gap_width,
-			_figures.gap_width_mover):
+			_figures.gap_width_mover, true):
 		var below: int = row["below_face"]
 		var rock_edges: bool = triangles[int(row["near_face"])].ground_kind == ROCK_KIND \
 				and triangles[int(row["far_face"])].ground_kind == ROCK_KIND
@@ -601,14 +611,56 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, rul
 		var mover: bool = on_part.has(String(row["near"])) or on_part.has(String(row["far"]))
 		if width >= (_figures.gap_width_mover if mover else _figures.gap_width) - SLACK:
 			continue
-		var limit: String = "%s m where a mover's edge is a side" % _figures.gap_width_mover if mover \
-				else "gap_width %s m" % _figures.gap_width
 		var near: Array = row["near_edge"]
 		var far: Array = row["far_edge"]
+		var pair: Array[String] = [String(row["near"]), String(row["far"])]
+		pair.sort()
+		var key: String = "%s|%s|%.2f" % [pair[0], pair[1], width]
+		if listed.has(key) or not _reached_by(near[0], near[1], state, mask):
+			continue
+		listed[key] = true
+		var limit: String = "%s m where a mover's edge is a side" % _figures.gap_width_mover if mover \
+				else "gap_width %s m" % _figures.gap_width
 		out.append(_line(row["at"], "gap %.2f m wide, under %s, nothing below: %s edge %s to %s edge %s"
 				% [width, limit, row["near"], PlaceRule25Report.edge_text(near[0], near[1]), row["far"],
 				PlaceRule25Report.edge_text(far[0], far[1])]))
 	return out
+
+
+# Whether the party can be at the gap's near side, whose edge runs from `a` to `b` (story 026, lead
+# rulings 9 and 12): a reached sample lies within one `sample_step` of the edge across, seen from
+# above, no more than `step_height` above or below the edge's height there, and the way from it
+# to the edge is clear: across `OVER_TOP` over the higher of the two, then straight down to
+# `OVER_TOP` over the edge. A stone's top in a joint slot, roofed by the stone over it, is no such
+# side though a wall top stands just above it; nor is standing ground nothing reaches.
+func _reached_by(a: Vector3, b: Vector3, state: PhysicsDirectSpaceState3D, mask: int) -> bool:
+	var across: float = _figures.sample_step + SLACK
+	var lo: Vector2i = _column(Vector3(minf(a.x, b.x) - across, 0.0, minf(a.z, b.z) - across))
+	var hi: Vector2i = _column(Vector3(maxf(a.x, b.x) + across, 0.0, maxf(a.z, b.z) + across))
+	var flat_a: Vector2 = Vector2(a.x, a.z)
+	var flat_b: Vector2 = Vector2(b.x, b.z)
+	var span: float = flat_a.distance_to(flat_b)
+	for x: int in range(lo.x, hi.x + 1):
+		for z: int in range(lo.y, hi.y + 1):
+			var key: Vector2i = Vector2i(x, z)
+			if not _columns.has(key):
+				continue
+			for j: int in _columns[key]:
+				if _reached[j] == 0:
+					continue
+				var flat: Vector2 = Vector2(_points[j].x, _points[j].z)
+				var on: Vector2 = Geometry2D.get_closest_point_to_segment(flat, flat_a, flat_b)
+				if on.distance_to(flat) > across:
+					continue
+				var level: float = a.y if span < SLACK else lerpf(a.y, b.y, flat_a.distance_to(on) / span)
+				if absf(_points[j].y - level) > _figures.step_height + SLACK:
+					continue
+				var over: float = maxf(_points[j].y, level) + OVER_TOP
+				var drop: float = over - level - OVER_TOP
+				if _clear_across(state, _points[j], Vector3(on.x, level, on.y), over, mask) \
+						and (drop < SLACK or _cast(state, Vector3(on.x, over, on.y), Vector3.DOWN, drop, mask) >= drop - 1e-4):
+					return true
+	return false
 
 
 func _arrivals(placements: Array[PlacementInfo], collision: PlaceCollisionBake, state: PhysicsDirectSpaceState3D,

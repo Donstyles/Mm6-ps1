@@ -74,6 +74,8 @@ var _layers: PlaceLayers = PlaceLayers.new()
 var _climbs: Array[PlacementInfo] = []
 var _test_only: bool = false
 var _mark_reader: Callable = Callable()
+# The zones and their boundaries (story 026), checked by the bake's `zones` step.
+var _zones: PlaceZones = PlaceZones.new()
 
 
 ## Builds an empty builder for a place with seed `place_seed` and haze colour `place_haze`. Only
@@ -682,6 +684,34 @@ func is_test_only() -> bool:
 ## Returns the declared layers and joins.
 func layers() -> PlaceLayers:
 	return _layers
+
+
+## Declares the zone `zone_name` (place pipeline story 026 lead ruling 1): `outline` is a closed
+## layout line, read in plan (x, z); a last point on the first is dropped. Refused: no name, a name
+## given twice, fewer than 3 points. The bake's `zones` step checks it.
+func zone(zone_name: StringName, outline: PackedVector3Array) -> void:
+	_begin(&"zone")
+	var refusal: String = _zones.add_zone(zone_name, outline)
+	if refusal != "":
+		_refuse(refusal)
+
+
+## Gives the stretch of the border zones `zone_a` and `zone_b` share along `line` (a layout line,
+## read in plan) the treatment `treatment`, one of `PlaceZones.TREATMENTS` (story 026 lead ruling
+## 1). `boundary_name` names it in the bake's lines; left empty it is "boundary #n". Refused: a zone
+## not declared before it, one zone on both sides, another treatment, a line under 2 points.
+func boundary(zone_a: StringName, zone_b: StringName, treatment: StringName, line: PackedVector3Array,
+		boundary_name: StringName = &"") -> void:
+	_begin(&"boundary")
+	var named: StringName = boundary_name if boundary_name != &"" else StringName("boundary #%d" % _call_number)
+	var refusal: String = _zones.add_boundary(zone_a, zone_b, treatment, line, named)
+	if refusal != "":
+		_refuse(refusal)
+
+
+## Returns the declared zones and boundaries.
+func zones() -> PlaceZones:
+	return _zones
 
 
 ## Returns the declared joins, in the script's order.

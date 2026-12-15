@@ -76,6 +76,9 @@ var core_step: float = 0.0
 var pier_min: float = 0.0
 ## How far a pier's joint moves from an even split, as a share of its stone's length; under 0.5.
 var pier_joint_spread: float = 0.0
+## How far past each side of another wall's end meeting this wall's face no vertical joint of this
+## wall falls in any course, metres (a bonded T, story 026 lead ruling 11).
+var abut_margin: float = 0.0
 
 
 ## Returns the field names, in file order.
@@ -84,7 +87,7 @@ static func fields() -> Array[StringName]:
 			&"joint_offset_min", &"joint_half", &"bevel", &"face_back", &"bed_sink", &"proud_spread",
 			&"corner_jitter", &"foot_sink", &"lean_max", &"bulge_min", &"bulge_max", &"out_of_true_max",
 			&"top_spread", &"top_tilt_max_deg", &"break_share", &"break_drop_min", &"break_drop_max",
-			&"core_step", &"pier_min", &"pier_joint_spread"] as Array[StringName]
+			&"core_step", &"pier_min", &"pier_joint_spread", &"abut_margin"] as Array[StringName]
 
 
 ## How far a stone's back sits behind its face, metres: `face_back` and `bed_sink`.
