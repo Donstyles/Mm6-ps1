@@ -242,6 +242,31 @@ func test_a_stone_bridge_and_a_rope_bridge_alone_have_no_crack_and_no_buried_lig
 			_assert_lit(rope_builder, "the rope bridge")
 
 
+func test_a_lift_a_door_and_a_rotating_bridge_alone_have_no_crack_and_no_buried_light() -> void:
+	# Story 050 lead ruling 3: the mechanisms pass the kit's crack and light tests, parts and all.
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceKitMechanismKnobs = PlaceKitMechanismKnobs.read_file(PlaceKitMechanismKnobs.FILE, problems)
+	assert_eq(problems.size(), 0, "the shipped mechanism knobs read clean: %s" % [problems])
+	for place_seed: int in SEEDS:
+		var lift_builder: PlaceBuilder = _builder(place_seed)
+		PlaceKitLift.new(knobs, _budgets()).build(lift_builder, Transform3D.IDENTITY,
+				{"width": 2.0, "depth": 2.0, "rise": 4.0}, PlaceKitPiece.Detail.NEAR, &"kit/lift")
+		_assert_no_crack(lift_builder, "the lift, seed %d" % place_seed)
+		var door_builder: PlaceBuilder = _builder(place_seed)
+		_ground(door_builder, Rect2(-4, -4, 8, 8))
+		PlaceKitDoor.new(knobs, _budgets()).build(door_builder, Transform3D.IDENTITY, {"width": 1.2, "height": 2.2},
+				PlaceKitPiece.Detail.NEAR, &"kit/door")
+		_assert_no_crack(door_builder, "the door, seed %d" % place_seed)
+		var bridge_builder: PlaceBuilder = _builder(place_seed)
+		PlaceKitRotatingBridge.new(knobs, _budgets()).build(bridge_builder, Transform3D(Basis(), Vector3(0, 6, 0)),
+				{"length": 8.0, "width": 2.2, "height": 6.0}, PlaceKitPiece.Detail.NEAR, &"kit/rotating_bridge")
+		_assert_no_crack(bridge_builder, "the rotating bridge, seed %d" % place_seed)
+		if place_seed == PLACE_SEED:
+			_assert_lit(lift_builder, "the lift")
+			_assert_lit(door_builder, "the door")
+			_assert_lit(bridge_builder, "the rotating bridge")
+
+
 # Lays level ground over `area` (x, z) at height 0 in 2 m squares, as a terrain lies under rock.
 func _ground(builder: PlaceBuilder, area: Rect2) -> void:
 	var step: float = 2.0

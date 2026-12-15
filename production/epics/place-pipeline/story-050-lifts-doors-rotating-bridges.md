@@ -1,13 +1,13 @@
 # Story 050: Lifts, doors and rotating bridges are parts with poses, a swept path that hits nothing, and a ridden top a party can stand on
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: L
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,10 +34,10 @@ ADR-0010 Decision 6: parts are server static bodies moved by their owner through
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a lift, **THEN** its ridden top holds a 1.6 m disc, it is `travels = true` when its travel crosses rooms, and the bake's swept check (its shape moved from pose to pose in 0.1 m steps) meets no cell geometry except at declared openings.
-- [ ] **GIVEN** a rotating bridge in both poses, **THEN** its deck ends meet the landings within 0.05 m in height and 0.1 m in plan at each pose and a body riding turns with it.
-- [ ] **GIVEN** a door pose `open`, **THEN** the clear opening is at least 1.0 by 2.0 m and the closed pose blocks it.
-- [ ] **GIVEN** the test's `PartMover` moving each part through its poses, **THEN** a ray hits the body at its new place in the same call and a rider's feet follow.
+- [x] **GIVEN** a lift, **THEN** its ridden top holds a 1.6 m disc, it is `travels = true` when its travel crosses rooms, and the bake's swept check (its shape moved from pose to pose in 0.1 m steps) meets no cell geometry except at declared openings.
+- [x] **GIVEN** a rotating bridge in both poses, **THEN** its deck ends meet the landings within 0.05 m in height and 0.1 m in plan at each pose and a body riding turns with it.
+- [x] **GIVEN** a door pose `open`, **THEN** the clear opening is at least 1.0 by 2.0 m and the closed pose blocks it.
+- [x] **GIVEN** the test's `PartMover` moving each part through its poses, **THEN** a ray hits the body at its new place in the same call and a rider's feet follow.
 
 ---
 
@@ -71,7 +71,7 @@ ADR-0010 Decision 6: parts are server static bodies moved by their owner through
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/mechanism_parts_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: mechanism_parts_test.gd (7 tests, the real PartMover and walker), place_part_poses_test.gd (8), a mechanisms test in kit_open_edges_test.gd; full run 4,321 passed, 0 failed; bake_all 4 of 4; picture and culling checks passed
 
 ---
 
@@ -88,3 +88,9 @@ ADR-0010 Decision 6: parts are server static bodies moved by their owner through
 2. **The swept check is a bake step** on every part with poses: its collision shape moved from pose to pose in steps of at most 0.1 m (at its farthest point), shrunk by a clearance knob (0.02 m), must meet no cell collision. "Declared openings" are met by building them: the kit's lift shaft, door frame and bridge landings leave a clear gap round the part, so the shrunk shape touches nothing. A contact is a bake failure naming the part, the poses and the point.
 3. **Three kit pieces** in `tools/place/kit/`: `lift.gd` (a cage of lattice and ring in a shaft, `travels` true when its travel crosses rooms, ridden top holding a 1.6 m disc), `door.gd` (a slab in a frame; `open` leaves at least 1.0 by 2.0 m clear, closed blocks it), `rotating_bridge.gd` (a deck turning on a pier between two landings, its ends meeting each landing within 0.05 m in height and 0.1 m in plan at its pose). Knobs in a new `place_kit_mechanism_knobs.json`; budgets in `place_kit_budgets.json`. All pass the kit crack and light tests.
 4. **Proved in-process,** with the real `PartMover` (src/core/world_query/part_mover.gd) moving each part through its poses on collision built from a builder: a ray hits the body at its new place in the same call, and the real walker riding the lift and the turning bridge keeps its feet on them.
+
+## Lead rulings (2026-12-15, at close)
+
+5. **Accepted as built.** The way between two poses is a screw motion (one fixed axis), so a door swings about its hinge. The sweep tests the convex hull of the part's collision shape and ignores contacts no deeper than the 0.02 m clearance, in place of shrinking the shape: Jolt cannot test concave against concave and the engine cannot shrink a hull. The hull is never looser than the shape.
+6. **Measured:** the lift floor holds a 1.92 m disc; 128 sweep steps of at most 0.1 m meet nothing; the turning bridge's ends meet each landing within 0.0000 m in height and 0.0513 m in plan; the open door leaves 1.12 by 2.20 m; a rider follows within 0.0002 m.
+7. **Follow-ups, before a real place uses these pieces (story 054 or 062):** add `lift`, `door` and `rotating_bridge` to `part_id_scan.gd`'s calls; run the sweep step on a baked place with posed parts (today only `PlacePartSweep.check` is tested). gate_court's portcullis and drawbridge (story 046) gain poses then too.

@@ -131,6 +131,31 @@ func build_shapes(mesh: BakeMesh) -> void:
 		shapes.append(_shape(mesh, p, lists[p]))
 
 
+## Gives each part its poses (story 050, lead ruling 1) from `moves`, `PlaceBuilder.pose_moves()`:
+## each move in the place's space becomes the pose in the part's own frame,
+## `rest_transform.affine_inverse() * move * rest_transform`, and `PlacePart.REST` the identity.
+## Call after `build_shapes`, which sets each frame. A pose of an id that is no part is a fault.
+func take_poses(moves: Dictionary[StringName, Dictionary]) -> void:
+	var ids: Array[StringName] = moves.keys()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for id: StringName in ids:
+		var part: PlacePart = null
+		for p: PlacePart in parts:
+			if p.id == id:
+				part = p
+		if part == null:
+			errors.append("parts: poses are given for '%s', which is no part" % id)
+			continue
+		var rest: Transform3D = part.rest_transform
+		var poses: Dictionary[StringName, Transform3D] = {PlacePart.REST: Transform3D.IDENTITY}
+		var names: Array = moves[id].keys()
+		names.sort_custom(func(a: Variant, b: Variant) -> bool: return String(a) < String(b))
+		for pose_name: Variant in names:
+			var move: Transform3D = moves[id][pose_name]
+			poses[StringName(pose_name)] = rest.affine_inverse() * move * rest
+		part.poses = poses
+
+
 ## Checks each simpler shape in `simpler` (by id order) against its part's full shape in `space`;
 ## one that passes replaces the full shape, one that fails fails the bake.
 func check_simpler_shapes(space: RID) -> void:

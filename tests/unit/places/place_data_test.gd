@@ -162,6 +162,8 @@ func _full_manifest() -> PlaceManifest:
 	part.shape_path = "parts/door__east.shape.res"
 	part.ground_kinds = [&"wood"] as Array[StringName]
 	part.ground_face_ends = PackedInt32Array([12])
+	part.poses = {PlacePart.REST: Transform3D.IDENTITY,
+			&"open": Transform3D(Basis(Vector3.UP, -1.25), Vector3(0.4, 0.0, 0.6))} as Dictionary[StringName, Transform3D]
 	m.parts = [part] as Array[PlacePart]
 	m.id_list = [_id("gate_court/door/east", &"live", &"door"),
 			_id("gate_court/arrival/gate", &"live", &"arrival"),

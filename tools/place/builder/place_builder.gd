@@ -43,6 +43,9 @@ var _triangles: Array[BuilderTriangle] = []
 var _rooms: Array[RoomInfo] = []
 var _openings: Array[OpeningInfo] = []
 var _parts: Array[PlacePart] = []
+# Each part's poses as builder.pose recorded them: part id to pose name to the move in the place's
+# space (story 050).
+var _pose_moves: Dictionary[StringName, Dictionary] = {}
 var _errors: PackedStringArray = PackedStringArray()
 var _warnings: PackedStringArray = PackedStringArray()
 var _counts: Dictionary[StringName, int] = {}
@@ -243,6 +246,41 @@ func travel(offset: Vector3) -> void:
 		_refuse("no part is open")
 		return
 	_parts[_part].travel = offset
+
+
+## Records pose `pose_name` of part `part_id` (place pipeline story 050, lead ruling 1): `move`
+## is the rigid move, in the place's space, that takes the part from where it is built to that pose
+## (a door's swing about its hinge, a lift's climb). The part bake turns it into
+## `PlacePart.poses[pose_name]` in the part's own frame once its frame is known; `rest`, the pose
+## it is built in, is the identity and is added then. Refused for a part not yet started, for the
+## name `rest`, for a name given twice, and for a move that is not rigid.
+func pose(part_id: String, pose_name: StringName, move: Transform3D) -> void:
+	_begin(&"pose")
+	var id: StringName = StringName(part_id)
+	var found: bool = false
+	for info: PlacePart in _parts:
+		found = found or info.id == id
+	if not found:
+		_refuse("pose '%s' of part '%s', which is not started" % [pose_name, part_id])
+		return
+	if pose_name == PlacePart.REST or pose_name == &"":
+		_refuse("part '%s': pose '%s' is not a name a pose is given (rest is where it is built)" % [part_id, pose_name])
+		return
+	if _pose_moves.has(id) and _pose_moves[id].has(pose_name):
+		_refuse("part '%s': pose '%s' is given twice" % [part_id, pose_name])
+		return
+	if not move.basis.orthonormalized().is_equal_approx(move.basis):
+		_refuse("part '%s': pose '%s' scales or shears the part" % [part_id, pose_name])
+		return
+	if not _pose_moves.has(id):
+		_pose_moves[id] = {}
+	_pose_moves[id][pose_name] = move
+
+
+## Returns each part's poses as `pose` recorded them: part id to pose name to the move in the
+## place's space. Read by the part bake.
+func pose_moves() -> Dictionary[StringName, Dictionary]:
+	return _pose_moves
 
 
 ## Ends the current part. Refused when no part is open.

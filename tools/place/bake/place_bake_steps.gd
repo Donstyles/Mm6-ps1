@@ -582,7 +582,10 @@ class StepZones:
 ## Each part's shape (Decision 8; story 014), made from the builder triangles after step 5 as the
 ## cells' collision is: its frame, box, kind runs and `ConcavePolygonShape3D`; a part face of a
 ## `cannot_stand` or `wade` kind, a part with nothing that collides and two ids giving one file
-## name fail the bake; a simpler shape offered is checked in `BakeContext.space`.
+## name fail the bake; a simpler shape offered is checked in `BakeContext.space`. Each part's poses
+## are taken from the builder (story 050), and a part with poses is swept between them against the
+## cell collision (`PlacePartSweep`, with the `sweep_*` figures of `place_kit_mechanism_knobs.json`);
+## a contact fails the bake naming the part, its poses and the point.
 class StepPartShapes:
 	extends BakeStep
 
@@ -590,9 +593,9 @@ class StepPartShapes:
 	func step_name() -> StringName:
 		return &"part_shapes"
 
-	## Reads the builder and the mesh after step 5.
+	## Reads the builder, the mesh after step 5 and the cells' collision.
 	func inputs() -> Array[StringName]:
-		return [&"builder", &"mesh"] as Array[StringName]
+		return [&"builder", &"mesh", &"collision"] as Array[StringName]
 
 	## Writes the part bake.
 	func outputs() -> Array[StringName]:
@@ -611,12 +614,38 @@ class StepPartShapes:
 		var parts: PlacePartBake = PlacePartBake.new(context.place_name, builder.parts(), builder.triangles(),
 				context.ground_kinds, refused)
 		parts.build_shapes(mesh)
+		parts.take_poses(builder.pose_moves())
 		if parts.errors.is_empty() and not parts.simpler.is_empty():
 			parts.check_simpler_shapes(context.space)
 		for line: String in parts.errors:
 			context.report.fail(line)
 		context.report.note("part shapes: %d parts; %d collision faces" % [parts.parts.size(), parts.collision_faces])
+		if parts.errors.is_empty() and not builder.pose_moves().is_empty():
+			_sweep(context, parts)
 		context.write(&"part_bake", parts)
+
+
+	# Sweeps every part with poses against the cells' collision in `BakeContext.space` (story 050
+	# lead ruling 2), the bodies added for it and freed after.
+	func _sweep(context: BakeContext, parts: PlacePartBake) -> void:
+		var problems: PackedStringArray = PackedStringArray()
+		var knobs: PlaceKitMechanismKnobs = PlaceKitMechanismKnobs.read_file(PlaceKitMechanismKnobs.FILE, problems)
+		for line: String in problems:
+			context.report.fail(line)
+		var collision: PlaceCollisionBake = context.read(&"collision")
+		if knobs == null or collision == null:
+			return
+		if not context.space.is_valid():
+			context.report.fail("part sweep: no physics space for the bake's own queries")
+			return
+		var sweep: PlacePartSweep = PlacePartSweep.new(knobs.sweep_step, knobs.sweep_clearance)
+		collision.add_bodies(context.space)
+		var lines: PackedStringArray = sweep.check(parts.parts, parts.shapes, context.space, PlaceCollisionBake.LAYER_CHUNK)
+		collision.free_bodies()
+		for line: String in lines:
+			context.report.fail(line)
+		context.report.note("part sweep: %d steps, none over %.3f m; deepest contact %.3f m (sweep_clearance %s m)"
+				% [sweep.steps, sweep.longest_step, sweep.deepest, knobs.sweep_clearance])
 
 
 ## Decision 3's snapping (story 015): every mark with `snap` on set on the first up-facing face
