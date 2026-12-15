@@ -80,3 +80,13 @@ Kinds `plate` (sinks 0.05 m under weight, mode `hold`), `lever` (a part at hand 
 - Depends on: `production/epics/place-pipeline/story-015-snapping-manifest-and-report.md`
 - Depends on: `production/epics/place-pipeline/story-050-lifts-doors-rotating-bridges.md`
 - Unlocks: `story-052-puzzle-declaration-in-the-place-script.md`, `story-054-puzzle-state-drives-parts.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **Three kit pieces on the 050 pattern** (`tools/place/kit/plate.gd`, `lever.gd`, `counterweight.gd`): each is a part with poses (a plate `rest` and `down` 0.05 m; a lever `off`/`on`; a counterweight its heights) and a placement whose `settings` carry `{drives: [part ids], mode, ...}`. Modes: plate `hold`; lever `toggle` or `latch`. Knobs in `place_kit_mechanism_knobs.json`, budgets in `place_kit_budgets.json`, crack and light tests in `kit_open_edges_test.gd`.
+2. **The bake checks every trigger's `drives`** in a step after parts are baked: a part id that does not exist, or a pose a driven part does not have, fails the bake naming the trigger, the part and the pose. Who moves what at run time is story 054's.
+3. **A lever's ring is 1.1 m over its ground** and it has a `use_spot` anchor where Movement's body (`body_radius`, `body_height` from `movement_tuning.json`, never typed) fits against the cells' collision; the bake checks the fit.
+4. **A counterweight names its partner** (a lift); their paired poses sum to the same height within 0.01 m, checked at bake.
+5. **A plate's part kind is `plate`** and its ground kind walkable, never `cannot_stand`.
+6. **Story 050's follow-up lands here:** `part_id_scan.gd` (and `tools/ci/part_id_check.sh` if it lists calls) learns `lift`, `door`, `rotating_bridge`, `plate`, `lever` and `counterweight`, so their ids are checked like `part(`'s.
+7. Prove in-process (builder, part bake, the new checks) as story 050 did; no new baked place.
