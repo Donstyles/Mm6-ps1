@@ -1,4 +1,5 @@
-## One id counted as present in a place: a mark's or a part's (ADR-0001 Decision 9). The id check
+## One id counted as present in a place: a mark's, a part's or a puzzle's (ADR-0001 Decision 9;
+## a puzzle's, place pipeline story 052). The id check
 ## (`PlaceIdList.check`) reads a list of them; `source` names the mark or part in its messages.
 ##
 ## Example: `PlaceIdList.uses_from_layout(layout)` for the marks,
@@ -11,7 +12,8 @@
 class_name PlaceIdUse
 extends RefCounted
 
-## Who carries the id, as messages name it: `"mark 'old_well'"` or `"part 'gorge/lift/east'"`.
+## Who carries the id, as messages name it: `"mark 'old_well'"`, `"part 'gorge/lift/east'"` or
+## `"puzzle 'gorge/puzzle/sluice'"`.
 var source: String = ""
 ## The id, `""` when the mark has none.
 var id: String = ""

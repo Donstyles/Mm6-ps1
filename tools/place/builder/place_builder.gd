@@ -77,6 +77,8 @@ var _layers: PlaceLayers = PlaceLayers.new()
 var _climbs: Array[PlacementInfo] = []
 # The trigger placements the kit's plates, levers and counterweights declared (story 051).
 var _triggers: Array[PlacementInfo] = []
+# The puzzles the script declared (story 052), in call order.
+var _puzzles: Array[PlacePuzzleDecl] = []
 var _test_only: bool = false
 var _mark_reader: Callable = Callable()
 # The zones and their boundaries (story 026), checked by the bake's `zones` step.
@@ -794,6 +796,22 @@ func trigger(part_id: String, kind: StringName, at: Transform3D, settings: Dicti
 ## Returns the trigger placements `trigger` declared, in the script's order.
 func triggers() -> Array[PlacementInfo]:
 	return _triggers
+
+
+## Declares the puzzle with placed id `id` (place pipeline story 052 lead ruling 1: a placed id
+## `<place_name>/puzzle/<name>` listed live with kind `puzzle`) and returns its declaration, whose
+## `element`, `state`, `rule` and `goal` calls chain. The `ids` step counts the id present; the
+## `puzzles` step checks the rest once the parts are baked and the triggers checked.
+func puzzle(id: String) -> PlacePuzzleDecl:
+	_begin(&"puzzle")
+	var decl: PlacePuzzleDecl = PlacePuzzleDecl.new(id)
+	_puzzles.append(decl)
+	return decl
+
+
+## Returns the puzzles `puzzle` declared, in call order.
+func puzzles() -> Array[PlacePuzzleDecl]:
+	return _puzzles
 
 
 # --- worn stone (story 087) ----------------------------------------------------------------------

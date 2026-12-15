@@ -119,6 +119,7 @@ class StepIds:
 		var listed: Array[IdEntry] = PlaceIdList.read_file(context.ids_path, problems)
 		var present: Array[PlaceIdUse] = PlaceIdList.uses_from_layout(layout)
 		present.append_array(PlaceIdList.uses_from_parts(builder.parts()))
+		present.append_array(PlaceIdList.uses_from_puzzles(builder.puzzles()))
 		problems.append_array(PlaceIdList.check(context.place_name, listed, present))
 		for line: String in problems:
 			context.report.fail("ids: %s" % line)

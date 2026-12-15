@@ -112,10 +112,24 @@ static func uses_from_parts(parts: Array[PlacePart]) -> Array[PlaceIdUse]:
 	return out
 
 
+## Returns one use for each puzzle of `puzzles`, in call order (place pipeline story 052 lead ruling
+## 5): kind `puzzle`, its id always needed, as a part's is.
+static func uses_from_puzzles(puzzles: Array[PlacePuzzleDecl]) -> Array[PlaceIdUse]:
+	var out: Array[PlaceIdUse] = []
+	for i: int in puzzles.size():
+		var use: PlaceIdUse = PlaceIdUse.new()
+		use.id = puzzles[i].id
+		use.source = "puzzle '%s'" % use.id if not use.id.is_empty() else "puzzle #%d" % (i + 1)
+		use.kind = PlacePuzzleDecl.KIND
+		use.needs_id = true
+		out.append(use)
+	return out
+
+
 ## Checks the ids `present` in place `place_name` against `listed` for Decision 9's eight faults,
-## and returns one line for each, naming the mark, part or id: a mark that must carry an id has
-## none; two marks or parts share an id; an id is not in the list; an id is retired; a kind
-## differs from the list's; a live id has neither mark nor part; an id does not start with
+## and returns one line for each, naming the mark, part, puzzle or id: a mark that must carry an id
+## has none; two marks, parts or puzzles share an id; an id is not in the list; an id is retired; a
+## kind differs from the list's; a live id has neither mark nor part nor puzzle; an id does not start with
 ## `<place_name>/`; an id contains `#`. A bad place name is one more line.
 static func check(place_name: String, listed: Array[IdEntry], present: Array[PlaceIdUse]) -> PackedStringArray:
 	var problems: PackedStringArray = PackedStringArray()
@@ -154,7 +168,7 @@ static func check(place_name: String, listed: Array[IdEntry], present: Array[Pla
 					", ".join(PackedStringArray(users[id]))])
 	for entry: IdEntry in listed:
 		if entry.status == LIVE and not users.has(entry.id):
-			problems.append("id '%s' is live in ids.txt with neither mark nor part" % entry.id)
+			problems.append("id '%s' is live in ids.txt with neither mark nor part nor puzzle" % entry.id)
 	return problems
 
 

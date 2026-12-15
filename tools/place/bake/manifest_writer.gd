@@ -4,7 +4,8 @@
 ##
 ## **The manifest.** Versions and source hashes; the sun and the two tones; the haze figures and
 ## colour; rooms with their layers, openings, cells, navigation classes and parts; the id list and
-## the ids present; the snapped placements and `fall_out_height` from the `snap` step. The haze
+## the ids present; the snapped placements and `fall_out_height` from the `snap` step; the puzzles
+## from the `puzzles` step (story 052). The haze
 ## figures are the look test's `env_haze` values (`STAND_IN_HAZE_*`) until story 037's presets give
 ## each place its own; the haze colour is `PLACE_HAZE` until then too.
 ##
@@ -76,6 +77,9 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 	if context.has_value(&"triggers"):
 		var triggers: Array[PlacementInfo] = context.value(&"triggers")
 		manifest.placements.append_array(triggers)
+	if context.has_value(&"puzzles"):
+		var puzzles: Array[PuzzleInfo] = context.value(&"puzzles")
+		manifest.puzzles = puzzles.duplicate()
 	if context.has_value(&"joins"):
 		manifest.joins = context.value(&"joins")
 	if context.has_value(&"pieces"):

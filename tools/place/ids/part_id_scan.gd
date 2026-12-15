@@ -2,8 +2,8 @@
 ## scripts and fails every call that makes a part (`CALLS`: `part(`, the kit gate's
 ## `gate_lattice(`, `portcullis(` and `drawbridge(`, place pipeline story 046, and the kit
 ## mechanisms' `lift(`, `door(`, `rotating_bridge(`, `plate(`, `lever(` and `counterweight(`, story
-## 051 lead ruling 6, each taking the part's id first) whose first argument is not one of the two
-## accepted forms:
+## 051 lead ruling 6, each taking the part's id first), and every `puzzle(` (story 052 lead ruling 7,
+## taking the puzzle's placed id first), whose first argument is not one of the two accepted forms:
 ## - a string literal: `part("gorge/lift/east", ...)`;
 ## - a mark's id plus a literal: `part(layout.mark_id(&"east_lift") + "/cage", ...)`, the
 ##   argument of `mark_id` a `&"..."` or `"..."` literal and the suffix a `"..."` literal starting
@@ -21,9 +21,9 @@ extends RefCounted
 ## Where the place scripts live: `tools/places/<place_name>/place.gd` (ADR-0001 Decision 3).
 const PLACES_DIR: String = "res://tools/places"
 
-## The calls that make a part, each taking the part's id first.
+## The calls that make a part, each taking the part's id first, and `puzzle`, taking the puzzle's.
 const CALLS: Array[String] = ["part", "gate_lattice", "portcullis", "drawbridge", "lift", "door",
-		"rotating_bridge", "plate", "lever", "counterweight"]
+		"rotating_bridge", "plate", "lever", "counterweight", "puzzle"]
 
 const _LITERAL: String = "\"[^\"\\\\\\n]*\""
 const _IDENT: String = "[A-Za-z_][A-Za-z0-9_]*"

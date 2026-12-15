@@ -1,13 +1,13 @@
 # Story 052: A place script declares a puzzle's elements, states, rules and goal, and the manifest carries it
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-14.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -35,11 +35,11 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a puzzle naming an element id that is not a mark or part of the place, a rule effect with no such pose, or a state value outside its list, **THEN** the bake fails naming the puzzle and the id.
-- [ ] **GIVEN** a valid puzzle, **THEN** it round-trips through the manifest unchanged and its encoding is the same on every bake.
-- [ ] **GIVEN** every `PuzzleInfo`, **THEN** element ids are written in the forms the id check accepts.
-- [ ] **GIVEN** `builder.puzzle(id)`, **THEN** `id` is a placed id `<place_name>/puzzle/<name>` of kind `puzzle`, listed `live` in `ids.txt`, counted present by the bake with its kind and carried as `PuzzleInfo.id`; a puzzle id missing from the list, retired, listed with another kind, shared with a mark or part, outside its place or containing `#` fails the bake naming it (ADR-0001 Decision 9).
-- [ ] **GIVEN** a place script whose `puzzle(` first argument is a variable, a `%` format or a `str()` call, **THEN** `tools/ci/part_id_check.sh` refuses it as file:line, as it refuses such a `part(`; a literal or `layout.mark_id(&"...") + "/..."` passes.
+- [x] **GIVEN** a puzzle naming an element id that is not a mark or part of the place, a rule effect with no such pose, or a state value outside its list, **THEN** the bake fails naming the puzzle and the id.
+- [x] **GIVEN** a valid puzzle, **THEN** it round-trips through the manifest unchanged and its encoding is the same on every bake.
+- [x] **GIVEN** every `PuzzleInfo`, **THEN** element ids are written in the forms the id check accepts.
+- [x] **GIVEN** `builder.puzzle(id)`, **THEN** `id` is a placed id `<place_name>/puzzle/<name>` of kind `puzzle`, listed `live` in `ids.txt`, counted present by the bake with its kind and carried as `PuzzleInfo.id`; a puzzle id missing from the list, retired, listed with another kind, shared with a mark or part, outside its place or containing `#` fails the bake naming it (ADR-0001 Decision 9).
+- [x] **GIVEN** a place script whose `puzzle(` first argument is a variable, a `%` format or a `str()` call, **THEN** `tools/ci/part_id_check.sh` refuses it as file:line, as it refuses such a `part(`; a literal or `layout.mark_id(&"...") + "/..."` passes.
 
 ---
 
@@ -75,7 +75,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/place_puzzle_decl_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/unit/places/place_puzzle_decl_test.gd` (11 tests); full suite 4342 passed.
 
 ---
 
@@ -99,3 +99,11 @@
 6. **The structure checks run in a new bake step `puzzles`**, right after `triggers` in `ORDER` and `steps()`; "none declared" is logged when a place has none.
 7. **`part_id_scan` learns `puzzle(`**, and `tools/ci/part_id_check.sh`'s comment lists it.
 8. **Round trip:** save and load a manifest holding a puzzle the way story 001's round-trip tests do; two bakes' encodings compared byte for byte. Prove in-process; no shipped place declares a puzzle yet.
+
+## Lead rulings (2026-12-15, at close)
+
+9. **Saved form:** `PuzzleInfo {id, elements, states, rules, goal}` with `PuzzleState {name, values}`, `PuzzleRule {element, pose, conditions, sets, moves}` and `PuzzleSetting {key, value}` for every map, keys sorted as text. `sets`, not `set`, so `Object.set` is not shadowed. One puzzle encodes to 1940 bytes, the same on both bakes even with the script's keys in the other order.
+10. **An element is a mark** when it matches a layout mark's placed id, **a part** when it matches a baked part's id; poses are checked against `pose_names()`, `rest` included.
+11. **Refusals beyond ruling 3** kept, each within ruling 2's shapes: a variable or value listed twice, a value that is not a name, an empty goal, an unknown or malformed key in `when` or `then`, a `move` naming a mark.
+12. **The builder refuses nothing at call time:** structure faults come from the `puzzles` step, id faults from the `ids` step. The fault wording is "neither mark nor part nor puzzle".
+13. **Follow-up:** AC5 is proved through `PartIdScan.scan_text`, the scan the shell script runs; the script was not run on a scratch place folder.

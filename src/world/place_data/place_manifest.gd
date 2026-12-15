@@ -1,6 +1,6 @@
 ## What a place's bake writes for the game to read (ADR-0001 Decision 7 and Key Interfaces):
 ## versions, source hashes, the sun and haze, rooms, openings, cells, navigation classes, parts,
-## ids and placements. Build output: never edited by hand (ADR-0001 Decision 10).
+## ids, placements and puzzles. Build output: never edited by hand (ADR-0001 Decision 10).
 ##
 ## Example: `ResourceLoader.load("res://assets/baked/gate_court/manifest.res") as PlaceManifest`.
 class_name PlaceManifest
@@ -36,10 +36,14 @@ extends Resource
 @export var parts: Array[PlacePart] = []
 ## Every line of `ids.txt`.
 @export var id_list: Array[IdEntry] = []
-## Every mark and part id, duplicates kept, in the order found.
+## Every mark, part and puzzle id, duplicates kept, in the order found.
 @export var ids_present: Array[IdEntry] = []
 ## The snapped placements.
 @export var placements: Array[PlacementInfo] = []
+## The puzzles the place script declared, in call order (place pipeline story 052; ADR-0001
+## amendment 2026-12-14 (c)): elements, finite states, rules over trigger events and pose effects,
+## and the goal. Empty for a place with none.
+@export var puzzles: Array[PuzzleInfo] = []
 ## The joins between the place's layers, in the script's order (ADR-0001 Amendment 2026-12-14 (b);
 ## place pipeline story 020).
 @export var joins: Array[JoinInfo] = []
