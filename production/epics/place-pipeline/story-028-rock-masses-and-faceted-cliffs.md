@@ -79,3 +79,13 @@ From the owner's references (a rocky trail among big faceted rocks): `rock_mass(
 - Depends on: `production/epics/place-pipeline/story-003-builder-shape-calls.md`
 - Depends on: `production/epics/place-pipeline/story-024-terrain-mesh-cliffs-ground-kinds.md`
 - Unlocks: `story-063-look-terrain-rock-ground-water.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **Rock is laid through the builder**, as kit pieces are (story 041), from `tools/place/terrain/rock.gd`: `rock_mass(name, at, size, facets)` and `cliff_face(name, line, height, trail)`, seeded by `seed_for(name)`. Every face's kind is `rock`.
+2. **A rock is closed convex pieces.** A mass is one to a few convex solids, each the intersection of seeded half-spaces (so every facet is a plane by construction; `Geometry3D.compute_convex_mesh_points` or the builder's own clip, whichever the engine reference confirms for 4.7). Pieces may sink into each other; each stays closed, so the open-edge check holds. If the light step lists a buried-corner face where pieces meet (story 026's lesson), fix the pieces, never the check.
+3. **Flat-shaded by the existing smoothing rule**: normals smoothed only across edges under 52 degrees (art bible), through whatever the builder already uses for `smooth_degrees`; no new normal code if that serves.
+4. **A cliff face is a stack of broken facets along its line**, its foot sunk into the ground. With a `trail` line, the stack steps back to leave a ledge at least 1.0 m wide along it, each riser under 0.4 m, and the `small` class's path runs along the ledge.
+5. **Budgets in `place_kit_budgets.json`**: `rock_mass` 400 triangles, `cliff_face` 1,200 per 10 m of line. Over is a bake problem naming the piece.
+6. **"Collide on both faces"**: a rock's faces stop a body from inside as well as outside (so a body pushed into a rock is pushed out, not trapped behind a one-sided face). Use the collision bake's existing back-face setting if it serves; say which.
+7. **Prove it baked.** Rock masses and a cliff face with its trail go in `terrain_proving` (the owner's reference is a rocky trail), within its cell and collision budgets and with 0 breaks of rule 25; if the place's bake time or budgets will not take them, a new test-only `rock_proving`.
