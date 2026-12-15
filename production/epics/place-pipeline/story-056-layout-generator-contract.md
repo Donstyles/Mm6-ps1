@@ -1,13 +1,13 @@
 # Story 056: A layout generator writes marks from a seed into a layout without ever moving or deleting what the owner has done
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,9 +34,9 @@ The generators (towns, the burg, room graphs) write a layout the owner then move
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** no layout, **THEN** a valid layout is written with every mark named, its ids in `ids.txt` as `live`, and `PlaceLayout` reads it.
-- [ ] **GIVEN** a layout in which a generated mark was moved and another deleted (its id retired), **WHEN** the generator runs with the same seed, **THEN** the moved mark stays where it is, the retired one is not re-added, and marks the owner never had are added.
-- [ ] **GIVEN** the same seed twice on no layout, **THEN** identical bytes; generated marks carry the note `generated`.
+- [x] **GIVEN** no layout, **THEN** a valid layout is written with every mark named, its ids in `ids.txt` as `live`, and `PlaceLayout` reads it.
+- [x] **GIVEN** a layout in which a generated mark was moved and another deleted (its id retired), **WHEN** the generator runs with the same seed, **THEN** the moved mark stays where it is, the retired one is not re-added, and marks the owner never had are added.
+- [x] **GIVEN** the same seed twice on no layout, **THEN** identical bytes; generated marks carry the note `generated`.
 
 ---
 
@@ -70,7 +70,7 @@ The generators (towns, the burg, room graphs) write a layout the owner then move
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/generator_contract_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/integration/places/generator_contract_test.gd` (4 tests); full suite 4361 passed. No criterion asks for a frame.
 
 ---
 
@@ -91,3 +91,11 @@ The generators (towns, the burg, room graphs) write a layout the owner then move
 4. **A wanted item is matched by its name**, which the generator makes stable from the seed and the item's role (never from a count that shifts when an earlier item is deleted). A deleted mark is known by its retired id; the writer keeps the name-to-id pairing in `ids.txt`'s note column if it has one, else in a sidecar the builder proposes in the hand-back. Lines and knobs have no id: a deleted line or knob is added again, and the hand-back says so.
 5. **Same bytes.** The same seed on no layout writes byte-identical `layout.tscn` and `ids.txt` twice: nodes in a fixed order, no time, no random uid (if the engine writes a scene uid or unique ids into the `.tscn`, set them from a hash of the place name; check `docs/engine-reference/godot/`).
 6. **Proof** uses a small test generator (a handful of marks, a line, a knob) writing under `user://`; the real generators are stories 057, 059 and 061. A run entry `tools/generate_layout.gd` (`-s`, `-- --place <name> --seed <n>`) is added only if cheap; else it comes with 057.
+
+## Lead rulings (2026-12-15, at close)
+
+7. **The sidecar is `generated.txt` beside `ids.txt`** (yes to the builder's proposal): one line per generated mark with an id, `<mark name> <id>`, append-only. `ids.txt` stays three fields.
+8. **A missing wanted mark:** its id retired, not added; its id carried by a mark of another name (renamed), not added; its id live with no mark carrying it, or gone from `ids.txt`, added again with the same id; no pairing, a new id listed live.
+9. **`write(place_name, layout_path, ids_path, items, place_seed)`**: the seed is set on the root only when the layout is new. With nothing missing no file is touched. After an add the layout is read back, and if anything the owner had reads differently the old bytes go back and the write fails.
+10. **Same bytes:** sub-resource ids by `Resource.set_scene_unique_id` from a hash of place and item name; `ext_resource` ids and node `unique_id=` rewritten in the saved text from a hash (no settable API in 4.7.2); an existing layout keeps every id and its header.
+11. **Follow-ups:** `tools/generate_layout.gd` comes with story 057; the read-back guard has no test; an add re-saves the scene through the engine, so lines other than `[node` and `transform` could be re-formatted if the file came from another engine version; the scene `uid=` branch is unexercised.
