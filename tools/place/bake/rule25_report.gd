@@ -20,7 +20,10 @@
 ## - **Risers over 0.4 m.** At the middle of the top edge of each steep collision face (normal y
 ##   under 0.5), ground is sought just either side within 2.0 m below; walkable ground on both
 ##   sides, one at the edge's height, with a drop over `step_height` and under 2.0 m, is a riser.
-##   One line a builder call and drop.
+##   One line a builder call and drop. A sample whose ray starts inside a solid (the nearest
+##   collision straight above it is a face seen from behind, `inside_solid`) is skipped: the back
+##   of a tread tucked into a mass is no riser, and its ray would find the floor under the mass
+##   (place pipeline story 043 lead ruling 5). An open side stays listed.
 ## - **Slopes over 40 degrees.** Collision faces walkable by Decision 6 (normal y above 0.5) and
 ##   steeper than 40 degrees. One line a builder call.
 ## - **Gap candidates** (story 013c). From the middle of each walkable edge (an edge of one
@@ -65,6 +68,8 @@ const COVERED: float = 0.3
 const WIDTH_HEIGHTS: Array[float] = [0.45, 1.0, 1.75]
 ## How far a riser's ground is sought beside its top edge.
 const RISER_SIDE: float = 0.05
+## How far up `inside_solid` looks for the face a point may lie behind.
+const INSIDE_REACH: float = 100.0
 ## How near a riser's upper ground must be to its top edge's height.
 const RISER_TOP: float = 0.05
 ## How near a point must be to a polygon's mean height to count as on it: more than the 0.25 m the
@@ -299,6 +304,8 @@ func _risers(triangles: Array[BuilderTriangle], state: PhysicsDirectSpaceState3D
 		var high: float = maxf(front, back)
 		var drop: float = absf(front - back)
 		if absf(high - top.y) > RISER_TOP or drop <= STEP_HEIGHT + 1e-3 or drop >= PASSAGE_HEIGHT:
+			continue
+		if inside_solid(state, top + side + Vector3.UP * 0.25, mask) or inside_solid(state, top - side + Vector3.UP * 0.25, mask):
 			continue
 		var key: String = "%s|%.2f" % [tri.call_label(), drop]
 		if seen.has(key):
@@ -550,6 +557,20 @@ static func edge_text(a: Vector3, b: Vector3) -> String:
 		first = b
 		second = a
 	return "%s-%s" % [PlaceBuilder.point_text(first), PlaceBuilder.point_text(second)]
+
+
+## True when `point` lies inside a solid in `state`: the nearest collision straight above it, within
+## `INSIDE_REACH`, is a face seen from behind. Two rays up, one hitting back faces and one not; the
+## shapes are concave meshes, which a point query does not see inside.
+static func inside_solid(state: PhysicsDirectSpaceState3D, point: Vector3, mask: int) -> bool:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(point, point + Vector3.UP * INSIDE_REACH, mask)
+	query.hit_back_faces = true
+	var any: Dictionary = state.intersect_ray(query)
+	if any.is_empty():
+		return false
+	query.hit_back_faces = false
+	var front: Dictionary = state.intersect_ray(query)
+	return front.is_empty() or point.distance_to(front["position"]) > point.distance_to(any["position"]) + 1e-3
 
 
 # The height of walkable ground under `at` within 2.0 m below (rays from 0.25 m above), or NAN.

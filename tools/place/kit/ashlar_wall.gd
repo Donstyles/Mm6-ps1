@@ -41,6 +41,13 @@
 ## (`PlaceKitStones`), its joints near the even split (`pier_joint_spread`), no stone over a corner
 ## stone's length, and offset as any other.
 ##
+## A retaining wall (story 043, lead ruling 3): `params["batter_deg"]` leans the whole wall back
+## from plumb by that many degrees, toward its back (-z), each point moved back by its height times
+## the batter's tangent; `params["front_only"]` lays its front only, its back being against the earth:
+## no back face stones, no back core, and through stones as their front halves, closed at the wall's
+## middle. Its budget then counts the front face alone (and a pier's two ends). Neither may go with
+## the two rooms.
+##
 ## Refused, by a line in `builder.check()`: a wall shorter than `pier_min`, lower than one course,
 ## or too thin for its stones' backs; one room named without the other; an opening with no arch
 ## figures, whose ring leaves a run under `pier_min` beside it, whose springing no whole courses
@@ -157,6 +164,7 @@ var _layout: Layout = null
 var _builder: PlaceBuilder = null
 var _frame: Transform3D = Transform3D.IDENTITY
 var _shader: StringName = &""
+var _batter_tan: float = 0.0
 
 
 ## Makes a wall laid by `knobs` and held to `budgets`; its arched openings by `arch_knobs`.
@@ -188,9 +196,10 @@ func kind() -> StringName:
 func measure(params: Dictionary) -> float:
 	var length: float = float(params.get("length", 0.0))
 	var height: float = float(params.get("height", 0.0))
+	var faces: float = 1.0 if bool(params.get("front_only", false)) else 2.0
 	if _knobs != null and params.get("opening", {}).is_empty() and length < _least_coursed() - EPS:
-		return 2.0 * (length + float(params.get("thick", 0.0))) * height
-	return 2.0 * length * height
+		return faces * (length + float(params.get("thick", 0.0))) * height
+	return faces * length * height
 
 
 ## Returns the shortest run laid in courses of corner and field stones, metres: two of the longest
@@ -236,6 +245,11 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	if (room_front == &"") != (room_back == &""):
 		builder.add_problem("kit wall '%s': names one room of the two it stands between" % piece_name)
 		return 0
+	var front_only: bool = bool(params.get("front_only", false))
+	var batter_deg: float = float(params.get("batter_deg", 0.0))
+	if room_front != &"" and (front_only or batter_deg != 0.0):
+		builder.add_problem("kit wall '%s': a retaining wall stands against the earth, not between two rooms" % piece_name)
+		return 0
 	var opening: Dictionary = params.get("opening", {})
 	var ring: PlaceKitArch.Ring = null
 	var at: float = 0.0
@@ -254,15 +268,19 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	_builder = builder
 	_frame = frame
 	_shader = StringName(str(params.get("shader", DEFAULT_SHADER)))
+	_batter_tan = tan(deg_to_rad(batter_deg))
 	var split: bool = room_front != &""
 	var kept: StringName = builder.current_room()
 	var stones: PlaceKitStones = PlaceKitStones.new(builder, _shader, _placed, frame.basis, k.bevel)
 	var t: float = thick * 0.5
 	var made: int = 0
-	for side: int in [1, -1]:
+	var sides: Array[int] = [1, -1]
+	if front_only:
+		sides = [1]
+	for side: int in sides:
 		if split:
 			builder.room(room_front if side == 1 else room_back)
-		var part: int = side if split else 0
+		var part: int = side if split else (1 if front_only else 0)
 		for stone: Stone in _layout.stones:
 			if stone.face == side:
 				made += _field(stone)
@@ -837,9 +855,10 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> i
 	return _builder.quad(_shader, _placed(a), _placed(b), _placed(c), _placed(d), _frame.basis * toward, true)
 
 
-# A point in the wall's own space, moved along its normal by `out_of_true` and placed by the frame.
+# A point in the wall's own space, moved along its normal by `out_of_true`, back by its batter, and
+# placed by the frame.
 func _placed(p: Vector3) -> Vector3:
-	return _frame * Vector3(p.x, p.y, p.z + out_of_true(p.x, p.y))
+	return _frame * Vector3(p.x, p.y, p.z + out_of_true(p.x, p.y) - p.y * _batter_tan)
 
 
 # `lo` to `hi` in equal steps of at most `core_step`.

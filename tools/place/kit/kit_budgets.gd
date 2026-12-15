@@ -6,7 +6,8 @@
 ## Every kind in `KINDS` is required and no other; `triangles` must be a number above 0 and `per`
 ## one of `UNITS`. A piece's measure (`PlaceKitPiece.measure`) counts its units: square metres of face
 ## for a wall (each broad face counted), steps for a stair, tens of metres for a rampart, bays for an
-## arcade (story 042), and 1 for a kind budgeted per piece. A bad file adds one line a fault, naming the kind and field.
+## arcade (story 042), square metres of laid face for a stair's landings and plinths and for a
+## terrace's earth (story 043), and 1 for a kind budgeted per piece. A bad file adds one line a fault, naming the kind and field.
 ##
 ## Example: `var budgets := PlaceKitBudgets.read_file(PlaceKitBudgets.FILE, problems)`.
 class_name PlaceKitBudgets
@@ -20,7 +21,7 @@ const SCHEMA: int = 1
 const UNITS: Array[StringName] = [&"piece", &"square_metre_of_face", &"step", &"ten_metres", &"bay"]
 ## Every kind of kit piece the file must budget.
 const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"tower", &"keep",
-		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_span", &"arcade"]
+		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_span", &"arcade", &"landing", &"terrace"]
 
 var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}

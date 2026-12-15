@@ -204,6 +204,29 @@ func test_a_0_9_m_passage_a_0_5_m_riser_and_a_45_degree_slope_are_each_listed() 
 	assert_eq(passages, 1, "one passage: the floor sealed under the platform is none: %s" % [report.lines])
 
 
+func test_a_ledge_end_tucked_into_a_mass_is_no_riser_and_the_open_0_5_m_platform_still_is() -> void:
+	# Arrange: the rule-25 fixture, and a 0.6 m ledge whose end face (its own call) stands 3 cm inside
+	# a 2.5 m mass whose foot is under the floor. The end's outer sample lies inside the mass, and its
+	# ray down finds the floor: before ruling 5 that read as a 0.6 m riser.
+	var builder: PlaceBuilder = _rule25_place()
+	builder.box(SHADER, Vector3(7.97, -0.3, 1), Vector3(9, 2.5, 4), true, 0.0)
+	_floor(builder, Vector3(6, 0.6, 2), Vector3(8, 0.6, 3))
+	builder.quad(SHADER, Vector3(8, 0, 2), Vector3(8, 0, 3), Vector3(8, 0.6, 3), Vector3(8, 0.6, 2), Vector3.RIGHT)
+	var tucked: String = builder.triangles()[-1].call_label()
+	_collision = _made(builder)
+	_world = World3D.new()
+	_collision.add_bodies(_world.space)
+	var report: PlaceRule25Report = PlaceRule25Report.new(_nav())
+
+	# Act
+	report.run(builder.triangles(), _collision, [Vector2i(0, 0)] as Array[Vector2i], CELL_SIZE, _world.space)
+
+	# Assert
+	_has(report.lines, ["riser", "0.50 m"])
+	for line: String in report.lines:
+		assert_false(line.contains("riser") and line.contains("%s at" % tucked), "the tucked end is no riser: %s" % line)
+
+
 func test_an_arrival_on_a_part_on_a_cannot_stand_kind_or_without_room_for_the_cylinder_fails_and_a_good_one_passes() -> void:
 	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
 	builder.ground(&"stone")

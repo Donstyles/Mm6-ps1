@@ -4,7 +4,7 @@
 		"wall": {"triangles": 40, "per": "square_metre_of_face"},
 		"arch": {"triangles": 600, "per": "piece"},
 		"column": {"triangles": 200, "per": "piece"},
-		"stair_step": {"triangles": 12, "per": "step"},
+		"stair_step": {"triangles": 360, "per": "step"},
 		"tower": {"triangles": 6000, "per": "piece"},
 		"keep": {"triangles": 15000, "per": "piece"},
 		"rampart": {"triangles": 800, "per": "ten_metres"},
@@ -12,6 +12,8 @@
 		"medium_house": {"triangles": 2500, "per": "piece"},
 		"large_house": {"triangles": 4500, "per": "piece"},
 		"bridge_span": {"triangles": 3000, "per": "piece"},
-		"arcade": {"triangles": 800, "per": "bay"}
+		"arcade": {"triangles": 800, "per": "bay"},
+		"landing": {"triangles": 12, "per": "square_metre_of_face"},
+		"terrace": {"triangles": 12, "per": "square_metre_of_face"}
 	}
 }
