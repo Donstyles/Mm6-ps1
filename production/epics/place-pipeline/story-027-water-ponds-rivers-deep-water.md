@@ -81,3 +81,12 @@ Decision 14's deep water and ADR-0010 Decision 7: the script builds water under 
 - Depends on: `production/epics/place-pipeline/story-013-navigation-per-size-class.md`
 - Depends on: `production/epics/place-pipeline/story-024-terrain-mesh-cliffs-ground-kinds.md`
 - Unlocks: `story-030-waterfall-sheet-and-mist-card.md`, `story-034-bushes-grass-reeds-flowers-lily-pads.md`, `story-036-carts-wells-crates-and-shrines.md`, `story-060-high-burg-baked-and-walked.md`, `story-063-look-terrain-rock-ground-water.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **Water is a terrain shape and a builder call.** A pond is a layout polygon with a flat surface height; a river is a layout line with a width and its surface falling along the flow (the line's direction). Both cut their bed into the height field (as a road does, story 025), and `builder.water(...)` (or one call per kind) lays the surface. The surface is drawn on `spatial_env_water` and its look is period-rendering's.
+2. **The bake splits by depth, with Movement's own figure.** `wade_depth` is read from `assets/data/movement/movement_tuning.json` (as world_measure reads the body's figures), never copied. Where the bed lies less than `wade_depth` under the surface, the bed's faces are `wade` and the surface has no collision. Where it lies deeper, surface and bed are cut on the `wade_depth` line, the surface there collides as `deep_water`, and navigation has no polygon over it.
+3. **Edge walls are ADR-0010 Decision 7's**, as its P9 spike proved: `body_only` (collision layer 3) from the bed to 2 m above the surface along the `wade_depth` line, lowered to 0.01 m under the lowest face of any walkable span crossing it. Use the collision bake's existing `body_only` chunks.
+4. **A river never rises downstream.** Its surface height along the line is the running minimum of the bank heights, less a freeboard knob; the bank meets it within 0.1 m. A pond's surface is flat.
+5. **Prove it baked.** A test-only fixture with a shelving pool, a river, and a deck 0.5 m over the water crossing the edge line bakes through every step. Prefer adding to `terrain_proving` if its bake time and cell budgets allow; otherwise a new `water_proving`. Criterion 4 drives the real walker (`CylinderWalker`) on the baked collision, as ADR-0010's P9 spike did: wading under the deck is stopped at the edge; walking the deck meets nothing.
+6. Knobs (freeboard, river grade, anything new) live in `place_terrain_knobs.json`.
