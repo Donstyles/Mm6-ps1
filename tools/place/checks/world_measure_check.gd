@@ -36,10 +36,16 @@
 ##   across: one line a region of such ground, with its least rise.
 ## - **Slopes.** Faces walkable by Decision 6 but steeper than `max_slope` that touch reached
 ##   ground (within one sample step across and `step_height` up or down): one line a builder call.
+##   A face of the terrain's `ROCK_KIND` is left out: steep terrain rock is a wall on purpose, and
+##   Movement slides the party off it (place pipeline story 024, lead ruling 9).
 ## - **Ridden platforms.** A part whose walkable top holds the body's disc (`2 x body_radius`) is
 ##   ridden; it must hold `platform_body_widths` body widths (`PlaceRule25Report.largest_disc`).
 ## - **Gaps.** Story 013c's gap candidates (`PlaceRule25Report.gaps`), with `step_height` for
 ##   ground across and `gap_width`, or `gap_width_mover` where a part is a side; no gap is marked.
+##   Two gaps are left out (place pipeline story 024, lead ruling 9): one whose two edges' faces
+##   are both of the terrain's `ROCK_KIND`, and one whose first face below its middle (its
+##   `below_face`) is of `ROCK_KIND` and too steep to walk. Any other gap is listed, a kit gap
+##   among them.
 ## - **Arrivals.** An arrival point whose ground below is a part, no ground, a `cannot_stand` or
 ##   `wade` kind, steeper than `max_slope`, or with no room for the body.
 ## - **Faces with no ground kind.** Every walkable face of the cells or of a part: one line a call.
@@ -96,6 +102,9 @@ const WIDTH_SHARES: Array[float] = [0.0, 0.5, 1.0]
 const WIDTH_INSET: float = 0.05
 ## The start of each line.
 const PREFIX: String = "world measure"
+## The terrain's steep ground: a face of this kind is no slope break, and a gap between two such
+## faces is no gap break (place pipeline story 024, lead ruling 9).
+const ROCK_KIND: StringName = PlaceTerrainMesh.ROCK
 
 
 ## The figures the check measures against.
@@ -534,7 +543,7 @@ func _slopes(triangles: Array[BuilderTriangle]) -> PackedStringArray:
 	var steepest: Dictionary[String, float] = {}
 	var where: Dictionary[String, Vector3] = {}
 	for i: int in _points.size():
-		if _steep[i] == 0:
+		if _steep[i] == 0 or triangles[_faces[i]].ground_kind == ROCK_KIND:
 			continue
 		var touches: bool = false
 		for j: int in _near(_column(_points[i]), 1):
@@ -583,6 +592,11 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, rul
 			on_part[tri.call_label()] = true
 	for row: Dictionary in rule25.gaps(triangles, collision, state, mask, _figures.step_height, _figures.gap_width,
 			_figures.gap_width_mover):
+		var below: int = row["below_face"]
+		var rock_edges: bool = triangles[int(row["near_face"])].ground_kind == ROCK_KIND \
+				and triangles[int(row["far_face"])].ground_kind == ROCK_KIND
+		if rock_edges or (below >= 0 and triangles[below].ground_kind == ROCK_KIND):
+			continue
 		var width: float = row["width"]
 		var mover: bool = on_part.has(String(row["near"])) or on_part.has(String(row["far"]))
 		if width >= (_figures.gap_width_mover if mover else _figures.gap_width) - SLACK:

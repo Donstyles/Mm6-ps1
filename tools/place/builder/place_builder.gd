@@ -20,6 +20,8 @@
 class_name PlaceBuilder
 extends RefCounted
 
+## The kit budget row a terrain's cells are held to (place pipeline story 024).
+const TERRAIN_BUDGET: StringName = &"terrain_cell"
 ## A walked-only triangle's shader: none (story 087 ruling 16).
 const WALKED_SHADER: StringName = &""
 ## The tolerance on an opening's unit normal and axes, and on their right angles (ADR-0001
@@ -762,6 +764,76 @@ func corner_dirt(dirt_name: StringName, line: PackedVector3Array, side: Vector3,
 	if not _shader_ok(shader) or not _wear_ok():
 		return 0
 	return _worn.corner_dirt(shader, dirt_name, line, side, inset)
+
+
+## Lays the ground of `field` over `area` (x and z) as `PlaceTerrainMesh` meshes it (place pipeline
+## story 024), drawn with `shader`, solid, in the current room and tile: the ground the party stands
+## on and the picture are the same triangles. Each face takes its own ground kind (`rock` when
+## steep, else its shape's `ground` tag, else `grass`); the current kind is kept for the calls after.
+## `lines` (points in plan) are meshed finer, as each pass's line is. Then each `cell_size` cell's
+## terrain triangles are held to `budgets`' `terrain_cell` row: a cell over it fails the bake,
+## naming the terrain, the cell and its count. Refused: no field or budgets, a bad area, or a
+## ground kind not in the place's list; nothing is laid. An area with an edge within the field's
+## `terrain_edge_clear` of a cell border (lead ruling 8) adds a bake line naming the edge and the
+## border, and nothing is laid. Returns how many triangles it made.
+func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightField, area: Rect2,
+		budgets: PlaceKitBudgets, cell_size: float, lines: Array[PackedVector2Array] = []) -> int:
+	_begin(&"terrain")
+	if not _shader_ok(shader):
+		return 0
+	if field == null or budgets == null or cell_size <= 0.0:
+		_refuse("terrain '%s': no field, no budgets or no cell size" % terrain_name)
+		return 0
+	if not _terrain_edges_clear(terrain_name, area, cell_size, field.knobs().terrain_edge_clear):
+		return 0
+	var mesh: PlaceTerrainMesh = PlaceTerrainMesh.build(field, area, lines)
+	for line: String in mesh.problems:
+		_refuse("terrain '%s': %s" % [terrain_name, line])
+	if not mesh.problems.is_empty():
+		return 0
+	for kind: StringName in mesh.kinds_used():
+		if not _ground_kinds.has(kind):
+			_refuse("terrain '%s': ground kind '%s' is not in world_ground_kinds.json" % [terrain_name, kind])
+			return 0
+	var was: StringName = _ground
+	var made: int = 0
+	var per_cell: Dictionary[Vector2i, int] = {}
+	for t: int in mesh.triangle_count():
+		var c: PackedVector3Array = mesh.corners(t)
+		_ground = mesh.kinds[t]
+		if _record(shader, c[0], c[1], c[2], true) == 0:
+			continue
+		made += 1
+		var mid: Vector3 = (c[0] + c[1] + c[2]) / 3.0
+		var cell: Vector2i = Vector2i(floori(mid.x / cell_size), floori(mid.z / cell_size))
+		per_cell[cell] = per_cell.get(cell, 0) + 1
+	_ground = was
+	var most: int = budgets.limit(TERRAIN_BUDGET, 1.0)
+	var cells: Array[Vector2i] = []
+	cells.assign(per_cell.keys())
+	cells.sort()
+	for cell: Vector2i in cells:
+		if most < 0 or per_cell[cell] > most:
+			add_problem("terrain #%d '%s': cell %d_%d has %d terrain triangles, over its budget of %d (%s)"
+					% [_call_number, terrain_name, cell.x, cell.y, per_cell[cell], most, TERRAIN_BUDGET])
+	return made
+
+
+## Adds one bake line for each edge of `area` (west, east, north, south) that lies within `clear`
+## metres of a `cell_size` cell border, naming the edge and the border. Returns true when none does.
+func _terrain_edges_clear(terrain_name: StringName, area: Rect2, cell_size: float, clear: float) -> bool:
+	var edges: Array[Array] = [["west", "x", area.position.x], ["east", "x", area.end.x],
+			["north", "z", area.position.y], ["south", "z", area.end.y]]
+	var ok: bool = true
+	for edge: Array in edges:
+		var at: float = edge[2]
+		var border: float = roundf(at / cell_size) * cell_size
+		var off: float = absf(at - border)
+		if off <= clear:
+			add_problem("terrain #%d '%s': the %s edge %s %.2f lies %.2f m from the cell border %s %.2f, within %.2f m (terrain_edge_clear)"
+					% [_call_number, terrain_name, edge[0], edge[1], at, off, edge[1], border, clear])
+			ok = false
+	return ok
 
 
 ## Builds the quad a, b, c, d (corners going round) facing `toward`'s side as two **walked-only**

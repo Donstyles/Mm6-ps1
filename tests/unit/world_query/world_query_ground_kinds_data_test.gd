@@ -49,7 +49,7 @@ func test_the_starting_rows_load_clean_into_sealed_records() -> void:
 	for record: Object in harness.catalog.records(TABLE):
 		ids.append(record.get("id"))
 		assert_true(record.get("_sealed"), "sealed: %s" % record.get("id"))
-	assert_eq(ids, [&"stone", &"earth", &"grass", &"wood", &"wade", &"deep_water"] as Array[StringName])
+	assert_eq(ids, [&"stone", &"earth", &"grass", &"wood", &"wade", &"deep_water", &"rock"] as Array[StringName])
 
 
 func test_wade_and_deep_water_carry_their_flags() -> void:
@@ -68,6 +68,20 @@ func test_wade_and_deep_water_carry_their_flags() -> void:
 	assert_eq([stone.get("wade"), stone.get("cannot_stand")], [false, false])
 	assert_eq(stone.get("footfall"), &"", "no footfall named reads &\"\"")
 	assert_eq(stone.get("footfall_set"), false)
+
+
+# Place pipeline story 024, lead ruling 6: a steep terrain face's `rock` is ground stood on at full
+# pace, neither waded nor refused, and names no footfall until Sound has them, as every kind does.
+func test_rock_is_stood_on_unwaded_and_names_no_footfall() -> void:
+	var harness: DataHarness = CollisionData.run()
+
+	var rock: Object = _record(harness, &"rock")
+
+	assert_not_null(rock)
+	if rock == null:
+		return
+	assert_eq([rock.get("wade"), rock.get("cannot_stand")], [false, false])
+	assert_eq(rock.get("footfall_set"), false, "no footfall named, as for every kind until Sound has them")
 
 
 func test_no_wade_kind_refuses_the_file() -> void:

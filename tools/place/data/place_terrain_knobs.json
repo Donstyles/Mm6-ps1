@@ -19,6 +19,17 @@
 		"crag_break": 0.12,
 		"crag_break_scale": 7.0,
 		"overhang_max": 4.0,
-		"normal_step": 0.1
+		"normal_step": 0.1,
+		"pass_grade_deg": 30.0,
+		"pass_grade_step": 0.5,
+		"terrain_step": 2.0,
+		"terrain_line_step": 1.0,
+		"terrain_line_reach": 2.0,
+		"terrain_fine_step": 0.25,
+		"terrain_tolerance": 0.2,
+		"cliff_fine_reach": 0.5,
+		"rock_deg": 40.0,
+		"rim_height": 6.0,
+		"terrain_edge_clear": 0.5
 	}
 }

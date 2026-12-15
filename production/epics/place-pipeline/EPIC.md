@@ -111,7 +111,7 @@ Build order for 021 and 022 (they keep their numbers so earlier references stay 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
 | 023 | [Ground height is made from authored valley, ridge, pass, basin, cliff and crag shapes, and noise alone cannot make a mountain](story-023-control-shapes-to-height-field.md) | Logic | Done 2026-12-15 | 2 | ADR-0001 |
-| 024 | [The height field becomes triangles that follow it, cliffs become walls, each face gets its ground kind, and a cell over its triangle budget fails](story-024-terrain-mesh-cliffs-ground-kinds.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0013 |
+| 024 | [The height field becomes triangles that follow it, cliffs become walls, each face gets its ground kind, and a cell over its triangle budget fails](story-024-terrain-mesh-cliffs-ground-kinds.md) | Integration | Done | 2 | ADR-0001, ADR-0010, ADR-0013 |
 | 025 | [A road line becomes a flattened strip with shoulders and cross-fall, its ground kind is the road's, and a road along the sun's line warns](story-025-roads-as-flattened-strips.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
 | 026 | [An area's parts are zones with declared boundaries, every boundary has a treatment, and a zone leaks only through its thresholds](story-026-zones-and-readable-boundaries.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
 | 027 | [Ponds and rivers are water planes on shelving banks, deep water is a collision top with edge walls, and a river only runs downhill](story-027-water-ponds-rivers-deep-water.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0002 |

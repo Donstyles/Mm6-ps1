@@ -38,6 +38,9 @@ const KIND_NAMES: Array[StringName] = [&"ridge", &"valley", &"pass", &"basin", &
 const REQUIRED: Array[StringName] = [&"shape", &"width", &"height", &"falloff"]
 ## The optional setting only a cliff or crag may carry.
 const OVERHANG: StringName = &"overhang"
+## The optional setting any shape may carry: the ground kind its gentle faces take (story 024), a
+## row of `world_ground_kinds.json`, checked when the terrain is laid.
+const GROUND: StringName = &"ground"
 ## Two points nearer than this in plan are one point, metres.
 const SAME_POINT: float = 1e-6
 
@@ -53,6 +56,8 @@ var height: float = 0.0
 var falloff: float = 0.0
 ## How far a cliff or crag overhangs, metres: for the mesh step's wall; the field ignores it.
 var overhang: float = 0.0
+## The ground kind its gentle faces take (story 024), or "" for the terrain's default.
+var ground: StringName = &""
 ## Its bounds in plan, its reach included: what the field reads to skip it.
 var min_x: float = 0.0
 var max_x: float = 0.0
@@ -109,7 +114,8 @@ static func from_settings(name_of: StringName, points: PackedVector3Array, setti
 			continue
 		shape.set(field, float(value))
 	for key: Variant in settings:
-		if not REQUIRED.has(StringName(str(key))) and StringName(str(key)) != OVERHANG:
+		if not REQUIRED.has(StringName(str(key))) and StringName(str(key)) != OVERHANG \
+				and StringName(str(key)) != GROUND:
 			problems.append("%s '%s' is not a shape setting" % [head, key])
 	if problems.size() != before:
 		return null
@@ -128,6 +134,12 @@ static func from_settings(name_of: StringName, points: PackedVector3Array, setti
 			problems.append("%s 'overhang' is %s, not from 0 to %s" % [head, hang, knobs.overhang_max])
 		else:
 			shape.overhang = float(hang)
+	if settings.has(String(GROUND)):
+		var tag: Variant = settings[String(GROUND)]
+		if (typeof(tag) != TYPE_STRING and typeof(tag) != TYPE_STRING_NAME) or str(tag).is_empty():
+			problems.append("%s 'ground' is not a ground kind's word" % head)
+		else:
+			shape.ground = StringName(str(tag))
 	if problems.size() != before:
 		return null
 	shape._set_points(points)
@@ -183,6 +195,95 @@ func reach() -> float:
 ## Returns true for a pass, which presses a ceiling on the shapes before it instead of adding.
 func is_pass() -> bool:
 	return kind == Kind.PASS
+
+
+## Returns true for a cliff.
+func is_cliff() -> bool:
+	return kind == Kind.CLIFF
+
+
+## Returns the line's length in plan, metres.
+func length() -> float:
+	return _length
+
+
+## Returns the point in plan `along` metres along the line from its first point, clamped to it.
+func point_along(along: float) -> Vector2:
+	if _dxs.is_empty():
+		return Vector2(_xs[0], _zs[0])
+	for i: int in _dxs.size():
+		if along <= _along[i + 1] or i == _dxs.size() - 1:
+			var t: float = clampf((along - _along[i]) / _seg_len[i], 0.0, 1.0)
+			return Vector2(_xs[i] + _dxs[i] * t, _zs[i] + _dzs[i] * t)
+	return Vector2(_xs[0], _zs[0])
+
+
+## Returns how far (`x`, `z`) is from the line, how far along the line its nearest point lies, and
+## that point's x and z: `[distance, along, x, z]`.
+func nearest(x: float, z: float) -> PackedFloat64Array:
+	if _dxs.is_empty():
+		return PackedFloat64Array([Vector2(x - _xs[0], z - _zs[0]).length(), 0.0, _xs[0], _zs[0]])
+	var best: float = INF
+	var out: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	for i: int in _dxs.size():
+		var px: float = x - _xs[i]
+		var pz: float = z - _zs[i]
+		var t: float = clampf((px * _dxs[i] + pz * _dzs[i]) * _inv_len2[i], 0.0, 1.0)
+		var ex: float = px - _dxs[i] * t
+		var ez: float = pz - _dzs[i] * t
+		var d2: float = ex * ex + ez * ez
+		if d2 < best:
+			best = d2
+			out = PackedFloat64Array([0.0, _along[i] + t * _seg_len[i], _xs[i] + _dxs[i] * t,
+					_zs[i] + _dzs[i] * t])
+	out[0] = sqrt(best)
+	return out
+
+
+## Returns the pass's floor weight at (`x`, `z`): 1 over its flat floor, falling to 0 at half its
+## width; 0 for other kinds.
+func pass_weight(x: float, z: float) -> float:
+	return _plateau(_distance(x, z)) if kind == Kind.PASS else 0.0
+
+
+## Returns true when (`x`, `z`) lies within the shape's reach of its line: where its `ground` tag
+## applies.
+func covers(x: float, z: float) -> bool:
+	if x < min_x or x > max_x or z < min_z or z > max_z:
+		return false
+	return _distance(x, z) < _reach
+
+
+## Returns a cliff's face run in plan, metres: from its foot line to its top edge; 0 for others.
+func face_run() -> float:
+	return _run
+
+
+## Returns a cliff's figures at (`x`, `z`): `[u, nearest x, nearest z, fade]`, `u` the distance
+## from the line, negative on the left (low) side; empty for other kinds.
+func cliff_frame(x: float, z: float) -> PackedFloat64Array:
+	if kind != Kind.CLIFF:
+		return PackedFloat64Array()
+	var best: float = INF
+	var seg: int = 0
+	var seg_t: float = 0.0
+	for i: int in _dxs.size():
+		var px: float = x - _xs[i]
+		var pz: float = z - _zs[i]
+		var t: float = clampf((px * _dxs[i] + pz * _dzs[i]) * _inv_len2[i], 0.0, 1.0)
+		var ex: float = px - _dxs[i] * t
+		var ez: float = pz - _dzs[i] * t
+		var d2: float = ex * ex + ez * ez
+		if d2 < best:
+			best = d2
+			seg = i
+			seg_t = t
+	var u: float = sqrt(best)
+	if _dxs[seg] * (z - _zs[seg]) - _dzs[seg] * (x - _xs[seg]) <= 0.0:
+		u = -u
+	var a: float = _along[seg] + seg_t * _seg_len[seg]
+	var fade: float = _smooth(a / _taper) * _smooth((_length - a) / _taper)
+	return PackedFloat64Array([u, _xs[seg] + _dxs[seg] * seg_t, _zs[seg] + _dzs[seg] * seg_t, fade])
 
 
 ## Returns the crag's ledge levels as shares of its height, from 0 to 1; empty for other kinds.

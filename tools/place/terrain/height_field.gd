@@ -5,6 +5,12 @@
 ##
 ## The order: every ridge, valley, basin, cliff and crag is added, in the list's order; then each
 ## pass presses its saddle ceiling on that sum, in order; then the base and the noise are added.
+##
+## **A pass grades its approaches** (story 023 ruling 3, story 024 ruling 1). Along its line the
+## ground is the sum pressed by the saddle (the cut); where that profile climbs steeper than
+## `pass_grade_deg` it is filled: the fill is the least that holds the profile to that grade,
+## sampled every `pass_grade_step` along the line, and is added under the pass's floor weight. A
+## pass whose approaches are already gentle gets no fill, so its ground is story 023's.
 ## A shape adds exactly 0 past its reach, so moving one changes the field only within its reach of
 ## where it was and where it went. The field holds no state that a query changes and draws its
 ## chance only from `seed_for` (`terrain/noise`, and `terrain/crag/<name>` for each crag), so it
@@ -29,6 +35,9 @@ var _knobs: PlaceTerrainKnobs = null
 var _shapes: Array[PlaceTerrainShape] = []
 var _adds: Array[PlaceTerrainShape] = []
 var _passes: Array[PlaceTerrainShape] = []
+# Each pass's fill along its line, every `pass_grade_step`, in `_passes` order.
+var _fills: Array[PackedFloat64Array] = []
+var _all_passes: PackedInt32Array = PackedInt32Array()
 # The noise: its strength, each layer's frequency, weight (summing to 1) and 32-bit seed.
 var _amp: float = 0.0
 var _freqs: PackedFloat64Array = PackedFloat64Array()
@@ -63,6 +72,9 @@ func _init(shapes: Array[PlaceTerrainShape], knobs: PlaceTerrainKnobs, base_heig
 		weight *= knobs.noise_gain
 	for k: int in _weights.size():
 		_weights[k] /= total
+	for k: int in _passes.size():
+		_fills.append(_grade(k))
+		_all_passes.append(k)
 
 
 ## Reads every terrain shape of `layout`: each line whose node metadata carries `shape`, then
@@ -93,7 +105,7 @@ static func shapes_from_layout(layout: PlaceLayout, knobs: PlaceTerrainKnobs, se
 
 ## Returns the ground's height at (`x`, `z`), metres.
 func height(x: float, z: float) -> float:
-	return _height_of(x, z, _adds, _passes)
+	return _height_of(x, z, _adds, _all_passes)
 
 
 ## Returns the height's rise per metre along x and z at (`x`, `z`), measured across
@@ -130,10 +142,10 @@ func sample_grid(origin_x: float, origin_z: float, step: float, count_x: int,
 		for shape: PlaceTerrainShape in _adds:
 			if z >= shape.min_z and z <= shape.max_z:
 				adds.append(shape)
-		var passes: Array[PlaceTerrainShape] = []
-		for shape: PlaceTerrainShape in _passes:
-			if z >= shape.min_z and z <= shape.max_z:
-				passes.append(shape)
+		var passes: PackedInt32Array = PackedInt32Array()
+		for k: int in _passes.size():
+			if z >= _passes[k].min_z and z <= _passes[k].max_z:
+				passes.append(k)
 		for i: int in count_x:
 			out[at] = _height_of(origin_x + i * step, z, adds, passes)
 			at += 1
@@ -143,6 +155,20 @@ func sample_grid(origin_x: float, origin_z: float, step: float, count_x: int,
 ## Returns the shapes, in order.
 func shapes() -> Array[PlaceTerrainShape]:
 	return _shapes.duplicate()
+
+
+## Returns the terrain knobs the field was made with.
+func knobs() -> PlaceTerrainKnobs:
+	return _knobs
+
+
+## Returns how much pass `pass_name`'s grade fills its line at `along` metres from its first point,
+## metres; 0 for no such pass.
+func fill_at(pass_name: StringName, along: float) -> float:
+	for k: int in _passes.size():
+		if _passes[k].shape_name == pass_name:
+			return _fill_of(k, along)
+	return 0.0
 
 
 ## Returns the base height, metres.
@@ -158,13 +184,55 @@ func noise(x: float, z: float) -> float:
 	return _amp * (clampf(total, 0.0, 1.0) - 0.5)
 
 
-func _height_of(x: float, z: float, adds: Array[PlaceTerrainShape],
-		passes: Array[PlaceTerrainShape]) -> float:
+func _height_of(x: float, z: float, adds: Array[PlaceTerrainShape], passes: PackedInt32Array) -> float:
+	return _base + _shaped(x, z, adds, passes) + noise(x, z)
+
+
+# The shapes' sum at (x, z), the passes `passes` (indices into `_passes`) pressed and filled on it.
+func _shaped(x: float, z: float, adds: Array[PlaceTerrainShape], passes: PackedInt32Array) -> float:
 	var sum: float = 0.0
 	for shape: PlaceTerrainShape in adds:
 		if x >= shape.min_x and x <= shape.max_x and z >= shape.min_z and z <= shape.max_z:
 			sum += shape.lift(x, z)
-	for shape: PlaceTerrainShape in passes:
+	for k: int in passes:
+		var shape: PlaceTerrainShape = _passes[k]
 		if x >= shape.min_x and x <= shape.max_x and z >= shape.min_z and z <= shape.max_z:
 			sum = shape.cut(x, z, sum)
-	return _base + sum + noise(x, z)
+			if k < _fills.size():
+				var weight: float = shape.pass_weight(x, z)
+				if weight > 0.0:
+					sum += weight * _fill_of(k, shape.nearest(x, z)[1])
+	return sum
+
+
+# Pass `k`'s fill along its line: the profile under it (the sum with the passes before it, pressed by
+# its saddle) raised to the least profile no steeper than `pass_grade_deg`, less the profile.
+func _grade(k: int) -> PackedFloat64Array:
+	var shape: PlaceTerrainShape = _passes[k]
+	var step: float = _knobs.pass_grade_step
+	var count: int = int(ceil(shape.length() / step)) + 1
+	var before: PackedInt32Array = PackedInt32Array()
+	for i: int in k:
+		before.append(i)
+	var under: PackedFloat64Array = PackedFloat64Array()
+	for i: int in count:
+		var at: Vector2 = shape.point_along(minf(i * step, shape.length()))
+		under.append(minf(_shaped(at.x, at.y, _adds, before), shape.height))
+	var rise: float = tan(deg_to_rad(_knobs.pass_grade_deg)) * step
+	var graded: PackedFloat64Array = under.duplicate()
+	for i: int in range(1, count):
+		graded[i] = maxf(graded[i], graded[i - 1] - rise)
+	for i: int in range(count - 2, -1, -1):
+		graded[i] = maxf(graded[i], graded[i + 1] - rise)
+	for i: int in count:
+		graded[i] -= under[i]
+	return graded
+
+
+func _fill_of(k: int, along: float) -> float:
+	var fill: PackedFloat64Array = _fills[k]
+	var at: float = clampf(along / _knobs.pass_grade_step, 0.0, float(fill.size() - 1))
+	var i: int = mini(int(at), fill.size() - 2)
+	if i < 0:
+		return fill[0] if fill.size() > 0 else 0.0
+	return lerpf(fill[i], fill[i + 1], at - i)

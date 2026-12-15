@@ -29,8 +29,9 @@
 ## - **Gap candidates** (story 013c). From the middle of each walkable edge (an edge of one
 ##   walkable collision triangle only), outward and level: walkable ground within `step_height` of
 ##   the edge's height, first found past `GAP_STEP` and within `GAP_REACH`, with the way clear at
-##   `GAP_CLEAR_HEIGHTS` and no walkable ground below the gap's middle down to 1 m under the
-##   place's lowest collision (below the fall-out height). One line a pair of builder calls,
+##   `GAP_CLEAR_HEIGHTS` and no walkable ground below the gap's middle (sought from 0.25 m above
+##   the higher of the two sides, story 024 ruling 10) down to 1 m under the place's lowest
+##   collision (below the fall-out height). One line a pair of builder calls,
 ##   naming both edges and the width.
 ##   Gaps from a part's walkable edge, or to a part's walkable ground, reach `PART_GAP_REACH`
 ##   (story 014 ruling 1); the parts stand at rest, each its own body on `LAYER_RIDE`.
@@ -328,7 +329,12 @@ func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, sta
 ## `reach` for a gap between two still floors and `part_reach` when a part is on either side
 ## (party movement story 016 passes Movement's figures). One dictionary a pair of builder calls
 ## and width: `text` (the report's line), `width`, `at` (the near edge's middle), `near` and `far`
-## (the two calls), `near_edge` and `far_edge` (each `[a, b]`). Order: by `text`.
+## (the two calls), `near_edge` and `far_edge` (each `[a, b]`), `near_face` and `far_face` (the two
+## edges' faces) and `below_face` (the first face straight below the gap's middle, too steep to
+## walk, or -1 for none), each an index into `triangles`. Order: by `text`.
+## The ray below the gap's middle starts 0.25 m above the higher of the two sides (the near
+## edge's middle and the far ground found), so on rising ground it starts over the surface
+## (place pipeline story 024, lead ruling 10).
 func gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, state: PhysicsDirectSpaceState3D,
 		mask: int, step_height: float, reach: float, part_reach: float) -> Array[Dictionary]:
 	var edges: Dictionary[String, Array] = {}
@@ -413,25 +419,23 @@ func gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, stat
 		var blocked: bool = false
 		for h: float in GAP_CLEAR_HEIGHTS:
 			blocked = blocked or _cast(state, mid + Vector3.UP * h, out, hi, reach_mask) < hi - 1e-3
-		var middle: Vector3 = mid + out * (hi * 0.5)
-		var below: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(middle + Vector3.UP * 0.25,
-				Vector3(middle.x, lowest - 1.0, middle.z), reach_mask)
-		below.hit_back_faces = true
-		var under: Dictionary = state.intersect_ray(below)
-		if blocked or (not under.is_empty() and (under["normal"] as Vector3).y > WALKABLE_Y):
+		if blocked:
 			continue
 		var hit: Dictionary = _ground_level(state, mid + out * (hi + GAP_STEP * 0.5), mid.y, reach_mask, step_height)
 		if hit.is_empty():
 			continue
-		var face: int = int(hit["face_index"])
-		var other: BuilderTriangle = null
-		var j: int = collision.bodies.find(hit["rid"])
-		if j >= 0 and face >= 0 and face < collision.face_sources[j].size():
-			other = triangles[collision.face_sources[j][face]]
-		elif bodies.has(hit["rid"]) and face >= 0 and face < bodies[hit["rid"]].size():
-			other = triangles[bodies[hit["rid"]][face]]
-		if other == null:
+		var middle: Vector3 = mid + out * (hi * 0.5)
+		var top: float = maxf(mid.y, (hit["position"] as Vector3).y)
+		var below: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+				Vector3(middle.x, top + 0.25, middle.z), Vector3(middle.x, lowest - 1.0, middle.z), reach_mask)
+		below.hit_back_faces = true
+		var under: Dictionary = state.intersect_ray(below)
+		if not under.is_empty() and (under["normal"] as Vector3).y > WALKABLE_Y:
 			continue
+		var far_face: int = _source_face(hit, collision, bodies)
+		if far_face < 0:
+			continue
+		var other: BuilderTriangle = triangles[far_face]
 		var far_edge: Array[Vector3] = _nearest_edge(other, mid + out * hi)
 		var labels: Array[String] = [near.call_label(), other.call_label()]
 		labels.sort()
@@ -441,7 +445,8 @@ func gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, stat
 		found[pair] = {"text": "rule 25: gap candidate %.2f m wide, nothing below: %s edge %s to %s edge %s" % [hi,
 				near.call_label(), edge_text(a, b), other.call_label(), edge_text(far_edge[0], far_edge[1])],
 				"width": hi, "at": mid, "near": near.call_label(), "far": other.call_label(),
-				"near_edge": [a, b], "far_edge": far_edge}
+				"near_edge": [a, b], "far_edge": far_edge, "near_face": row[0], "far_face": far_face,
+				"below_face": _source_face(under, collision, bodies) if not under.is_empty() else -1}
 	for body: RID in bodies:
 		PhysicsServer3D.free_rid(body)
 	shapes.clear()
@@ -514,6 +519,18 @@ func _no_kind(triangles: Array[BuilderTriangle]) -> void:
 		seen[tri.call_label()] = true
 		lines.append("rule 25: no ground kind on a walkable face: %s at %s" % [tri.call_label(),
 				PlaceBuilder.point_text((tri.a + tri.b + tri.c) / 3.0)])
+
+
+# The index into the builder's triangles of the face a ray `hit` struck, in the cells' collision or
+# in a part's body of `bodies`, or -1.
+static func _source_face(hit: Dictionary, collision: PlaceCollisionBake, bodies: Dictionary[RID, PackedInt32Array]) -> int:
+	var face: int = int(hit["face_index"])
+	var j: int = collision.bodies.find(hit["rid"])
+	if j >= 0 and face >= 0 and face < collision.face_sources[j].size():
+		return collision.face_sources[j][face]
+	if bodies.has(hit["rid"]) and face >= 0 and face < bodies[hit["rid"]].size():
+		return bodies[hit["rid"]][face]
+	return -1
 
 
 # The hit of walkable ground under `at` within `step` of `level`, or an empty dictionary.

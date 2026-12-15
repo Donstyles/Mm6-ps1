@@ -5,7 +5,9 @@
 ## file written) lists the 0.40 m riser. AC-3: the gate court baked (a second engine process, as
 ## the owner bakes, into `user://`) lists no break, its `fall_out_height` is below every collision
 ## face and every walkable face has a kind. QA: a gap whose far side is more than `step_height`
-## higher is no gap; deep water is a place the party cannot stand, not a gap.
+## higher is no gap; deep water is a place the party cannot stand, not a gap. Place pipeline story
+## 024: lead ruling 9's rock exemptions, ruling 10's "under" ray from above the higher side, and the
+## terrain proving fixture baked (a second engine process) lists no break.
 ##
 ## The fixtures build in memory (builder, weld, cut, collision) as `place_nav_test.gd` does and cast
 ## in a scratch `World3D` whose bodies are freed in `after_each`. The figures are the shipped ones
@@ -27,6 +29,9 @@ const GATE_ROOT: String = "user://world_measure_gate_court"
 const GATE_PLACE: String = "gate_court"
 const BAKE_SECONDS: String = "180"
 const NO_BREAKS: String = "world measure: 0 breaks of rule 25"
+## Story 024's fixture, baked the same way.
+const TERRAIN_ROOT: String = "user://world_measure_terrain_proving"
+const TERRAIN_PLACE: String = "terrain_proving"
 ## The deep water's samples that would be standing ground were it not `cannot_stand`: it lies
 ## 0.5 m below the stone, so the body (from `step_height` up, 0.4 m across) clears the stone's
 ## edges over its middle 1 m only: 4 columns of 32 at `sample_step` 0.25 m.
@@ -40,6 +45,15 @@ const WORN_GOING: float = 0.5
 const WORN_SUM: float = 0.005
 const WORN_PLUMB_Y: float = 1e-3
 
+## Lead ruling 9's fixtures: a ramp between `max_slope` and Decision 6's 60 degrees, and the rise of
+## a face under a gap over its 2 m run, steeper than 60 degrees (about 68).
+const RAMP_DEG: float = 45.0
+const STEEP_BELOW_RISE: float = 5.0
+## Lead ruling 10's fixture: the far floor's rise over the near floor (under `step_height` 0.4), and
+## the height of a walkable floor in the gap, above the near edge's ray start (0.25 m) and above
+## the near edge's ground probe (`step_height` up), under the far side's ray start (0.35 + 0.25).
+const FAR_RISE: float = 0.35
+const BETWEEN_HEIGHT: float = 0.5
 ## The AC-1 fixture's breaks, and the same fixed (each exactly at its limit: AC-2).
 const BROKEN: Dictionary = {"passage_width": 0.9, "door_height": 1.9, "riser": 0.45, "slope": 42.0,
 		"platform": 1.4, "gap": 3.0, "mover_gap": 4.0, "arrival_on_part": true, "no_kind": true}
@@ -258,6 +272,85 @@ func test_deep_water_is_a_place_the_party_cannot_stand_and_not_a_gap() -> void:
 			"the water's samples are not standing ground: %d against %d" % [standing, _standing(all_kinds)])
 
 
+# --- place pipeline story 024, lead ruling 9: steep terrain rock is a wall on purpose -------------
+
+func test_a_rock_face_of_45_degrees_touching_reached_ground_is_not_listed() -> void:
+	# Arrange
+	var builder: PlaceBuilder = _floor_and_ramp(RAMP_DEG, PlaceWorldMeasureCheck.ROCK_KIND)
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(2, 0, 2))])
+	# Assert
+	assert_eq(check.findings, PackedStringArray(), "a rock face is no slope break")
+
+
+func test_a_kit_ramp_of_45_degrees_touching_reached_ground_is_still_listed() -> void:
+	# Arrange
+	var builder: PlaceBuilder = _floor_and_ramp(RAMP_DEG, &"stone")
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(2, 0, 2))])
+	# Assert
+	assert_eq(check.findings.size(), 1, "one line, the ramp: %s" % [check.findings])
+	assert_true("\n".join(check.findings).contains("walked slope 45.0 degrees"), "the stone ramp is listed: %s"
+			% [check.findings])
+
+
+func test_a_kit_gap_between_stone_floors_is_still_listed() -> void:
+	# Arrange
+	var builder: PlaceBuilder = _gap_floors(&"stone", &"")
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(2, 0, 2))])
+	# Assert
+	assert_eq(check.findings.size(), 1, "one line, the gap: %s" % [check.findings])
+	assert_true("\n".join(check.findings).contains("gap 2.00 m wide"), "the stone gap is listed: %s" % [check.findings])
+
+
+func test_a_gap_between_two_rock_edges_is_not_listed() -> void:
+	# Arrange
+	var builder: PlaceBuilder = _gap_floors(PlaceWorldMeasureCheck.ROCK_KIND, &"")
+	# Act
+	var check: PlaceWorldMeasureCheck = _run(builder, _figures(), [_arrival("road", Vector3(2, 0, 2))])
+	# Assert
+	assert_eq(check.findings, PackedStringArray(), "a gap between rock faces is no gap break")
+
+
+func test_a_gap_over_rock_too_steep_to_walk_is_not_listed_and_over_stone_is() -> void:
+	# Arrange
+	var over_rock: PlaceBuilder = _gap_floors(&"stone", PlaceWorldMeasureCheck.ROCK_KIND)
+	var over_stone: PlaceBuilder = _gap_floors(&"stone", &"stone")
+	# Act
+	var rock_check: PlaceWorldMeasureCheck = _run(over_rock, _figures(), [_arrival("road", Vector3(2, 0, 2))])
+	var stone_check: PlaceWorldMeasureCheck = _run(over_stone, _figures(), [_arrival("road", Vector3(2, 0, 2))])
+	# Assert
+	assert_eq(rock_check.findings, PackedStringArray(), "a gap with rock below is no gap break")
+	assert_eq(stone_check.findings.size(), 1, "the gap over a steep stone face is listed: %s" % [stone_check.findings])
+
+
+# --- place pipeline story 024, lead ruling 10: the "under" ray starts above the higher side --------
+
+func test_a_gap_to_a_higher_far_side_over_a_walkable_floor_is_not_listed_and_with_nothing_below_is() -> void:
+	# Arrange
+	var over_floor: PlaceBuilder = _rising_gap(true)
+	var over_nothing: PlaceBuilder = _rising_gap(false)
+	# Act
+	var floor_check: PlaceWorldMeasureCheck = _run(over_floor, _figures(), [_arrival("road", Vector3(2, 0, 2))])
+	var floor_lines: String = "\n".join(floor_check.findings)
+	var open_check: PlaceWorldMeasureCheck = _run(over_nothing, _figures(), [_arrival("road", Vector3(2, 0, 2))])
+	var open_lines: String = "\n".join(open_check.findings)
+	# Assert
+	assert_false(floor_lines.contains("gap"), "the floor in the gap is ground below: %s" % floor_lines)
+	assert_true(open_lines.contains("gap 2.00 m wide"), "with nothing below the gap is listed: %s" % open_lines)
+
+
+func test_the_terrain_proving_fixture_baked_lists_no_break_of_rule_25() -> void:
+	# Arrange / Act
+	var output: String = _baked_output(TERRAIN_ROOT, TERRAIN_PLACE)
+	if output.is_empty():
+		return
+	# Assert
+	assert_true(output.contains(NO_BREAKS), "the check ran and listed nothing")
+	assert_false(output.contains("world measure: cell"), "no break of rule 25")
+
+
 # --- AC-3 ----------------------------------------------------------------------------------------
 
 func test_the_gate_court_baked_lists_no_break_its_fall_out_height_is_below_every_face_and_every_walkable_face_has_a_kind() -> void:
@@ -400,6 +493,46 @@ func _arrivals(m: Dictionary) -> Array[PlacementInfo]:
 	return [_arrival("road", Vector3(2, 0, 2)), _arrival("rider", rider)] as Array[PlacementInfo]
 
 
+## An 8 m stone floor (x 0 to 8, z 0 to 8) and a ramp of `kind` at `degrees`, 2 m wide and 2 m
+## long in plan, rising north from the floor's north edge at x 2 to 4.
+func _floor_and_ramp(degrees: float, kind: StringName) -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.ground(&"stone")
+	_floor(builder, Vector3(0, 0, 0), Vector3(8, 0, 8))
+	builder.ground(kind)
+	var rise: float = 2.0 * tan(deg_to_rad(degrees))
+	builder.quad(SHADER, Vector3(2, 0, 8), Vector3(4, 0, 8), Vector3(4, rise, 10), Vector3(2, rise, 10), Vector3(0, 1, -1))
+	assert_eq(builder.errors(), PackedStringArray(), "the ramp fixture builds")
+	return builder
+
+
+## Two 8 m floors of `kind` 2 m apart along x at one level; when `below` is a kind, a face of it
+## under the gap too steep to walk (`STEEP_BELOW_RISE` over the 2 m between the floors).
+func _gap_floors(kind: StringName, below: StringName) -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.ground(kind)
+	_floor(builder, Vector3(0, 0, 0), Vector3(8, 0, 8))
+	_floor(builder, Vector3(10, 0, 0), Vector3(18, 0, 8))
+	if below != &"":
+		builder.ground(below)
+		_floor(builder, Vector3(8, -1.0 - STEEP_BELOW_RISE, 0), Vector3(10, -1.0, 8))
+	assert_eq(builder.errors(), PackedStringArray(), "the gap fixture builds")
+	return builder
+
+
+## Two 8 m stone floors 2 m apart along x, the far one `FAR_RISE` higher; when `between`, a stone
+## floor fills the gap at `BETWEEN_HEIGHT`.
+func _rising_gap(between: bool) -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.ground(&"stone")
+	_floor(builder, Vector3(0, 0, 0), Vector3(8, 0, 8))
+	_floor(builder, Vector3(10, FAR_RISE, 0), Vector3(18, FAR_RISE, 8))
+	if between:
+		_floor(builder, Vector3(8, BETWEEN_HEIGHT, 0), Vector3(10, BETWEEN_HEIGHT, 8))
+	assert_eq(builder.errors(), PackedStringArray(), "the rising gap fixture builds")
+	return builder
+
+
 ## Two 8 m stone floors 2 m apart, the far one `rise` higher.
 func _two_floors(rise: float) -> PlaceBuilder:
 	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
@@ -482,14 +615,20 @@ func _gate_dir() -> String:
 
 ## The gate court baked by a second engine process into `user://`; "" (failing) when it failed.
 func _gate_court_output() -> String:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(GATE_ROOT))
+	return _baked_output(GATE_ROOT, GATE_PLACE)
+
+
+## `place` baked by a second engine process into `root` under `user://`; "" (failing) when it failed.
+func _baked_output(root: String, place: String) -> String:
+	var dir: String = root + "/" + place
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root))
 	var args: Array[String] = [BAKE_SECONDS, OS.get_executable_path(), "--headless", "--fixed-fps", "60",
 			"--path", ProjectSettings.globalize_path("res://"), "-s", "res://tools/bake_place.gd", "--",
-			"--place", GATE_PLACE, "--out", _gate_dir()]
+			"--place", place, "--out", dir]
 	var out: Array = []
 	var code: int = OS.execute("timeout", args, out, true)
 	var text: String = "\n".join(out)
-	if code != 0 or not FileAccess.file_exists(_gate_dir() + "/manifest.res"):
-		fail("the gate court bake failed (%d):\n%s" % [code, text])
+	if code != 0 or not FileAccess.file_exists(dir + "/manifest.res"):
+		fail("the %s bake failed (%d):\n%s" % [place, code, text])
 		return ""
 	return text

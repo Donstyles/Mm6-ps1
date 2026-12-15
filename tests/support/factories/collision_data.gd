@@ -30,6 +30,7 @@ static func ground_kind_rows() -> Array:
 		{"id": "wood", "footfall": null, "wade": false, "cannot_stand": false},
 		{"id": "wade", "footfall": null, "wade": true, "cannot_stand": false},
 		{"id": "deep_water", "footfall": null, "wade": false, "cannot_stand": true},
+		{"id": "rock", "footfall": null, "wade": false, "cannot_stand": false},
 	]
 
 

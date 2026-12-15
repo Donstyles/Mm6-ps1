@@ -1,0 +1,93 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_proot"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_pknob"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_pmark"]
+[ext_resource type="Script" path="res://tools/place/layout/place_line.gd" id="4_pline"]
+
+[sub_resource type="Resource" id="Resource_sunyaw"]
+script = ExtResource("2_pknob")
+name = &"sun_yaw"
+value = 135.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_sunpitch"]
+script = ExtResource("2_pknob")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[sub_resource type="Curve3D" id="Curve3D_spine"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 64, 0, -10, 0, 0, 0, 0, 0, 0, 64, 0, 74),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_saddle"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 26, 0, 32, 0, 0, 0, 0, 0, 0, 102, 0, 32),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_scarp"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 10, 0, 50, 0, 0, 0, 0, 0, 0, 40, 0, 50),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="layout" type="Node3D"]
+script = ExtResource("1_proot")
+place_name = &"terrain_proving"
+place_seed = 2424
+knobs = Array[ExtResource("2_pknob")]([SubResource("Resource_sunyaw"), SubResource("Resource_sunpitch")])
+
+[node name="spine" type="Path3D" parent="."]
+editor_description = "The ridge: north to south across the place, 14 m high and 40 m wide."
+curve = SubResource("Curve3D_spine")
+script = ExtResource("4_pline")
+metadata/shape = "ridge"
+metadata/width = 40.0
+metadata/height = 14.0
+metadata/falloff = 1.0
+
+[node name="saddle" type="Path3D" parent="."]
+editor_description = "The pass: west to east over the ridge, its saddle 6 m up, its floor 5 m wide, earth underfoot. Its approaches are graded."
+curve = SubResource("Curve3D_saddle")
+script = ExtResource("4_pline")
+metadata/shape = "pass"
+metadata/width = 10.0
+metadata/height = 6.0
+metadata/falloff = 0.5
+metadata/ground = "earth"
+
+[node name="scarp" type="Path3D" parent="."]
+editor_description = "A short cliff in the north-west, 5 m high, its top to the south, leaning out 1 m."
+curve = SubResource("Curve3D_scarp")
+script = ExtResource("4_pline")
+metadata/shape = "cliff"
+metadata/width = 10.0
+metadata/height = 5.0
+metadata/falloff = 0.4
+metadata/overhang = 1.0
+
+[node name="tor" type="Marker3D" parent="."]
+editor_description = "A crag in the south-east: 6 m of broken ledges, 24 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 0, 50)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/shape = "crag"
+metadata/width = 24.0
+metadata/height = 6.0
+metadata/falloff = 1.0
+
+[node name="arrival" type="Marker3D" parent="."]
+editor_description = "Where a test arrives: west of the ridge, looking east along the pass."
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 14, 0, 32)
+script = ExtResource("3_pmark")
+id = "terrain_proving/arrival/start"
+kind = &"arrival"

@@ -18,6 +18,7 @@
 		"gate_frame": {"triangles": 240, "per": "piece"},
 		"gate_lattice": {"triangles": 480, "per": "piece"},
 		"portcullis": {"triangles": 400, "per": "piece"},
-		"drawbridge": {"triangles": 670, "per": "piece"}
+		"drawbridge": {"triangles": 670, "per": "piece"},
+		"terrain_cell": {"triangles": 8000, "per": "cell"}
 	}
 }

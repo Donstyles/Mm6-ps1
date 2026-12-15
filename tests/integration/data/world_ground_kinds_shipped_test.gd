@@ -16,3 +16,15 @@ func test_the_shipped_file_loads_clean_with_the_starting_rows() -> void:
 		found.append({"id": String(kind.id), "footfall": null if not kind.footfall_set else String(kind.footfall),
 				"wade": kind.wade, "cannot_stand": kind.cannot_stand})
 	assert_eq(str(found), str(CollisionData.ground_kind_rows()))
+
+
+# Place pipeline story 024, lead ruling 6: a kind the terrain lays on its own (`rock` on a steep
+# face, `grass` where no shape names one) must have a shipped row; a missing row is a fault.
+func test_every_kind_the_terrain_lays_on_its_own_has_a_shipped_row() -> void:
+	var catalog: DataCatalog = DataCatalog.new(ResDataSource.new(), Log.new(RecordingLogSink.new()), false)
+	catalog.load_all("res://assets/data", RealSchemas.all())
+	var ids: Array[StringName] = []
+	for kind: GroundKind in catalog.records(CollisionSchema.GROUND_KINDS):
+		ids.append(kind.id)
+	for wanted: StringName in [PlaceTerrainMesh.ROCK, PlaceTerrainMesh.DEFAULT_GROUND] as Array[StringName]:
+		assert_true(ids.has(wanted), "'%s' has a row in world_ground_kinds.json: %s" % [wanted, ids])
