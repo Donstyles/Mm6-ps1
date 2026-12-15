@@ -1,7 +1,9 @@
 ## The CI check on part ids (ADR-0001 Decision 8 and Key Interfaces): reads the text of the place
-## scripts and fails every call that makes a part (`CALLS`: `part(`, and the kit gate's
-## `gate_lattice(`, `portcullis(` and `drawbridge(`, place pipeline story 046, whose first argument
-## is the part's id) whose first argument is not one of the two accepted forms:
+## scripts and fails every call that makes a part (`CALLS`: `part(`, the kit gate's
+## `gate_lattice(`, `portcullis(` and `drawbridge(`, place pipeline story 046, and the kit
+## mechanisms' `lift(`, `door(`, `rotating_bridge(`, `plate(`, `lever(` and `counterweight(`, story
+## 051 lead ruling 6, each taking the part's id first) whose first argument is not one of the two
+## accepted forms:
 ## - a string literal: `part("gorge/lift/east", ...)`;
 ## - a mark's id plus a literal: `part(layout.mark_id(&"east_lift") + "/cage", ...)`, the
 ##   argument of `mark_id` a `&"..."` or `"..."` literal and the suffix a `"..."` literal starting
@@ -20,7 +22,8 @@ extends RefCounted
 const PLACES_DIR: String = "res://tools/places"
 
 ## The calls that make a part, each taking the part's id first.
-const CALLS: Array[String] = ["part", "gate_lattice", "portcullis", "drawbridge"]
+const CALLS: Array[String] = ["part", "gate_lattice", "portcullis", "drawbridge", "lift", "door",
+		"rotating_bridge", "plate", "lever", "counterweight"]
 
 const _LITERAL: String = "\"[^\"\\\\\\n]*\""
 const _IDENT: String = "[A-Za-z_][A-Za-z0-9_]*"

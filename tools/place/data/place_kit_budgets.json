@@ -25,6 +25,9 @@
 		"cliff_face": {"triangles": 1200, "per": "ten_metres"},
 		"lift": {"triangles": 3200, "per": "piece"},
 		"door": {"triangles": 260, "per": "piece"},
-		"rotating_bridge": {"triangles": 800, "per": "piece"}
+		"rotating_bridge": {"triangles": 800, "per": "piece"},
+		"plate": {"triangles": 240, "per": "piece"},
+		"lever": {"triangles": 120, "per": "piece"},
+		"counterweight": {"triangles": 900, "per": "piece"}
 	}
 }

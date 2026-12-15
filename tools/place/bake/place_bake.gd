@@ -8,7 +8,7 @@
 ## from the builder triangles of step 5, Decision 14; story 012), navigation per size class with the
 ## rule-25 report and the arrival check (Decision 15; story 013b), each part's shape from the same
 ## triangles (Decision 8; story 014), the marks set on the ground and the placement checks
-## (Decisions 3 and 7; story 015), the world's measure (Movement rule 25 and AC-27; party movement
+## (Decisions 3 and 7; story 015), the trigger checks (story 051, `PlaceTriggerStep`), the world's measure (Movement rule 25 and AC-27; party movement
 ## story 016, `PlaceWorldMeasureCheck`), the route graph of the layers and joins (`routes`, story
 ## 020), the haze cuts (6), the other `s` splits (7) with the check that no seen triangle keeps a buried corner's own light, the two
 ## shadow tones, the haze colour (8), the cells (9), the pieces (ADR-0020 Decision 1; story 068), the route graph per size class (`route_classes`, Decision 6; story 069), the report's route reach and job frames over it (story 081), the visibility table (Decision 2; story 021) and each part's scene (story 014). `steps()`
@@ -23,7 +23,7 @@ extends RefCounted
 const TOOL_VERSION: String = PlaceManifestWriter.TOOL_VERSION
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"proxy_fit", &"ids", &"weld", &"open_edges", &"cut", &"rooms", &"light", &"cavity",
-		&"sun_split_walkable", &"collision", &"nav", &"zones", &"part_shapes", &"snap", &"placement_checks", &"world_measure", &"routes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
+		&"sun_split_walkable", &"collision", &"nav", &"zones", &"part_shapes", &"snap", &"placement_checks", &"triggers", &"world_measure", &"routes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
 		&"haze_colour", &"cells", &"pieces", &"route_classes", &"route_reach", &"visibility", &"parts"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
@@ -43,7 +43,7 @@ static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepProxyFit.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepOpenEdges.new(), PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
 			PlaceBakeSteps.StepCavity.new(), PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(), PlaceBakeSteps.StepZones.new(),
-			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(),
+			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(), PlaceTriggerStep.new(),
 			PlaceWorldMeasureStep.new(), PlaceBakeSteps.StepRoutes.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
 			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new(), PlaceBakeSteps.StepPieces.new(),

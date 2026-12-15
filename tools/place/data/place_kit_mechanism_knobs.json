@@ -36,6 +36,22 @@
 		"deck_arc_sides": 8,
 		"pier_width": 1.2,
 		"landing_gap": 0.05,
-		"bridge_turn": 90
+		"bridge_turn": 90,
+		"plate_sink": 0.05,
+		"plate_thick": 0.08,
+		"plate_gap": 0.03,
+		"plate_kerb": 0.15,
+		"plate_ground": "stone",
+		"lever_post": 0.12,
+		"lever_pivot": 0.7,
+		"lever_bar": 0.04,
+		"lever_gap": 0.03,
+		"lever_throw": 60,
+		"use_reach": 0.75,
+		"use_lift": 0.02,
+		"use_ground_reach": 0.1,
+		"weight_gap": 0.08,
+		"weight_head": 0.3,
+		"pair_tolerance": 0.01
 	}
 }

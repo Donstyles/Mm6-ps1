@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Part id check (ADR-0001 Decision 8 and Key Interfaces; place pipeline story 005): every `part(`
-# call in the place scripts, tools/places/**/*.gd, takes a string literal id or
+# call in the place scripts, tools/places/**/*.gd, and every kit call that makes a part with its id
+# first (PartIdScan.CALLS: the gate's leaves, story 046; lift, door, rotating_bridge, plate, lever,
+# counterweight, story 051), takes a string literal id or
 # `layout.mark_id(&"mark") + "/..."`, never a variable, a `%` format or a `str()` call. Prints each
 # refused call as file:line; exit 1 if any, 0 on a clean tree, 3 when the engine could not run
 # the scan. The scan itself is tools/place/ids/part_id_scan.gd, which the unit tests also drive.

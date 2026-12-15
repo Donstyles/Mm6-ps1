@@ -267,6 +267,32 @@ func test_a_lift_a_door_and_a_rotating_bridge_alone_have_no_crack_and_no_buried_
 			_assert_lit(bridge_builder, "the rotating bridge")
 
 
+func test_a_plate_a_lever_and_a_counterweight_alone_have_no_crack_and_no_buried_light() -> void:
+	# Story 051 lead ruling 1: the triggers pass the kit's crack and light tests, parts and all.
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceKitMechanismKnobs = PlaceKitMechanismKnobs.read_file(PlaceKitMechanismKnobs.FILE, problems)
+	assert_eq(problems.size(), 0, "the shipped mechanism knobs read clean: %s" % [problems])
+	for place_seed: int in SEEDS:
+		var plate_builder: PlaceBuilder = _builder(place_seed)
+		_ground(plate_builder, Rect2(-4, -4, 8, 8))
+		PlaceKitPlate.new(knobs, _budgets()).plate("kit/plate", plate_builder, Transform3D.IDENTITY,
+				{"width": 1.0, "depth": 1.0})
+		_assert_no_crack(plate_builder, "the plate, seed %d" % place_seed)
+		var lever_builder: PlaceBuilder = _builder(place_seed)
+		_ground(lever_builder, Rect2(-4, -4, 8, 8))
+		PlaceKitLever.new(knobs, _budgets()).lever("kit/lever", lever_builder, Transform3D.IDENTITY, {})
+		_assert_no_crack(lever_builder, "the lever, seed %d" % place_seed)
+		var weight_builder: PlaceBuilder = _builder(place_seed)
+		_ground(weight_builder, Rect2(-4, -4, 8, 8))
+		PlaceKitCounterweight.new(knobs, _budgets()).counterweight("kit/counterweight", weight_builder,
+				Transform3D.IDENTITY, {"width": 0.8, "depth": 0.6, "height": 0.8, "drop": 4.0, "partner": "kit/lift"})
+		_assert_no_crack(weight_builder, "the counterweight, seed %d" % place_seed)
+		if place_seed == PLACE_SEED:
+			_assert_lit(plate_builder, "the plate")
+			_assert_lit(lever_builder, "the lever")
+			_assert_lit(weight_builder, "the counterweight")
+
+
 # Lays level ground over `area` (x, z) at height 0 in 2 m squares, as a terrain lies under rock.
 func _ground(builder: PlaceBuilder, area: Rect2) -> void:
 	var step: float = 2.0

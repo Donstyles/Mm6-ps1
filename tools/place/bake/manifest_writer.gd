@@ -73,6 +73,9 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 	if context.has_value(&"climbs"):
 		var climbs: Array[PlacementInfo] = context.value(&"climbs")
 		manifest.placements.append_array(climbs)
+	if context.has_value(&"triggers"):
+		var triggers: Array[PlacementInfo] = context.value(&"triggers")
+		manifest.placements.append_array(triggers)
 	if context.has_value(&"joins"):
 		manifest.joins = context.value(&"joins")
 	if context.has_value(&"pieces"):

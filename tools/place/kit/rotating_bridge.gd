@@ -43,6 +43,13 @@ func kind() -> StringName:
 	return KIND
 
 
+## Builds a rotating bridge, part `part_id`, with `builder` in `frame` sized by `params`, at NEAR: the call a
+## place script makes, the id first so the part id check reads it (`PartIdScan`, story 051 lead
+## ruling 6). Returns how many triangles it made.
+func rotating_bridge(part_id: String, builder: PlaceBuilder, frame: Transform3D, params: Dictionary) -> int:
+	return build(builder, frame, params, Detail.NEAR, StringName(part_id))
+
+
 ## Returns the last bridge's landing directions in the place's space, flat unit vectors from the
 ## pier's axis: the two at rest, then the two turned.
 func last_ends() -> PackedVector3Array:

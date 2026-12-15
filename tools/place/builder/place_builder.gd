@@ -75,6 +75,8 @@ var _cavity_strength: float = -1.0
 # mark: a Callable(StringName) -> Transform3D, `PlaceLayout.anchor` in a bake (`set_mark_reader`).
 var _layers: PlaceLayers = PlaceLayers.new()
 var _climbs: Array[PlacementInfo] = []
+# The trigger placements the kit's plates, levers and counterweights declared (story 051).
+var _triggers: Array[PlacementInfo] = []
 var _test_only: bool = false
 var _mark_reader: Callable = Callable()
 # The zones and their boundaries (story 026), checked by the bake's `zones` step.
@@ -767,6 +769,33 @@ func climbs() -> Array[PlacementInfo]:
 	return _climbs
 
 
+## Declares part `part_id` a trigger of `kind` (place pipeline story 051 lead ruling 1: a plate, a
+## lever or a counterweight of the kit): a placement of that id and kind at `at`, its settings a
+## deep copy of `settings` (`{"drives": [{"part": <part id>, "pose": <pose name>}, ...], "mode": ...}`
+## and the kind's own). The bake's `triggers` step checks it once the parts are baked. Refused: an
+## empty id or kind, an id declared twice.
+func trigger(part_id: String, kind: StringName, at: Transform3D, settings: Dictionary) -> void:
+	_begin(&"trigger")
+	if part_id.is_empty() or kind == &"":
+		_refuse("a trigger needs a part id and a kind ('%s', '%s')" % [part_id, kind])
+		return
+	for info: PlacementInfo in _triggers:
+		if info.id == part_id:
+			_refuse("trigger '%s' is declared twice" % part_id)
+			return
+	var info: PlacementInfo = PlacementInfo.new()
+	info.id = part_id
+	info.kind = kind
+	info.transform = at
+	info.data = settings.duplicate(true)
+	_triggers.append(info)
+
+
+## Returns the trigger placements `trigger` declared, in the script's order.
+func triggers() -> Array[PlacementInfo]:
+	return _triggers
+
+
 # --- worn stone (story 087) ----------------------------------------------------------------------
 
 ## Hands the builder the worn-stone figures `knobs` (a growth state's row of
@@ -1160,6 +1189,12 @@ func current_room() -> StringName:
 ## when it is done.
 func current_tile() -> String:
 	return _tile
+
+
+## Returns the ground kind current for the triangles built next (`ground`), or `&""` for none: what
+## a kit piece that lays its own ground kind (a plate's top, story 051) makes current again after.
+func current_ground() -> StringName:
+	return _ground
 
 
 ## Returns every refusal, then each flight with too little head room (`WornStone.head_room`), then

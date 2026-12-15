@@ -30,7 +30,7 @@ const UNITS: Array[StringName] = [&"piece", &"square_metre_of_face", &"step", &"
 const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"tower", &"keep",
 		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_arch_span", &"rope_bridge", &"arcade", &"landing", &"terrace",
 		&"gate_frame", &"gate_lattice", &"portcullis", &"drawbridge", &"terrain_cell", &"rock_mass",
-		&"cliff_face", &"lift", &"door", &"rotating_bridge"]
+		&"cliff_face", &"lift", &"door", &"rotating_bridge", &"plate", &"lever", &"counterweight"]
 
 var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}

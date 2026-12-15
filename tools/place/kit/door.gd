@@ -42,6 +42,13 @@ func kind() -> StringName:
 	return KIND
 
 
+## Builds a door, part `part_id`, with `builder` in `frame` sized by `params`, at NEAR: the call a
+## place script makes, the id first so the part id check reads it (`PartIdScan`, story 051 lead
+## ruling 6). Returns how many triangles it made.
+func door(part_id: String, builder: PlaceBuilder, frame: Transform3D, params: Dictionary) -> int:
+	return build(builder, frame, params, Detail.NEAR, StringName(part_id))
+
+
 ## Returns the last door's clear opening with the slab open: metres across (from the open slab's
 ## face to the far jamb) and high (floor to head).
 func last_clear() -> Vector2:
