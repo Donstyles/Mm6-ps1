@@ -221,6 +221,27 @@ func test_rock_masses_and_a_cliff_with_its_ledge_on_the_ground_have_no_crack_and
 		_assert_lit(builder, "the rocks and the cliff, seed %d" % place_seed)
 
 
+func test_a_stone_bridge_and_a_rope_bridge_alone_have_no_crack_and_no_buried_light() -> void:
+	# Story 045 lead ruling 3: kit masonry is checked by baking it; the rope bridge too.
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceKitBridgeKnobs = PlaceKitBridgeKnobs.read_file(PlaceKitBridgeKnobs.FILE, problems)
+	assert_eq(problems.size(), 0, "the shipped bridge knobs read clean: %s" % [problems])
+	for place_seed: int in SEEDS:
+		var stone_builder: PlaceBuilder = _builder(place_seed)
+		PlaceKitStoneBridge.new(knobs, _arch_knobs(), _budgets()).build(stone_builder, Transform3D.IDENTITY,
+				{"from": Vector3(-20, 15, 0), "to": Vector3(20, 15, 0),
+				"ground": func(_x: float, _z: float) -> float: return 0.0}, PlaceKitPiece.Detail.NEAR, &"kit/bridge")
+		_assert_no_crack(stone_builder, "the stone bridge, seed %d" % place_seed)
+		var rope_builder: PlaceBuilder = _builder(place_seed)
+		PlaceKitRopeBridge.new(knobs, _budgets()).build(rope_builder, Transform3D.IDENTITY,
+				{"from": Vector3(-20, 8, 10), "to": Vector3(20, 8, 10), "sag": 3.0}, PlaceKitPiece.Detail.NEAR,
+				&"kit/rope_bridge")
+		_assert_no_crack(rope_builder, "the rope bridge, seed %d" % place_seed)
+		if place_seed == PLACE_SEED:
+			_assert_lit(stone_builder, "the stone bridge")
+			_assert_lit(rope_builder, "the rope bridge")
+
+
 # Lays level ground over `area` (x, z) at height 0 in 2 m squares, as a terrain lies under rock.
 func _ground(builder: PlaceBuilder, area: Rect2) -> void:
 	var step: float = 2.0

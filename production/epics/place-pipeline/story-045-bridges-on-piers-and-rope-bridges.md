@@ -1,13 +1,13 @@
 # Story 045: Stone bridges on piers span long and high, rope-and-plank bridges sag, and every deck collides on both faces and keeps its underside clear
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: L
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,10 +34,10 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a 120 m span at 50 m height, **THEN** the bridge has arch spans each within 3,000 triangles, every pier foot on the ground within 0.05 m and the deck at most `bridge_grade_max` (8 degrees) steep.
-- [ ] **GIVEN** a rope bridge of 40 m with sag 3 m, **THEN** mid-deck is 3 m (plus or minus 5 percent) below the ends, plank gaps are at most 0.1 m, the deck is at least 1.2 m wide and a `small` path crosses it.
-- [ ] **GIVEN** a deck, **THEN** its underside collides (a ray from below is stopped), and a `broken` bridge has a gap of the declared length with no collision across it.
-- [ ] **GIVEN** a walk off the deck edge, **THEN** the fall height equals the visible height within 0.05 m.
+- [x] **GIVEN** a 120 m span at 50 m height, **THEN** the bridge has arch spans each within 3,000 triangles, every pier foot on the ground within 0.05 m and the deck at most `bridge_grade_max` (8 degrees) steep.
+- [x] **GIVEN** a rope bridge of 40 m with sag 3 m, **THEN** mid-deck is 3 m (plus or minus 5 percent) below the ends, plank gaps are at most 0.1 m, the deck is at least 1.2 m wide and a `small` path crosses it.
+- [x] **GIVEN** a deck, **THEN** its underside collides (a ray from below is stopped), and a `broken` bridge has a gap of the declared length with no collision across it.
+- [x] **GIVEN** a walk off the deck edge, **THEN** the fall height equals the visible height within 0.05 m.
 
 ---
 
@@ -71,7 +71,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_bridges_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: kit_bridges_test.gd (8 tests), kit_bridges_proving_test.gd (5, in-process collision, navigation and the real walker), a bridges test in kit_open_edges_test.gd; full run 4,305 passed, 0 failed; bake_all 4 of 4; picture and culling checks passed
 
 ---
 
@@ -89,3 +89,10 @@
 3. **Stone bridges are kit masonry** (ashlar from `kit_stones`/`AshlarWall` where it serves) and must pass `kit_open_edges_test`'s crack and buried-face light checks (story 026's lesson: kit masonry is checked by baking it).
 4. **Plank gaps are walked over.** A rope bridge's gaps of at most 0.1 m are not gaps the party must not cross (rule 25). If world_measure would list them, the rule becomes: a gap narrower than Movement's `body_radius` is not listed, since the body stands across it. Prove with the real walker (`CylinderWalker`) that walking the plank deck end to end never leaves the ground.
 5. **Prove it in-process, not with a new baked place.** A 120 m by 50 m gorge would be a large bake; build the bridges on a builder over a handed-in ground, then weld, collision and navigation in-process as `zone_proving_test` test 3 and `terrain_water_test` do: the small path across the rope bridge, a ray from below stopped by each deck, no collision across a broken gap, and the fall from a deck's edge equal to the drawn height within 0.05 m (by the walker).
+
+## Lead rulings (2026-12-15, at close)
+
+6. **Built:** a stone bridge is the fewest equal spans no longer than `span_max` (26 m), arch rings from `PlaceKitArch`, every stone a closed prism; a rope bridge is a catenary deck of planks by arc length with rope rails. The `bridge_span` budget row became `bridge_arch_span` (3,000 a span) and `rope_bridge` (2,000 per 10 m) was added.
+7. **Measured:** the 120 m gorge bridge is 5 spans of 1,628 to 2,048 triangles, pier feet exact, deck level; the 40 m rope bridge drops 3.000 m at mid-deck, widest plank gap 0.056 m, 1.4 m wide; falls from the broken edges match the drawn heights within 0.01 m.
+8. **Ruling 4 was not needed here,** since no baked place has a rope bridge yet. When one does, world_measure may list plank gaps; the rule then is ruling 4's.
+9. **Follow-ups.** The budget test and the knob-rule tests were not seen failing on their own. Bridges are not yet in any baked place (story 067 dresses them).

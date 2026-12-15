@@ -6,7 +6,8 @@
 ## Every kind in `KINDS` is required and no other; `triangles` must be a number above 0 and `per`
 ## one of `UNITS`. A piece's measure (`PlaceKitPiece.measure`) counts its units: square metres of face
 ## for a wall (each broad face counted), steps for a stair, tens of metres for a rampart, bays for an
-## arcade (story 042), square metres of laid face for a stair's landings and plinths and for a
+## arcade (story 042), arch spans for a stone bridge (`bridge_arch_span`, each span held to it too) and
+## tens of metres for a rope bridge (story 045), square metres of laid face for a stair's landings and plinths and for a
 ## terrace's earth (story 043), and 1 for a kind budgeted per piece (a gate's frame and each of its
 ## leaves, story 046, among them). A terrain's
 ## triangles are budgeted per bake cell (`terrain_cell`, story 024), held by `PlaceBuilder.terrain`.
@@ -24,10 +25,10 @@ const FILE: String = "res://tools/place/data/place_kit_budgets.json"
 const SCHEMA: int = 1
 ## The units a budget may be counted in.
 const UNITS: Array[StringName] = [&"piece", &"square_metre_of_face", &"step", &"ten_metres", &"bay",
-		&"cell"]
+		&"cell", &"span"]
 ## Every kind of kit piece the file must budget.
 const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"tower", &"keep",
-		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_span", &"arcade", &"landing", &"terrace",
+		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_arch_span", &"rope_bridge", &"arcade", &"landing", &"terrace",
 		&"gate_frame", &"gate_lattice", &"portcullis", &"drawbridge", &"terrain_cell", &"rock_mass",
 		&"cliff_face"]
 

@@ -282,7 +282,7 @@ func test_the_shipped_budgets_and_wall_row_read_clean_with_the_story_figures() -
 		return
 	var expected: Dictionary = {&"wall": 40, &"arch": 600, &"column": 200, &"stair_step": 360, &"tower": 6500,
 			&"keep": 15000, &"rampart": 800, &"small_house": 1200, &"medium_house": 2500,
-			&"large_house": 4500, &"bridge_span": 3000}
+			&"large_house": 4500, &"bridge_arch_span": 3000}
 	for kind: StringName in expected:
 		assert_eq(budgets.triangles_per(kind), float(expected[kind]), "%s's budget" % kind)
 	assert_eq(budgets.per(&"wall"), &"square_metre_of_face", "a wall is budgeted by its face")
