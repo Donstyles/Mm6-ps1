@@ -85,3 +85,17 @@
 - Depends on: `production/epics/place-pipeline/story-014-parts-moving-and-baked.md`
 - Depends on: `production/epics/place-pipeline/story-051-plates-levers-counterweights.md`
 - Unlocks: `story-053-puzzle-solvable-and-never-stuck.md`, `story-054-puzzle-state-drives-parts.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **The builder call.** `builder.puzzle(id) -> PlacePuzzleDecl` (`tools/place/builder/puzzle.gd`), chainable: `.element(id)`, `.state(var, values)`, `.rule(when, then)`, `.goal(conditions)`. Each returns the declaration. `builder.puzzles()` answers them in call order.
+2. **The shapes, kept small so story 053 can search them.**
+   - `state(var, values)`: `values` is a non-empty list of distinct names; the first is the start value. Variable names are unique within the puzzle.
+   - `rule(when, then)`: `when` is `{"element": id, "pose": name}` with an optional `"if": {var: value}`; the event is "this trigger's part arrives at this pose" (a plate `down`/`rest`, a lever `on`/`off`, from story 051). `then` is `{"set": {var: value}, "move": {part_id: pose}}`, either key optional but not both empty.
+   - `goal(conditions)`: `{var: value}`, all must hold. Exactly one goal per puzzle.
+3. **What the bake refuses, each line naming the puzzle and the id or name:** an element that is neither a mark nor a part of the place; a duplicate element; a `when.element` or `move` part that is not one of the puzzle's elements; a `when.pose` or `move` pose the part does not have; a `when.element` that is not a trigger (story 051's `builder.triggers()`); a variable not declared; a value outside its variable's list; an empty state list; no goal or a second goal; a rule with nothing in `then`.
+4. **Data.** `PuzzleInfo` (`src/world/place_data/puzzle_info.gd`) with `id`, `elements`, and typed nested resources for states, rules and the goal (`PuzzleState`, `PuzzleRule` beside it, or typed arrays on `PuzzleInfo`: builder's choice, all typed, no untyped Dictionary in the saved form). Rules keep call order; every map inside a rule or goal is written with its keys sorted, so the encoding is the same on every bake. `PlaceManifest.puzzles: Array[PuzzleInfo]`, written by `manifest_writer`.
+5. **Ids.** The puzzle's id goes through the existing `ids` step: add `PlaceIdList.uses_from_puzzles(builder.puzzles())` (kind `puzzle`, `needs_id` true) beside `uses_from_parts`, so Decision 9's eight faults apply unchanged. Fix the "neither mark nor part" wording to cover puzzles too.
+6. **The structure checks run in a new bake step `puzzles`**, right after `triggers` in `ORDER` and `steps()`; "none declared" is logged when a place has none.
+7. **`part_id_scan` learns `puzzle(`**, and `tools/ci/part_id_check.sh`'s comment lists it.
+8. **Round trip:** save and load a manifest holding a puzzle the way story 001's round-trip tests do; two bakes' encodings compared byte for byte. Prove in-process; no shipped place declares a puzzle yet.
