@@ -1,13 +1,13 @@
 # Story 053: The bake searches every declared puzzle's states and fails one that cannot be solved or can leave the party stuck, naming the state
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: L
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -34,10 +34,10 @@ A breadth-first search over (puzzle state, zone) where zones come from story 020
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a solvable fixture (lever opens a gate, plate holds a bridge), **THEN** the bake passes and the report gives a shortest solution as a list of steps.
-- [ ] **GIVEN** a lever placed behind the gate it opens, **THEN** the bake fails naming the puzzle and the unreachable element.
-- [ ] **GIVEN** a one-way drop that lands the party where no route returns, **THEN** the bake fails with a witness: the puzzle state, the zone and the shortest path in.
-- [ ] **GIVEN** more than `puzzle_states_max` (1,000,000) states, **THEN** the bake fails naming the puzzle; the same sources give the same report.
+- [x] **GIVEN** a solvable fixture (lever opens a gate, plate holds a bridge), **THEN** the bake passes and the report gives a shortest solution as a list of steps.
+- [x] **GIVEN** a lever placed behind the gate it opens, **THEN** the bake fails naming the puzzle and the unreachable element.
+- [x] **GIVEN** a one-way drop that lands the party where no route returns, **THEN** the bake fails with a witness: the puzzle state, the zone and the shortest path in.
+- [x] **GIVEN** more than `puzzle_states_max` (1,000,000) states, **THEN** the bake fails naming the puzzle; the same sources give the same report.
 
 ---
 
@@ -71,7 +71,7 @@ A breadth-first search over (puzzle state, zone) where zones come from story 020
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/place_puzzle_check_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/unit/places/place_puzzle_check_test.gd` (10 tests); full suite 4352 passed.
 
 ---
 
@@ -93,3 +93,11 @@ A breadth-first search over (puzzle state, zone) where zones come from story 020
 7. **What fails, naming the puzzle:** the goal not reachable; an element trigger never usable in any reachable state ("unreachable element", naming it); a reachable state from which neither the goal nor the start state is reachable ("stuck", with a witness: the variables and poses, the party's piece, and the shortest list of steps that leads there); more than `puzzle_states_max` states (1,000,000, in a knobs JSON) visited.
 8. **The report** gives the shortest solution as a list of steps, each a trigger use or a drop with its piece; walks between them are implied.
 9. **Bake step `puzzle_solve`** goes right after `route_classes` in `ORDER` and `steps()`; it logs "none declared" for a place without puzzles. Prove in-process as 051 and 052 did.
+
+## Lead rulings (2026-12-15, at close)
+
+10. **Files:** story 052 already holds `tools/place/checks/puzzle_check.gd`, so the search is `tools/place/bake/puzzle_solve.gd` (`PlacePuzzleSolve`) and its step `puzzle_solve_step.gd`; the test keeps the story's name.
+11. **Kept design choices:** a rule's conditions are read against the variables as they stood when the trigger arrived, then rules apply in call order; a part of another puzzle counts at rest; a plate lets go on every walk or drop out of its piece and fires its `rest` rules; one use fires at most `EVENTS_MAX` (64) arrivals; a state numbering past 2^62 fails; a place with puzzles and no `start` mark in a piece fails each puzzle.
+12. **Figures:** solvable fixture 6 states, 3 steps (lever on in piece 0, plate down in piece 1, latch on in piece 2); plate without the latch 5 states, stuck in piece 2; lever behind its gate 1 state, "unreachable element"; pit 5 states, witness `bell=still; lever/bell=rest; party in piece 2` by "1. drop from piece 1 to piece 2".
+13. **`place_pieces_test` pin** widened from three steps after `pieces` to four, `[route_classes, puzzle_solve, route_reach, visibility]`: the same check over the new order, no looser.
+14. **Follow-up:** `open_poses` is per part, not per way. A rotating bridge in a puzzle opens only at `TURNED`, so the way its deck spans at rest counts as shut while it rests. Story 054 or the first real puzzle place gives gated edges their own open poses.

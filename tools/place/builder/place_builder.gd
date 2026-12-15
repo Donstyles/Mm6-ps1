@@ -252,6 +252,17 @@ func travel(offset: Vector3) -> void:
 	_parts[_part].travel = offset
 
 
+## Declares the poses in which the open part leaves the way it gates open (place pipeline story 053
+## lead ruling 2): `PlacePart.open_poses`, read by the bake's puzzle search. A kit piece names them
+## (a door its open pose, a lift every pose). Refused when no part is open.
+func open_poses(pose_names: Array[StringName]) -> void:
+	_begin(&"open_poses")
+	if _part < 0:
+		_refuse("no part is open")
+		return
+	_parts[_part].open_poses = pose_names.duplicate()
+
+
 ## Records pose `pose_name` of part `part_id` (place pipeline story 050, lead ruling 1): `move`
 ## is the rigid move, in the place's space, that takes the part from where it is built to that pose
 ## (a door's swing about its hinge, a lift's climb). The part bake turns it into

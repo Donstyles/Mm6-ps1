@@ -7,7 +7,7 @@
 ## about its hinge, its free edge swinging toward the frame's +z; and declares its travel as the
 ## gate leaf does (story 069), the reach of its free edge. Open, the slab lies against the hinge
 ## jamb's side of the opening and leaves the rest clear (`last_clear`); shut, it fills the opening
-## but for its gap all round.
+## but for its gap all round. Its `open_poses` is `OPEN` (story 053 lead ruling 2).
 ##
 ## It stands in `frame`: its origin on the floor under the opening's middle, x across, y up, z
 ## through, its front (the swing side) looking along +z, its hinge on the -x side at the slab's
@@ -89,6 +89,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var swing: Transform3D = Transform3D(Basis(Vector3.UP, -deg_to_rad(k.door_swing)), Vector3.ZERO)
 	var local_move: Transform3D = Transform3D(Basis.IDENTITY, hinge) * swing * Transform3D(Basis.IDENTITY, -hinge)
 	builder.pose(String(piece_name), OPEN, frame * local_move * frame.affine_inverse())
+	builder.open_poses([OPEN] as Array[StringName])
 	builder.tile(k.timber_tile)
 	made += PlaceKitIron.block(builder, shader, frame, Vector3(-hw + g, g, -t * 0.5), Vector3(hw - g, height - g, t * 0.5),
 			k.face_step)

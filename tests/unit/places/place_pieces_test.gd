@@ -108,15 +108,15 @@ func test_place_pieces_max_is_4096_in_the_shipped_bake_data_and_0_is_refused() -
 	var refused: PackedStringArray = PackedStringArray()
 	assert_null(PlaceBakeKnobs.from_dict({"cell_size": 64, "collision_chunk_max": 2500, "place_collision_triangles_max": 1000000,
 			"cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80, "ladders_traversable": false,
-			"place_pieces_max": 0}, refused))
+			"place_pieces_max": 0, "puzzle_states_max": 1000000}, refused))
 	assert_eq(refused.size(), 1, str(refused))
 
 
 func test_the_pieces_step_runs_after_the_cells_and_before_the_route_graphs_and_the_visibility_table() -> void:
 	var at: int = PlaceBake.ORDER.find(&"pieces")
 	assert_eq(PlaceBake.ORDER[at - 1], &"cells", "after cells")
-	assert_eq(PlaceBake.ORDER.slice(at + 1, at + 4), [&"route_classes", &"route_reach", &"visibility"] as Array[StringName],
-			"before the route graphs (story 069), their reach (story 081) and the visibility table (story 021)")
+	assert_eq(PlaceBake.ORDER.slice(at + 1, at + 5), [&"route_classes", &"puzzle_solve", &"route_reach", &"visibility"] as Array[StringName],
+			"before the route graphs (story 069), the puzzle search (story 053), their reach (story 081) and the visibility table (story 021)")
 	assert_eq(PlaceBake.check_order(PlaceBake.steps()), PackedStringArray(), "every key it reads is written earlier")
 
 
@@ -469,7 +469,7 @@ func _step_run(count: int) -> BakeContext:
 	var context: BakeContext = BakeContext.new()
 	context.bake_knobs = PlaceBakeKnobs.from_dict({"cell_size": 1, "collision_chunk_max": 2500,
 			"place_collision_triangles_max": 1000000, "cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80,
-			"ladders_traversable": false, "place_pieces_max": PIECES_MAX}, PackedStringArray())
+			"ladders_traversable": false, "place_pieces_max": PIECES_MAX, "puzzle_states_max": 1000000}, PackedStringArray())
 	var records: Array[PlaceCell] = []
 	var vertices: PackedVector3Array = PackedVector3Array()
 	var nav: NavigationMesh = NavigationMesh.new()

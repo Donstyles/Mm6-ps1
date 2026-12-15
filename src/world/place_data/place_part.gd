@@ -44,6 +44,11 @@ enum Style {
 ## the identity. Empty for a part with no pose but rest, which keeps the behaviour it had before.
 ## Baked data: which pose a part is in is play state, never this.
 @export var poses: Dictionary[StringName, Transform3D] = {}
+## The poses in which the part leaves the way it gates open (place pipeline story 053 lead ruling 2),
+## set by its kit piece: a door its `open`, a lift every pose (it is ridden), a rotating bridge the
+## pose its deck spans the way in. Empty for a part whose piece names none. The puzzle search reads
+## it: a gated edge is open while its part, a puzzle element, stands in one of these poses.
+@export var open_poses: Array[StringName] = []
 
 ## The name of the pose a part is built in.
 const REST: StringName = &"rest"

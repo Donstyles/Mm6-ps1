@@ -9,7 +9,7 @@
 ## `travels` when its floor's middle lies in another room up than down (the rooms' boxes, first
 ## room holding the point). The shaft leaves `shaft_gap` clear round the cage on its three walled
 ## sides and under it, and the upper landing that much in front of its open side, so the cage
-## climbs clear.
+## climbs clear. Its `open_poses` is every pose, rest and `UP` (story 053 lead ruling 2): it is ridden.
 ##
 ## It stands in `frame`: its origin on the cage floor's top at rest, under its middle, x across, y
 ## up, z out through its open front (the landings' side). `params`: `width` and `depth` (the cage's
@@ -88,6 +88,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	builder.part(String(piece_name), PART_KIND, false, travels)
 	builder.travel(up_move)
 	builder.pose(String(piece_name), UP, Transform3D(Basis.IDENTITY, up_move))
+	builder.open_poses([PlacePart.REST, UP] as Array[StringName])
 	builder.tile(k.timber_tile)
 	made += PlaceKitIron.block(builder, shader, frame, Vector3(-hw, -k.cage_floor_thick, -hd), Vector3(hw, 0.0, hd),
 			k.face_step)

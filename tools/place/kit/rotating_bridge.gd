@@ -8,7 +8,9 @@
 ## `bridge_turn` degrees about the pier's axis, toward the frame's -z. Its ends are rounded on the
 ## circle the deck turns in, and each landing's face toward it is the circle `landing_gap` wider,
 ## so the deck's ends meet their landings that far apart in plan at each pose and at its top's
-## height, and the deck turns past every landing clear.
+## height, and the deck turns past every landing clear. Its `open_poses` is `TURNED` (story 053
+## lead ruling 2): a puzzle turns the deck to span the way it opens; at rest it spans the way the
+## place already had, which no puzzle gates.
 ##
 ## It stands in `frame`: its origin on the pier's axis at the deck's top, x along the deck at rest,
 ## y up. `params`: `length` (end to end along the middle, metres), `width` (metres), `height` (the
@@ -85,6 +87,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	builder.part(String(piece_name), PART_KIND)
 	var spin: Transform3D = Transform3D(Basis(Vector3.UP, turn), Vector3.ZERO)
 	builder.pose(String(piece_name), TURNED, frame * spin * frame.affine_inverse())
+	builder.open_poses([TURNED] as Array[StringName])
 	builder.tile(k.timber_tile)
 	var outline: PackedVector2Array = PackedVector2Array()
 	var half: float = asin(width * 0.5 / radius)

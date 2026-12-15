@@ -36,12 +36,16 @@ var ladders_traversable: bool = false
 ## The most pieces a place may have (ADR-0020 Decision 8; 4,096): a whole number, at least 1. The bake
 ## fails past it (place pipeline story 068).
 var place_pieces_max: int = 0
+## The most states the bake's puzzle search may visit for one puzzle (place pipeline story 053 lead
+## ruling 7; 1,000,000): a whole number, at least 1. The bake fails a puzzle past it, naming it.
+var puzzle_states_max: int = 0
 
 
 ## Returns the field names, in file order.
 static func fields() -> Array[StringName]:
 	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max", &"cold_bake_budget_seconds",
-			&"cold_bake_warn_percent", &"ladders_traversable", &"place_pieces_max"] as Array[StringName]
+			&"cold_bake_warn_percent", &"ladders_traversable", &"place_pieces_max",
+			&"puzzle_states_max"] as Array[StringName]
 
 
 ## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,

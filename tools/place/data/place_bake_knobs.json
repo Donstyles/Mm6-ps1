@@ -7,6 +7,7 @@
 		"cold_bake_budget_seconds": 60,
 		"cold_bake_warn_percent": 80,
 		"ladders_traversable": false,
-		"place_pieces_max": 4096
+		"place_pieces_max": 4096,
+		"puzzle_states_max": 1000000
 	}
 }
