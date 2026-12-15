@@ -463,6 +463,14 @@ everyone who builds a place:
 | Mark deep water and the lowest point of each area | In the area's data: deep water, and any place the party cannot stand, is ground painted with a kind that says so; the lowest point is worked out when the place is built (rule 17) |
 | Name the kind of ground underfoot (stone, earth, wood, water and so on) | In the area's data, for footfalls |
 
+*Amendment 2026-12-15 (place pipeline story 024, lead rulings 9 and 10):*
+terrain rock is a wall on purpose. Built ground that the party cannot climb
+(steeper than `max_slope`) is painted `rock`, and the party slides off it
+(Sliding). The slope and gap lines of AC-27 do not list a `rock` face, a gap
+whose two edges are both `rock`, or a gap whose first face below is `rock`
+too steep to walk. Every other surface, whether built from kit pieces or
+anything else, keeps every line.
+
 `game-designer`, `ux-designer` and `gameplay-programmer` lenses applied by
 the authoring agent; no separate specialist was consulted. What each added:
 *game-designer*, rules 4, 5, 8 and 14, the choices that decide what moving
@@ -1626,7 +1634,8 @@ angles to within 0.1° and times to within one step of the world clock.
   over 40°, every ridden platform under 1.6 m wide, every unmarked gap under
   3.5 m (4.5 m where a mover's edge is the near side), every arrival point that is not on still ground, and every walkable
   face with no kind of ground; and the list is empty. First run: the combat
-  room.
+  room. Terrain `rock` is excused from the slope and gap lines (rule 25's
+  amendment of 2026-12-15).
 
 **Formulas not yet covered above**
 

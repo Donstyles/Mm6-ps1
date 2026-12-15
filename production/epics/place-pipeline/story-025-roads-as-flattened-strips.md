@@ -78,3 +78,12 @@ A `PlaceLine` with `shape` `road`: width, cross-fall 2 percent, shoulders blende
 
 - Depends on: `production/epics/place-pipeline/story-024-terrain-mesh-cliffs-ground-kinds.md`
 - Unlocks: `story-029-ground-blends-and-photo-textures.md`
+
+## Lead rulings (2026-12-15, at start)
+
+1. **A road is a terrain shape.** A layout line whose meta gives `shape` `road` (story 023's `line_meta`) becomes a `PlaceTerrainShape` of a new kind `road`, applied to the height field after every other shape. Across the strip the ground is flat but for the cross-fall (2 percent, falling to one side, the side a knob); along it, the strip follows the field's height at the centre line, smoothed over a knob length. Beyond the strip a shoulder of `shoulder` metres blends back into the field. A road is never regraded along its length: a stretch steeper than `road_grade_max` (25 degrees) is a bake problem naming the road and the stretch's start and end along it.
+2. **The strip's edges are mesh edges.** As for a cliff's foot and top (story 024), corners near each strip edge are moved onto it, and squares within the road's reach split to `terrain_line_step`, so the width holds within 0.05 m and the centre within 0.1 m. The faces whose middle lies inside the strip take the road's kind.
+3. **`dirt_road` and `flagstone_path` join the ground kinds** in `assets/data/world/world_ground_kinds.json` and every factory copy, as `rock` did (story 024 ruling 6). A road naming any other kind is a problem.
+4. **Knobs live in `place_terrain_knobs.json`**: road cross-fall, smoothing length, default shoulder, `road_grade_max` 25 (checked under Movement's `max_slope` by a shipped-data test, as `rock_deg` is), and `sun_road_clear` 20 degrees.
+5. **The sun warning** uses the layout's `sun_yaw` (the same knob the light bake reads through `PlaceLightBake.sun_direction`). Each straight segment of a road whose plan direction lies within `sun_road_clear` of the sun's ground direction, either way along it, is a warning (`add_warning`) naming the road and the segment's index. It is a warning, not a failure (period-rendering story 016 ruling 2).
+6. **The proving fixture gets a road.** `terrain_proving` gains a road across its hill and over its pass, so the road is baked through the real steps; the fixture's bake must keep 0 breaks of rule 25 and stay within its cell budgets. If a cell goes over, report it; do not raise the budget.
