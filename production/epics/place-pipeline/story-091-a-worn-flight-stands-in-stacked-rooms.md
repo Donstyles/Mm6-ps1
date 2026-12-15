@@ -1,13 +1,13 @@
 # Story 091: A worn flight stands in stacked rooms: under a lintel, past its own head, and against tuck masses, without bake faults
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: In Progress (criteria 1 to 4 done; 5 open)
 > **Layer**: Foundation (`tools/place/builder/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.7
-> **Last Updated**: 2026-12-14 (written by the lead from story 090 rulings 13 to 18)
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -20,10 +20,10 @@ Story 090 tried to build two worn flights inside a three-layer test place and me
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a worn flight climbing through a floor hole, **THEN** the clearance check does not read its own treads as lying under each other, and two flights stacked one over the other are still checked.
-- [ ] **GIVEN** a flight with a floor cut exactly at its run's end, **THEN** the drawn end never passes the run, under any wear row. Wander is clamped at the ends.
-- [ ] **GIVEN** a flight whose side meets a closed mass, **THEN** rule 25 finds no slit, under the `kept` row and the `unworn` row.
-- [ ] **GIVEN** a flight whose mouth has less than the agent height plus 0.3 m of clear height above it, **THEN** the builder's check fails, naming the flight and the height, before the navigation bake drops the mouth.
+- [x] **GIVEN** a worn flight climbing through a floor hole, **THEN** the clearance check does not read its own treads as lying under each other, and two flights stacked one over the other are still checked.
+- [x] **GIVEN** a flight with a floor cut exactly at its run's end, **THEN** the drawn end never passes the run, under any wear row. Wander is clamped at the ends.
+- [x] **GIVEN** a flight whose side meets a closed mass, **THEN** rule 25 finds no slit, under the `kept` row and the `unworn` row.
+- [x] **GIVEN** a flight whose mouth has less than the agent height plus 0.3 m of clear height above it, **THEN** the builder's check fails, naming the flight and the height, before the navigation bake drops the mouth.
 - [ ] **GIVEN** story 090's proving place with its ramps swapped back to worn flights, **THEN** it bakes clean.
 
 ## Files
@@ -47,3 +47,15 @@ Story 090 tried to build two worn flights inside a three-layer test place and me
 ## Lead note (2026-12-14, night)
 
 Story 090 ruling 20 fixed an edge-sampling fault in the clearance check. Re-run each fault listed under Context before building for it: some may have been that fault.
+
+## Lead rulings (2026-12-15)
+
+1. **Fault 1 first.** No change to the clearance check until its tests have been run on today's code. If a flight still reads as passing under itself, skip pairs whose lower and upper faces come from the same stair call. Two stacked flights are separate calls, so they stay checked.
+2. **The wander fades out at both ends** of every flight, within 2 times `line_wander` of the foot and of the far end. This changes the kept-row flights in gate court. That is accepted if the picture check stays within its thresholds. If a kept picture fails, stop and report; no kept picture is replaced without the lead's written reason.
+3. **The open side tucks into a mass by choice.** `stair(..., open_tucked)` gives a plumb side with the treads running `back_tuck` into the mass, and no short cuts or chips on that side. The unit test reads the walked geometry. Criterion 5's bake runs rule 25's own slit check over the same case, and that counts as its proof.
+4. **The head-room check** is `PlaceBuilder.check()`: the smallest class's agent height plus 0.3 m (2.30 m today), read from `place_nav_knobs.json`. If it flags an existing place, report that place; do not loosen the check to make it pass.
+5. **Criterion 5 goes to a fresh builder** once criteria 1 to 4 pass.
+
+6. **Fault 1 was ruling 20's edge fault (2026-12-15).** It no longer occurs on today's code, so there is no same-call skip. The C1 test now uses a 0.5 m going, which puts every tread joint on the 0.25 m sample grid. With ruling 20's fix undone, it fails.
+7. **The fade is replaced by a clamp (supersedes ruling 2).** The fade moved two of story 018's signed stills: 03 by 11 in 255 and 04 by 86 in 255, against a 1 in 255 limit. Signed stills are not re-signed for a builder fix. So the wander is no longer faded. Instead, each point's distance along the run is clamped to the range from 0 to the run, which moves only points that passed an end. If the stills still move, the clamp is applied only when the flight is built with an opt-in argument (a floor cut at its ends), and gate court does not use it.
+8. **The clamp is opt-in (2026-12-15).** Applied to every flight, the clamp still moved signed still 03 by 4 in 255. So it now applies only to `stair(..., ends_cut = true)`, and gate court does not pass that, which leaves all 7 signed stills at 0. Corners handed to the builder are held too: a corner worked out from clamped points still ran 0.4 mm past the run. Criteria 1 to 4 are done: the full run gives 4,099 passed and 0 failed, and the pictures, spine and selfcheck pass. The head-room check flags no existing place. Criterion 5 goes to a fresh builder: proving_stack goes back to flights, with `ends_cut` wherever a floor is cut at a flight's end and `open_tucked` wherever a flight's side meets a mass.

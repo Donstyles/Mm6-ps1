@@ -715,12 +715,20 @@ func set_wear(knobs: PlaceWearKnobs, problems: PackedStringArray = PackedStringA
 ## `seed_for(stair_name)`. Refused: no wear knobs, a bad direction, or a riser that would pass
 ## min(`step_height`, `agent_max_climb`) less `riser_margin` (naming `riser_spread`). Returns how
 ## many triangles it made.
+## With `open_tucked` (story 091) the open side meets a closed mass too: it is drawn plumb, the treads
+## run `back_tuck` into that mass as their backs do, and no tread is cut short or chipped there, so no
+## slit opens between the flight and the mass under any wear row. With `ends_cut` (story 091 ruling 7)
+## a floor is cut exactly at the flight's foot and far end: no drawn or walked point passes either
+## end, since the line wander is held back to it. Gate court's flights do not use it, so their
+## signed stills stand. `check()` fails a flight with less than the agent height and
+## `WornStone.HEAD_SPARE` clear over any of its walked treads.
 func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vector3, rise: float,
-		steps: int, going: float, width: float, against: Vector3) -> int:
+		steps: int, going: float, width: float, against: Vector3, open_tucked: bool = false,
+		ends_cut: bool = false) -> int:
 	_begin(&"stair")
 	if not _shader_ok(shader) or not _wear_ok():
 		return 0
-	return _worn.stair(shader, stair_name, foot, along, rise, steps, going, width, against)
+	return _worn.stair(shader, stair_name, foot, along, rise, steps, going, width, against, open_tucked, ends_cut)
 
 
 ## Lays settled, jointed paving over `areas` (rectangles in plan, x and z) less `holes`, at about
@@ -840,11 +848,14 @@ func errors() -> PackedStringArray:
 	return _errors.duplicate()
 
 
-## Returns every refusal, then each call that built a lit triangle with no room (named once, with
-## its first such triangle's middle), then a part never ended, then each part a join or a sealed
-## layer names that is never built. Empty when the script is sound.
+## Returns every refusal, then each flight with too little head room (`WornStone.head_room`), then
+## each call that built a lit triangle with no room (named once, with its first such triangle's
+## middle), then a part never ended, then each part a join or a sealed layer names that is never
+## built. Empty when the script is sound.
 func check() -> PackedStringArray:
 	var problems: PackedStringArray = _errors.duplicate()
+	if _worn != null:
+		problems.append_array(_worn.head_room(_triangles))
 	var named: Dictionary[String, bool] = {}
 	for t: BuilderTriangle in _triangles:
 		if t.room >= 0 or not PlaceShaderTable.is_grounded(t.shader):

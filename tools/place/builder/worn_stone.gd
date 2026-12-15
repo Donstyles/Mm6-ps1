@@ -85,6 +85,15 @@ const DIRT_FACE_FACING: float = 0.5
 ## A nosing's wear at the walking band's edges, as a share of its wear at the band's middle (story 087
 ## ruling 36: dished more at the middle of each tread than at the ends).
 const LIP_BAND_EDGE: float = 0.45
+## How much clear height a flight keeps over the agent height above every walked tread, metres
+## (story 091: story 090's cellar mouth had 0.1 m over and the navigation bake's erosion closed it).
+const HEAD_SPARE: float = 0.3
+## How far in from a walked tread's open line, wall line and ends the head-room samples stand, and
+## their most spacing across, metres.
+const HEAD_INSET: float = 0.1
+const HEAD_STEP: float = 0.5
+## A face this little above a head-room sample is the tread's own surface, not one over it, metres.
+const HEAD_OVER: float = 0.01
 
 # The builder, held weakly: it holds this, and a strong hold back would be a cycle left at exit.
 var _builder_ref: WeakRef = null
@@ -107,6 +116,14 @@ var _floor_ys: Array[PackedFloat64Array] = []
 # for laying dirt in front of the walls already drawn (`_wall_faces`).
 var _uprights: Array[BuilderTriangle] = []
 var _uprights_seen: int = 0
+# The run of the flight `stair` is building with `ends_cut`, metres, or -1 otherwise: `_at` and the
+# corners handed to the builder hold each point's distance along the run between the foot and the
+# far end (story 091 ruling 7).
+var _run: float = -1.0
+var _run_foot: Vector3 = Vector3.ZERO
+var _run_frame: Basis = Basis.IDENTITY
+# Each flight's head-room samples (story 091): [stair name, the stair call's number, its points].
+var _heads: Array[Array] = []
 
 ## One flight's figures in its own frame: `u` along the run from the foot, `s` across from the middle
 ## line toward the wall, heights above the foot.
@@ -128,6 +145,8 @@ class Flight:
 	var lip_depth: float = 0.0
 	var lip_back: float = 0.0
 	var side_tan: float = 0.0
+	# How far the open side runs into a closed mass beside it (story 091), or 0 for a free open side.
+	var open_tuck: float = 0.0
 	var scale: float = 1.0
 	# The walked tread planes (ruling 17): slopes along and across, and the height at the middle `uc`.
 	var gu: PackedFloat64Array = PackedFloat64Array()
@@ -224,7 +243,7 @@ class Flight:
 
 	## The open side's `s` at height `y`: it leans toward the wall as it rises.
 	func s_open(y: float) -> float:
-		return -half + side_tan * maxf(y, -STAIR_SINK) + side_tan * STAIR_SINK * 0.0
+		return -half - open_tuck + side_tan * maxf(y, -STAIR_SINK)
 
 	## Works out the walked open side's line (ruling 31): straight from the first tread's open edge
 	## to the top tread's, moved out until it is nowhere behind a tread's full-length open edge.
@@ -282,7 +301,7 @@ func record(call_name: StringName) -> Dictionary:
 
 ## See `PlaceBuilder.stair`.
 func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vector3, rise: float, steps: int,
-		going: float, width: float, against: Vector3) -> int:
+		going: float, width: float, against: Vector3, open_tucked: bool = false, ends_cut: bool = false) -> int:
 	var u_dir: Vector3 = Vector3(along.x, 0.0, along.z)
 	var a_dir: Vector3 = Vector3(against.x, 0.0, against.z)
 	if steps < 1 or rise <= 0.0 or going <= 0.0 or width <= 0.0 or u_dir.length() < EPS or a_dir.length() < EPS:
@@ -310,7 +329,8 @@ func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vec
 	f.band = w.lip_wear_band * f.half
 	f.lip_depth = w.lip_wear_depth
 	f.lip_back = w.lip_wear_back
-	f.side_tan = tan(deg_to_rad(w.side_batter_deg))
+	f.side_tan = 0.0 if open_tucked else tan(deg_to_rad(w.side_batter_deg))
+	f.open_tuck = w.back_tuck if open_tucked else 0.0
 	f.risers = _spread(rng, steps, mean, w.riser_spread)
 	var goings: PackedFloat64Array = _spread(rng, steps, going, minf(w.going_spread, going - w.going_min))
 	f.fronts.append(0.0)
@@ -326,7 +346,7 @@ func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vec
 		f.bat.append(tan(deg_to_rad(w.riser_batter_deg * rng.randf_range(0.7, 1.3))) * f.risers[i])
 	f.tops[steps - 1] = rise
 	for i: int in steps:
-		f.short.append(rng.randf() * w.tread_short_max)
+		f.short.append(0.0 if open_tucked else rng.randf() * w.tread_short_max)
 	f.set_edge()
 	# The drawn tilt and dish shrink together (ruling 9's `tilt_scale`) until every riser, drawn and
 	# walked, is inside the limit and the drawn top fits its walked tread (ruling 17: never the walked).
@@ -358,7 +378,87 @@ func stair(shader: StringName, stair_name: StringName, foot: Vector3, along: Vec
 		walked_tilt = maxf(walked_tilt, rad_to_deg(acos(Vector3(-f.gu[i], 1.0, -f.gs[i]).normalized().y)))
 	_records[stair_name] = {"risers": f.risers, "goings": goings, "tilt_scale": f.scale, "worst_riser": worst,
 			"walked_tilt_deg": walked_tilt, "fit_above": fit.x, "fit_below": fit.y, "short": f.short}
-	return _build_flight(shader, f, foot, u_dir, a_dir, rng)
+	# Held only on request (story 091 ruling 7): gate court's flights keep their signed look.
+	_run = f.fronts[steps] if ends_cut else -1.0
+	_run_foot = foot
+	_run_frame = Basis(u_dir, Vector3.UP, a_dir)
+	var made: int = _build_flight(shader, f, foot, u_dir, a_dir, rng)
+	_heads.append([stair_name, int(_b.get(&"_call_number")), _head_points(f, foot, Basis(u_dir, Vector3.UP, a_dir))])
+	_run = -1.0
+	return made
+
+
+## One line for each flight with less than the agent height and `HEAD_SPARE` clear over a walked
+## tread, among the collision faces of `triangles` other than its own (story 091): naming the flight,
+## the clear height, where, and the call whose face stands over it. Read by `PlaceBuilder.check`, so
+## the bake fails before the navigation bake's erosion drops the flight's mouth.
+func head_room(triangles: Array[BuilderTriangle]) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	var need: float = _wear.agent_height + HEAD_SPARE
+	for row: Array in _heads:
+		var points: PackedVector3Array = row[2]
+		if points.is_empty():
+			continue
+		var bounds: Rect2 = Rect2(Vector2(points[0].x, points[0].z), Vector2.ZERO)
+		var low: float = INF
+		for p: Vector3 in points:
+			bounds = bounds.expand(Vector2(p.x, p.z))
+			low = minf(low, p.y)
+		var over: Array[BuilderTriangle] = []
+		for t: BuilderTriangle in triangles:
+			if not t.solid or t.part >= 0 or t.is_sprite() or absf(t.facing().y) < 1e-3:
+				continue
+			if t.call_name == &"stair" and t.call_number == int(row[1]):
+				continue
+			var lo: Vector2 = Vector2(minf(t.a.x, minf(t.b.x, t.c.x)), minf(t.a.z, minf(t.b.z, t.c.z)))
+			var hi: Vector2 = Vector2(maxf(t.a.x, maxf(t.b.x, t.c.x)), maxf(t.a.z, maxf(t.b.z, t.c.z)))
+			if maxf(t.a.y, maxf(t.b.y, t.c.y)) > low and Rect2(lo, hi - lo).grow(EPS).intersects(bounds, true):
+				over.append(t)
+		var least: float = INF
+		var at: Vector3 = Vector3.ZERO
+		var by: String = ""
+		for p: Vector3 in points:
+			for t: BuilderTriangle in over:
+				var y: float = _plan_height(t, Vector2(p.x, p.z))
+				if is_nan(y) or y - p.y <= HEAD_OVER or y - p.y >= least:
+					continue
+				least = y - p.y
+				at = p
+				by = t.call_label()
+		if least < need - EPS:
+			lines.append("stair '%s': %.2f m clear over its walked tread at %s, under %s; a flight needs the agent height %.2f m and %.2f m more (%.2f m)"
+					% [row[0], least, _b.call(&"point_text", at), by, _wear.agent_height, HEAD_SPARE, need])
+	return lines
+
+
+# The head-room samples on each walked tread: at its front, middle and back (`HEAD_INSET` in), across
+# from the open line to the wall line (`HEAD_INSET` in) at most `HEAD_STEP` apart.
+func _head_points(f: Flight, foot: Vector3, frame: Basis) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for i: int in f.n:
+		for u: float in [f.fronts[i] + HEAD_INSET, f.uc[i], f.fronts[i + 1] - HEAD_INSET]:
+			var s0: float = f.s_edge(u) + HEAD_INSET
+			var s1: float = f.half - HEAD_INSET
+			var count: int = maxi(1, ceili((s1 - s0) / HEAD_STEP))
+			for k: int in count + 1:
+				out.append(_walked_at(f, i, u, lerpf(s0, s1, float(k) / count), foot, frame))
+	return out
+
+
+# The height of `t` over plan point `q`, or NAN when `q` is outside it in plan.
+static func _plan_height(t: BuilderTriangle, q: Vector2) -> float:
+	var a: Vector2 = Vector2(t.a.x, t.a.z)
+	var v0: Vector2 = Vector2(t.b.x, t.b.z) - a
+	var v1: Vector2 = Vector2(t.c.x, t.c.z) - a
+	var v2: Vector2 = q - a
+	var d: float = v0.x * v1.y - v1.x * v0.y
+	if absf(d) < 1e-12:
+		return NAN
+	var wb: float = (v2.x * v1.y - v1.x * v2.y) / d
+	var wc: float = (v0.x * v2.y - v2.x * v0.y) / d
+	if wb < -1e-6 or wc < -1e-6 or wb + wc > 1.0 + 1e-6:
+		return NAN
+	return t.a.y + (t.b.y - t.a.y) * wb + (t.c.y - t.a.y) * wc
 
 
 # The most the drawn tread tops (dish in, lip and chips out) stand above (x) and lie below (y) their
@@ -415,7 +515,7 @@ func _build_flight(shader: StringName, f: Flight, foot: Vector3, u_dir: Vector3,
 			var stop: float = minf(at + length, end - 0.03)
 			# Drawn short of the riser above; the stream and the next chip's start are as before.
 			var drawn_stop: float = minf(stop, chip_end)
-			if rng.randf() < w.chip_share and drawn_stop - at > 3.0 * CHIP_END:
+			if f.open_tuck <= 0.0 and rng.randf() < w.chip_share and drawn_stop - at > 3.0 * CHIP_END:
 				tread_chips.append(Vector3(at, drawn_stop, w.chip_depth))
 				us.append_array(PackedFloat64Array([at, at + CHIP_END, drawn_stop - CHIP_END, drawn_stop]))
 			at = stop + rng.randf_range(0.02, 0.1)
@@ -1464,7 +1564,29 @@ func _at(foot: Vector3, frame: Basis, u: float, y: float, s: float) -> Vector3:
 		return p
 	var q: Vector3 = Vector3(p.x, 0.0, p.z) * WANDER_SCALE
 	var moved: Vector3 = (_b.call(&"warp", q, _wear.line_wander / _warp_reach) as Vector3) - q
-	return p + Vector3(moved.x, 0.0, moved.z)
+	var flat: Vector3 = Vector3(moved.x, 0.0, moved.z)
+	if _run > 0.0:
+		# Story 091 ruling 7: the wander never carries a point past the foot or the far end. One the
+		# flight lays past an end on purpose keeps its own place.
+		return _held(p + flat, foot, frame, minf(u, 0.0), maxf(u, _run))
+	return p + flat
+
+
+# `p` moved along the run, if it must be, so its distance along the run from `foot` is between `lo`
+# and `hi` (story 091 ruling 7). Outside `stair` it is `p`.
+func _held(p: Vector3, foot: Vector3, frame: Basis, lo: float, hi: float) -> Vector3:
+	if _run <= 0.0:
+		return p
+	var run_dir: Vector3 = Vector3(frame.x.x, 0.0, frame.x.z).normalized()
+	var along: float = (p - foot).dot(run_dir)
+	return p - run_dir * (along - clampf(along, lo, hi))
+
+
+# A corner `stair` hands the builder, held between the flight's foot and far end (story 091 ruling 7):
+# a corner worked out from wandered points (a clip, a lean) can run on a fraction of a millimetre
+# past the end that `_at` held them to.
+func _corner(p: Vector3) -> Vector3:
+	return _held(p, _run_foot, _run_frame, 0.0, _run)
 
 
 # `count` values about `mean`, each at most `spread` from it, summing to exactly `count * mean`:
@@ -1522,15 +1644,15 @@ func _stream(call_name: StringName) -> RandomNumberGenerator:
 
 # A drawn face: drawn only (rulings 13 and 19), the walked surface under it collides.
 func _quad(shader: StringName, a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> int:
-	return int(_b.call(&"_quad", shader, a, b, c, d, toward, false))
+	return int(_b.call(&"_quad", shader, _corner(a), _corner(b), _corner(c), _corner(d), toward, false))
 
 
 func _tri(shader: StringName, a: Vector3, b: Vector3, c: Vector3, toward: Vector3) -> int:
-	return int(_b.call(&"_tri", shader, a, b, c, toward, false))
+	return int(_b.call(&"_tri", shader, _corner(a), _corner(b), _corner(c), toward, false))
 
 
 func _walked_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> int:
-	return int(_b.call(&"walked_quad", a, b, c, d, toward))
+	return int(_b.call(&"walked_quad", _corner(a), _corner(b), _corner(c), _corner(d), toward))
 
 
 func _refuse(what: String) -> void:

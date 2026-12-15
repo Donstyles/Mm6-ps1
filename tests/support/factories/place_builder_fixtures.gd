@@ -20,6 +20,8 @@ const WEAR_LARGEST: Dictionary = {"riser_spread": 0.03, "riser_margin": 0.03, "g
 		"wear_slope_max_deg": 35}
 ## The climb limit the fixture knobs carry: min(`step_height` 0.4, `agent_max_climb` 0.375).
 const WEAR_CLIMB_MAX: float = 0.375
+## The agent height the fixture knobs carry: the smallest navigation class's, 2.0 m.
+const WEAR_AGENT_HEIGHT: float = 2.0
 ## The walked surface's fit figures (story 087 ruling 14; ADR-0001 Amendment 2026-12-14 (e)), as the
 ## shipped file's top-level `proxy` block holds them.
 const WEAR_PROXY: Dictionary = {"proxy_above_max": 0.015, "proxy_below_max": 0.03, "proxy_hollow_width_max": 0.10,
@@ -51,6 +53,7 @@ static func wear_knobs() -> PlaceWearKnobs:
 	var problems: PackedStringArray = PackedStringArray()
 	var knobs: PlaceWearKnobs = PlaceWearKnobs.from_dict(WEAR_LARGEST, &"largest", problems)
 	knobs.climb_max = WEAR_CLIMB_MAX
+	knobs.agent_height = WEAR_AGENT_HEIGHT
 	PlaceWearKnobs.proxy_from_dict(WEAR_PROXY, knobs, problems)
 	return knobs
 

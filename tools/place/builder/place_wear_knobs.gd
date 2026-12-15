@@ -123,6 +123,9 @@ var wear_slope_max_deg: float = 0.0
 
 ## The lesser of Movement's `step_height` and the smallest class's `agent_max_climb`, metres.
 var climb_max: float = 0.0
+## The smallest navigation class's `agent_height`, metres: a flight keeps this and
+## `WornStone.HEAD_SPARE` clear over its treads (story 091). Read by `read_file`, like `climb_max`.
+var agent_height: float = 0.0
 
 ## The walked surface's fit (the file's top-level `proxy` block; story 087 ruling 14, ADR-0001
 ## Amendment 2026-12-14 (e) 3): no drawn stone above the collision by more than this, metres.
@@ -257,9 +260,15 @@ static func read_file(path: String, row_name: StringName, problems: PackedString
 	if knobs == null or typeof(movement) != TYPE_DICTIONARY or typeof(nav) != TYPE_DICTIONARY:
 		return null
 	var climb: float = float(((movement as Dictionary).get("knobs", {}) as Dictionary).get("step_height", 0.0))
+	var height: float = INF
 	for row: Variant in (nav as Dictionary).get("classes", []):
 		if typeof(row) == TYPE_DICTIONARY:
 			climb = minf(climb, float((row as Dictionary).get("agent_max_climb", climb)))
+			height = minf(height, float((row as Dictionary).get("agent_height", height)))
+	if is_inf(height) or height <= 0.0:
+		problems.append("place_wear_knobs: no agent_height in %s" % nav_path)
+		return null
+	knobs.agent_height = height
 	if climb <= 0.0:
 		problems.append("place_wear_knobs: no step_height in %s" % movement_path)
 		return null
