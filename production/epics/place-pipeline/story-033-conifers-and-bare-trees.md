@@ -79,3 +79,12 @@
 
 - Depends on: `production/epics/place-pipeline/story-031-vegetation-contract-and-budgets.md`
 - Unlocks: `story-060-high-burg-baked-and-walked.md`, `story-064-look-vegetation-and-props.md`
+
+## Lead rulings (2026-12-17, at start)
+
+1. **Three kinds on the plant contract**, reusing `PlaceTreeParts` (story 032): `fir` (`tiers`, tiers of needle cards on a tapering trunk), `pine` (a tall trunk bare to two thirds, a top cluster), `bare` (`depth`, `thorns`: recursive seeded branching of thin tubes, no leaves). Files as the story lists; dispatch in `PlacePlantSpec`. Figures in `place_kit_tree_knobs.json`, budgets in `place_kit_budgets.json` (proposed: fir cards 3 a tier, at most 36; pine 16; bare 0 cards and 900 triangles at depth 5; a far form 2 cards).
+2. **Far forms** are their own plant kind suffix (`fir.far`, `pine.far`, `bare.far`): one or two crossed cards with a silhouette tile. The 15 percent rule is measured in a unit test by rasterising the full tree's side-on triangles (cards counted by their tile's alpha coverage, a knob per tile) against the far card's covered area. Silhouette tiles are original procedural images from a script in `tools/art/` (as `bark_tiles.py`), needle and bare-branch tiles too if none exist.
+3. **Collision:** trunks collide; branches under 0.1 m radius do not (story 032's flag). A bare tree's thorns are drawn only.
+4. **A new test-only place `wood_proving`** (`tools/places/wood_proving/place.gd`, `assets/places/wood_proving/` layout and ids, `test_only` as the other proving places): one small cell of gently rolling ground with a path. Story 032's stand of nine moves here out of `terrain_proving` (which returns to its baseline: no plants), and this story adds a few firs, pines and bare trees, near and as far forms. `terrain_trees_bake_test.gd` and `kit_trees_shot.gd` follow the stand to the new place. Keep its cold bake under 30 s on a normal day and say what it took.
+5. **Evidence:** three frames of `wood_proving` in `production/qa/evidence/place-pipeline-story-033-conifers-and-bare-trees/`: a fir and pine group, a bare tree against the sky (the owner's brown-fog and storm-sky references are the mood, `design/art/reference/`), and far forms behind near trees. Read them and say honestly what is wrong.
+6. **Bit-identical** by bytes for each kind built twice with one seed; another name differs.
