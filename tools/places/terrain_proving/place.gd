@@ -6,6 +6,9 @@
 ## crossing its west edge line and a bridge 1.8 m over it crossing its east, and the rim closed by
 ## a cliff, so the outer-bound check passes. Rock masses and a cliff face with a trail along its
 ## ledge (story 028, lead ruling 7: the owner's reference is a rocky trail) stand west of the ridge.
+## A small stand of the kit's trees (story 032, lead ruling 6: broadleaves and birches, three of each
+## size) grows about the road west of the ridge, spread so no crown stands behind another from the
+## arrival (the overdraw step's one eye), so the bake's `plants` and `overdraw` steps run on real plants.
 ## Its look is not judged. It declares itself `test_only`, so the player-facing catalogue never offers it.
 ##
 ## Its shapes are lines and a mark in `assets/places/terrain_proving/layout.tscn`, with their
@@ -45,6 +48,11 @@ const AIR_ABOVE: float = 40.0
 ## name of the line its ledge's trail is drawn on, each trail point's y its height over the ground).
 const ROCK_MASS: String = "mass"
 const ROCK_CLIFF: String = "cliff"
+
+## A layout mark is a tree (story 032) when it has a `plant` setting, the plant's kind, with the
+## kind's params beside it: `height`, `spread` and `density`.
+const PLANT: String = "plant"
+const PLANT_PARAMS: Array[String] = ["height", "spread", "density"]
 
 ## The field the script laid, kept for tests.
 var field: PlaceHeightField = null
@@ -88,6 +96,23 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 		builder.box(SHADER, Vector3(plan.position.x, under, plan.position.y),
 				Vector3(plan.end.x, under + DECK_THICK, plan.end.y), true, 0.0)
 	_rocks(builder, layout, budgets)
+	_trees(builder, layout)
+
+
+# Plants the layout's trees (story 032) on the field: each mark's foot is set on the ground, as a
+# rock's is, and the field's height is handed in for the tree's own snap and its roots.
+func _trees(builder: PlaceBuilder, layout: PlaceLayout) -> void:
+	for row: PlaceLayout.MarkRow in layout.marks():
+		if not row.meta.has(PLANT):
+			continue
+		var params: Dictionary = {}
+		for key: String in PLANT_PARAMS:
+			params[key] = row.meta.get(key)
+		var spec: PlacePlantSpec = PlacePlantSpec.new(StringName(str(row.meta[PLANT])), row.name, params)
+		spec.ground = field.height
+		var frame: Transform3D = row.transform
+		frame.origin.y = field.height(frame.origin.x, frame.origin.z)
+		PlacePlantSpec.plant(builder, frame, spec)
 
 
 # Lays the layout's rock masses and cliffs (story 028) on the field.

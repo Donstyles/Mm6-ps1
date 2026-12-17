@@ -1,13 +1,13 @@
 # Story 032: Broadleaf trees and birches are tapered trunk meshes with root ridges and leaf-cluster cards on their branches, at three sizes
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-17
 
 ## Context
 
@@ -34,10 +34,10 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the three sizes, **THEN** each is within its card and triangle budget and the trunk collides (both faces) while cards do not.
-- [ ] **GIVEN** a root, **THEN** it starts inside the trunk 0.8 to 1.2 m up and ends at least half buried.
-- [ ] **GIVEN** every card, **THEN** it is within 1 m of a branch (nothing floats); a birch's trunk colour is paler than a broadleaf's by the table.
-- [ ] **GIVEN** a tree on a slope, **THEN** its base sits on the ground within 0.05 m (snapped by the same rule as marks).
+- [x] **GIVEN** the three sizes, **THEN** each is within its card and triangle budget and the trunk collides (both faces) while cards do not.
+- [x] **GIVEN** a root, **THEN** it starts inside the trunk 0.8 to 1.2 m up and ends at least half buried.
+- [x] **GIVEN** every card, **THEN** it is within 1 m of a branch (nothing floats); a birch's trunk colour is paler than a broadleaf's by the table.
+- [x] **GIVEN** a tree on a slope, **THEN** its base sits on the ground within 0.05 m (snapped by the same rule as marks).
 
 ---
 
@@ -71,7 +71,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_trees_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/unit/places/kit_trees_test.gd`, `place_light_cards_test.gd`, `tests/integration/places/terrain_trees_bake_test.gd`; full suite 4407 passed. Frames 01 to 03 in `production/qa/evidence/place-pipeline-story-032-trees/`.
 
 ---
 
@@ -105,3 +105,11 @@
 15. **A tree on a bank steeper than its roots can follow is refused by name** (the `slope_birch` case): the kit checks the ground at each root's end against the trunk base and refuses over a knob `root_slope_max`, instead of failing later in the light step. `slope_birch`'s new mark at (54, 0, 28.95) stands.
 16. **The new "floor under cover" warning under the great oak:** say whether it is there at HEAD; if the trees cause it, it is a level-design warning like gate court's and is listed in the test that reads warnings, with the reason.
 17. **Guard `kit_trees_test.gd` near line 109** so a wrong budget line fails an assertion and never indexes an empty array.
+
+## Lead rulings (2026-12-17, at close)
+
+18. **The grey cards were a material fault, now fixed for every card:** `PlaceMaterialsStore` bound every texture to `albedo_tex`, but the cutout and sprite shaders read `card_tex`. `texture_parameter(shader)` now picks the right one. Bark is two original procedural tiles from `tools/art/bark_tiles.py` (`oak_bark.png`, `birch_bark.png`).
+19. **Sun split:** edges are searched on `solid_share` (the share solid faces alone give), the baked `s` still reads cards, and a plant's own triangles are never split targets (confirmed). Trunk and branch shadows still cut the ground: that is wanted. `PlaceLightCache.FORMAT` is 5.
+20. **Bake time, accepted with a follow-up.** `terrain_proving` is at 136,425 triangles and about 62 s on a day when the same commit's baseline is 47 s (34 s two days earlier), so about 44 s on a normal day: under the cap, but 30 percent over baseline, not the 15 asked. Story 033 moves the stand out to its own small test-only place (`wood_proving`) and adds its trees there, so `terrain_proving` goes back to its baseline.
+21. **`root_slope_max` is 1.0** (rise over run), set from the stand's worst root (0.83); a tree on a steeper bank is refused by name.
+22. **For the look story (064), from the frames:** leaves read very dark; crowns are sparse (one cluster a branch tip), so an oak reads thin where the references want broad dark crowns; birch crowns are thin tufts; the dapple under a canopy is not readable. More clusters along the branches within the card budget, and a lighter leaf tile, are the first things to try.

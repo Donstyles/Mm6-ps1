@@ -307,6 +307,17 @@ func test_the_store_gives_one_material_a_shader_and_texture_and_refuses_a_textur
 	assert_eq(plain.shader.resource_path, PlaceMaterialsStore.SHADER_PATH % SHADER, "the production shader")
 	assert_eq(tiled.get_shader_parameter(PlaceMaterialsStore.TEXTURE_PARAMETER), tile, "the texture is named")
 	assert_true(PlaceMaterialsStore.file_name(SHADER, tile).begins_with("spatial_env_baked__paving_"), "its file name")
+	# A card shader reads `card_tex`, which the texture must be set on (story 032 ruling 14), and
+	# every shader the table knows declares the parameter its texture goes to.
+	var leaf: Texture2D = load("res://assets/art/world/foliage/leafcard.png") as Texture2D
+	for card_shader: StringName in PlaceMaterialsStore.CARD_SHADERS:
+		var card: ShaderMaterial = store.material(card_shader, leaf)
+		assert_eq(card.get_shader_parameter(&"card_tex"), leaf, "%s takes its texture on card_tex" % card_shader)
+		assert_eq(card.get_shader_parameter(PlaceMaterialsStore.TEXTURE_PARAMETER), null, "%s has no albedo_tex" % card_shader)
+	for shader: StringName in PlaceMaterialsStore.CARD_SHADERS + ([SHADER] as Array[StringName]):
+		var code: String = (load(PlaceMaterialsStore.SHADER_PATH % shader) as Shader).code
+		assert_true(code.contains("uniform sampler2D %s " % PlaceMaterialsStore.texture_parameter(shader)),
+				"%s declares the %s its texture is set on" % [shader, PlaceMaterialsStore.texture_parameter(shader)])
 
 	var loose: PlaceMaterialsStore = PlaceMaterialsStore.new()
 	var image: Image = Image.create(2, 2, false, Image.FORMAT_RGBA8)

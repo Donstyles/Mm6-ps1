@@ -1299,7 +1299,7 @@ class Shared:
 			why.append("the cached %s is damaged" % step_name)
 		var added: int = PlaceSunSplit.split(mesh, builder.triangles(), light, edge, walkable, step, least)
 		var which: int = PlaceSunSplit.WALKABLE if walkable else PlaceSunSplit.ANY
-		var longest: float = PlaceSunSplit.longest_change_edge(mesh, builder.triangles(), which)
+		var longest: float = PlaceSunSplit.longest_change_edge(mesh, builder.triangles(), which, light)
 		var jump: float = PlaceSunSplit.largest_jump(mesh, builder.triangles(), which, least, light)
 		if added < 0:
 			context.report.fail("sun split: %d rounds left a %s edge across a change of s of %.3f m, over sun_share_edge %s m"

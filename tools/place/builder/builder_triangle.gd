@@ -12,6 +12,8 @@ extends RefCounted
 ## `smooth_group` of a worn slab's joint bevel (`PlaceWornStone._strip`; story 087 ruling 29): its
 ## light is smoothed only among the joint's own faces, never into the slab's top.
 const SMOOTH_JOINT: int = 1
+## `call_name` of a triangle `PlaceBuilder.card` made.
+const CARD_CALL: StringName = &"card"
 
 ## The first corner.
 var a: Vector3 = Vector3.ZERO
@@ -63,6 +65,12 @@ func facing() -> Vector3:
 ## sits at its centre, and it has no area. The weld keeps it whatever its area (story 006b).
 func is_sprite() -> bool:
 	return not offsets.is_empty()
+
+
+## Returns true when the builder made it as a cut-out card (`PlaceBuilder.card`): open by nature,
+## never masonry (story 032 rulings 8 and 9).
+func is_card() -> bool:
+	return call_name == CARD_CALL
 
 
 ## Returns the triangle's middle, the mean of its corners.

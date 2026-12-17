@@ -31,10 +31,15 @@
 		"counterweight": {"triangles": 900, "per": "piece"}
 	},
 	"plants": {
-		"cards_per_plant_max": {"test": 24},
+		"cards_per_plant_max": {"test": 24,
+			"broadleaf": {"small": 12, "medium": 24, "large": 40},
+			"birch": {"small": 12, "medium": 24, "large": 40}},
 		"cards_per_cell_max": 2000,
 		"overdraw_depth_max": 6,
 		"overdraw_rays": [64, 36],
 		"eye_height": 1.6
+	},
+	"trees": {
+		"triangles_per_tree_max": {"small": 250, "medium": 450, "large": 700}
 	}
 }

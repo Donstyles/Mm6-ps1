@@ -44,6 +44,17 @@
 ## bottom) keeps its own light. The fill reads only the mesh, in corner order, so it is
 ## deterministic and a cell border changes nothing.
 ##
+## **A card is not masonry** (story 032 ruling 8). A cut-out card shades like any grounded face (a
+## canopy darkens the ground under it), but the bury test's rays (the up ray and the crossings) are
+## cast against the solid faces only, the scene less its cards: a branch inside a leaf cluster met
+## the cards' backs on most of its rays and was called buried, with no open neighbour to fill from.
+##
+## **A card never drives the sun split** (story 032 ruling 13). Each sample also keeps the `s` the
+## solid faces alone would give it (`solid_share` per corner): the sun rays a card stopped are cast
+## again against the solid scene. The sun split looks for its edges in that, so a leaf card's shadow
+## edge cuts no ground; the baked `s` still reads the cards, at the vertices the ground already has.
+## Where a place has no card the two are the same figure and no ray is added.
+##
 ## Example: `var light := PlaceLightBake.new(sun, knobs); light.set_scene(tris, parts); light.bake(mesh, tris)`.
 class_name PlaceLightBake
 extends RefCounted
@@ -99,12 +110,19 @@ var fill_round: PackedByteArray = PackedByteArray()
 ## touched). Invalid until then: no term, the bake before story 049.
 var cavity_factor: Callable = Callable()
 
+## Per corner, in the mesh's order: the `s` the solid faces alone give it (no card's shade), after
+## the buried corners' fill; the sun split's edge search reads it (story 032 ruling 13).
+var solid_share: PackedFloat32Array = PackedFloat32Array()
+
 var _scene: TriangleMesh = null
+## The scene less its cards, which the bury test's rays are cast against: `_scene` itself where the
+## place has no card.
+var _solid: TriangleMesh = null
 var _sky_local: PackedVector3Array = PackedVector3Array()
 var _sun_rays: PackedVector3Array = PackedVector3Array()
 ## Per vertex id: the samples worked there, each `[normal, sky, sun, s, buried]`.
 var _cache: Dictionary[int, Array] = {}
-## Per face of `_scene`, in its order: the builder triangle's facing.
+## Per face of `_solid`, in its order: the builder triangle's facing.
 var _scene_facing: PackedVector3Array = PackedVector3Array()
 ## The triangles, their builder triangles and the vertex count of the mesh the corner state is of.
 var _state_corners: PackedInt32Array = PackedInt32Array()
@@ -161,21 +179,33 @@ static func shades(triangle: BuilderTriangle, parts: Array[PlacePart]) -> bool:
 	return true
 
 
-## Builds the scene the rays are cast against from `triangles`, leaving out what `shades` refuses.
+## Builds the scene the rays are cast against from `triangles`, leaving out what `shades` refuses,
+## and the solid scene of the bury test, which leaves out the cards too.
 func set_scene(triangles: Array[BuilderTriangle], parts: Array[PlacePart]) -> void:
 	var faces: PackedVector3Array = PackedVector3Array()
+	var solid_faces: PackedVector3Array = PackedVector3Array()
 	_scene_facing = PackedVector3Array()
 	for t: BuilderTriangle in triangles:
 		if shades(t, parts):
 			faces.append_array([t.a, t.b, t.c])
-			_scene_facing.append(t.facing())
+			if not t.is_card():
+				solid_faces.append_array([t.a, t.b, t.c])
+				_scene_facing.append(t.facing())
 	_scene = null
+	_solid = null
 	_cache.clear()
 	if faces.is_empty():
 		return
 	_scene = TriangleMesh.new()
 	if not _scene.create_from_faces(faces):
 		_scene = null
+		return
+	if solid_faces.size() == faces.size():
+		_solid = _scene
+	elif not solid_faces.is_empty():
+		_solid = TriangleMesh.new()
+		if not _solid.create_from_faces(solid_faces):
+			_solid = null
 
 
 ## Returns true when the segment from `from` to `to` hits the scene, either face.
@@ -195,6 +225,8 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 	mesh.corner_share.resize(count)
 	mesh.corner_sky.resize(count)
 	mesh.corner_sun.resize(count)
+	solid_share = PackedFloat32Array()
+	solid_share.resize(count)
 	var black: Color = Color(0, 0, 0, 1)
 	var buried: PackedByteArray = PackedByteArray()
 	buried.resize(count)
@@ -212,6 +244,7 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 		mesh.corner_sun[i] = sample[2]
 		mesh.corner_share[i] = sample[3]
 		buried[i] = 1 if sample[4] else 0
+		solid_share[i] = sample[3] if sample[4] else sample[5]
 	raw_share = mesh.corner_share.duplicate()
 	raw_sky = mesh.corner_sky.duplicate()
 	raw_sun = mesh.corner_sun.duplicate()
@@ -231,8 +264,10 @@ func has_state_for(mesh: BakeMesh) -> bool:
 
 ## Takes the corner state of `mesh` as worked by the sun split (story 080), which keeps the arrays
 ## given. The split calls it after it rebuilds the mesh, so a later split starts from it.
+## `solid` is `solid_share` of that mesh.
 func keep_state(mesh: BakeMesh, share: PackedFloat32Array, sky: PackedColorArray, sun_light: PackedColorArray,
-		was_buried: PackedByteArray, rounds: PackedByteArray) -> void:
+		was_buried: PackedByteArray, rounds: PackedByteArray, solid: PackedFloat32Array) -> void:
+	solid_share = solid
 	raw_share = share
 	raw_sky = sky
 	raw_sun = sun_light
@@ -260,19 +295,20 @@ func apply_cavity(mesh: BakeMesh, triangles: Array[BuilderTriangle], factor: Cal
 
 
 ## Returns the sample at vertex `v` (position `p`) for the smoothed normal `n`, worked once and kept:
-## `[n, sky, sun, s, buried]`, as `bake` takes it.
+## `[n, sky, sun, s, buried, solid s]`, as `bake` takes it (`solid s`: see `solid_share`).
 func sample_at(v: int, p: Vector3, n: Vector3) -> Array:
 	return _sample(v, p, n)
 
 
 ## Returns every sample worked so far, for the light cache (story 080): parallel arrays `vertex`,
-## `normal`, `sky`, `sun`, `share` and `buried`, in the order they were worked; with the counts.
+## `normal`, `sky`, `sun`, `share`, `solid` and `buried`, in the order they were worked; with the counts.
 func samples_data() -> Dictionary:
 	var vertex: PackedInt32Array = PackedInt32Array()
 	var normal: PackedVector3Array = PackedVector3Array()
 	var sky: PackedColorArray = PackedColorArray()
 	var sun_light: PackedColorArray = PackedColorArray()
 	var share: PackedFloat64Array = PackedFloat64Array()
+	var solid: PackedFloat64Array = PackedFloat64Array()
 	var was_buried: PackedByteArray = PackedByteArray()
 	for v: int in _cache:
 		for sample: Array in _cache[v]:
@@ -281,8 +317,9 @@ func samples_data() -> Dictionary:
 			sky.append(sample[1])
 			sun_light.append(sample[2])
 			share.append(sample[3])
+			solid.append(sample[5])
 			was_buried.append(1 if sample[4] else 0)
-	return {"vertex": vertex, "normal": normal, "sky": sky, "sun": sun_light, "share": share, "buried": was_buried,
+	return {"vertex": vertex, "normal": normal, "sky": sky, "sun": sun_light, "share": share, "solid": solid, "buried": was_buried,
 			"samples": samples, "rays": rays, "buried_corners": buried_corners, "filled_corners": filled_corners}
 
 
@@ -295,8 +332,10 @@ func take_samples(data: Dictionary) -> bool:
 	var sun_light: Variant = data.get("sun")
 	var share: Variant = data.get("share")
 	var was_buried: Variant = data.get("buried")
+	var solid: Variant = data.get("solid")
 	if not (vertex is PackedInt32Array and normal is PackedVector3Array and sky is PackedColorArray
-			and sun_light is PackedColorArray and share is PackedFloat64Array and was_buried is PackedByteArray):
+			and sun_light is PackedColorArray and share is PackedFloat64Array and was_buried is PackedByteArray
+			and solid is PackedFloat64Array and (solid as PackedFloat64Array).size() == (vertex as PackedInt32Array).size()):
 		return false
 	var count: int = (vertex as PackedInt32Array).size()
 	if (normal as PackedVector3Array).size() != count or (sky as PackedColorArray).size() != count \
@@ -308,7 +347,7 @@ func take_samples(data: Dictionary) -> bool:
 		var v: int = vertex[k]
 		if not _cache.has(v):
 			_cache[v] = []
-		(_cache[v] as Array).append([normal[k], sky[k], sun_light[k], float(share[k]), was_buried[k] == 1])
+		(_cache[v] as Array).append([normal[k], sky[k], sun_light[k], float(share[k]), was_buried[k] == 1, float(solid[k])])
 	samples = int(data.get("samples", 0))
 	rays = int(data.get("rays", 0))
 	buried_corners = int(data.get("buried_corners", 0))
@@ -326,14 +365,15 @@ func vertex_buried(v: int) -> bool:
 
 
 ## Returns true when a sample started at `origin` is buried (inside closed masonry, or under the
-## ground): the ray straight up from it hits something, and at least `BURIED_BACK_SHARE` of the rays
+## ground): the ray straight up from it hits something solid (a card is not; story 032 ruling 8), and at least `BURIED_BACK_SHARE` of the rays
 ## cast from it meet a face from behind (more crossings from behind than from the front). Those are
 ## the rays of the sample being worked there (its normal's sky, bounce and sun rays); asked about any
 ## other start, or for a sample that casts none, the sky pattern round straight up.
 func is_buried(origin: Vector3) -> bool:
 	var n: Vector3 = _cast_normal if _cast_from == origin else Vector3.UP
 	_cast_from = Vector3(INF, INF, INF)
-	if _first_face(origin, origin + Vector3.UP * knobs.light_ray_length) == -1:
+	rays += 1
+	if _solid == null or _solid.intersect_segment(origin, origin + Vector3.UP * knobs.light_ray_length).is_empty():
 		return false
 	var directions: PackedVector3Array = _ray_set(n)
 	if directions.is_empty():
@@ -406,7 +446,7 @@ func _ray_set(n: Vector3) -> PackedVector3Array:
 	return out
 
 
-# The faces a ray from `origin` along unit `d` crosses within `light_ray_length`, from behind less
+# The solid faces (no card) a ray from `origin` along unit `d` crosses within `light_ray_length`, from behind less
 # from the front, over at most `CROSSINGS_MOST` of them: over 0 where it started inside a solid.
 func _crossings(origin: Vector3, d: Vector3) -> int:
 	var to: Vector3 = origin + d * knobs.light_ray_length
@@ -414,9 +454,9 @@ func _crossings(origin: Vector3, d: Vector3) -> int:
 	var sum: int = 0
 	for i: int in CROSSINGS_MOST:
 		rays += 1
-		if _scene == null:
+		if _solid == null:
 			return sum
-		var hit: Dictionary = _scene.intersect_segment(from, to)
+		var hit: Dictionary = _solid.intersect_segment(from, to)
 		if hit.is_empty():
 			return sum
 		var face: int = int(hit.get("face_index", -1))
@@ -471,13 +511,14 @@ func _fill_buried(mesh: BakeMesh, triangles: Array[BuilderTriangle], buried: Pac
 			if best < 0:
 				left.append(i)
 				continue
-			filled[i] = [mesh.corner_sky[best], mesh.corner_sun[best], mesh.corner_share[best]]
+			filled[i] = [mesh.corner_sky[best], mesh.corner_sun[best], mesh.corner_share[best], solid_share[best]]
 		if filled.is_empty():
 			return
 		for i: int in filled:
 			mesh.corner_sky[i] = filled[i][0]
 			mesh.corner_sun[i] = filled[i][1]
 			mesh.corner_share[i] = filled[i][2]
+			solid_share[i] = filled[i][3]
 			buried[i] = 0
 			fill_round[i] = round_number + 1
 		filled_corners += filled.size()
@@ -549,14 +590,20 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 			sky.g * sky_share + bounce.g * bounce_share, sky.b * sky_share + bounce.b * bounce_share, 1.0)
 	var facing_sun: float = n.dot(sun)
 	var s: float = 0.0
+	var solid_s: float = 0.0
 	var sun_part: Color = Color(0, 0, 0, 1)
 	if facing_sun > 0.0:
 		var lit: int = 0
+		var solid_lit: int = 0
 		for d: Vector3 in _sun_rays:
 			if n.dot(d) > 0.0:
 				if _first_face(origin, origin + d * reach) == -1:
 					lit += 1
+					solid_lit += 1
+				elif _solid != _scene and not _hits_solid(origin, origin + d * reach):
+					solid_lit += 1
 		s = float(lit) / float(knobs.sun_rays)
+		solid_s = float(solid_lit) / float(knobs.sun_rays)
 		var colour: Color = knobs.sun_colour()
 		sun_part = Color(colour.r * facing_sun, colour.g * facing_sun, colour.b * facing_sun, 1.0)
 	if cavity_factor.is_valid():
@@ -565,9 +612,15 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 		sun_part = _scaled(sun_part, k)
 	_cast_from = origin
 	_cast_normal = n
-	var sample: Array = [n, sky_part, sun_part, s, is_buried(origin)]
+	var sample: Array = [n, sky_part, sun_part, s, is_buried(origin), solid_s]
 	(_cache[v] as Array).append(sample)
 	return sample
+
+
+# True when the segment from `from` to `to` hits a solid face (no card), either face. Counts a ray.
+func _hits_solid(from: Vector3, to: Vector3) -> bool:
+	rays += 1
+	return _solid != null and not _solid.intersect_segment(from, to).is_empty()
 
 
 # A fixed frame with `y` along `n`: x and z square to it, chosen without chance. x is `t` x `n` for a

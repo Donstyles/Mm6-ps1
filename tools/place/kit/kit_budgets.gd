@@ -21,6 +21,13 @@
 ## every field required, every number above 0. They are proposed and tuned from the first real
 ## place; counts block. `read_file` reads them; budgets made by `from_dict` alone carry none.
 ##
+## **Trees** (story 032 lead ruling 2). A plant kind's `cards_per_plant_max` may be an object of
+## whole numbers by size instead of one number (`{"small": 12, "medium": 24, "large": 40}`): a tree
+## is budgeted, and opened in the builder, as `sized_kind(kind, size)`, `"broadleaf.small"`. Beside
+## `plants` the file carries `trees`: `{"triangles_per_tree_max": {"<size>": <whole number>}}`, the
+## most triangles one tree of that size may make, its cards among them (`tree_over`). Required by
+## `read_file`.
+##
 ## Example: `var budgets := PlaceKitBudgets.read_file(PlaceKitBudgets.FILE, problems)`.
 class_name PlaceKitBudgets
 extends RefCounted
@@ -32,6 +39,8 @@ const SCHEMA: int = 1
 ## The units a budget may be counted in.
 const UNITS: Array[StringName] = [&"piece", &"square_metre_of_face", &"step", &"ten_metres", &"bay",
 		&"cell", &"span"]
+## What stands between a sized plant kind's kind and its size: `broadleaf.small`.
+const SIZE_MARK: String = "."
 ## Every kind of kit piece the file must budget.
 const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"tower", &"keep",
 		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_arch_span", &"rope_bridge", &"arcade", &"landing", &"terrace",
@@ -41,6 +50,7 @@ const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"
 var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}
 var _plant_cards: Dictionary[StringName, int] = {}
+var _tree_triangles: Dictionary[StringName, int] = {}
 var _cards_per_cell_max: int = 0
 var _overdraw_depth_max: int = 0
 var _overdraw_rays: Vector2i = Vector2i.ZERO
@@ -96,10 +106,17 @@ func set_plants(plants: Variant, problems: PackedStringArray) -> bool:
 		problems.append("place_kit_budgets: plants 'cards_per_plant_max' is missing or not an object")
 	else:
 		for kind: Variant in kinds:
-			if _whole_above_zero((kinds as Dictionary)[kind]):
-				_plant_cards[StringName(str(kind))] = int((kinds as Dictionary)[kind])
+			var most: Variant = (kinds as Dictionary)[kind]
+			if _whole_above_zero(most):
+				_plant_cards[StringName(str(kind))] = int(most)
+			elif typeof(most) == TYPE_DICTIONARY and not (most as Dictionary).is_empty():
+				for size: Variant in most:
+					if _whole_above_zero((most as Dictionary)[size]):
+						_plant_cards[sized_kind(StringName(str(kind)), StringName(str(size)))] = int((most as Dictionary)[size])
+					else:
+						problems.append("place_kit_budgets: plants 'cards_per_plant_max' '%s' '%s' is not a whole number above 0" % [kind, size])
 			else:
-				problems.append("place_kit_budgets: plants 'cards_per_plant_max' '%s' is not a whole number above 0" % kind)
+				problems.append("place_kit_budgets: plants 'cards_per_plant_max' '%s' is not a whole number above 0, nor an object of them by size" % kind)
 	for field: String in ["cards_per_cell_max", "overdraw_depth_max"]:
 		if not _whole_above_zero(rows.get(field)):
 			problems.append("place_kit_budgets: plants '%s' is missing or not a whole number above 0" % field)
@@ -120,6 +137,60 @@ func set_plants(plants: Variant, problems: PackedStringArray) -> bool:
 	_overdraw_rays = Vector2i(int((rays as Array)[0]), int((rays as Array)[1]))
 	_eye_height = float(eye)
 	return true
+
+
+## Returns the plant kind a tree of `kind` and `size` is budgeted as (story 032 lead ruling 2):
+## `"<kind>.<size>"`, the key `plant_cards_max` reads and the kind `PlaceBuilder.plant` is given.
+static func sized_kind(kind: StringName, size: StringName) -> StringName:
+	return StringName("%s%s%s" % [kind, SIZE_MARK, size])
+
+
+## Returns the size of sized plant kind `kind` (`"birch.small"` gives `small`), or "" for a kind
+## that carries none.
+static func size_of(kind: StringName) -> StringName:
+	var text: String = String(kind)
+	return StringName(text.get_slice(SIZE_MARK, 1)) if text.contains(SIZE_MARK) else &""
+
+
+## Returns the most triangles one tree of `size` may make, cards and all, or -1 when the size has
+## no budget (or the tree figures were not read).
+func tree_triangles_max(size: StringName) -> int:
+	return _tree_triangles.get(size, -1)
+
+
+## Returns "" when plant `plant_name` of `kind` is no sized tree or made at most its size's
+## triangles with `count`; otherwise the line that fails the bake, naming the plant and its count.
+func tree_over(kind: StringName, plant_name: StringName, count: int) -> String:
+	var size: StringName = size_of(kind)
+	if size == &"":
+		return ""
+	var most: int = tree_triangles_max(size)
+	if most < 0:
+		return "plant '%s' (%s): %d triangles, and size '%s' has no triangles_per_tree_max" % [plant_name, kind, count, size]
+	if count <= most:
+		return ""
+	return "plant '%s' (%s): %d triangles, over its triangles_per_tree_max of %d" % [plant_name, kind, count, most]
+
+
+## Reads the file's `trees` object into these budgets, appending one line to `problems` for each
+## missing or bad field. Returns true when none was added.
+func set_trees(trees: Variant, problems: PackedStringArray) -> bool:
+	var before: int = problems.size()
+	if typeof(trees) != TYPE_DICTIONARY or typeof((trees as Dictionary).get("triangles_per_tree_max")) != TYPE_DICTIONARY:
+		problems.append("place_kit_budgets: no 'trees' object with 'triangles_per_tree_max'")
+		return false
+	var rows: Dictionary = (trees as Dictionary)["triangles_per_tree_max"]
+	if rows.is_empty():
+		problems.append("place_kit_budgets: trees 'triangles_per_tree_max' names no size")
+	for size: Variant in rows:
+		if _whole_above_zero(rows[size]):
+			_tree_triangles[StringName(str(size))] = int(rows[size])
+		else:
+			problems.append("place_kit_budgets: trees 'triangles_per_tree_max' '%s' is not a whole number above 0" % size)
+	for key: Variant in trees:
+		if str(key) != "triangles_per_tree_max":
+			problems.append("place_kit_budgets: trees '%s' is not a field" % key)
+	return problems.size() == before
 
 
 static func _whole_above_zero(value: Variant) -> bool:
@@ -211,5 +282,7 @@ static func read_file(path: String, problems: PackedStringArray) -> PlaceKitBudg
 		return null
 	var budgets: PlaceKitBudgets = from_dict((top as Dictionary)["budgets"], problems)
 	if budgets == null or not budgets.set_plants((top as Dictionary).get("plants"), problems):
+		return null
+	if not budgets.set_trees((top as Dictionary).get("trees"), problems):
 		return null
 	return budgets

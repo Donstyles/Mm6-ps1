@@ -20,6 +20,11 @@
 ## cell's closed square, so cells keep their triangles' squares; their triangle lists from the cut
 ## are rebuilt by step 9.
 ##
+## **Cards never drive it** (story 032 ruling 13). The change of `s` an edge is marked for is read in
+## the light's `solid_share`, the `s` the solid faces alone give (no leaf card's shade), so a card's
+## shadow edge cuts no ground; the `s` that is baked at each vertex still reads the cards. A plant's
+## own triangles (its cards and wood) are never a target: they keep the vertices they were built with.
+##
 ## Example: `PlaceSunSplit.split(mesh, triangles, light, knobs.sun_share_edge, true)`.
 class_name PlaceSunSplit
 extends RefCounted
@@ -34,28 +39,33 @@ const MAX_ROUNDS: int = 64
 
 
 ## Returns the longest edge of a `which` triangle (`WALKABLE` or `ANY`) whose two ends have
-## different `s`, in metres; 0 when there is none.
-static func longest_change_edge(mesh: BakeMesh, triangles: Array[BuilderTriangle], which: int) -> float:
+## different `s`, in metres; 0 when there is none. With `light` (whose corner state is the mesh's)
+## the `s` read is its `solid_share`, as the split reads it: a card's shade is no change.
+static func longest_change_edge(mesh: BakeMesh, triangles: Array[BuilderTriangle], which: int,
+		light: PlaceLightBake = null) -> float:
+	var share: PackedFloat32Array = _split_share(mesh, light)
 	var longest: float = 0.0
 	for t: int in mesh.triangle_count():
 		if not _target(triangles[mesh.sources[t]], which == WALKABLE):
 			continue
 		for k: int in 3:
-			if mesh.corner_share[t * 3 + k] != mesh.corner_share[t * 3 + (k + 1) % 3]:
+			if share[t * 3 + k] != share[t * 3 + (k + 1) % 3]:
 				longest = maxf(longest, mesh.corner(t, k).distance_to(mesh.corner(t, (k + 1) % 3)))
 	return longest
 
 
 ## Returns the largest change of `s` across an edge longer than `least` of a `which` triangle, leaving
-## out edges with a buried end when `light` is given; 0 when there is none.
+## out edges with a buried end when `light` is given, and then reading its `solid_share` as the split
+## does; 0 when there is none.
 static func largest_jump(mesh: BakeMesh, triangles: Array[BuilderTriangle], which: int, least: float,
 		light: PlaceLightBake = null) -> float:
+	var share: PackedFloat32Array = _split_share(mesh, light)
 	var largest: float = 0.0
 	for t: int in mesh.triangle_count():
 		if not _target(triangles[mesh.sources[t]], which == WALKABLE):
 			continue
 		for k: int in 3:
-			var change: float = absf(mesh.corner_share[t * 3 + k] - mesh.corner_share[t * 3 + (k + 1) % 3])
+			var change: float = absf(share[t * 3 + k] - share[t * 3 + (k + 1) % 3])
 			if change <= largest or mesh.corner(t, k).distance_to(mesh.corner(t, (k + 1) % 3)) <= least:
 				continue
 			if light != null and (light.vertex_buried(mesh.corners[t * 3 + k])
@@ -79,6 +89,14 @@ static func split(mesh: BakeMesh, triangles: Array[BuilderTriangle], light: Plac
 		light.bake(mesh, triangles)
 	var work: SplitWork = SplitWork.new(mesh, triangles, light, walkable)
 	return work.run(edge, step, least)
+
+
+# The `s` per corner the split's edge search reads: `light`'s `solid_share` when it is of `mesh`,
+# else the mesh's own.
+static func _split_share(mesh: BakeMesh, light: PlaceLightBake) -> PackedFloat32Array:
+	if light != null and light.has_state_for(mesh) and light.solid_share.size() == mesh.corners.size():
+		return light.solid_share
+	return mesh.corner_share
 
 
 # True for a grounded triangle, walkable (normal y above 0.5) when `walkable`.
@@ -133,9 +151,11 @@ static func refine(tri: PackedInt32Array, marked: Dictionary[Vector2i, int], pos
 class Edges:
 	extends RefCounted
 
-	# True for a grounded triangle, walkable (normal y above 0.5) when `walkable`.
+	# True for a grounded triangle, walkable (normal y above 0.5) when `walkable`. Never a plant's
+	# own (its cards and its wood; story 032 ruling 13): a tree keeps the light of the vertices it
+	# was built with, and no shadow edge across a leaf or a branch is cut finer.
 	static func target(triangle: BuilderTriangle, walkable: bool) -> bool:
-		if not PlaceShaderTable.is_grounded(triangle.shader) or not triangle.offsets.is_empty():
+		if not PlaceShaderTable.is_grounded(triangle.shader) or not triangle.offsets.is_empty() or triangle.plant >= 0:
 			return false
 		return not walkable or triangle.facing().y > 0.5
 
@@ -226,6 +246,8 @@ class SplitWork:
 	var raw_sun: PackedColorArray = PackedColorArray()
 	var raw_buried: PackedByteArray = PackedByteArray()
 	var share: PackedFloat32Array = PackedFloat32Array()
+	## Per corner: `PlaceLightBake.solid_share`, which the marks read.
+	var solid: PackedFloat32Array = PackedFloat32Array()
 	var sky: PackedColorArray = PackedColorArray()
 	var sun: PackedColorArray = PackedColorArray()
 	var rounds: PackedByteArray = PackedByteArray()
@@ -268,6 +290,7 @@ class SplitWork:
 		raw_sun = light.raw_sun.duplicate()
 		raw_buried = light.raw_buried.duplicate()
 		share = mesh.corner_share.duplicate()
+		solid = light.solid_share.duplicate()
 		sky = mesh.corner_sky.duplicate()
 		sun = mesh.corner_sun.duplicate()
 		rounds = light.fill_round.duplicate()
@@ -338,7 +361,7 @@ class SplitWork:
 				var d: int = s * 3 + (k + 1) % 3
 				var i: int = corners[c]
 				var j: int = corners[d]
-				var change: float = absf(share[c] - share[d])
+				var change: float = absf(solid[c] - solid[d])
 				var length: float = mesh.positions[i].distance_to(mesh.positions[j])
 				var steep: bool = change > step and length > least and not light.vertex_buried(i) \
 						and not light.vertex_buried(j)
@@ -411,6 +434,13 @@ class SplitWork:
 					raw_sun.append(black)
 					raw_buried.append(0)
 				var c: int = n * 3 + k
+				if from >= 0:
+					solid.append(solid[s * 3 + from])
+				elif grounded[src] == 1 and raw_buried[c] == 0:
+					solid.append(light.sample_at(w, mesh.positions[w],
+							light.normal_at(triangles, _new_sources[w], src))[5])
+				else:
+					solid.append(raw_share[c])
 				share.append(raw_share[c])
 				sky.append(raw_sky[c])
 				sun.append(raw_sun[c])
@@ -451,11 +481,14 @@ class SplitWork:
 			var r: int = found[0]
 			var best: int = found[1]
 			var new_share: float = raw_share[c] if best < 0 else share[best]
+			var new_solid: float = raw_share[c] if best < 0 else solid[best]
 			var new_sky: Color = raw_sky[c] if best < 0 else sky[best]
 			var new_sun: Color = raw_sun[c] if best < 0 else sun[best]
-			if r == rounds[c] and new_share == share[c] and new_sky == sky[c] and new_sun == sun[c]:
+			if r == rounds[c] and new_share == share[c] and new_sky == sky[c] and new_sun == sun[c] \
+					and new_solid == solid[c]:
 				continue
 			rounds[c] = r
+			solid[c] = new_solid
 			share[c] = new_share
 			sky[c] = new_sky
 			sun[c] = new_sun
@@ -560,6 +593,7 @@ class SplitWork:
 		var out_raw_sun: PackedColorArray = PackedColorArray()
 		var out_buried: PackedByteArray = PackedByteArray()
 		var out_rounds: PackedByteArray = PackedByteArray()
+		var out_solid: PackedFloat32Array = PackedFloat32Array()
 		var leaves: PackedInt32Array = PackedInt32Array()
 		for s: int in original:
 			if not kids.has(s):
@@ -595,9 +629,10 @@ class SplitWork:
 			out_raw_sun.append_array(raw_sun.slice(a, b))
 			out_buried.append_array(raw_buried.slice(a, b))
 			out_rounds.append_array(rounds.slice(a, b))
+			out_solid.append_array(solid.slice(a, b))
 		mesh.corners = mesh_corners
 		mesh.sources = mesh_sources
 		mesh.corner_share = out_share
 		mesh.corner_sky = out_sky
 		mesh.corner_sun = out_sun
-		light.keep_state(mesh, out_raw_share, out_raw_sky, out_raw_sun, out_buried, out_rounds)
+		light.keep_state(mesh, out_raw_share, out_raw_sky, out_raw_sun, out_buried, out_rounds, out_solid)

@@ -15,6 +15,10 @@ extends RefCounted
 const SHADER_PATH: String = "res://src/render/shaders/%s.gdshader"
 ## The shader parameter a texture is set on (every grounded shader's `albedo_tex`).
 const TEXTURE_PARAMETER: StringName = &"albedo_tex"
+## The parameter a card's texture is set on: the cut-out and sprite shaders read `card_tex`.
+const CARD_PARAMETER: StringName = &"card_tex"
+## The shaders that read `CARD_PARAMETER`.
+const CARD_SHADERS: Array[StringName] = [&"spatial_env_cutout", &"spatial_env_sprite"]
 ## The folder under a bake's output that holds the materials.
 const FOLDER: String = "materials"
 
@@ -30,10 +34,17 @@ func material(shader: StringName, texture: Texture2D = null) -> ShaderMaterial:
 	var made: ShaderMaterial = ShaderMaterial.new()
 	made.shader = load(SHADER_PATH % shader) as Shader
 	if texture != null:
-		made.set_shader_parameter(TEXTURE_PARAMETER, texture)
+		made.set_shader_parameter(texture_parameter(shader), texture)
 	_materials[key] = made
 	_textures[key] = texture
 	return made
+
+
+## Returns the parameter `shader` reads its texture from: `CARD_PARAMETER` for a card shader, else
+## `TEXTURE_PARAMETER`. (Story 032 ruling 14: a leaf card's tile was set on `albedo_tex`, which the
+## cut-out shader does not have, so every card drew its white default, whole and uncut.)
+static func texture_parameter(shader: StringName) -> StringName:
+	return CARD_PARAMETER if CARD_SHADERS.has(shader) else TEXTURE_PARAMETER
 
 
 ## Returns how many materials the store holds.

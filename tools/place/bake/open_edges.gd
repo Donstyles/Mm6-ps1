@@ -2,7 +2,7 @@
 ## fails the bake rather than showing as a line of whatever lies behind it.
 ##
 ## **An open edge** is an edge of the welded mesh used by one drawn triangle (not walked-only, not
-## a sprite) whose two ends are not both on one side of the place's outer bound (the box, in x and
+## a sprite, not a card) whose two ends are not both on one side of the place's outer bound (the box, in x and
 ## z, round every drawn vertex). Much of the place is open on purpose: a ground's hole under the
 ## court's paving, a paving slab's rim, a dirt patch laid on a floor. **A crack** is an open edge
 ## beside which another open edge's vertex lies, nearer than `CRACK_REACH` and farther than that
@@ -12,6 +12,9 @@
 ## 1.0 m columns, then moved each corner on its own, so the walkway edge's middle vertex stood 4.3
 ## mm off the face's top edge and the camera saw through). The weld joins and splits anything
 ## nearer than its tolerance, so what it leaves this near is a crack. One line a crack.
+##
+## A cut-out card is left out with the sprites (story 032 ruling 9): it is open by nature, and two
+## leaf cards that pass within `CRACK_REACH` of each other are not a crack.
 ##
 ## Example: `for line: String in PlaceOpenEdges.faults(mesh, triangles): report.fail(line)`.
 class_name PlaceOpenEdges
@@ -29,9 +32,10 @@ const BOUND_NEAR: float = 1e-4
 const BUCKET: float = 1.0
 
 
-## Returns true when builder triangle `t` is drawn: not walked-only and not a sprite.
+## Returns true when builder triangle `t` is drawn masonry or ground: not walked-only, not a sprite
+## and not a cut-out card.
 static func drawn(t: BuilderTriangle) -> bool:
-	return not t.walked_only and not t.is_sprite()
+	return not t.walked_only and not t.is_sprite() and not t.is_card()
 
 
 ## Returns one line for each crack in `mesh` (welded from `triangles`), in edge order: the edge,

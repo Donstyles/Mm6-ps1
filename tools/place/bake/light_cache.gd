@@ -27,7 +27,7 @@ class_name PlaceLightCache
 extends RefCounted
 
 ## The cache's own format; a file of another is not read.
-const FORMAT: int = 4
+const FORMAT: int = 5
 ## The file's name in the place's baked folder.
 const FILE_NAME: String = "light_cache.bin"
 ## The file's first four bytes.
@@ -222,7 +222,7 @@ static func entry_of(mesh: BakeMesh, light: PlaceLightBake, figures: Dictionary)
 			"sky": mesh.corner_sky.duplicate(), "sun": mesh.corner_sun.duplicate(),
 			"raw_share": light.raw_share.duplicate(), "raw_sky": light.raw_sky.duplicate(),
 			"raw_sun": light.raw_sun.duplicate(), "raw_buried": light.raw_buried.duplicate(),
-			"fill_round": light.fill_round.duplicate(), "samples": light.samples_data(), "figures": figures}
+			"fill_round": light.fill_round.duplicate(), "solid_share": light.solid_share.duplicate(), "samples": light.samples_data(), "figures": figures}
 
 
 ## Puts `entry` back: `mesh` and `light` as the step left them. Returns false, changing nothing,
@@ -232,6 +232,7 @@ static func take(entry: Dictionary, mesh: BakeMesh, light: PlaceLightBake) -> bo
 			"sources": TYPE_PACKED_INT32_ARRAY, "share": TYPE_PACKED_FLOAT32_ARRAY, "sky": TYPE_PACKED_COLOR_ARRAY,
 			"sun": TYPE_PACKED_COLOR_ARRAY, "raw_share": TYPE_PACKED_FLOAT32_ARRAY, "raw_sky": TYPE_PACKED_COLOR_ARRAY,
 			"raw_sun": TYPE_PACKED_COLOR_ARRAY, "raw_buried": TYPE_PACKED_BYTE_ARRAY, "fill_round": TYPE_PACKED_BYTE_ARRAY,
+			"solid_share": TYPE_PACKED_FLOAT32_ARRAY,
 			"samples": TYPE_DICTIONARY, "figures": TYPE_DICTIONARY}
 	for field: String in types:
 		if typeof(entry.get(field)) != types[field]:
@@ -240,7 +241,7 @@ static func take(entry: Dictionary, mesh: BakeMesh, light: PlaceLightBake) -> bo
 	var count: int = corners.size()
 	if count % 3 != 0 or (entry["sources"] as PackedInt32Array).size() != count / 3:
 		return false
-	for field: String in ["share", "sky", "sun", "raw_share", "raw_sky", "raw_sun", "raw_buried", "fill_round"]:
+	for field: String in ["share", "sky", "sun", "raw_share", "raw_sky", "raw_sun", "raw_buried", "fill_round", "solid_share"]:
 		if (entry[field] as Variant).size() != count:
 			return false
 	var vertices: int = (entry["positions"] as PackedVector3Array).size()
@@ -257,7 +258,8 @@ static func take(entry: Dictionary, mesh: BakeMesh, light: PlaceLightBake) -> bo
 	mesh.corner_sun = (entry["sun"] as PackedColorArray).duplicate()
 	light.keep_state(mesh, (entry["raw_share"] as PackedFloat32Array).duplicate(),
 			(entry["raw_sky"] as PackedColorArray).duplicate(), (entry["raw_sun"] as PackedColorArray).duplicate(),
-			(entry["raw_buried"] as PackedByteArray).duplicate(), (entry["fill_round"] as PackedByteArray).duplicate())
+			(entry["raw_buried"] as PackedByteArray).duplicate(), (entry["fill_round"] as PackedByteArray).duplicate(),
+			(entry["solid_share"] as PackedFloat32Array).duplicate())
 	return true
 
 

@@ -16,6 +16,15 @@
 ## metres, `stem_sides` (3 or more), `cards` (how many), `card_width` and `card_height` in metres.
 ## Stories 032 to 034 add the real kinds to `plant`.
 ##
+## **Trees** (story 032). `broadleaf` and `birch` (`PlaceTreeBroadleaf`, `PlaceTreeBirch`, their
+## shared parts in `PlaceTreeParts`) take `height` in metres, `spread` in metres across the crown
+## and `density` from above 0 to 1. A tree's size follows from its height, and the builder is given
+## its sized kind (`PlaceKitBudgets.sized_kind`, `"birch.small"`), so `budget_lines` holds its cards
+## to its kind and size and its triangles, cards among them, to its size's `triangles_per_tree_max`.
+## `ground`, a callable `(x, z) -> y` the place script hands in (a `PlaceHeightField.height`), is
+## the ground its base is snapped to by the marks' rule; left invalid, the tree stands at its frame.
+## `tree` builds one and returns its shape.
+##
 ## Example:
 ## ```
 ## var spec := PlacePlantSpec.new(&"test", &"yard_bush_1", {"height": 1.2, "stem_radius": 0.04,
@@ -31,6 +40,9 @@ const KIND_TEST: StringName = &"test"
 const STEM_SHADER: StringName = &"spatial_env_baked"
 ## The builder call that makes a card: how a card's triangles are told from a mesh's.
 const CARD_CALL: StringName = &"card"
+## The tree kinds of story 032.
+const KIND_BROADLEAF: StringName = &"broadleaf"
+const KIND_BIRCH: StringName = &"birch"
 ## The params the test kind needs, each a number above 0.
 const TEST_PARAMS: Array[String] = ["height", "stem_radius", "stem_sides", "cards", "card_width", "card_height"]
 
@@ -40,6 +52,8 @@ var kind: StringName = &""
 var name: StringName = &""
 ## The kind's parameters, plain values only.
 var params: Dictionary = {}
+## A tree's ground: a callable `(x, z) -> y` in the place's space, or invalid for none.
+var ground: Callable = Callable()
 
 
 ## Makes the spec of plant `plant_name` of `plant_kind` with `plant_params`.
@@ -53,6 +67,9 @@ func _init(plant_kind: StringName = &"", plant_name: StringName = &"", plant_par
 ## the frame's y). Returns how many triangles it made; 0 when the builder refused the plant, the
 ## kind is unknown or a param is bad, each a line in `builder.check()` naming the plant.
 static func plant(builder: PlaceBuilder, frame: Transform3D, spec: PlacePlantSpec) -> int:
+	if spec.kind == KIND_BROADLEAF or spec.kind == KIND_BIRCH:
+		var shape: PlaceTreeParts.Shape = tree(builder, frame, spec)
+		return shape.triangles if shape != null else 0
 	if not builder.plant(spec.name, spec.kind):
 		return 0
 	var made: int = 0
@@ -62,6 +79,44 @@ static func plant(builder: PlaceBuilder, frame: Transform3D, spec: PlacePlantSpe
 		builder.add_problem("plant '%s': '%s' is not a plant kind" % [spec.name, spec.kind])
 	builder.end_plant()
 	return made
+
+
+## Builds the tree `spec` (kind `broadleaf` or `birch`) with `builder` at `frame`, inside its own
+## `builder.plant` ... `end_plant` under its sized kind. Returns its shape; null when the builder
+## refused the plant, a figures file is bad, the kind is no tree or a param is bad, each a line in
+## `builder.check()`.
+static func tree(builder: PlaceBuilder, frame: Transform3D, spec: PlacePlantSpec) -> PlaceTreeParts.Shape:
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceKitTreeKnobs = PlaceKitTreeKnobs.read_file(PlaceKitTreeKnobs.FILE, problems)
+	var marks: PlaceMarkKnobs = PlaceMarkKnobs.read_file(PlaceMarkKnobs.FILE, problems)
+	for line: String in problems:
+		builder.add_problem("plant '%s' (%s): %s" % [spec.name, spec.kind, line])
+	var size: StringName = &""
+	if knobs != null and (typeof(spec.params.get("height")) == TYPE_FLOAT or typeof(spec.params.get("height")) == TYPE_INT):
+		size = knobs.size_for(float(spec.params["height"]))
+	if not builder.plant(spec.name, PlaceKitBudgets.sized_kind(spec.kind, size) if size != &"" else spec.kind):
+		return null
+	var shape: PlaceTreeParts.Shape = null
+	if knobs != null and marks != null:
+		if spec.kind == KIND_BROADLEAF:
+			shape = PlaceTreeBroadleaf.build(builder, frame, spec.name, spec.params, spec.ground, knobs, marks)
+		elif spec.kind == KIND_BIRCH:
+			shape = PlaceTreeBirch.build(builder, frame, spec.name, spec.params, spec.ground, knobs, marks)
+		else:
+			builder.add_problem("plant '%s': '%s' is not a kind of tree" % [spec.name, spec.kind])
+	builder.end_plant()
+	return shape
+
+
+## Returns how many triangles each plant of `triangles` made, cards among them, beside
+## `PlaceBuilder.plant_names()` (`plants` is how many there are).
+static func triangles_per_plant(triangles: Array[BuilderTriangle], plants: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	out.resize(plants)
+	for t: BuilderTriangle in triangles:
+		if t.plant >= 0 and t.plant < plants:
+			out[t.plant] += 1
+	return out
 
 
 ## Returns how many cards each plant of `triangles` made, beside `PlaceBuilder.plant_names()`
@@ -95,7 +150,8 @@ static func cards_per_cell(triangles: Array[BuilderTriangle], cell_size: float) 
 
 
 ## Returns one line for each plant of `names` (its kind beside it in `kinds`) with more cards than
-## its kind's `cards_per_plant_max`, naming the plant, and one for each cell of `cell_size` metres
+## its kind's `cards_per_plant_max`, naming the plant, one for each sized tree with more triangles
+## than its size's `triangles_per_tree_max` (story 032), and one for each cell of `cell_size` metres
 ## with more cards than `cards_per_cell_max`, naming the cell. Empty when every count is in budget.
 static func budget_lines(triangles: Array[BuilderTriangle], names: Array[StringName], kinds: Array[StringName],
 		budgets: PlaceKitBudgets, cell_size: float) -> PackedStringArray:
@@ -103,6 +159,11 @@ static func budget_lines(triangles: Array[BuilderTriangle], names: Array[StringN
 	var counts: PackedInt32Array = cards_per_plant(triangles, names.size())
 	for i: int in names.size():
 		var line: String = budgets.plant_over(kinds[i], names[i], counts[i])
+		if line != "":
+			out.append(line)
+	var made: PackedInt32Array = triangles_per_plant(triangles, names.size())
+	for i: int in names.size():
+		var line: String = budgets.tree_over(kinds[i], names[i], made[i])
 		if line != "":
 			out.append(line)
 	var cells: Dictionary[Vector2i, int] = cards_per_cell(triangles, cell_size)
