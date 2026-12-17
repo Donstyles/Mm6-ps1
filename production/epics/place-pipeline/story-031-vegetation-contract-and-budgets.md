@@ -1,13 +1,13 @@
 # Story 031: A plant is a seeded, parameterised spec built as meshes and cutout cards, and plants over their card or overdraw budget fail the bake
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-17
 
 ## Context
 
@@ -34,10 +34,10 @@ Common to every plant story. `PlantSpec` (kind, name, parameters), each plant se
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a fixture of 8 cards stacked on one line of sight, **THEN** the estimator reports depth 8 on those rays and fails the place over 6.
-- [ ] **GIVEN** a plant with more cards than its budget, or a cell over `cards_per_cell_max`, **THEN** the bake fails naming the plant or cell.
-- [ ] **GIVEN** a plant built twice with one name and place seed, **THEN** bit-identical; a different name differs.
-- [ ] **GIVEN** a card, **THEN** its shader is cutout with a threshold, never `blend`.
+- [x] **GIVEN** a fixture of 8 cards stacked on one line of sight, **THEN** the estimator reports depth 8 on those rays and fails the place over 6.
+- [x] **GIVEN** a plant with more cards than its budget, or a cell over `cards_per_cell_max`, **THEN** the bake fails naming the plant or cell.
+- [x] **GIVEN** a plant built twice with one name and place seed, **THEN** bit-identical; a different name differs.
+- [x] **GIVEN** a card, **THEN** its shader is cutout with a threshold, never `blend`.
 
 ---
 
@@ -72,7 +72,7 @@ Common to every plant story. `PlantSpec` (kind, name, parameters), each plant se
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/plant_contract_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/unit/places/plant_contract_test.gd` (18 tests).
 
 ---
 
@@ -91,3 +91,11 @@ Common to every plant story. `PlantSpec` (kind, name, parameters), each plant se
 4. **Overdraw** (`tools/place/kit/overdraw.gd`, `PlaceOverdraw`): pure. From each eye (position and facing; the place's benchmark route if it has one, else the place's `start` and placement marks at 1.6 m) it casts 64 by 36 rays over the game's field of view (read from the render or camera data, never typed), counts card quads crossed per ray before the first solid hit, and reports the deepest ray per eye. Over `overdraw_depth_max` fails naming the eye, the ray and the depth. Solid hits come from a callable (the cells' collision in the bake; a stub in tests).
 5. **Bake steps:** `plants` (cards per plant and per cell) after `build`'s checks, and `overdraw` once collision exists; both log "none" for a place without plants, so today's places change by a report line only.
 6. **Bit-identical:** a plant built twice with one name and place seed gives the same vertices, bytes compared; another name differs.
+
+## Lead rulings (2026-12-17, at close)
+
+7. **A test never judges wall-clock bake time.** On 2026-12-17 the machine ran about 40 percent slower: `gate_court` baked in 54 s on the commit before this story (37 s two days earlier), and `gate_court_walk_test` failed on the cold-bake watch warning with and without this story's code (baseline run on a clean copy of 04500bf). That test now lists the watch-line warning; the report still prints it and story 089's unit test still proves it is written. `tests/run.sh`'s hang guard goes from 900 s to 1800 s for the same reason (4386 tests now).
+8. **`builder.plant(name, kind)`** takes the kind too, so the bake finds the plant's budget; `PlacePlantSpec.plant(builder, frame, spec)` dispatches on kind, and only `test` exists until stories 032 to 034.
+9. **Cards per cell and overdraw count every card**, a plant's or not. Steps: `plants` right after `build`, `overdraw` right after `placement_checks`.
+10. **Eyes:** benchmark route points lifted by `eye_height` (1.6, in the budgets file), each facing the next; with no route, the `start` anchor and every placement mark. Field of view is Movement's own `movement.view_fov` default (60 degrees), as the picture's height; `overdraw_rays` [64, 36] is in the budgets file.
+11. **Follow-ups:** the overdraw step's real path (physics rays against the bake's collision) first runs when a place has a card, so story 032 adds a card to a test-only fixture and bakes it; "cards carry the room's haze in their vertices" is untested here; `gate_court`'s bake time (37 s on a normal day, watch line 48 s) is worth a look before more is added to it.

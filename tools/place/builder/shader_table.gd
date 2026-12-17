@@ -13,6 +13,10 @@ enum Kind {
 	PLAIN, ## Unshaded: takes no shadow and no light.
 }
 
+## The cut-out shader, cut at a threshold and never blended: the only shader a plant's cards may
+## name (place pipeline story 031 lead ruling 2).
+const CUTOUT: StringName = &"spatial_env_cutout"
+
 ## Each shader's kind and whether a place's bake may build it, as `[Kind, for_places]`.
 const ROWS: Dictionary[StringName, Array] = {
 	&"spatial_env_baked": [Kind.GROUNDED, true],

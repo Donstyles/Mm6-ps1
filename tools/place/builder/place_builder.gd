@@ -56,6 +56,10 @@ var _ground: StringName = &""
 var _tile: String = ""
 var _part: int = -1
 var _part_label: String = ""
+var _plant: int = -1
+var _plant_label: String = ""
+var _plant_names: Array[StringName] = []
+var _plant_kinds: Array[StringName] = []
 
 # The call being made: set by `_begin`, read when a triangle is recorded.
 var _call: StringName = &""
@@ -320,6 +324,49 @@ func end_part() -> void:
 		return
 	_part = -1
 	_part_label = ""
+
+
+## Starts plant `plant_name` of kind `kind` (place pipeline story 031 lead ruling 1): every triangle
+## built until `end_plant` is the plant's (`BuilderTriangle.plant`), so the bake can hold its cards
+## to its kind's budget and name it. A plant's cards must name the cut-out shader
+## (`PlaceShaderTable.CUTOUT`). Refused: inside another plant, with no name, or a name used twice.
+## Returns true when the plant was started, false when refused.
+func plant(plant_name: StringName, kind: StringName) -> bool:
+	_begin(&"plant")
+	if _plant >= 0:
+		_refuse("plant '%s' starts inside plant '%s' (%s)" % [plant_name, _plant_names[_plant], _plant_label])
+		return false
+	if plant_name == &"":
+		_refuse("a plant with no name")
+		return false
+	if _plant_names.has(plant_name):
+		_refuse("plant '%s' is built twice; a plant's name is its seed and must be its own" % plant_name)
+		return false
+	_plant_names.append(plant_name)
+	_plant_kinds.append(kind)
+	_plant = _plant_names.size() - 1
+	_plant_label = "plant #%d" % _call_number
+	return true
+
+
+## Ends the current plant. Refused when no plant is open.
+func end_plant() -> void:
+	_begin(&"end_plant")
+	if _plant < 0:
+		_refuse("no plant is open")
+		return
+	_plant = -1
+	_plant_label = ""
+
+
+## Returns every plant's name, in the order they were started: `BuilderTriangle.plant` indexes it.
+func plant_names() -> Array[StringName]:
+	return _plant_names.duplicate()
+
+
+## Returns every plant's kind, beside `plant_names()`.
+func plant_kinds() -> Array[StringName]:
+	return _plant_kinds.duplicate()
 
 
 # --- the simplest shapes --------------------------------------------------------------------
@@ -645,9 +692,15 @@ func slab(shader: StringName, lo: Vector3, hi: Vector3, axis: Vector3, room_lo: 
 
 ## Builds a cut-out card standing on `base_centre`: `right` is half its width and `up` its full
 ## height; it faces `right.cross(up)`, its texture runs 0 to 1, and it collides with nothing.
+## Inside a plant (`plant`) any shader but `PlaceShaderTable.CUTOUT` is refused, naming the plant
+## (story 031 lead ruling 2).
 func card(shader: StringName, base_centre: Vector3, right: Vector3, up: Vector3) -> int:
 	_begin(&"card")
 	if not _shader_ok(shader):
+		return 0
+	if _plant >= 0 and shader != PlaceShaderTable.CUTOUT:
+		_refuse("plant '%s': a card drawn with '%s'; a plant's cards are cut out at a threshold with '%s', never blended"
+				% [_plant_names[_plant], shader, PlaceShaderTable.CUTOUT])
 		return 0
 	if right.cross(up).length_squared() < 1e-12:
 		_refuse("a card with no area")
@@ -1242,8 +1295,8 @@ func current_ground() -> StringName:
 
 ## Returns every refusal, then each flight with too little head room (`WornStone.head_room`), then
 ## each call that built a lit triangle with no room (named once, with its first such triangle's
-## middle), then a part never ended, then each part a join or a sealed layer names that is never
-## built. Empty when the script is sound.
+## middle), then a part never ended, then a plant never ended, then each part a join or a sealed
+## layer names that is never built. Empty when the script is sound.
 func check() -> PackedStringArray:
 	var problems: PackedStringArray = _errors.duplicate()
 	if _worn != null:
@@ -1260,6 +1313,8 @@ func check() -> PackedStringArray:
 				% [label, t.shader, point_text(t.middle())])
 	if _part >= 0:
 		problems.append("%s: part '%s' is never ended" % [_part_label, _parts[_part].id])
+	if _plant >= 0:
+		problems.append("%s: plant '%s' is never ended" % [_plant_label, _plant_names[_plant]])
 	for asked: Array in _layers.parts_named():
 		var found: bool = false
 		for info: PlacePart in _parts:
@@ -1372,6 +1427,7 @@ func _record(shader: StringName, a: Vector3, b: Vector3, c: Vector3, solid: bool
 	t.ground_kind = _ground
 	t.tile = _tile
 	t.part = _part
+	t.plant = _plant
 	t.solid = solid
 	t.call_name = _call
 	t.call_number = _call_number

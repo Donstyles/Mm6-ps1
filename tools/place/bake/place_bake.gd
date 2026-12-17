@@ -3,12 +3,12 @@
 ## and what the bake writes. `tools/bake_place.gd` is the process that runs it.
 ##
 ## **The order.** `ORDER` is Decision 6's numbered steps with the bake's checks between them:
-## build (1), the walked surface's fit (`proxy_fit`, Amendment 2026-12-14 (e) 3), the id check (Decision 9), weld (2), the open-edge check (story 087 ruling 38), cut (3), the room check (Decision 12), light
+## build (1), the plants' card budgets (story 031, `PlacePlantStep`), the walked surface's fit (`proxy_fit`, Amendment 2026-12-14 (e) 3), the id check (Decision 9), weld (2), the open-edge check (story 087 ruling 38), cut (3), the room check (Decision 12), light
 ## and `s` (4), the cavity term (story 049), the walkable `s` split (5), collision with its probes and the outer bound (made
 ## from the builder triangles of step 5, Decision 14; story 012), navigation per size class with the
 ## rule-25 report and the arrival check (Decision 15; story 013b), each part's shape from the same
 ## triangles (Decision 8; story 014), the marks set on the ground and the placement checks
-## (Decisions 3 and 7; story 015), the trigger checks (story 051, `PlaceTriggerStep`), the puzzle checks (story 052, `PlacePuzzleStep`), the world's measure (Movement rule 25 and AC-27; party movement
+## (Decisions 3 and 7; story 015), the overdraw estimate (story 031, `PlaceOverdrawStep`), the trigger checks (story 051, `PlaceTriggerStep`), the puzzle checks (story 052, `PlacePuzzleStep`), the world's measure (Movement rule 25 and AC-27; party movement
 ## story 016, `PlaceWorldMeasureCheck`), the route graph of the layers and joins (`routes`, story
 ## 020), the haze cuts (6), the other `s` splits (7) with the check that no seen triangle keeps a buried corner's own light, the two
 ## shadow tones, the haze colour (8), the cells (9), the pieces (ADR-0020 Decision 1; story 068), the route graph per size class (`route_classes`, Decision 6; story 069), the puzzle search over the party's graph (`puzzle_solve`, story 053, `PlacePuzzleSolveStep`), the report's route reach and job frames over it (story 081), the visibility table (Decision 2; story 021) and each part's scene (story 014). `steps()`
@@ -22,8 +22,8 @@ extends RefCounted
 ## it, so the writer need not name this class (story 084: no class-name loop).
 const TOOL_VERSION: String = PlaceManifestWriter.TOOL_VERSION
 ## Every step name, in the order the bake runs them.
-const ORDER: Array[StringName] = [&"build", &"proxy_fit", &"ids", &"weld", &"open_edges", &"cut", &"rooms", &"light", &"cavity",
-		&"sun_split_walkable", &"collision", &"nav", &"zones", &"part_shapes", &"snap", &"placement_checks", &"triggers", &"puzzles", &"world_measure", &"routes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
+const ORDER: Array[StringName] = [&"build", &"plants", &"proxy_fit", &"ids", &"weld", &"open_edges", &"cut", &"rooms", &"light", &"cavity",
+		&"sun_split_walkable", &"collision", &"nav", &"zones", &"part_shapes", &"snap", &"placement_checks", &"overdraw", &"triggers", &"puzzles", &"world_measure", &"routes", &"haze_cuts", &"sun_split_other", &"shadow_tones",
 		&"haze_colour", &"cells", &"pieces", &"route_classes", &"puzzle_solve", &"route_reach", &"visibility", &"parts"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
@@ -40,10 +40,10 @@ const RENDER_KNOBS_PATH: String = "res://assets/data/render/render_knobs.json"
 
 ## Returns the steps built so far, in `ORDER`.
 static func steps() -> Array[BakeStep]:
-	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepProxyFit.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
+	return [PlaceBakeSteps.StepBuild.new(), PlacePlantStep.new(), PlaceBakeSteps.StepProxyFit.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepOpenEdges.new(), PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
 			PlaceBakeSteps.StepCavity.new(), PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(), PlaceBakeSteps.StepZones.new(),
-			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(), PlaceTriggerStep.new(),
+			PlaceBakeSteps.StepPartShapes.new(), PlaceBakeSteps.StepSnap.new(), PlaceBakeSteps.StepPlacementChecks.new(), PlaceOverdrawStep.new(), PlaceTriggerStep.new(),
 			PlacePuzzleStep.new(), PlaceWorldMeasureStep.new(), PlaceBakeSteps.StepRoutes.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
 			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new(), PlaceBakeSteps.StepPieces.new(),

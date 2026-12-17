@@ -29,5 +29,12 @@
 		"plate": {"triangles": 240, "per": "piece"},
 		"lever": {"triangles": 120, "per": "piece"},
 		"counterweight": {"triangles": 900, "per": "piece"}
+	},
+	"plants": {
+		"cards_per_plant_max": {"test": 24},
+		"cards_per_cell_max": 2000,
+		"overdraw_depth_max": 6,
+		"overdraw_rays": [64, 36],
+		"eye_height": 1.6
 	}
 }

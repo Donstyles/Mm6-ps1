@@ -41,6 +41,10 @@ const LISTED_WARNINGS: Array[String] = [
 	# 2026-12-14 (fourth)).
 	"floor under cover: room outside:",
 	"floor under cover: room gate_passage:",
+	# Place pipeline story 031 ruling 7: the cold-bake watch line is wall-clock time, which depends
+	# on the machine (37 s one day, 55 s the next on the same commit), so a test never judges it.
+	# The bake report still prints it, and story 089's unit test still proves the line is written.
+	"over the 80 % watch line",
 ]
 ## The ids the manifest must hold.
 const GATE_ID: StringName = &"gate_court/gate/main"

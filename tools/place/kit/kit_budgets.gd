@@ -15,6 +15,12 @@
 ## (`cliff_face`), both held by `PlaceRock` (story 028). A bad file adds one line a fault, naming the
 ## kind and field.
 ##
+## **Plants** (story 031 lead ruling 3). Beside `budgets` the file carries `plants`:
+## `{"cards_per_plant_max": {"<plant kind>": <whole number>}, "cards_per_cell_max": <whole number>,
+## "overdraw_depth_max": <whole number>, "overdraw_rays": [<columns>, <rows>], "eye_height": <metres>}`,
+## every field required, every number above 0. They are proposed and tuned from the first real
+## place; counts block. `read_file` reads them; budgets made by `from_dict` alone carry none.
+##
 ## Example: `var budgets := PlaceKitBudgets.read_file(PlaceKitBudgets.FILE, problems)`.
 class_name PlaceKitBudgets
 extends RefCounted
@@ -34,6 +40,91 @@ const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"
 
 var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}
+var _plant_cards: Dictionary[StringName, int] = {}
+var _cards_per_cell_max: int = 0
+var _overdraw_depth_max: int = 0
+var _overdraw_rays: Vector2i = Vector2i.ZERO
+var _eye_height: float = 0.0
+
+
+## Returns the most cards one plant of kind `kind` may make, or -1 when the kind has no budget.
+func plant_cards_max(kind: StringName) -> int:
+	return _plant_cards.get(kind, -1)
+
+
+## Returns the most cards one bake cell may hold; 0 when the plant figures were not read.
+func cards_per_cell_max() -> int:
+	return _cards_per_cell_max
+
+
+## Returns the most cards one ray of the overdraw estimate may cross before its first solid hit.
+func overdraw_depth_max() -> int:
+	return _overdraw_depth_max
+
+
+## Returns the overdraw estimate's rays an eye, as columns by rows.
+func overdraw_rays() -> Vector2i:
+	return _overdraw_rays
+
+
+## Returns the height in metres an eye stands above a mark or a route point in the estimate.
+func eye_height() -> float:
+	return _eye_height
+
+
+## Returns "" when plant `plant_name` of `kind` made at most its kind's cards with `count`;
+## otherwise the line that fails the bake, naming the plant and its count.
+func plant_over(kind: StringName, plant_name: StringName, count: int) -> String:
+	var most: int = plant_cards_max(kind)
+	if most < 0:
+		return "plant '%s': %d cards, and plant kind '%s' has no cards_per_plant_max" % [plant_name, count, kind]
+	if count <= most:
+		return ""
+	return "plant '%s' (%s): %d cards, over its cards_per_plant_max of %d" % [plant_name, kind, count, most]
+
+
+## Reads the file's `plants` object into these budgets, appending one line to `problems` for each
+## missing or bad field. Returns true when none was added.
+func set_plants(plants: Variant, problems: PackedStringArray) -> bool:
+	var before: int = problems.size()
+	if typeof(plants) != TYPE_DICTIONARY:
+		problems.append("place_kit_budgets: no 'plants' object")
+		return false
+	var rows: Dictionary = plants
+	var kinds: Variant = rows.get("cards_per_plant_max")
+	if typeof(kinds) != TYPE_DICTIONARY:
+		problems.append("place_kit_budgets: plants 'cards_per_plant_max' is missing or not an object")
+	else:
+		for kind: Variant in kinds:
+			if _whole_above_zero((kinds as Dictionary)[kind]):
+				_plant_cards[StringName(str(kind))] = int((kinds as Dictionary)[kind])
+			else:
+				problems.append("place_kit_budgets: plants 'cards_per_plant_max' '%s' is not a whole number above 0" % kind)
+	for field: String in ["cards_per_cell_max", "overdraw_depth_max"]:
+		if not _whole_above_zero(rows.get(field)):
+			problems.append("place_kit_budgets: plants '%s' is missing or not a whole number above 0" % field)
+	var rays: Variant = rows.get("overdraw_rays")
+	if typeof(rays) != TYPE_ARRAY or (rays as Array).size() != 2 or not _whole_above_zero((rays as Array)[0]) \
+			or not _whole_above_zero((rays as Array)[1]):
+		problems.append("place_kit_budgets: plants 'overdraw_rays' is not [columns, rows], two whole numbers above 0")
+	var eye: Variant = rows.get("eye_height")
+	if (typeof(eye) != TYPE_FLOAT and typeof(eye) != TYPE_INT) or float(eye) <= 0.0:
+		problems.append("place_kit_budgets: plants 'eye_height' is missing or not a number above 0")
+	for key: Variant in rows:
+		if not ["cards_per_plant_max", "cards_per_cell_max", "overdraw_depth_max", "overdraw_rays", "eye_height"].has(str(key)):
+			problems.append("place_kit_budgets: plants '%s' is not a field" % key)
+	if problems.size() != before:
+		return false
+	_cards_per_cell_max = int(rows["cards_per_cell_max"])
+	_overdraw_depth_max = int(rows["overdraw_depth_max"])
+	_overdraw_rays = Vector2i(int((rays as Array)[0]), int((rays as Array)[1]))
+	_eye_height = float(eye)
+	return true
+
+
+static func _whole_above_zero(value: Variant) -> bool:
+	return (typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT) and float(value) >= 1.0 \
+			and float(value) == floorf(float(value))
 
 
 ## Returns the triangles kind `kind` may make per unit, or -1 when it has no budget.
@@ -118,4 +209,7 @@ static func read_file(path: String, problems: PackedStringArray) -> PlaceKitBudg
 	if (top as Dictionary).get("schema") != float(SCHEMA) and (top as Dictionary).get("schema") != SCHEMA:
 		problems.append("place_kit_budgets: %s is not schema %d" % [path, SCHEMA])
 		return null
-	return from_dict((top as Dictionary)["budgets"], problems)
+	var budgets: PlaceKitBudgets = from_dict((top as Dictionary)["budgets"], problems)
+	if budgets == null or not budgets.set_plants((top as Dictionary).get("plants"), problems):
+		return null
+	return budgets

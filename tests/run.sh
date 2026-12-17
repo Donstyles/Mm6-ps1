@@ -11,11 +11,11 @@
 # Usage: bash tests/run.sh [filter] [--suite=res://path.gd]
 #   filter: part of a suite path, or suite::test_name
 #   --suite: run that one file in place of the search (tests/support/selfcheck.sh uses it)
-# Environment: GODOT (the engine binary, default `godot`), TEST_TIME_LIMIT (seconds, default 900; a whole run took 353 s on 2026-12-14 with 3767 tests)
+# Environment: GODOT (the engine binary, default `godot`), TEST_TIME_LIMIT (seconds, default 1800; a whole run took 353 s on 2026-12-14 with 3767 tests, and over 900 s on a slow machine on 2026-12-17 with 4386)
 set -u
 cd "$(dirname "$0")/.."
 godot_bin="${GODOT:-godot}"
-limit="${TEST_TIME_LIMIT:-900}"
+limit="${TEST_TIME_LIMIT:-1800}"
 log="$(mktemp)"
 # A throwaway user folder: `XDG_DATA_HOME` moves the engine's `user://` into it (probed on 4.7.2:
 # `OS.get_user_data_dir()` follows it), so a test that boots App never reads or writes a real user

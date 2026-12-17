@@ -34,6 +34,8 @@ var ground_kind: StringName = &""
 var tile: String = ""
 ## The index of the part it belongs to in `PlaceBuilder.parts()`, or -1.
 var part: int = -1
+## The index of the plant it belongs to in `PlaceBuilder.plant_names()`, or -1 (story 031).
+var plant: int = -1
 ## True when it collides (story 012); cards and sprites never do.
 var solid: bool = true
 ## True when it is walked only (ADR-0001 Amendment 2026-12-14 (e); story 087 ruling 16): collision,
