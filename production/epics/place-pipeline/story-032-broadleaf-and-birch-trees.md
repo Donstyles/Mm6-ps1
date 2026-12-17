@@ -89,3 +89,11 @@
 5. **Leaves are cutout cards** on branch tips, two crossed cards a cluster at most, facing varied by seed, never camera-facing sprites (a first-person eye sees them turn). Shader `spatial_env_cutout`; the leaf tile name is a knob and may be a stand-in until the art pass.
 6. **Story 031's follow-up lands here:** the test-only place `terrain_proving` gains a small stand of these trees (a few of each size) so the `plants` and `overdraw` steps run for real in a bake; its bake must stay under the cold-bake cap, so keep the stand small and report the new time.
 7. **Originality and look:** shapes follow the owner's references for mood only (`design/art/reference/owner-2026-12-14/` and `owner-2026-12-16/` READMEs): broad dark crowns, pale birches in a green wood. Retain one frame of the stand in `production/qa/evidence/place-pipeline-story-032-trees/` and look at it before handing back.
+
+## Lead rulings (2026-12-17, mid-story, after the first builder's hand-back)
+
+8. **A card is not masonry to the light bake's bury test.** `PlaceLightBake.is_buried` / `_crossings` count only solid (non-card, non-sprite) triangles, so a sample inside a leaf cluster is not "buried". Cards still shade (`shades` keeps them): a canopy darkens the ground under it. A unit test builds a branch inside a crossed card cluster and shows it filled; the existing light tests stay unchanged.
+9. **Cards and sprites are left out of `PlaceOpenEdges`.** A card is open by nature, and two leaf cards that happen to pass within `CRACK_REACH` are not a crack. Everything else is checked as before; a test shows a card pair that was reported is no longer, and a real crack beside it still is.
+10. **Roots never collide**, their exposed halves included (confirmed): they are low, thin and would catch the walker's cylinder.
+11. **The sized budget key** (`broadleaf.small`) stands. So do 3-sided branches on large trees, capped tube starts, the birch's 0.55 card scale and the stand of nine spaced by bearing from the arrival.
+12. **Check `tri #566`** (the cliff triangle at (29, 0.17, 42.6)) after ruling 8: if the light step still lists it, find what of this story's reaches it (a tree's card or tube near the cliff) and move that tree's mark; it must not be excused.
