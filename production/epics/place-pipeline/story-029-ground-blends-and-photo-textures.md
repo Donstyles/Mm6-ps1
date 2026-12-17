@@ -81,3 +81,15 @@ From the references: tiled photo-style grass, dirt road, flagstone path, fallen 
 - Depends on: `production/epics/place-pipeline/story-024-terrain-mesh-cliffs-ground-kinds.md`
 - Depends on: `production/epics/place-pipeline/story-025-roads-as-flattened-strips.md`
 - Unlocks: `story-034-bushes-grass-reeds-flowers-lily-pads.md`, `story-063-look-terrain-rock-ground-water.md`
+
+## Lead rulings (2026-12-17, at start)
+
+1. **Texture sources.** The textures are original images drawn by a script, `tools/art/ground_tiles.py`, in the manner of `bark_tiles.py` and `wood_tiles.py`: small (64 px), soft, tiling, muted. One per ground kind in `assets/data/world/world_ground_kinds.json` that a place uses today: grass, dirt road, flagstone, fallen leaves, mud, rock, and whatever other kinds the table lists. Nothing is fetched and no photograph is used. `dirt_path.png` from story 033 is replaced by the road kind's tile. Making them is in scope after all.
+2. **The table** is `assets/data/world/ground_look.json`: per kind a texture path, a tile size in metres and a tint. Read through a knobs class beside the other place data readers. A kind a place uses with no row, or a row whose file is missing, fails the bake naming the kind. No flat-colour stand-in.
+3. **The builder's `terrain` takes its tile from the table by ground kind.** This closes story 033's follow-up; the retile lines in `wood_proving`'s place script are removed. A place script's explicit `tile()` still wins for non-terrain geometry.
+4. **Weights.** A bake step after the terrain is built writes up to three kinds a vertex with weights summing to 1, across `blend_width` (1.5 m, a knob in `place_bake_knobs.json`) at every kind border. Where a vertex would have more than three, the three heaviest are kept and renormalised. Read `src/render/shaders/spatial_env_blend.gdshader` and period-rendering story 020 for exactly how the shader reads weights and tiles, and write what it reads; do not change the shader unless it cannot carry three tiles a triangle, and if so hand back first.
+5. **Collision kind** of a face stays its dominant kind; nothing in collision, navigation or the route steps changes.
+6. **Blend only where the mesh has vertices to carry it.** If the terrain mesh is too coarse at a border for the fall from 1 to 0 over `blend_width` to show, the terrain step may add vertices along kind borders, counted against the existing triangle budgets. Report the triangle cost per place.
+7. **Signed stills will change** on every place with terrain. That is expected. List each changed still with the count of changed pixels; the lead re-signs.
+8. **Evidence:** three retained 960x540 frames you have read yourself: a road across grass in `wood_proving` or `terrain_proving` showing the soft edge, a close view of one border, and one wider view with at least three kinds.
+9. **Bake time** of each place is reported before and after from the same `bake_all` run pair.
