@@ -79,3 +79,13 @@
 
 - Depends on: `production/epics/place-pipeline/story-031-vegetation-contract-and-budgets.md`
 - Unlocks: `story-048-ruin-and-weathering-variants.md`, `story-064-look-vegetation-and-props.md`
+
+## Lead rulings (2026-12-17, at start)
+
+1. **Two kinds on story 031's contract:** `broadleaf` and `birch` in `PlacePlantSpec.plant`'s dispatch, each its own file (`tools/place/kit/tree_broadleaf.gd`, `tree_birch.gd`) with shared trunk, branch and root code in one helper (`tree_parts.gd`) so story 033's trees reuse it. Params: `height`, `spread`, `density`; the size (small 4 to 7 m, medium 8 to 13, large 14 to 20) follows from the height.
+2. **Every figure is a knob** in a new `tools/place/data/place_kit_tree_knobs.json` with a validating loader: taper, branch counts and angles by size, root count, root start height (0.8 to 1.2 m) and buried share, leaf card sizes, the 1 m card-to-branch reach, trunk tiles and colours (birch paler than broadleaf: the table is here), birch mark count. Budgets go in `place_kit_budgets.json`: cards per plant by kind and size, triangles per tree by size (proposed: small 250, medium 450, large 700 triangles; cards 12, 24, 40).
+3. **Collision:** the trunk and any branch of radius 0.1 m or more collide, both faces; thinner branches, roots' buried halves and all cards do not (story 033's `solid` flag per tube lands here, in the helper).
+4. **On the ground:** a tree's base is snapped by the marks' rule (story 015) through a height callable the place script hands in; the trunk starts `sink` below it so no gap shows on a slope. Tests use a sloped stub.
+5. **Leaves are cutout cards** on branch tips, two crossed cards a cluster at most, facing varied by seed, never camera-facing sprites (a first-person eye sees them turn). Shader `spatial_env_cutout`; the leaf tile name is a knob and may be a stand-in until the art pass.
+6. **Story 031's follow-up lands here:** the test-only place `terrain_proving` gains a small stand of these trees (a few of each size) so the `plants` and `overdraw` steps run for real in a bake; its bake must stay under the cold-bake cap, so keep the stand small and report the new time.
+7. **Originality and look:** shapes follow the owner's references for mood only (`design/art/reference/owner-2026-12-14/` and `owner-2026-12-16/` READMEs): broad dark crowns, pale birches in a green wood. Retain one frame of the stand in `production/qa/evidence/place-pipeline-story-032-trees/` and look at it before handing back.
