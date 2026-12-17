@@ -43,7 +43,7 @@ const CARD_REACH_MOST: float = 1.0
 ## The shared fields, in file order; the first two are texture paths.
 const TREE_FIELDS: Array[StringName] = [&"leaf_tile", &"mark_tile", &"trunk_sides", &"root_sides", &"sink",
 		&"trunk_flare", &"trunk_rise", &"trunk_wander", &"lean_turn", &"turn_jitter", &"solid_radius_min", &"root_start_min", &"root_start_max", &"root_slope_max",
-		&"root_buried_share", &"root_knee", &"root_reach", &"root_reach_vary", &"root_radius_share",
+		&"root_buried_share", &"root_clear", &"nose_share", &"root_knee", &"root_reach", &"root_reach_vary", &"root_radius_share",
 		&"root_knee_share", &"root_tip_share", &"branch_radius_share", &"branch_mid_share", &"branch_tip_share",
 		&"crown_top", &"crown_narrow", &"reach_vary", &"angle_most", &"card_reach", &"card_jitter",
 		&"cards_per_cluster", &"cross_jitter", &"card_vary", &"mark_from", &"mark_proud", &"mark_width_share",
@@ -134,6 +134,11 @@ var root_buried_share: float = 0.0
 ## Where a root meets the ground and where it ends, in ground radii from the trunk's middle; the
 ## least share of that reach a seed may shorten it to.
 var root_knee: float = 0.0
+## How far outside the trunk's surface a root's extra ring stands, in its own radii there (story
+## 033 ruling 13), and how far behind its start a root's or a branch's pointed nose reaches, in its
+## start radii (ruling 14).
+var root_clear: float = 0.0
+var nose_share: float = 0.0
 var root_reach: float = 0.0
 var root_reach_vary: float = 0.0
 ## A root's radius at its start as a share of the trunk's at the ground, and at its knee and its

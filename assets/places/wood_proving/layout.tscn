@@ -1,0 +1,326 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_proot"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_pknob"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_pmark"]
+[ext_resource type="Script" path="res://tools/place/layout/place_line.gd" id="4_pline"]
+
+[sub_resource type="Resource" id="Resource_sunyaw"]
+script = ExtResource("2_pknob")
+name = &"sun_yaw"
+value = 135.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_sunpitch"]
+script = ExtResource("2_pknob")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[sub_resource type="Curve3D" id="Curve3D_north_swell"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -10, 0, 11, 0, 0, 0, 0, 0, 0, 74, 0, 13),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_south_swell"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -10, 0, 55, 0, 0, 0, 0, 0, 0, 74, 0, 53),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_path"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 4, 0, 32, 0, 0, 0, 0, 0, 0, 60, 0, 32),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="layout" type="Node3D"]
+script = ExtResource("1_proot")
+place_name = &"wood_proving"
+place_seed = 3333
+knobs = Array[ExtResource("2_pknob")]([SubResource("Resource_sunyaw"), SubResource("Resource_sunpitch")])
+
+[node name="north_swell" type="Path3D" parent="."]
+editor_description = "A low swell west to east along the north: 2.4 m high and 30 m wide."
+curve = SubResource("Curve3D_north_swell")
+script = ExtResource("4_pline")
+metadata/shape = "ridge"
+metadata/width = 30.0
+metadata/height = 2.4
+metadata/falloff = 1.0
+
+[node name="south_swell" type="Path3D" parent="."]
+editor_description = "A lower swell west to east along the south: 1.5 m high and 26 m wide."
+curve = SubResource("Curve3D_south_swell")
+script = ExtResource("4_pline")
+metadata/shape = "ridge"
+metadata/width = 26.0
+metadata/height = 1.5
+metadata/falloff = 1.0
+
+[node name="path" type="Path3D" parent="."]
+editor_description = "A dirt path west to east along the dale between the swells: 3 m wide."
+curve = SubResource("Curve3D_path")
+script = ExtResource("4_pline")
+metadata/shape = "road"
+metadata/width = 3.0
+metadata/ground = "dirt_road"
+
+[node name="arrival" type="Marker3D" parent="."]
+editor_description = "Where a test arrives: the middle of the clearing, on the path, looking east."
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 32, 0, 32)
+script = ExtResource("3_pmark")
+id = "wood_proving/arrival/start"
+kind = &"arrival"
+
+[node name="pine_b" type="Marker3D" parent="."]
+editor_description = "A pine (story 033): 14.5 m tall, 6 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.94, 0, 40.83)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "pine"
+metadata/height = 14.5
+metadata/spread = 6.0
+
+[node name="fir_a" type="Marker3D" parent="."]
+editor_description = "A fir (story 033): 13 m tall, 5.5 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.52, 0, 47.60)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "fir"
+metadata/height = 13.0
+metadata/spread = 5.5
+metadata/tiers = 8
+
+[node name="fir_b" type="Marker3D" parent="."]
+editor_description = "A fir (story 033): 16 m tall, 6.5 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.02, 0, 55.23)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "fir"
+metadata/height = 16.0
+metadata/spread = 6.5
+metadata/tiers = 10
+
+[node name="mid_oak" type="Marker3D" parent="."]
+editor_description = "A broadleaf (story 032): 10 m tall, 8 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.37, 0, 53.51)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "broadleaf"
+metadata/height = 10.0
+metadata/spread = 8.0
+metadata/density = 0.8
+
+[node name="tall_birch" type="Marker3D" parent="."]
+editor_description = "A birch (story 032): 15 m tall, 6 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.14, 0, 50.84)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "birch"
+metadata/height = 15.0
+metadata/spread = 6.0
+metadata/density = 0.8
+
+[node name="young_oak" type="Marker3D" parent="."]
+editor_description = "A broadleaf (story 032): 5.5 m tall, 4.5 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.50, 0, 38.31)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "broadleaf"
+metadata/height = 5.5
+metadata/spread = 4.5
+metadata/density = 1.0
+
+[node name="mid_birch" type="Marker3D" parent="."]
+editor_description = "A birch (story 032): 11 m tall, 5 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.92, 0, 25.86)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "birch"
+metadata/height = 11.0
+metadata/spread = 5.0
+metadata/density = 0.8
+
+[node name="great_oak" type="Marker3D" parent="."]
+editor_description = "A broadleaf (story 032): 17 m tall, 12 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.16, 0, 8.01)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "broadleaf"
+metadata/height = 17.0
+metadata/spread = 12.0
+metadata/density = 0.8
+
+[node name="young_birch" type="Marker3D" parent="."]
+editor_description = "A birch (story 032): 6 m tall, 3 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.64, 0, 19.44)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "birch"
+metadata/height = 6.0
+metadata/spread = 3.0
+metadata/density = 1.0
+
+[node name="pine_c" type="Marker3D" parent="."]
+editor_description = "A pine (story 033): 11 m tall, 5 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.00, 0, 16.41)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "pine"
+metadata/height = 11.0
+metadata/spread = 5.0
+
+[node name="pine_a" type="Marker3D" parent="."]
+editor_description = "A pine (story 033): 18 m tall, 7 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.24, 0, 21.33)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "pine"
+metadata/height = 18.0
+metadata/spread = 7.0
+
+[node name="fir_d" type="Marker3D" parent="."]
+editor_description = "A fir (story 033): 6 m tall, 3 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.00, 0, 37.50)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "fir"
+metadata/height = 6.0
+metadata/spread = 3.0
+metadata/tiers = 5
+
+[node name="thorn_a" type="Marker3D" parent="."]
+editor_description = "A bare tree (story 033): 9 m tall, 9 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.50, 0, 38.50)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "bare"
+metadata/height = 9.0
+metadata/spread = 9.0
+metadata/depth = 5
+metadata/thorns = 12
+
+[node name="thorn_b" type="Marker3D" parent="."]
+editor_description = "A bare tree (story 033): 7 m tall, 7 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.50, 0, 26.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "bare"
+metadata/height = 7.0
+metadata/spread = 7.0
+metadata/depth = 5
+metadata/thorns = 0
+
+[node name="crest_thorn" type="Marker3D" parent="."]
+editor_description = "A bare tree (story 033): 10 m tall, 9 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.00, 0, 11.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "bare"
+metadata/height = 10.0
+metadata/spread = 9.0
+metadata/depth = 5
+metadata/thorns = 12
+
+[node name="stag" type="Marker3D" parent="."]
+editor_description = "A bare tree (story 033): 8 m tall, 6 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.00, 0, 37.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "bare"
+metadata/height = 8.0
+metadata/spread = 6.0
+metadata/depth = 4
+metadata/thorns = 8
+
+[node name="far_fir_a" type="Marker3D" parent="."]
+editor_description = "A fir's far form (story 033): 14 m tall, 6 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.50, 0, 9.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "fir.far"
+metadata/height = 14.0
+metadata/spread = 6.0
+
+[node name="far_fir_b" type="Marker3D" parent="."]
+editor_description = "A fir's far form (story 033): 11 m tall, 4.6 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.00, 0, 16.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "fir.far"
+metadata/height = 11.0
+metadata/spread = 4.6
+
+[node name="far_pine_a" type="Marker3D" parent="."]
+editor_description = "A pine's far form (story 033): 16 m tall, 6 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.00, 0, 23.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "pine.far"
+metadata/height = 16.0
+metadata/spread = 6.0
+
+[node name="far_bare_a" type="Marker3D" parent="."]
+editor_description = "A bare tree's far form (story 033): 9 m tall, 9 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.50, 0, 39.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "bare.far"
+metadata/height = 9.0
+metadata/spread = 9.0
+
+[node name="far_fir_c" type="Marker3D" parent="."]
+editor_description = "A fir's far form (story 033): 12 m tall, 5 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.50, 0, 45.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "fir.far"
+metadata/height = 12.0
+metadata/spread = 5.0
+
+[node name="far_pine_b" type="Marker3D" parent="."]
+editor_description = "A pine's far form (story 033): 13 m tall, 5.5 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.50, 0, 51.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "pine.far"
+metadata/height = 13.0
+metadata/spread = 5.5
+
+[node name="far_bare_b" type="Marker3D" parent="."]
+editor_description = "A bare tree's far form (story 033): 10 m tall, 9 m across."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.00, 0, 56.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/plant = "bare.far"
+metadata/height = 10.0
+metadata/spread = 9.0

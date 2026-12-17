@@ -25,6 +25,13 @@
 ## the ground its base is snapped to by the marks' rule; left invalid, the tree stands at its frame.
 ## `tree` builds one and returns its shape.
 ##
+## **Firs, pines and bare trees** (story 033). `fir` (`height`, `spread`, `tiers`), `pine` (`height`,
+## `spread`) and `bare` (`height`, `spread`, `depth`, `thorns`) are `PlaceTreeFir`, `PlaceTreePine`
+## and `PlaceTreeBare`; a fir and a pine are budgeted by their height's size, a bare tree by its
+## depth (`bare.depth5`). Each has a far form for distant layers, its own kind `fir.far`, `pine.far`
+## or `bare.far` (`height`, `spread`): one or two crossed cards with a silhouette tile. `wood`
+## builds any of them and returns its shape.
+##
 ## Example:
 ## ```
 ## var spec := PlacePlantSpec.new(&"test", &"yard_bush_1", {"height": 1.2, "stem_radius": 0.04,
@@ -43,6 +50,8 @@ const CARD_CALL: StringName = &"card"
 ## The tree kinds of story 032.
 const KIND_BROADLEAF: StringName = &"broadleaf"
 const KIND_BIRCH: StringName = &"birch"
+## The kinds of story 033: firs, pines, bare trees and the far form of each.
+const WOOD_KINDS: Array[StringName] = [&"fir", &"pine", &"bare", &"fir.far", &"pine.far", &"bare.far"]
 ## The params the test kind needs, each a number above 0.
 const TEST_PARAMS: Array[String] = ["height", "stem_radius", "stem_sides", "cards", "card_width", "card_height"]
 
@@ -69,6 +78,9 @@ func _init(plant_kind: StringName = &"", plant_name: StringName = &"", plant_par
 static func plant(builder: PlaceBuilder, frame: Transform3D, spec: PlacePlantSpec) -> int:
 	if spec.kind == KIND_BROADLEAF or spec.kind == KIND_BIRCH:
 		var shape: PlaceTreeParts.Shape = tree(builder, frame, spec)
+		return shape.triangles if shape != null else 0
+	if WOOD_KINDS.has(spec.kind):
+		var shape: PlaceTreeParts.Shape = wood(builder, frame, spec)
 		return shape.triangles if shape != null else 0
 	if not builder.plant(spec.name, spec.kind):
 		return 0
@@ -104,6 +116,45 @@ static func tree(builder: PlaceBuilder, frame: Transform3D, spec: PlacePlantSpec
 			shape = PlaceTreeBirch.build(builder, frame, spec.name, spec.params, spec.ground, knobs, marks)
 		else:
 			builder.add_problem("plant '%s': '%s' is not a kind of tree" % [spec.name, spec.kind])
+	builder.end_plant()
+	return shape
+
+
+## Builds the fir, pine or bare tree `spec`, or the far form of one (`WOOD_KINDS`), with `builder`
+## at `frame`, inside its own `builder.plant` ... `end_plant` under its budget kind: the kind and
+## its height's size, a bare tree's depth, or the far kind itself. Returns its shape; null when the
+## builder refused the plant, a figures file is bad or a param is bad, each a line in `builder.check()`.
+static func wood(builder: PlaceBuilder, frame: Transform3D, spec: PlacePlantSpec) -> PlaceTreeParts.Shape:
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceKitTreeKnobs = PlaceKitTreeKnobs.read_file(PlaceKitTreeKnobs.FILE, problems)
+	var figures: PlaceKitWoodKnobs = PlaceKitWoodKnobs.read_file(PlaceKitTreeKnobs.FILE, problems)
+	var marks: PlaceMarkKnobs = PlaceMarkKnobs.read_file(PlaceMarkKnobs.FILE, problems)
+	for line: String in problems:
+		builder.add_problem("plant '%s' (%s): %s" % [spec.name, spec.kind, line])
+	var budget_kind: StringName = spec.kind
+	var number: Variant = spec.params.get("depth" if spec.kind == PlaceTreeBare.KIND else "height")
+	if knobs != null and (typeof(number) == TYPE_FLOAT or typeof(number) == TYPE_INT):
+		if spec.kind == PlaceTreeBare.KIND:
+			budget_kind = PlaceKitBudgets.sized_kind(spec.kind, StringName(PlaceTreeBare.DEPTH_SIZE % int(number)))
+		elif (spec.kind == PlaceTreeFir.KIND or spec.kind == PlaceTreePine.KIND) and knobs.size_for(float(number)) != &"":
+			budget_kind = PlaceKitBudgets.sized_kind(spec.kind, knobs.size_for(float(number)))
+	if not builder.plant(spec.name, budget_kind):
+		return null
+	var shape: PlaceTreeParts.Shape = null
+	if knobs != null and figures != null and marks != null:
+		match spec.kind:
+			PlaceTreeFir.KIND:
+				shape = PlaceTreeFir.build(builder, frame, spec.name, spec.params, spec.ground, knobs, figures, marks)
+			PlaceTreePine.KIND:
+				shape = PlaceTreePine.build(builder, frame, spec.name, spec.params, spec.ground, knobs, figures, marks)
+			PlaceTreeBare.KIND:
+				shape = PlaceTreeBare.build(builder, frame, spec.name, spec.params, spec.ground, knobs, figures, marks)
+			PlaceTreeFir.KIND_FAR:
+				shape = PlaceTreeFir.build_far(builder, frame, spec.name, spec.params, spec.ground, figures, marks)
+			PlaceTreePine.KIND_FAR:
+				shape = PlaceTreePine.build_far(builder, frame, spec.name, spec.params, spec.ground, knobs, figures, marks)
+			PlaceTreeBare.KIND_FAR:
+				shape = PlaceTreeBare.build_far(builder, frame, spec.name, spec.params, spec.ground, figures, marks)
 	builder.end_plant()
 	return shape
 

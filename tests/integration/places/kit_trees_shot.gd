@@ -1,10 +1,12 @@
-## Run-and-observe for place pipeline story 032 (lead ruling 7): the stand of kit trees in the
-## test-only place `terrain_proving`, drawn through the production shaders at 960 by 540 under xvfb,
-## as `puzzle_gate_shot.gd` draws its place (its rig, globals and sun). The place is baked first to
-## a folder of the caller's (`tools/bake_place.gd --place terrain_proving --out <dir>`).
+## Run-and-observe for place pipeline story 032 (lead ruling 7): the stand of kit trees, drawn
+## through the production shaders at 960 by 540 under xvfb, as `puzzle_gate_shot.gd` draws its place
+## (its rig, globals and sun). The stand grows in the test-only place `wood_proving` since story 033
+## (lead ruling 4), about the arrival in the clearing's middle. The place is baked first to a folder
+## of the caller's (`tools/bake_place.gd --place wood_proving --out <dir>`).
 ##
-## Stills: 01 the stand from over the arrival, looking east; 02 the great oak and the young birch
-## north of the road; 03 the trees south of the road.
+## Stills: 01 the stand west of the arrival (the mid birch, the young oak and a bare tree); 02 the
+## great oak and the young birch to the north; 03 the mid oak and the tall birch south of the path. `_views` and `_label`
+## are overridden by `kit_conifers_shot.gd` for story 033's stills.
 ##
 ## Example:
 ## [codeblock]
@@ -20,9 +22,9 @@ const FOV: float = 75.0
 const SETTLE_FRAMES: int = 12
 ## Each still's name, its eye and what it looks at, metres (heights over the place's base).
 const VIEWS: Array[Array] = [
-	["01-stand-from-the-arrival", Vector3(14.0, 3.0, 32.0), Vector3(45.0, 6.0, 30.0)],
-	["02-great-oak-and-young-birch", Vector3(27.0, 3.0, 27.0), Vector3(40.0, 8.0, 17.0)],
-	["03-south-of-the-road", Vector3(34.0, 4.0, 35.0), Vector3(47.0, 6.0, 45.0)],
+	["01-stand-from-the-arrival", Vector3(33.0, 2.2, 32.0), Vector3(12.0, 5.5, 30.0)],
+	["02-great-oak-and-young-birch", Vector3(33.0, 2.2, 31.0), Vector3(30.5, 7.5, 9.0)],
+	["03-south-of-the-road", Vector3(30.0, 2.2, 33.0), Vector3(22.0, 6.0, 52.0)],
 ]
 
 var _failures: Array[String] = []
@@ -52,22 +54,32 @@ func _run() -> void:
 	_rig = RenderRig.new()
 	_bridge = _rig.set_up()
 	_write_globals()
-	for view: Array in VIEWS:
+	for view: Array in _views():
 		var image: Image = await _draw(view[1], view[2])
 		if image == null or image.is_empty():
 			_failures.append("%s did not draw" % view[0])
 		else:
 			image.save_png(dir.path_join("%s-960x540.png" % view[0]))
-	print("STAMP kit trees: %d cells; renderer %s" % [_manifest.cells.size(), RenderingServer.get_current_rendering_method()])
+	print("STAMP %s: %d cells; renderer %s" % [_label(), _manifest.cells.size(), RenderingServer.get_current_rendering_method()])
 	_manifest = null
 	await process_frame
 	_rig.free_all()
 	if _failures.is_empty():
-		print("SHOT PASS kit_trees: %d stills in %s" % [VIEWS.size(), dir])
+		print("SHOT PASS %s: %d stills in %s" % [_label(), _views().size(), dir])
 		quit(0)
 	else:
-		print("SHOT FAIL kit_trees: %s" % [_failures])
+		print("SHOT FAIL %s: %s" % [_label(), _failures])
 		quit(1)
+
+
+## Returns the stills to draw: each its name, its eye and what it looks at.
+func _views() -> Array[Array]:
+	return VIEWS
+
+
+## Returns what the rig's printed lines call it.
+func _label() -> String:
+	return "kit_trees"
 
 
 # The manifest's figures, as `RenderBridge._write_manifest_globals` writes them for a held place.

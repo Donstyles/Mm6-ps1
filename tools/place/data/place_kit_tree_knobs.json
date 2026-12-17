@@ -16,7 +16,9 @@
 		"root_start_max": 1.2,
 		"root_slope_max": 1.0,
 		"root_buried_share": 0.75,
-		"root_knee": 1.6,
+		"root_clear": 1.1,
+		"nose_share": 0.5,
+		"root_knee": 2.0,
 		"root_reach": 4.0,
 		"root_reach_vary": 0.8,
 		"root_radius_share": 0.38,
@@ -55,5 +57,21 @@
 		"birch": {"trunk_tile": "res://assets/art/world/tiles/birch_bark.png", "trunk_colour": [0.82, 0.8, 0.74],
 			"radius_per_height": 0.022, "taper_tip": 0.12, "crown_start": 0.45, "branch_lift": 20.0, "branch_arch": 0.04,
 			"tip_droop": 0.12, "card_scale": 0.55, "card_tilt_min": 8.0, "card_tilt_max": 30.0, "marks_share": 1.0}
-	}
+	},
+	"fir": {"trunk_tile": "res://assets/art/world/tiles/oak_bark.png", "tile": "res://assets/art/world/foliage/fir_bough.png", "far_tile": "res://assets/art/world/foliage/fir_far.png",
+		"tile_cover": 0.4173, "far_cover": 0.348, "radius_per_height": 0.034, "taper_tip": 0.12,
+		"cards_per_tier": 3, "tiers_min": 3, "tiers_max": 12, "skirt_start": 0.16, "tier_overlap": 1.0,
+		"tip_share": 0.22, "tier_turn": 37.0, "turn_jitter": 0.15, "far_width": 1.05, "far_height": 1.0, "far_cards": 2},
+	"pine": {"trunk_tile": "res://assets/art/world/tiles/oak_bark.png", "tile": "res://assets/art/world/foliage/pine_clump.png", "far_tile": "res://assets/art/world/foliage/pine_far.png",
+		"tile_cover": 0.4379, "far_cover": 0.1874, "radius_per_height": 0.024, "taper_tip": 0.4,
+		"bare_share": 0.67, "crown_from": 0.72, "crown_top": 0.95, "branches_small": 3, "branches_medium": 5,
+		"branches_large": 7, "branch_sides": 3, "rise_min": 12.0, "rise_max": 55.0, "reach_vary": 0.7,
+		"branch_radius_share": 0.5, "branch_tip_share": 0.4, "branch_arch": 0.06, "clump_width": 0.5,
+		"clump_aspect": 0.55, "clump_drop": 0.3, "tuft_at": 0.96, "far_width_small": 0.98, "far_width_medium": 1.1, "far_width_large": 1.26, "far_height": 1.0, "far_cards": 2},
+	"bare": {"trunk_tile": "res://assets/art/world/tiles/oak_bark.png", "far_tile": "res://assets/art/world/foliage/bare_far.png", "far_cover": 0.0671,
+		"radius_per_height": 0.032, "taper_tip": 0.2, "depth_min": 2, "depth_max": 5, "boughs": 4, "forks": 2,
+		"crown_start": 0.34, "crown_top": 0.9, "rise_min": 22.0, "rise_max": 62.0, "fork_min": 28.0, "fork_max": 62.0,
+		"fork_from": 0.45, "lift": 0.25, "length_share": 0.82, "bough_length_share": 0.7, "twig_radius_min": 0.02, "twig_radius_step": 0.003, "length_vary": 0.8, "bough_radius_share": 0.6,
+		"radius_share": 0.9, "tip_share": 0.7, "branch_sides": 3, "bowed_levels": 1, "bow": 0.07,
+		"thorns_max": 12, "thorn_length": 0.3, "thorn_radius": 0.02, "far_width": 1.46, "far_height": 1.0, "far_cards": 2}
 }

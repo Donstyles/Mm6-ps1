@@ -10,7 +10,7 @@
 extends "res://tests/support/test_case.gd"
 
 ## The shipped budgets the story's ruling 2 names: the exact numbers are the point.
-const TRIANGLES_MAX: Dictionary[StringName, int] = {&"small": 250, &"medium": 450, &"large": 700}
+const TRIANGLES_MAX: Dictionary[StringName, int] = {&"small": 268, &"medium": 474, &"large": 730}
 const CARDS_MAX: Dictionary[StringName, int] = {&"small": 12, &"medium": 24, &"large": 40}
 ## The story's sizes: each size's least and greatest height, metres.
 const HEIGHTS: Dictionary[StringName, Vector2] = {&"small": Vector2(4.0, 7.0), &"medium": Vector2(8.0, 13.0),

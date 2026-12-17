@@ -26,7 +26,8 @@
 ## is budgeted, and opened in the builder, as `sized_kind(kind, size)`, `"broadleaf.small"`. Beside
 ## `plants` the file carries `trees`: `{"triangles_per_tree_max": {"<size>": <whole number>}}`, the
 ## most triangles one tree of that size may make, its cards among them (`tree_over`). Required by
-## `read_file`.
+## `read_file`. Story 033 adds sizes that are no height: `far` (a far form, `fir.far`) and a bare
+## tree's depth (`bare.depth5`); a sized kind's cards may be 0 (a bare tree carries none).
 ##
 ## Example: `var budgets := PlaceKitBudgets.read_file(PlaceKitBudgets.FILE, problems)`.
 class_name PlaceKitBudgets
@@ -111,10 +112,10 @@ func set_plants(plants: Variant, problems: PackedStringArray) -> bool:
 				_plant_cards[StringName(str(kind))] = int(most)
 			elif typeof(most) == TYPE_DICTIONARY and not (most as Dictionary).is_empty():
 				for size: Variant in most:
-					if _whole_above_zero((most as Dictionary)[size]):
+					if _whole_above_zero((most as Dictionary)[size]) or _is_zero((most as Dictionary)[size]):
 						_plant_cards[sized_kind(StringName(str(kind)), StringName(str(size)))] = int((most as Dictionary)[size])
 					else:
-						problems.append("place_kit_budgets: plants 'cards_per_plant_max' '%s' '%s' is not a whole number above 0" % [kind, size])
+						problems.append("place_kit_budgets: plants 'cards_per_plant_max' '%s' '%s' is not a whole number from 0" % [kind, size])
 			else:
 				problems.append("place_kit_budgets: plants 'cards_per_plant_max' '%s' is not a whole number above 0, nor an object of them by size" % kind)
 	for field: String in ["cards_per_cell_max", "overdraw_depth_max"]:
@@ -191,6 +192,11 @@ func set_trees(trees: Variant, problems: PackedStringArray) -> bool:
 		if str(key) != "triangles_per_tree_max":
 			problems.append("place_kit_budgets: trees '%s' is not a field" % key)
 	return problems.size() == before
+
+
+# Whether `value` is the number 0: a sized kind that carries no card at all (story 033's bare tree).
+static func _is_zero(value: Variant) -> bool:
+	return (typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT) and float(value) == 0.0
 
 
 static func _whole_above_zero(value: Variant) -> bool:

@@ -33,13 +33,17 @@
 	"plants": {
 		"cards_per_plant_max": {"test": 24,
 			"broadleaf": {"small": 12, "medium": 24, "large": 40},
-			"birch": {"small": 12, "medium": 24, "large": 40}},
+			"birch": {"small": 12, "medium": 24, "large": 40},
+			"fir": {"small": 18, "medium": 27, "large": 36, "far": 2},
+			"pine": {"small": 8, "medium": 12, "large": 16, "far": 2},
+			"bare": {"depth2": 0, "depth3": 0, "depth4": 0, "depth5": 0, "far": 2}},
 		"cards_per_cell_max": 2000,
 		"overdraw_depth_max": 6,
 		"overdraw_rays": [64, 36],
 		"eye_height": 1.6
 	},
 	"trees": {
-		"triangles_per_tree_max": {"small": 250, "medium": 450, "large": 700}
+		"triangles_per_tree_max": {"small": 268, "medium": 474, "large": 730, "far": 4,
+			"depth2": 414, "depth3": 510, "depth4": 702, "depth5": 1086}
 	}
 }

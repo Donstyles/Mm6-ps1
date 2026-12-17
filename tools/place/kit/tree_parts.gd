@@ -1,12 +1,14 @@
 ## The parts every kit tree is made of (place pipeline story 032 lead ruling 1): a tapered trunk, the
 ## roots at its foot, the branches of its crown and the leaf cards on their tips, built with the
 ## builder's `tube_path` and `card` from the figures of `PlaceKitTreeKnobs`. `PlaceTreeBroadleaf` and
-## `PlaceTreeBirch` call `build`; story 033's trees reuse it.
+## `PlaceTreeBirch` call `build`; story 033's firs, pines and bare trees stand on `stem` and their
+## far forms are `far`.
 ##
 ## **Shape.** The tree stands plumb on its base whatever the ground's slope; `frame` gives where it
 ## stands and its turn about the vertical. Its size (small, medium, large) follows from `height`.
 ## The trunk starts `sink` under the base and tapers to its top. Each root starts on the trunk's
-## middle line `root_start_min` to `root_start_max` over the base (inside the trunk), meets the
+## middle line `root_start_min` to `root_start_max` over the base (inside the trunk), has a ring
+## `root_clear` of its radius outside the trunk's surface, meets the
 ## ground at its knee and ends with `root_buried_share` of its section under the ground (art bible,
 ## look-test finding 16). Each branch leaves the trunk's middle line inside the crown and carries a
 ## cluster of at most two crossed leaf cards on its tip, each card's middle within `card_jitter` of
@@ -39,6 +41,10 @@ const SHADER: StringName = &"spatial_env_baked"
 const PARAMS: Array[String] = ["height", "spread", "density"]
 ## The turn from one branch to the next: the golden angle, which never lines two branches up.
 const GOLDEN_ANGLE: float = 2.399963229728653
+## The halvings that find where a root leaves the trunk's surface, and the least share of its first
+## stretch that ring keeps from either end.
+const LEAVE_STEPS: int = 16
+const LEAVE_MIN: float = 0.05
 
 
 ## What `build` made, for the kinds' own work (a birch's marks) and for tests.
@@ -68,6 +74,15 @@ class Shape:
 	## How many cards and how many triangles it made.
 	var cards: int = 0
 	var triangles: int = 0
+	## Each branch's parent among `branches`, -1 for one that leaves the trunk (a bare tree's), and
+	## how many thorns it carries (story 033).
+	var branch_parent: PackedInt32Array = PackedInt32Array()
+	var thorns: int = 0
+	## The tree's seeded chance, its turn about the vertical in radians, and the builder's tile
+	## before the trunk's was set: what a kind's own parts go on with after `stem`.
+	var rng: RandomNumberGenerator = null
+	var turn: float = 0.0
+	var kept_tile: String = ""
 
 	## Returns the trunk's middle at `over` metres above the base.
 	func axis_at(over: float) -> Vector3:
@@ -89,12 +104,22 @@ class Shape:
 
 
 ## Builds a tube along `points` with `radii` and `sides`, its far end capped; `solid` is whether it
-## collides (ruling 3: one flag a tube). `closed` caps its near end too: a root or a branch starts
+## collides (ruling 3: one flag a tube). `closed` closes its near end too: a root or a branch starts
 ## inside the trunk, and an open ring there, beside another's, is a crack to the bake's open-edge
-## check. Returns how many triangles it made.
+## check. With `nose` above 0 the near end is closed by a pointed nose, one point of radius 0 that
+## many start radii behind the start (`nose_share`), in place of a flat fan (story 033 ruling 14):
+## a flat cap wholly inside the trunk shares no corner with a face in the open, so the light step
+## could not fill it, while the nose's faces are the side strips' own. A nose costs the triangles
+## the fan did. Returns how many triangles it made.
 static func tube(builder: PlaceBuilder, points: PackedVector3Array, radii: PackedFloat32Array, sides: int,
-		solid: bool, closed: bool = false) -> int:
-	return builder.tube_path(SHADER, points, radii, sides, true, closed, solid)
+		solid: bool, closed: bool = false, nose: float = 0.0) -> int:
+	if not closed or nose <= 0.0 or points.size() < 2:
+		return builder.tube_path(SHADER, points, radii, sides, true, closed, solid)
+	var nosed: PackedVector3Array = PackedVector3Array([points[0] - (points[1] - points[0]).normalized() * radii[0] * nose])
+	nosed.append_array(points)
+	var nosed_radii: PackedFloat32Array = PackedFloat32Array([0.0])
+	nosed_radii.append_array(radii)
+	return builder.tube_path(SHADER, nosed, nosed_radii, sides, true, false, solid)
 
 
 ## Returns "" when `params` holds a `height` inside the sizes, a `spread` above 0 and a `density`
@@ -112,6 +137,72 @@ static func params_fault(params: Dictionary, knobs: PlaceKitTreeKnobs) -> String
 	return ""
 
 
+## Returns "" when each of `fields` in `params` is a number above 0 (or 0, for those in `zero_ok`);
+## otherwise what is wrong, for a line naming the plant.
+static func numbers_fault(params: Dictionary, fields: Array[String], zero_ok: Array[String] = []) -> String:
+	for field: String in fields:
+		var value: Variant = params.get(field)
+		if (typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT) or float(value) < 0.0 \
+				or (float(value) == 0.0 and not zero_ok.has(field)):
+			return "param '%s' is missing or not a number above 0" % field
+	return ""
+
+
+## Returns where a plant whose frame stands at `origin` has its foot: on `ground` when it lies
+## within the marks' reach (`snap_lift` above, `snap_reach` below), `origin` itself when `ground` is
+## invalid. Out of reach, the plant is refused by name (a line in `builder.check()`) and the
+## returned y is NAN.
+static func foot(builder: PlaceBuilder, plant_name: StringName, label: StringName, origin: Vector3,
+		ground: Callable, marks: PlaceMarkKnobs) -> Vector3:
+	if not ground.is_valid():
+		return origin
+	var at: float = float(ground.call(origin.x, origin.z))
+	if at > origin.y + marks.snap_lift or at < origin.y - marks.snap_reach:
+		builder.add_problem("plant '%s' (%s): no ground within %s m above and %s m below its foot at %s (the ground there is at %.3f m)"
+				% [plant_name, label, marks.snap_lift, marks.snap_reach, origin, at])
+		return Vector3(origin.x, NAN, origin.z)
+	return Vector3(origin.x, at, origin.z)
+
+
+## Builds the stem every kit tree stands on (story 033 reuses it): the trunk of a tree `height`
+## metres tall, `radius_per_height` thick at the ground a metre of height and `taper_tip` of that at
+## its top, drawn with `trunk_tile`, and its roots, its base snapped to `ground` by `marks`'
+## figures. `label` is the kind its lines name. Returns its shape, the trunk's tile still set (the
+## tile before it is `kept_tile`) and its seeded chance in `rng`, for the kind's own branches and
+## cards; or null when it was refused: a line in `builder.check()` naming the plant.
+static func stem(builder: PlaceBuilder, frame: Transform3D, plant_name: StringName, label: StringName,
+		height: float, ground: Callable, knobs: PlaceKitTreeKnobs, marks: PlaceMarkKnobs, trunk_tile: String,
+		radius_per_height: float, taper_tip: float) -> Shape:
+	var shape: Shape = Shape.new()
+	shape.height = height
+	shape.size = knobs.size_for(height)
+	if shape.size == &"":
+		builder.add_problem("plant '%s' (%s): param 'height' is %s m; a tree is %s to %s m tall" % [plant_name, label, height,
+				knobs.sizes[PlaceKitTreeKnobs.SIZES[0]].height_min, knobs.sizes[PlaceKitTreeKnobs.SIZES[-1]].height_max])
+		return null
+	var size: PlaceKitTreeKnobs.Size = knobs.sizes[shape.size]
+	shape.base = foot(builder, plant_name, label, frame.origin, ground, marks)
+	if is_nan(shape.base.y):
+		return null
+	shape.radius = shape.height * radius_per_height
+	shape.rng = RandomNumberGenerator.new()
+	shape.rng.seed = builder.seed_for(plant_name)
+	shape.turn = frame.basis.get_euler().y + shape.rng.randf() * TAU
+	_trunk(shape, taper_tip, size, knobs, shape.rng)
+	var steep: String = _roots(shape, size, knobs, ground, shape.turn, shape.rng)
+	if steep != "":
+		builder.add_problem("plant '%s' (%s): %s" % [plant_name, label, steep])
+		return null
+	shape.kept_tile = builder.current_tile()
+	builder.tile(trunk_tile)
+	shape.triangles += tube(builder, shape.trunk, shape.trunk_radii, int(knobs.trunk_sides), true)
+	shape.trunk_call = builder.call_count(&"tube_path")
+	for r: int in shape.roots.size():
+		shape.triangles += tube(builder, shape.roots[r], shape.root_radii[r], int(knobs.root_sides), false, true, knobs.nose_share)
+		shape.root_calls.append(builder.call_count(&"tube_path"))
+	return shape
+
+
 ## Builds tree `plant_name` of `kind` (a key of `knobs.kinds`) at `frame` from `params` (`height`,
 ## `spread`, `density`), its base snapped to `ground` by `marks`' figures. Returns its shape, or
 ## null when it was refused: a line in `builder.check()` naming the plant.
@@ -122,43 +213,46 @@ static func build(builder: PlaceBuilder, frame: Transform3D, plant_name: StringN
 		builder.add_problem("plant '%s' (%s): %s" % [plant_name, kind, fault])
 		return null
 	var k: PlaceKitTreeKnobs.Kind = knobs.kinds[kind]
-	var shape: Shape = Shape.new()
-	shape.height = float(params["height"])
-	shape.size = knobs.size_for(shape.height)
-	var size: PlaceKitTreeKnobs.Size = knobs.sizes[shape.size]
-	shape.base = frame.origin
-	if ground.is_valid():
-		var at: float = float(ground.call(shape.base.x, shape.base.z))
-		if at > shape.base.y + marks.snap_lift or at < shape.base.y - marks.snap_reach:
-			builder.add_problem("plant '%s' (%s): no ground within %s m above and %s m below its foot at %s (the ground there is at %.3f m)"
-					% [plant_name, kind, marks.snap_lift, marks.snap_reach, shape.base, at])
-			return null
-		shape.base.y = at
-	shape.radius = shape.height * k.radius_per_height
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = builder.seed_for(plant_name)
-	var turn: float = frame.basis.get_euler().y + rng.randf() * TAU
-	_trunk(shape, k, size, knobs, rng)
-	var steep: String = _roots(shape, size, knobs, ground, turn, rng)
-	if steep != "":
-		builder.add_problem("plant '%s' (%s): %s" % [plant_name, kind, steep])
+	var shape: Shape = stem(builder, frame, plant_name, kind, float(params["height"]), ground, knobs, marks,
+			k.trunk_tile, k.radius_per_height, k.taper_tip)
+	if shape == null:
 		return null
-	var kept_tile: String = builder.current_tile()
-	builder.tile(k.trunk_tile)
-	shape.triangles += tube(builder, shape.trunk, shape.trunk_radii, int(knobs.trunk_sides), true)
-	shape.trunk_call = builder.call_count(&"tube_path")
-	for r: int in shape.roots.size():
-		shape.triangles += tube(builder, shape.roots[r], shape.root_radii[r], int(knobs.root_sides), false, true)
-		shape.root_calls.append(builder.call_count(&"tube_path"))
-	_branches(builder, shape, k, size, knobs, float(params["spread"]), turn, rng)
+	var size: PlaceKitTreeKnobs.Size = knobs.sizes[shape.size]
+	_branches(builder, shape, k, size, knobs, float(params["spread"]), shape.turn, shape.rng)
 	builder.tile(knobs.leaf_tile)
-	_cards(builder, shape, k, size, knobs, float(params["density"]), rng)
-	builder.tile(kept_tile)
+	_cards(builder, shape, k, size, knobs, float(params["density"]), shape.rng)
+	builder.tile(shape.kept_tile)
+	return shape
+
+
+## Builds the far form of a tree (story 033 ruling 2): `cards` cards (one, or two crossed) `width`
+## metres wide and `height` tall, standing on the plant's foot and drawn with the silhouette
+## `tile`, turned by the plant's seed. Returns its shape (base, height, cards, triangles), or null
+## when no ground was in reach: a line in `builder.check()` naming the plant.
+static func far(builder: PlaceBuilder, frame: Transform3D, plant_name: StringName, label: StringName,
+		width: float, height: float, cards: int, tile: String, ground: Callable, marks: PlaceMarkKnobs) -> Shape:
+	var shape: Shape = Shape.new()
+	shape.height = height
+	shape.base = foot(builder, plant_name, label, frame.origin, ground, marks)
+	if is_nan(shape.base.y):
+		return null
+	shape.rng = RandomNumberGenerator.new()
+	shape.rng.seed = builder.seed_for(plant_name)
+	shape.turn = frame.basis.get_euler().y + shape.rng.randf() * TAU
+	shape.kept_tile = builder.current_tile()
+	builder.tile(tile)
+	for c: int in cards:
+		var yaw: float = shape.turn + PI * float(c) / float(cards)
+		var made: int = builder.card(PlaceShaderTable.CUTOUT, shape.base, Vector3(cos(yaw), 0.0, sin(yaw)) * width * 0.5,
+				Vector3.UP * height)
+		shape.triangles += made
+		shape.cards += 1 if made > 0 else 0
+	builder.tile(shape.kept_tile)
 	return shape
 
 
 # The trunk's line: from `sink` under the base, flared, to the top, tapered and wandering off plumb.
-static func _trunk(shape: Shape, k: PlaceKitTreeKnobs.Kind, size: PlaceKitTreeKnobs.Size,
+static func _trunk(shape: Shape, taper_tip: float, size: PlaceKitTreeKnobs.Size,
 		knobs: PlaceKitTreeKnobs, rng: RandomNumberGenerator) -> void:
 	var rings: int = int(size.trunk_rings)
 	shape.trunk.append(shape.base - Vector3.UP * knobs.sink)
@@ -169,10 +263,12 @@ static func _trunk(shape: Shape, k: PlaceKitTreeKnobs.Kind, size: PlaceKitTreeKn
 		lean += rng.randf_range(-knobs.lean_turn, knobs.lean_turn)
 		var off: Vector3 = Vector3(cos(lean), 0.0, sin(lean)) * shape.radius * knobs.trunk_wander * share
 		shape.trunk.append(shape.base + Vector3.UP * shape.height * share + off)
-		shape.trunk_radii.append(shape.radius * lerpf(1.0, k.taper_tip, share))
+		shape.trunk_radii.append(shape.radius * lerpf(1.0, taper_tip, share))
 
 
-# The roots' lines: each from inside the trunk to its knee on the ground and on to its end, part
+# The roots' lines: each from inside the trunk, through a ring where it leaves the trunk's surface
+# (story 033 ruling 13: the stretch from there to the knee crosses open air, and with a ring there
+# it has open corners of its own to be lit by), to its knee on the ground and on to its end, part
 # buried. Returns "" or, where the ground at a root's end rises or falls from the trunk's base by
 # more than `root_slope_max` of the way out to it (a bank steeper than a root can follow: it would
 # stand clear of the ground or run deep into it), what is wrong, naming the first such root
@@ -198,8 +294,10 @@ static func _roots(shape: Shape, size: PlaceKitTreeKnobs.Size, knobs: PlaceKitTr
 					% [i, end.x, end.z, end_ground, absf(end_ground - shape.base.y), shape.base.y, out_to,
 					absf(end_ground - shape.base.y) / out_to, knobs.root_slope_max]
 		end.y = end_ground - (2.0 * knobs.root_buried_share - 1.0) * r2
-		var line: PackedVector3Array = PackedVector3Array([shape.axis_at(start), knee, end])
-		var radii: PackedFloat32Array = PackedFloat32Array([r0, r1, r2])
+		var from: Vector3 = shape.axis_at(start)
+		var leave: float = _leave(shape, from, knee, r0, r1, knobs.root_clear)
+		var line: PackedVector3Array = PackedVector3Array([from, from.lerp(knee, leave), knee, end])
+		var radii: PackedFloat32Array = PackedFloat32Array([r0, lerpf(r0, r1, leave), r1, r2])
 		shape.roots.append(line)
 		shape.root_radii.append(radii)
 	return steep
@@ -224,7 +322,7 @@ static func _branches(builder: PlaceBuilder, shape: Shape, k: PlaceKitTreeKnobs.
 		var line: PackedVector3Array = PackedVector3Array([from, middle, tip])
 		var radii: PackedFloat32Array = PackedFloat32Array([r0, r0 * knobs.branch_mid_share, r0 * knobs.branch_tip_share])
 		var solid: bool = r0 >= knobs.solid_radius_min
-		shape.triangles += tube(builder, line, radii, int(size.branch_sides), solid, true)
+		shape.triangles += tube(builder, line, radii, int(size.branch_sides), solid, true, knobs.nose_share)
 		shape.branches.append(line)
 		shape.branch_radii.append(radii)
 		shape.branch_calls.append(builder.call_count(&"tube_path"))
@@ -256,6 +354,24 @@ static func _cards(builder: PlaceBuilder, shape: Shape, k: PlaceKitTreeKnobs.Kin
 			var made: int = builder.card(PlaceShaderTable.CUTOUT, middle - up * 0.5, across * size.card_width * scale * 0.5, up)
 			shape.triangles += made
 			shape.cards += 1 if made > 0 else 0
+
+
+# How far along a root's first stretch, `from` on the trunk's middle line to `knee`, from 0 to 1,
+# its middle stands `clear` of its own radii there outside the trunk's surface: found by halving,
+# and kept off both ends so the ring there is a ring of its own.
+static func _leave(shape: Shape, from: Vector3, knee: Vector3, r0: float, r1: float, clear: float) -> float:
+	var low: float = 0.0
+	var high: float = 1.0
+	for _step: int in LEAVE_STEPS:
+		var share: float = (low + high) * 0.5
+		var at: Vector3 = from.lerp(knee, share)
+		var middle: Vector3 = shape.axis_at(at.y - shape.base.y)
+		var beyond: float = Vector2(at.x - middle.x, at.z - middle.z).length() - shape.radius_at(at.y - shape.base.y)
+		if beyond < clear * lerpf(r0, r1, share):
+			low = share
+		else:
+			high = share
+	return clampf((low + high) * 0.5, LEAVE_MIN, 1.0 - LEAVE_MIN)
 
 
 # The ground's height under `at`, or `level` when no ground was handed in.
