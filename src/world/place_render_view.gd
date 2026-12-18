@@ -65,6 +65,19 @@ func sky_horizon_soft() -> float:
 	return 0.0
 
 
+## The held place's far forms (place pipeline story 038; `PlaceManifest.far_path`, taken once by
+## the load): a scene of far layers the far picture stands in its own world. Null when no place is
+## held, before its load is `DONE`, and for a place with none. The base answers null; the view that
+## holds a place overrides it. Allocates nothing: the render bridge asks it each frame.
+##
+## Example:
+## [codeblock]
+## far.show_layers(view.far_forms())   # null: none, the far picture holds its dome only
+## [/codeblock]
+func far_forms() -> PackedScene:
+	return null
+
+
 ## True when the door whose placement id is `door` (`OpeningInfo.door`) is shut, so the opening it
 ## closes joins no light to the room beyond (ADR-0002 Decision 12). The base answers false: ADR-0008
 ## does not list it, the real view's owner confirms where the door's state is read (lead ruling

@@ -24,6 +24,9 @@ const SKY_NAME: StringName = &"FarSky"
 const FORMS_NAME: StringName = &"FarForms"
 ## The world picture's sky mesh, a child of `WorldViewport` while a place with a sky is held.
 const WORLD_SKY_NAME: StringName = &"WorldSky"
+## The held place's far layers, a child of `forms_root()` while a place with a far scene is held
+## (place pipeline story 038); the name the bake gives the scene's root.
+const LAYERS_NAME: StringName = &"FarForms"
 ## The world sky mesh's own radius about the eye, in metres. Its shader stands every point at
 ## `sky_distance` along its view ray, so this only keeps the mesh's box about the eye.
 const WORLD_SKY_RADIUS: float = 50.0
@@ -50,6 +53,7 @@ var _env: Environment = null
 var _updating: bool = true
 var _world_viewport: SubViewport = null
 var _world_sky: MeshInstance3D = null
+var _layers: Node3D = null
 
 
 ## A unit-radius sky dome whose faces are wound toward the eye inside it (the plain sky shader
@@ -197,6 +201,35 @@ func set_horizon_soft(soft: float) -> void:
 		_sky_material.set_shader_parameter(_HORIZON_SOFT, null)
 
 
+## The held place's far layers under `forms_root()`; null while none stand.
+func layers() -> Node3D:
+	return _layers
+
+
+## Stands the far layers of `scene` (a place's `far.scn`: a `FarForms` node of plain meshes at
+## their true places) under `forms_root()`, each mesh on `far_form_material()` so every far form
+## sinks into the one air, in place of the layers that stood before; null takes them away. The far
+## picture reaches the screen only where the world picture's sky mesh shows it, so the layers are
+## seen behind everything the place itself draws. Made and freed, never shown and hidden. Allocates:
+## called in the frame a place is loaded or left.
+func show_layers(scene: PackedScene) -> void:
+	if _layers != null and is_instance_valid(_layers):
+		_forms.remove_child(_layers)
+		_layers.free()
+	_layers = null
+	if scene == null or _forms == null:
+		return
+	_layers = scene.instantiate() as Node3D
+	if _layers == null:
+		return
+	_layers.name = LAYERS_NAME
+	for child: Node in _layers.get_children():
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if mesh != null:
+			mesh.material_override = _far_form_material
+	_forms.add_child(_layers)
+
+
 ## The world picture's sky mesh; null while none is shown.
 func world_sky() -> MeshInstance3D:
 	return _world_sky
@@ -282,6 +315,7 @@ func teardown() -> void:
 	_world_viewport = null
 	_viewport = null
 	_forms = null
+	_layers = null
 	_sky = null
 	_sky_material = null
 	_world_sky_material = null

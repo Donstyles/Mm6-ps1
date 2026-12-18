@@ -41,6 +41,9 @@ var part_rids: Array[Array] = []
 ## The held place's sky, read from the manifest's `sky_path` at the load's sky step (place pipeline
 ## story 037); null for a place with no sky and when none is held.
 var sky: PlaceSky = null
+## The held place's far forms, the scene the manifest's `far_path` names, taken at the load's far
+## step (place pipeline story 038); null for a place with none and when none is held.
+var far_forms: PackedScene = null
 ## The one empty, read-only array every unfilled slot and every bad index answers.
 var no_rids: Array[RID] = _frozen_empty()
 
@@ -57,6 +60,7 @@ func hold(name_value: StringName, manifest_value: PlaceManifest, node: Node3D) -
 	manifest = manifest_value
 	place_node = node
 	sky = null
+	far_forms = null
 	done = false
 	played = false
 	_squares.clear()
@@ -92,6 +96,7 @@ func clear() -> void:
 	manifest = null
 	place_node = null
 	sky = null
+	far_forms = null
 	done = false
 	played = false
 	chunk_of.clear()

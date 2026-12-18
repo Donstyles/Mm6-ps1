@@ -4,8 +4,8 @@
 ## `far_layer_arc_degrees` about a bearing, so it closes the horizon that way. Its top line is a
 ## seeded recipe named by `profile` (`ridge`, `peaks`, `mesa`, `broken`: the `profiles` rows of
 ## `place_far_forms_knobs.json`), drawn from the seed the builder gave the layer's name
-## (`PlaceBuilder.seed_for`). It is `far_layer_columns` columns, two triangles each, held to
-## `far_layer_triangles_max`.
+## (`PlaceBuilder.seed_for`). It is `far_layer_columns` columns, two triangles each less the two
+## slivers at its tapered ends, held to `far_layer_triangles_max`.
 ##
 ## **How it is carried.** Never through the builder's triangles: it is in no cell, no room, no
 ## collision, no navigation, no light bake and no sun split. The layers of a place are saved once as
@@ -32,8 +32,9 @@ const FILE_NAME: String = "far.scn"
 const NODE_NAME: StringName = &"FarForms"
 ## The figures the knobs file must hold, and each profile row's.
 const FIGURES: Array[String] = ["far_layer_triangles_max", "layer_step", "far_layer_columns", "far_layer_arc_degrees",
-		"far_layer_foot_drop", "haze_end"]
-const RECIPE: Array[String] = ["floor", "bumps", "octaves", "gain", "sharp", "plateau", "notches", "notch_depth", "notch_width"]
+		"far_layer_foot_drop", "far_layer_taper_share", "haze_end"]
+const RECIPE: Array[String] = ["floor", "bumps", "crest_low", "saddle_high", "point", "sharp", "plateau", "shoulder", "rough",
+		"octaves", "gain", "notches", "notch_depth", "notch_width"]
 ## The weights of a colour's luminance.
 const LUMA: Vector3 = Vector3(0.2126, 0.7152, 0.0722)
 
@@ -47,6 +48,8 @@ var from: Vector3 = Vector3.ZERO
 var toward: Vector3 = Vector3.RIGHT
 ## Its corners, three a triangle, clockwise seen from `from`.
 var corners: PackedVector3Array = PackedVector3Array()
+## Its top's heights over `from`, metres, a column, the tapered ends left out.
+var top_heights: PackedFloat64Array = PackedFloat64Array()
 
 
 ## Reads the knobs file at `path`: its `knobs` and `profiles` in one dictionary (`profiles` under
@@ -80,45 +83,80 @@ static func tone_of(knobs: Dictionary) -> Color:
 	return Color(float(tone[0]), float(tone[1]), float(tone[2]), 1.0)
 
 
-## Returns the top line of profile recipe `row` over `columns` columns from `seed_value`:
-## `columns + 1` shares of the layer's height, each from the row's `floor` to 1.
-static func top_line(row: Dictionary, columns: int, seed_value: int) -> PackedFloat64Array:
+## Returns the top line of profile recipe `row` over `columns` columns from `seed_value`, for a
+## layer spanning `arc_degrees`: `columns + 1` shares of the layer's height, the lowest at the row's
+## `floor` and the highest at 1. The line is a run of rises, `bumps` of them to every 90 degrees
+## (lead ruling 13), each a crest of its own height (`crest_low` to 1) at its own place between two
+## saddles (0 to `saddle_high`). A rise's flanks are round (`point` 0) or straight (`point` 1) and
+## hollowed by `sharp`; with a `plateau` the rise is a flat top over the share of it above
+## `plateau`, with shoulders `shoulder` of it wide. `rough` adds `octaves` of small noise (none on
+## a flat top), and `notches` cuts to every 90 degrees, each `notch_width` degrees wide, take
+## `notch_depth` of the line.
+static func top_line(row: Dictionary, columns: int, seed_value: int, arc_degrees: float = 90.0) -> PackedFloat64Array:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
+	var rises: float = maxf(float(row["bumps"]) * arc_degrees / 90.0, 1.0)
+	var phase: float = rng.randf()
+	var crest_at: PackedFloat64Array = PackedFloat64Array()
+	var crest_high: PackedFloat64Array = PackedFloat64Array()
+	var saddles: PackedFloat64Array = PackedFloat64Array()
+	for k: int in ceili(rises) + 3:
+		crest_at.append(rng.randf_range(0.35, 0.65))
+		crest_high.append(rng.randf_range(float(row["crest_low"]), 1.0))
+		saddles.append(rng.randf_range(0.0, float(row["saddle_high"])))
 	var octaves: int = maxi(1, int(row["octaves"]))
 	var lattices: Array[PackedFloat64Array] = []
 	for k: int in octaves:
 		var lattice: PackedFloat64Array = PackedFloat64Array()
-		for i: int in ceili(float(row["bumps"]) * pow(2.0, k)) + 2:
+		for i: int in ceili(rises * pow(2.0, k + 2)) + 2:
 			lattice.append(rng.randf())
 		lattices.append(lattice)
+	var notch_count: int = roundi(float(row["notches"]) * arc_degrees / 90.0)
 	var notches: PackedFloat64Array = PackedFloat64Array()
-	for i: int in int(row["notches"]):
-		notches.append(rng.randf_range(0.1, 0.9))
-	var out: PackedFloat64Array = PackedFloat64Array()
+	for i: int in notch_count:
+		notches.append((float(i) + rng.randf_range(0.25, 0.75)) / float(notch_count) * arc_degrees)
+	var plateau: float = float(row["plateau"])
+	var raw: PackedFloat64Array = PackedFloat64Array()
+	var low: float = INF
+	var high: float = -INF
 	for i: int in columns + 1:
 		var t: float = float(i) / float(columns)
-		var value: float = 0.0
+		var along: float = t * rises + phase
+		var rise: int = floori(along)
+		var within: float = along - rise
+		var tent: float = within / crest_at[rise] if within < crest_at[rise] else (1.0 - within) / (1.0 - crest_at[rise])
+		var shape: float = 0.0
+		if plateau > 0.0:
+			shape = smoothstep(plateau - float(row["shoulder"]), plateau, tent)
+		else:
+			shape = pow(lerpf(smoothstep(0.0, 1.0, tent), tent, float(row["point"])), float(row["sharp"]))
+		var value: float = lerpf(lerpf(saddles[rise], saddles[rise + 1], within), crest_high[rise], shape)
+		var noise: float = 0.0
 		var weight: float = 0.0
 		for k: int in octaves:
-			var at: float = t * float(row["bumps"]) * pow(2.0, k)
+			var at: float = t * rises * pow(2.0, k + 2)
 			var cell: int = floori(at)
 			var gain: float = pow(float(row["gain"]), k)
-			value += gain * lerpf(lattices[k][cell], lattices[k][cell + 1], smoothstep(0.0, 1.0, at - cell))
+			noise += gain * lerpf(lattices[k][cell], lattices[k][cell + 1], smoothstep(0.0, 1.0, at - cell))
 			weight += gain
-		value = pow(clampf(value / weight, 0.0, 1.0), float(row["sharp"]))
-		if float(row["plateau"]) > 0.0:
-			value = minf(value / float(row["plateau"]), 1.0)
+		value += float(row["rough"]) * (noise / weight - 0.5) * (1.0 - shape if plateau > 0.0 else 1.0)
 		for notch: float in notches:
-			var near: float = 1.0 - clampf(absf(t - notch) / maxf(float(row["notch_width"]), 1e-6), 0.0, 1.0)
+			var near: float = 1.0 - clampf(absf(t * arc_degrees - notch) / maxf(float(row["notch_width"]), 1e-6), 0.0, 1.0)
 			value *= 1.0 - float(row["notch_depth"]) * near
-		out.append(lerpf(float(row["floor"]), 1.0, value))
+		raw.append(value)
+		low = minf(low, value)
+		high = maxf(high, value)
+	var out: PackedFloat64Array = PackedFloat64Array()
+	for value: float in raw:
+		out.append(lerpf(float(row["floor"]), 1.0, (value - low) / maxf(high - low, 1e-9)))
 	return out
 
 
 ## Builds layer `name` of `profile`, `distance` m from `from` about bearing `toward`, rising at most
-## `height` m over `from`, its top line from `seed_value`. A fault appends a line naming the layer
-## to `problems` and answers null.
+## `height` m over `from`, its top line from `seed_value`. Over the last `far_layer_taper_share` of
+## the arc at each end the top sinks to the foot, so no end stands as a wall (lead ruling 13); the
+## two slivers of no area at the very ends are left out. A fault appends a line naming the layer to
+## `problems` and answers null.
 static func build(name: StringName, profile_name: StringName, distance_m: float, height_m: float, from_point: Vector3,
 		bearing: Vector3, seed_value: int, knobs: Dictionary, problems: PackedStringArray) -> PlaceKitFarLayer:
 	var rows: Dictionary = knobs.get("profiles", {})
@@ -138,20 +176,49 @@ static func build(name: StringName, profile_name: StringName, distance_m: float,
 	layer.from = from_point
 	layer.toward = flat.normalized()
 	var columns: int = int(knobs["far_layer_columns"])
-	var tops: PackedFloat64Array = top_line(rows[String(profile_name)], columns, seed_value)
+	var arc_degrees: float = float(knobs["far_layer_arc_degrees"])
+	var tops: PackedFloat64Array = top_line(rows[String(profile_name)], columns, seed_value, arc_degrees)
 	var right: Vector3 = layer.toward.cross(Vector3.UP)
-	var arc: float = deg_to_rad(float(knobs["far_layer_arc_degrees"]))
-	var foot: float = from_point.y - float(knobs["far_layer_foot_drop"])
+	var arc: float = deg_to_rad(arc_degrees)
+	var drop: float = float(knobs["far_layer_foot_drop"])
+	var taper: float = float(knobs["far_layer_taper_share"])
 	var feet: PackedVector3Array = PackedVector3Array()
 	var heads: PackedVector3Array = PackedVector3Array()
+	# The line's highest point between the tapers is the layer's height: the line is stretched from
+	# its floor so that point stands at 1.
+	var low: float = float(rows[String(profile_name)]["floor"])
+	var crest: float = low
 	for i: int in columns + 1:
-		var angle: float = lerpf(-0.5 * arc, 0.5 * arc, float(i) / float(columns))
+		if minf(float(i) / float(columns), 1.0 - float(i) / float(columns)) >= taper:
+			crest = maxf(crest, tops[i])
+	for i: int in columns + 1:
+		tops[i] = minf(low + (tops[i] - low) * (1.0 - low) / maxf(crest - low, 1e-9), 1.0)
+	for i: int in columns + 1:
+		var t: float = float(i) / float(columns)
+		var angle: float = lerpf(-0.5 * arc, 0.5 * arc, t)
 		var at: Vector3 = from_point + (layer.toward * cos(angle) + right * sin(angle)) * distance_m
-		feet.append(Vector3(at.x, foot, at.z))
-		heads.append(Vector3(at.x, from_point.y + height_m * tops[i], at.z))
+		var stands: float = smoothstep(0.0, 1.0, minf(t, 1.0 - t) / taper)
+		feet.append(Vector3(at.x, from_point.y - drop, at.z))
+		heads.append(Vector3(at.x, from_point.y + lerpf(-drop, height_m * tops[i], stands), at.z))
+		if stands >= 1.0:
+			layer.top_heights.append(height_m * tops[i])
 	for i: int in columns:
-		layer.corners.append_array(PackedVector3Array([feet[i], heads[i], heads[i + 1], feet[i], heads[i + 1], feet[i + 1]]))
+		if i > 0:
+			layer.corners.append_array(PackedVector3Array([feet[i], heads[i], heads[i + 1]]))
+		if i < columns - 1:
+			layer.corners.append_array(PackedVector3Array([feet[i], heads[i + 1], feet[i + 1]]))
 	return layer
+
+
+## Returns the elevation, in degrees seen from `from`, of the layer's highest point (`highest`
+## true) or of its mean top, the tapered ends left out.
+func top_elevation(highest: bool) -> float:
+	var total: float = 0.0
+	var most: float = -INF
+	for top: float in top_heights:
+		total += top
+		most = maxf(most, top)
+	return rad_to_deg(atan2(most if highest else total / maxi(top_heights.size(), 1), distance))
 
 
 ## Returns how many triangles the layer is.
@@ -177,9 +244,10 @@ func mean_luminance(tone: Color, haze: HazeFigures, end: float) -> float:
 	return total / maxi(corners.size(), 1)
 
 
-## Returns one line a fault of `layers` under `haze`: a layer over `far_layer_triangles_max`, and
-## each layer whose mean haze luminance does not exceed the next nearer layer's by `layer_step`,
-## naming both.
+## Returns one line a fault of `layers` under `haze`: a layer over `far_layer_triangles_max`, each
+## layer whose mean haze luminance does not exceed the next nearer layer's by `layer_step`, and each
+## layer whose highest point is not at a greater elevation than the next nearer layer's mean top
+## (lead ruling 14), naming both.
 static func step_lines(layers: Array[PlaceKitFarLayer], haze: HazeFigures, knobs: Dictionary) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var ordered: Array[PlaceKitFarLayer] = layers.duplicate()
@@ -199,6 +267,10 @@ static func step_lines(layers: Array[PlaceKitFarLayer], haze: HazeFigures, knobs
 			out.append(("far layer '%s' (%.0f m) is %.2f in 255 paler than the nearer layer '%s' (%.0f m); layer_step asks"
 					+ " for %.2f") % [layer.layer_name, layer.distance, gap, nearer.layer_name, nearer.distance,
 					float(knobs["layer_step"])])
+		if layer.top_elevation(true) <= nearer.top_elevation(false):
+			out.append(("far layer '%s' (%.0f m) tops out %.2f degrees up, not above the mean top of the nearer layer '%s'"
+					+ " (%.0f m) %.2f degrees up; it would not read behind it") % [layer.layer_name, layer.distance,
+					layer.top_elevation(true), nearer.layer_name, nearer.distance, nearer.top_elevation(false)])
 	return out
 
 

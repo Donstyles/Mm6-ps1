@@ -12,7 +12,12 @@ const BAKE_SECONDS: String = "600"
 const FAR_SHADER: String = "res://src/render/shaders/spatial_env_far.gdshader"
 ## The story's own figures.
 const NAMES: PackedStringArray = ["east_ridge", "east_mesa", "east_broken", "east_peaks"]
-const DISTANCES: PackedFloat64Array = [150.0, 260.0, 440.0, 620.0]
+const DISTANCES: PackedFloat64Array = [130.0, 190.0, 310.0, 620.0]
+## Lead ruling 14: the far peaks' height over the vista, metres, and the step the proving ground's
+## distances must keep under `brown_fog`, in 255ths.
+const PEAKS_HEIGHT: float = 170.0
+const FOG_PRESET: String = "brown_fog"
+const FOG_STEP: float = 8.0
 const VISTA: Vector3 = Vector3(14.0, 2.0, 32.0)
 const TRIANGLES_MAX: int = 600
 const LAYER_STEP: float = 6.0
@@ -56,6 +61,48 @@ func test_the_baked_place_carries_four_far_layers_beside_its_cells_each_paler_th
 		assert_true(report.contains("far layer '%s': " % NAMES[i]) and report.contains("mean haze luminance %.2f in 255" % now),
 				"the report gives %s its triangles and luminance" % NAMES[i])
 		before = now
+	root.free()
+
+
+func test_under_brown_fog_every_step_is_8_in_255_and_each_layer_tops_out_above_the_nearer_ones_mean_top() -> void:
+	var manifest: PlaceManifest = _manifest()
+	if manifest == null:
+		return
+	var scene: PackedScene = ResourceLoader.load(manifest.far_path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var presets: PlaceHazePresets = PlaceHazePresets.read_file(PlaceHazePresets.FILE, PackedStringArray())
+	var fog: PlaceHazePresets.Preset = presets.preset(FOG_PRESET, PackedStringArray()) if presets != null else null
+	if not assert_not_null(scene, "the far scene loads") or not assert_not_null(fog, "the shipped brown_fog reads"):
+		return
+	var knobs: Dictionary = PlaceKitFarLayer.read_knobs(PlaceKitFarLayer.FILE, PackedStringArray())
+	var tone: Color = PlaceKitFarLayer.tone_of(knobs)
+	var foot: float = VISTA.y - float(knobs["far_layer_foot_drop"])
+	var root: Node = scene.instantiate()
+	var before: float = -INF
+	var mean_before: float = -INF
+	for i: int in mini(root.get_child_count(), 4):
+		var corners: PackedVector3Array = (root.get_child(i) as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var total: float = 0.0
+		var highest: float = -INF
+		var tops: float = 0.0
+		var top_count: int = 0
+		for k: int in range(0, corners.size(), 3):
+			for corner: Vector3 in [corners[k], corners[k + 1], corners[k + 2]]:
+				var shown: Color = PlaceKitFarLayer.hazed(tone, corner.distance_to(VISTA), fog.figures, float(knobs["haze_end"]))
+				total += 255.0 * PlaceKitFarLayer.LUMA.dot(Vector3(shown.r, shown.g, shown.b))
+				highest = maxf(highest, corner.y - VISTA.y)
+				if corner.y > VISTA.y:
+					tops += corner.y - VISTA.y
+					top_count += 1
+		assert_true(corners[0].y <= foot + EPS and corners[corners.size() - 1].y <= foot + EPS, "%s ends at its foot" % NAMES[i])
+		var now: float = total / corners.size()
+		var elevation: float = rad_to_deg(atan2(highest, DISTANCES[i]))
+		assert_true(now - before >= FOG_STEP, "%s under brown_fog: %.2f after %.2f" % [NAMES[i], now, before])
+		assert_true(elevation > mean_before, "%s tops out %.2f degrees up, the nearer layer's mean top is %.2f" % [NAMES[i],
+				elevation, mean_before])
+		before = now
+		mean_before = rad_to_deg(atan2(tops / maxi(top_count, 1), DISTANCES[i]))
+		if i == 3:
+			assert_almost_eq(highest, PEAKS_HEIGHT, EPS, "the far peaks stand near 170 m")
 	root.free()
 
 

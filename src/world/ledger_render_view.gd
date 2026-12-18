@@ -70,6 +70,14 @@ func sky_horizon_soft() -> float:
 	return _held.sky.horizon_soft
 
 
+## The held place's far forms once its load is `DONE`; null before, with no place held, and for a
+## place with none. Allocates nothing.
+func far_forms() -> PackedScene:
+	if not _held.done:
+		return null
+	return _held.far_forms
+
+
 ## The instance RIDs of `piece`'s meshes from the ledger's record (read-only); the shared empty
 ## array before its cell's scene step or for no such piece. Allocates nothing.
 func piece_mesh_rids(piece: int) -> Array[RID]:

@@ -141,6 +141,8 @@ var _far_far: float = 0.0
 # Place pipeline story 037: the sky the far picture was last given (null: none, the default).
 var _sky_texture: Texture2D = null
 var _sky_soft: float = 0.0
+# Place pipeline story 038: the far forms the far picture was last given (null: none).
+var _far_forms: PackedScene = null
 # Story 021: the sun flecks' pattern, built in `setup` and let go in `teardown`.
 var _dapple_pattern: ImageTexture = null
 # Story 040: every shader in `WarmUpSource.SHADERS`, loaded on the main thread in `setup` and let go
@@ -454,6 +456,7 @@ func teardown() -> void:
 	_far_far = 0.0
 	_sky_texture = null
 	_sky_soft = 0.0
+	_far_forms = null
 	_warm_up_source = null
 	_mover_feet = null
 	_dapple_pattern = null
@@ -513,6 +516,7 @@ func present(clocks: ClockView) -> void:
 	if _place_pending:
 		_apply_place()
 	_sync_sky()
+	_sync_far_forms()
 	if _sun_pending:
 		_apply_shadow_look()
 	if _culler != null and _view != null:
@@ -715,6 +719,20 @@ func _sync_sky() -> void:
 	_far.set_sky_texture(texture)
 	_far.set_horizon_soft(soft)
 	_far.show_world_sky(texture != null)
+
+
+# Place pipeline story 038 (lead ruling 15): the held place's far layers, stood under the far
+# picture's forms root in the frame the view first answers them and taken away in the frame it
+# answers none (the place left) or another. A frame with no change reads one value and writes
+# nothing.
+func _sync_far_forms() -> void:
+	if _far == null or _place == null:
+		return
+	var scene: PackedScene = _place.far_forms()
+	if scene == _far_forms:
+		return
+	_far_forms = scene
+	_far.show_layers(scene)
 
 
 # A DirectionalLight3D shines along its -Z, so it looks away from the sun: along -toward.

@@ -100,6 +100,19 @@ func set_sky(sky: PlaceSky) -> void:
 		_held.sky = sky
 
 
+## Records the held place's far forms (place pipeline story 038): the scene of far layers
+## `LoadPlaceTask` took from the manifest's `far_path`. The render view answers it once the load is
+## `DONE`; it is forgotten by `free_all` and by the next `hold`. Does nothing with no place held.
+##
+## Example:
+## [codeblock]
+## ledger.set_far_forms(files.take(manifest.far_path) as PackedScene)
+## [/codeblock]
+func set_far_forms(scene: PackedScene) -> void:
+	if _held.is_held():
+		_held.far_forms = scene
+
+
 ## Enters chunk body `body` of cell `cell_id`, made with `shape` (held until the body is freed) for
 ## `chunk` (its face table and light). Makes the chunk's `ChunkLight` once, from the shape's faces
 ## and the body's transform at this call. Cells are kept in the order of their first entry.

@@ -106,3 +106,12 @@ The first builder delivered the far layers (criterion 1) and stopped at its budg
 15. **The game draws the far layers.** The loader loads `far.scn` when `manifest.far_path` is set and the far picture shows it, wired the way story 037's second pass wired `sky.scn` (`load_place_task.gd`, `loaded_place.gd`, `held_place.gd`, the render views, `render_bridge.gd`, `far_picture.gd`). A place with no far path draws as before. An integration test loads `terrain_proving` through the game's loader and finds the four layers under the far picture. One retained frame comes from the game-view rig `place_sky_game_view_shot.gd`.
 16. **Bake time.** The far layers are written after the timed steps and add nothing to them. The builder reports `terrain_proving`'s step seconds with the four `far_layer` calls and with them commented out, on the same machine in the same hour. No cap moves.
 17. **Landmarks (rulings 4 to 6, criteria 2 to 4) stand as written** and are the second half of this pass. Order of work: rulings 13 and 14, then 15, then landmarks. If the budget runs out, stop with the finished parts whole and say which.
+
+## Lead rulings (2026-12-18, after the second pass)
+
+Read by the lead: the lilac frame shows four tones of separate summits, mesas and rises with no bowl. The game-view frame shows only peak tips over the place's own ridge; it proves the wiring.
+
+18. **Rulings 12 to 15 are met.** Layers at 130, 190, 310 and 620 m, 558 triangles each; steps of 8.2 or more in 255 under `brown_fog`.
+19. **Ruling 16 is withdrawn.** The layers are written after the timed steps; the clean-copy bake of the first half showed no place over its cap.
+20. **Third pass is landmarks only:** rulings 4, 5, 6, the rest of 7, 8 and 9; criteria 2 to 4. The overlook anchor in `terrain_proving` stands high enough (on the ridge crest or the knoll) that the far layers and the tower's far twin both show in the third frame. Small leftovers ride along: the report note prints each layer's top elevation, the unit test header is corrected, and the 8-in-255 line gets its own mutation (a layer at 290 m).
+21. **Follow-up, not this story:** the `broken` recipe's notches do not read as notches; a look story takes it.

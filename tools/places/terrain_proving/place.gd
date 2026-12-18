@@ -49,8 +49,10 @@ const ROCK_CLIFF: String = "cliff"
 ## The eye the far layers are measured from (story 038 ruling 7): the arrival's place, at eye height.
 const VISTA: Vector3 = Vector3(14.0, 2.0, 32.0)
 ## The far layers east beyond the ridge: name, profile, metres from `VISTA`, greatest height over it.
-const FAR_LAYERS: Array[Array] = [[&"east_ridge", &"ridge", 150.0, 44.0], [&"east_mesa", &"mesa", 260.0, 84.0],
-		[&"east_broken", &"broken", 440.0, 150.0], [&"east_peaks", &"peaks", 620.0, 225.0]]
+## The distances step the haze by 8 in 255 or more under `brown_fog`, and each layer tops out at a
+## greater elevation than the nearer one (story 038 ruling 14).
+const FAR_LAYERS: Array[Array] = [[&"east_ridge", &"ridge", 130.0, 20.0], [&"east_mesa", &"mesa", 190.0, 38.0],
+		[&"east_broken", &"broken", 310.0, 72.0], [&"east_peaks", &"peaks", 620.0, 170.0]]
 
 
 ## The field the script laid, kept for tests.

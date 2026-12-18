@@ -84,6 +84,13 @@ var _cell_job_maker: Callable = Callable()
 # Story 037: the manifest's sky scene, `""` for a place with none, and whether its step took it.
 var _sky_path: String = ""
 var _sky_taken: bool = false
+## The root's name in a far scene (a copy of the bake's `PlaceKitFarLayer.NODE_NAME`: src does not
+## name tools; `place_far_in_game_test.gd` holds them equal).
+const FAR_ROOT: StringName = &"FarForms"
+# Story 038: the manifest's far scene (the far layers), `""` for a place with none, and whether its
+# step took it.
+var _far_path: String = ""
+var _far_taken: bool = false
 
 
 ## A task that loads `place_name` into `world` (a `WorldStructure`, held as `Object`). `&""` is the place the store's `game/world.place`
@@ -138,6 +145,10 @@ func begin() -> void:
 	_sky_path = _manifest.sky_path
 	if _sky_path != "":
 		_request(files, _sky_path)
+		_steps_total += 1
+	_far_path = _manifest.far_path
+	if _far_path != "":
+		_request(files, _far_path)
 		_steps_total += 1
 	_units_total = _pending.size() + _steps_total
 	for cell: PlaceCell in _manifest.cells:
@@ -242,6 +253,8 @@ func _reset() -> void:
 	_abandoned = false
 	_sky_path = ""
 	_sky_taken = false
+	_far_path = ""
+	_far_taken = false
 
 
 func _make_cell_job(cell: PlaceCell) -> CellJob:
@@ -261,6 +274,8 @@ func _let_go_of_requests() -> void:
 		untaken.append_array(part_job.untaken_paths())
 	if _sky_path != "" and not _sky_taken:
 		untaken.append(_sky_path)
+	if _far_path != "" and not _far_taken:
+		untaken.append(_far_path)
 	for path: String in untaken:
 		if _arrived.has(path) or files.status(path, _progress) != PlaceFiles.Status.IN_FLIGHT:
 			files.take(path)
@@ -335,7 +350,29 @@ func _run_one_step() -> int:
 		return 1
 	if _sky_path != "" and not _sky_taken:
 		return _run_sky_step()
+	if _far_path != "" and not _far_taken:
+		return _run_far_step()
 	return 0
+
+
+# Story 038 (lead ruling 15): the far layers' one step, after the sky's. Takes the scene `far_path`
+# names (once) and hands it to the ledger as it is; the render bridge stands it under the far
+# picture. A scene whose root is not the bake's `FarForms` node fails `sys.loading.wrong_type`.
+func _run_far_step() -> int:
+	if not _ready(_far_path):
+		return 0
+	_far_taken = true
+	var res: Resource = _world.place_files().take(_far_path)
+	if res == null:
+		return _failed(CellJob.KEY_FILE_FAILED, "the far forms")
+	var scene: PackedScene = res as PackedScene
+	if scene == null or not scene.can_instantiate() or scene.get_state().get_node_name(0) != FAR_ROOT \
+			or scene.get_state().get_node_type(0) != &"Node3D":
+		return _failed(CellJob.KEY_WRONG_TYPE, "the far forms")
+	var ledger: LoadedPlace = _world.ledger()
+	ledger.set_far_forms(scene)
+	_count_step()
+	return 1
 
 
 # Story 037: the sky's one step, after the last part. Takes the scene `sky_path` names (once), reads
