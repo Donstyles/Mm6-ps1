@@ -79,3 +79,15 @@
 - Depends on: `production/epics/place-pipeline/story-024-terrain-mesh-cliffs-ground-kinds.md`
 - Depends on: `production/epics/place-pipeline/story-031-vegetation-contract-and-budgets.md`
 - Unlocks: `story-036-carts-wells-crates-and-shrines.md`, `story-064-look-vegetation-and-props.md`
+
+## Lead rulings (2026-12-18, at start)
+
+1. **Scale-giver table.** The table lives at `tools/place/data/place_scale_givers.json`, not under `assets/data/world/` (the Boot data catalog scans that folder and only the bake reads this table; story 029 hit the same wall). This story creates it with the lead's confirmed figures: door 1.2 by 2.3 m, stair riser 0.18 m and tread 0.32 m, fence 1.1 m, cart 3.0 m long, well ring 1.4 m wide, and a reader class beside the other kit knob readers. The fence reads its height from it; story 036 uses the rest. Any existing kit figure that disagrees with the table is listed in the hand-back, not changed here.
+2. **Fence.** `fence(line, broken)` takes a polyline mark from the layout. Posts every `post_spacing` (2.4 m) along the ground, each seeded to lean at most `post_lean_max` (4 degrees), square-sawn and slightly tapered, sunk 0.3 m. Two rails between neighbours, joining the post tops' sides within 0.05 m, following the ground between posts as straight spans. Posts collide (a box each); rails collide as thin boxes so a walker cannot pass a whole fence; a gap is passable.
+3. **Broken.** `broken` in 0 to 1 removes rails and posts by seed. For any `broken` over 0: at least one gap of 1.0 m or more in every 12 m of line, no gap over 4 m; a rail may also hang by one end (drawn, not colliding). `broken` 0 has no gap.
+4. **Headstone.** `headstone(style)` at a point mark, three styles (round-topped slab, plain cross, low squared block), each a few faceted pieces, leaning at most `lean_max` (12 degrees) by seed, base 0.15 m under the ground, colliding as one box. Uses an existing stone tile; a wood tile for the fence (`timber.png` exists).
+5. **Figures** in a new `tools/place/data/place_kit_prop_knobs.json` and budget rows in `place_kit_budgets.json` (triangles per post, per rail, per headstone). Chance through `seed_for` only; same seed, same bytes.
+6. **Light.** These are small solid pieces: they take baked light as masonry does. If the bury test or the sun split misbehaves on a sunk base, follow story 032's `solid_share` path and say so.
+7. **Proving ground.** `wood_proving` gains a whole fence along part of the path's north side, a broken one further on, and a small plot of six headstones (two of each style) under the bare trees. Keep 2.5 m clear of the picture suites' spots (the three in `place_ground_blend_picture.gd`, and the pond). One cell; the bake alone stays under 30 s of steps, reported before and after.
+8. **Tests:** `tests/unit/places/kit_fence_test.gd` covers the three criteria on fixtures (a headstone test may share the file or take `kit_headstone_test.gd`), plus pins in `wood_proving_bake_test.gd`. Each seen failing.
+9. **Evidence:** three retained 960x540 frames you have read yourself: the whole fence along the path, the broken fence with a gap, the headstone plot.
