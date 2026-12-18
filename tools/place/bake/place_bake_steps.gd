@@ -40,7 +40,9 @@ class StepBuild:
 		if place == null or not place.has_method(&"build"):
 			context.report.fail("build: %s has no build(builder, layout)" % context.script_path)
 			return
-		var builder: PlaceBuilder = PlaceBuilder.new(layout.place_seed(), PLACE_HAZE, context.ground_kinds,
+		if not Shared.take_haze_preset(context, layout):
+			return
+		var builder: PlaceBuilder = PlaceBuilder.new(layout.place_seed(), context.place_haze(PLACE_HAZE), context.ground_kinds,
 				context.builder_knobs)
 		builder.set_mark_reader(layout.anchor)
 		place.call(&"build", builder, layout)
@@ -1260,8 +1262,35 @@ class Shared:
 
 	## Returns the haze bake of the built place with the render data's haze figures.
 	static func haze_of(context: BakeContext, builder: PlaceBuilder) -> PlaceHazeBake:
-		return PlaceHazeBake.new(builder.rooms(), builder.openings(), builder.parts(), PLACE_HAZE,
+		return PlaceHazeBake.new(builder.rooms(), builder.openings(), builder.parts(), context.place_haze(PLACE_HAZE),
 				context.haze_blend, context.haze_blend_side, context.haze_fade_edge)
+
+	## Sets `context.haze_preset` from `--haze-preset` or the layout root's `haze_preset` (story 037,
+	## lead rulings 2, 5 and 6): none leaves it null (the place bakes as before the presets); an
+	## unknown one fails the bake naming it and the known ones, and answers false. Warns when the
+	## preset's sky does not meet its haze within `sky_haze_gap_max`.
+	static func take_haze_preset(context: BakeContext, layout: PlaceLayout) -> bool:
+		var asked: String = context.haze_preset_override
+		if asked.is_empty():
+			asked = str(layout.root_meta().get(PlaceHazePresets.KNOB, ""))
+		if asked.is_empty():
+			return true
+		var problems: PackedStringArray = PackedStringArray()
+		var presets: PlaceHazePresets = PlaceHazePresets.read_file(context.haze_presets_path, problems)
+		var preset: PlaceHazePresets.Preset = presets.preset(asked, problems) if presets != null else null
+		for line: String in problems:
+			context.report.fail("build: %s" % line)
+		if preset == null:
+			return false
+		context.haze_preset = preset
+		var warning: String = preset.sky_haze_warning(context.bake_knobs.sky_haze_gap_max) if context.bake_knobs != null else ""
+		if not warning.is_empty():
+			context.report.warn(warning)
+		context.report.note("haze preset: %s; reach %s m, curve %s, most %s; near #%s, far #%s; sky horizon #%s" % [
+				preset.name, preset.figures.reach, preset.figures.curve, preset.figures.most,
+				preset.figures.near_colour.to_html(false), preset.figures.far_colour.to_html(false),
+				preset.sky_horizon.to_html(false)])
+		return true
 
 	## Returns the light cache's entry for `step` under `key`, or an empty one with the reason in `why`
 	## (story 080). With no cache on `context`, says so.

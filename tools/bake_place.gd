@@ -10,6 +10,8 @@
 ##   (`PlaceLightCache.FILE_NAME`, story 080) is read from and written to the same folder, so a
 ##   second bake there reuses the light and both sun splits when their inputs are unchanged.
 ## - `--ground-kinds <path>`: the ground kinds file, in place of `world_ground_kinds.json`.
+## - `--haze-preset <name>`: the haze preset of `place_haze_presets.json`, in place of the layout
+##   root's `haze_preset` (place pipeline story 037: one place shot under each preset).
 ##
 ## Everything runs in the first `_process` call, so the bake's own bodies are added while the tree
 ## runs (spike Q6): the engine checks and the known ray first, then the steps. It prints the
@@ -48,6 +50,7 @@ func _bake(first_delta: float) -> int:
 	context.space = root.get_world_3d().space
 	var sources: String = options.get("--source-dir", "")
 	context.place_name = place
+	context.haze_preset_override = options.get("--haze-preset", "")
 	context.layout_path = sources + "/layout.tscn" if not sources.is_empty() else PlaceBake.LAYOUT_PATH % place
 	context.ids_path = sources + "/ids.txt" if not sources.is_empty() else PlaceBake.IDS_PATH % place
 	context.script_path = sources + "/place.gd" if not sources.is_empty() else PlaceBake.SCRIPT_PATH % place
@@ -77,7 +80,7 @@ func _bake(first_delta: float) -> int:
 
 # The options after `--`, each `--name value`; an unknown or valueless one fails the bake.
 func _options(report: BakeReport) -> Dictionary[String, String]:
-	var known: Array[String] = ["--place", "--source-dir", "--script", "--out", "--ground-kinds"]
+	var known: Array[String] = ["--place", "--source-dir", "--script", "--out", "--ground-kinds", "--haze-preset"]
 	var out: Dictionary[String, String] = {}
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var i: int = 0

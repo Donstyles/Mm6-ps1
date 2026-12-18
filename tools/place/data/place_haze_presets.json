@@ -1,0 +1,65 @@
+{
+	"schema": 1,
+	"presets": {
+		"overcast_grey": {
+			"reach": 125.0,
+			"curve": 1.35,
+			"most": 0.93,
+			"tone_span": [20.0, 260.0],
+			"near_colour": [0.69, 0.715, 0.655],
+			"far_colour": [0.83, 0.845, 0.79],
+			"sky_horizon": [0.83, 0.845, 0.79],
+			"sky_zenith": [0.62, 0.65, 0.66],
+			"sky_texture": "sky_overcast_grey",
+			"horizon_soft": 0.2
+		},
+		"night_blue": {
+			"reach": 90.0,
+			"curve": 1.35,
+			"most": 0.95,
+			"tone_span": [20.0, 260.0],
+			"near_colour": [0.1, 0.14, 0.26],
+			"far_colour": [0.16, 0.22, 0.38],
+			"sky_horizon": [0.16, 0.22, 0.38],
+			"sky_zenith": [0.05, 0.07, 0.16],
+			"sky_texture": "sky_night_blue",
+			"horizon_soft": 0.2
+		},
+		"brown_fog": {
+			"reach": 70.0,
+			"curve": 1.35,
+			"most": 0.96,
+			"tone_span": [20.0, 260.0],
+			"near_colour": [0.42, 0.33, 0.24],
+			"far_colour": [0.56, 0.46, 0.35],
+			"sky_horizon": [0.56, 0.46, 0.35],
+			"sky_zenith": [0.36, 0.3, 0.25],
+			"sky_texture": "sky_brown_fog",
+			"horizon_soft": 0.3
+		},
+		"lilac_valley": {
+			"reach": 140.0,
+			"curve": 1.35,
+			"most": 0.92,
+			"tone_span": [20.0, 260.0],
+			"near_colour": [0.6, 0.54, 0.7],
+			"far_colour": [0.74, 0.68, 0.82],
+			"sky_horizon": [0.74, 0.68, 0.82],
+			"sky_zenith": [0.5, 0.47, 0.66],
+			"sky_texture": "sky_lilac_valley",
+			"horizon_soft": 0.2
+		},
+		"clear_green": {
+			"reach": 220.0,
+			"curve": 1.5,
+			"most": 0.85,
+			"tone_span": [20.0, 260.0],
+			"near_colour": [0.55, 0.68, 0.55],
+			"far_colour": [0.72, 0.82, 0.7],
+			"sky_horizon": [0.72, 0.82, 0.7],
+			"sky_zenith": [0.42, 0.6, 0.56],
+			"sky_texture": "sky_clear_green",
+			"horizon_soft": 0.15
+		}
+	}
+}

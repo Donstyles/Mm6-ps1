@@ -109,7 +109,8 @@ func test_place_pieces_max_is_4096_in_the_shipped_bake_data_and_0_is_refused() -
 	assert_null(PlaceBakeKnobs.from_dict({"cell_size": 64, "collision_chunk_max": 2500, "place_collision_triangles_max": 1000000,
 			"cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80, "ladders_traversable": false,
 			"place_pieces_max": 0, "puzzle_states_max": 1000000, "blend_width": 1.5,
-			"water_alpha_shallow": 0.35, "water_alpha_deep": 0.85, "water_alpha_depth": 1.0, "water_tile_metres": 2.5, "water_alpha_shore_depth": 0.08}, refused))
+			"water_alpha_shallow": 0.35, "water_alpha_deep": 0.85, "water_alpha_depth": 1.0, "water_tile_metres": 2.5, "water_alpha_shore_depth": 0.08,
+			"sky_haze_gap_max": 12, "sky_dome_margin": 200.0}, refused))
 	assert_eq(refused.size(), 1, str(refused))
 
 
@@ -471,7 +472,8 @@ func _step_run(count: int) -> BakeContext:
 	context.bake_knobs = PlaceBakeKnobs.from_dict({"cell_size": 1, "collision_chunk_max": 2500,
 			"place_collision_triangles_max": 1000000, "cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80,
 			"ladders_traversable": false, "place_pieces_max": PIECES_MAX, "puzzle_states_max": 1000000, "blend_width": 1.5,
-			"water_alpha_shallow": 0.35, "water_alpha_deep": 0.85, "water_alpha_depth": 1.0, "water_tile_metres": 2.5, "water_alpha_shore_depth": 0.08}, PackedStringArray())
+			"water_alpha_shallow": 0.35, "water_alpha_deep": 0.85, "water_alpha_depth": 1.0, "water_tile_metres": 2.5, "water_alpha_shore_depth": 0.08,
+			"sky_haze_gap_max": 12, "sky_dome_margin": 200.0}, PackedStringArray())
 	var records: Array[PlaceCell] = []
 	var vertices: PackedVector3Array = PackedVector3Array()
 	var nav: NavigationMesh = NavigationMesh.new()

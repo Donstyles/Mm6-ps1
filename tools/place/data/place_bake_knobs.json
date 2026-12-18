@@ -14,6 +14,8 @@
 		"water_alpha_deep": 0.85,
 		"water_alpha_depth": 1.0,
 		"water_tile_metres": 2.5,
-		"water_alpha_shore_depth": 0.08
+		"water_alpha_shore_depth": 0.08,
+		"sky_haze_gap_max": 12,
+		"sky_dome_margin": 200.0
 	}
 }

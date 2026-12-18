@@ -47,6 +47,15 @@ var haze_fade_edge: float = 0.0
 ## hash is unchanged. Null: no cache, every step runs.
 var light_cache: PlaceLightCache = null
 
+## The haze preset `bake_place.gd --haze-preset` names in place of the layout's (story 037, lead
+## ruling 6); empty for the layout's own.
+var haze_preset_override: String = ""
+## The presets file the `build` step reads (the shipped one; a test hands a fixture).
+var haze_presets_path: String = PlaceHazePresets.FILE
+## The place's haze preset, set by the `build` step from the layout root's `haze_preset` (story
+## 037); null for a layout with none, which bakes with the stand-in haze and no sky.
+var haze_preset: PlaceHazePresets.Preset = null
+
 var _values: Dictionary[StringName, Variant] = {}
 ## The step now running, a `BakeStep`. Held as `RefCounted` and asked through `call`, because
 ## `BakeStep.run` names this class: naming `BakeStep` here too made a class-name loop (story 084).
@@ -101,3 +110,9 @@ func has_value(key: StringName) -> bool:
 ## Returns what was written under `key`, or null. For the bake's own writer after the steps.
 func value(key: StringName) -> Variant:
 	return _values.get(key)
+
+
+## Returns the place's haze colour: its preset's `near_colour` (story 037), or `stand_in` for a
+## layout with no preset.
+func place_haze(stand_in: Color) -> Color:
+	return haze_preset.figures.near_colour if haze_preset != null else stand_in

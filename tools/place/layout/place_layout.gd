@@ -51,6 +51,7 @@ class MarkRow:
 var _source: String = ""
 var _place_name: StringName = &""
 var _place_seed: int = 0
+var _root_meta: Dictionary = {}
 var _marks: Array[MarkRow] = []
 var _mark_index: Dictionary[StringName, int] = {}
 var _lines: Dictionary[StringName, PackedVector3Array] = {}
@@ -88,6 +89,7 @@ static func from_root(root: Node, source: String) -> PlaceLayout:
 	var top: Node3D = root as Node3D
 	layout._place_name = top.get(&"place_name")
 	layout._place_seed = top.get(&"place_seed")
+	layout._root_meta = _meta_of(top)
 	var root_knobs: Array[PlaceKnob] = top.get(&"knobs")
 	for knob: PlaceKnob in root_knobs:
 		if knob == null:
@@ -108,6 +110,12 @@ func place_name() -> StringName:
 ## Returns the place's seed as the root gives it.
 func place_seed() -> int:
 	return _place_seed
+
+
+## Returns a copy of the root's node metadata, keys starting `_` left out: the place's own
+## settings, such as `haze_preset` (place pipeline story 037).
+func root_meta() -> Dictionary:
+	return _root_meta.duplicate(true)
 
 
 ## Returns where the mark named `mark_name` stands, as the owner left it. An anchor or a

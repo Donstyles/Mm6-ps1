@@ -1,0 +1,17 @@
+{
+	"schema": 1,
+	"presets": {
+		"gap_of_12": {
+			"reach": 100.0, "curve": 1.35, "most": 0.9, "tone_span": [20.0, 260.0],
+			"near_colour": [0.4, 0.4, 0.4], "far_colour": [0.6, 0.6, 0.6],
+			"sky_horizon": [0.6, 0.6470588, 0.6], "sky_zenith": [0.3, 0.3, 0.3],
+			"sky_texture": "sky_overcast_grey", "horizon_soft": 0.2
+		},
+		"gap_of_13": {
+			"reach": 100.0, "curve": 1.35, "most": 0.9, "tone_span": [20.0, 260.0],
+			"near_colour": [0.4, 0.4, 0.4], "far_colour": [0.6, 0.6, 0.6],
+			"sky_horizon": [0.6, 0.6, 0.5490196], "sky_zenith": [0.3, 0.3, 0.3],
+			"sky_texture": "sky_overcast_grey", "horizon_soft": 0.2
+		}
+	}
+}

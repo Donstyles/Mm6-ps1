@@ -336,7 +336,8 @@ func test_a_ladders_traversable_that_is_not_true_or_false_is_refused() -> void:
 	var row: Dictionary = {"cell_size": 64, "collision_chunk_max": 2500, "place_collision_triangles_max": 1000000,
 			"cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80, "ladders_traversable": 1, "place_pieces_max": 4096,
 			"puzzle_states_max": 1000000, "blend_width": 1.5,
-			"water_alpha_shallow": 0.35, "water_alpha_deep": 0.85, "water_alpha_depth": 1.0, "water_tile_metres": 2.5, "water_alpha_shore_depth": 0.08}
+			"water_alpha_shallow": 0.35, "water_alpha_deep": 0.85, "water_alpha_depth": 1.0, "water_tile_metres": 2.5, "water_alpha_shore_depth": 0.08,
+			"sky_haze_gap_max": 12, "sky_dome_margin": 200.0}
 	assert_null(PlaceBakeKnobs.from_dict(row, problems))
 	assert_eq(problems.size(), 1, str(problems))
 	if problems.size() == 1:

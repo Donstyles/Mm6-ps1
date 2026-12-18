@@ -49,4 +49,5 @@ func _row(shore: float) -> Dictionary:
 			"cold_bake_budget_seconds": 300, "cold_bake_warn_percent": 80, "ladders_traversable": false,
 			"place_pieces_max": 4096, "puzzle_states_max": 1000000, "blend_width": 1.5,
 			"water_alpha_shallow": SHALLOW, "water_alpha_deep": DEEP, "water_alpha_depth": REACH,
-			"water_tile_metres": 2.5, "water_alpha_shore_depth": shore}
+			"water_tile_metres": 2.5, "water_alpha_shore_depth": shore,
+			"sky_haze_gap_max": 12, "sky_dome_margin": 200.0}

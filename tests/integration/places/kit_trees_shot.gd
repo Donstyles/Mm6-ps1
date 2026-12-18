@@ -126,6 +126,14 @@ func _draw(from: Vector3, to: Vector3) -> Image:
 		var scene: PackedScene = ResourceLoader.load(cell.scene_path) as PackedScene
 		if scene != null:
 			viewport.add_child(scene.instantiate())
+	# The place's sky, drawn as it is saved (place pipeline story 037): a place with none shows the
+	# clear colour, as before.
+	if not _manifest.sky_path.is_empty():
+		var sky: PackedScene = ResourceLoader.load(_manifest.sky_path) as PackedScene
+		if sky == null:
+			_failures.append("no sky scene at %s" % _manifest.sky_path)
+		else:
+			viewport.add_child(sky.instantiate())
 	for _i: int in SETTLE_FRAMES:
 		await process_frame
 	await RenderingServer.frame_post_draw

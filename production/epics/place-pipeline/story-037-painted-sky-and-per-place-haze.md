@@ -1,7 +1,7 @@
 # Story 037: A place gets a painted overcast sky and a coloured haze (blue night, brown fog, lilac valley) from presets chosen by a knob
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -93,3 +93,12 @@ The references' strong coloured haze and heavy skies. `HazeFigures` already live
 7. **Tests:** `tests/integration/places/place_sky_haze_test.gd` covers criteria 1 to 3 on the baked place and fixtures; a unit test covers the preset reader's refusals. Each seen failing.
 8. **Evidence:** four retained 960x540 frames you have read yourself, one long view of `terrain_proving` under each of `night_blue`, `brown_fog`, `lilac_valley` and `clear_green`, from the same eye, with the far ridge and the sky in frame, plus a line in the hand-back giving each frame's mean far-ground colour and sky-horizon colour.
 9. The wood, prop, zone and gate places are not touched. Report each place's bake seconds.
+
+## Lead rulings (2026-12-18, after the first hand-back)
+
+The bake side is accepted and committed: presets, the knob, the dome scene beside the cells, `sky_path` in the manifest, the gap warning, the tests and the four frames (the lead read `brown_fog`). The story stays open for one thing.
+
+10. **The game must show the sky.** When a place loads, the game loads `manifest.sky_path` once and draws it by the existing far-picture path, with no second mechanism: the dome's `sky_tex` goes to `FarPicture.set_sky_texture`, its `horizon_soft` to the far dome's material (add the small setter), and the place's own dome mesh is not added if the far picture's dome already draws that texture (one dome, not two). A place with no `sky_path` shows what it shows today. Leaving a place clears it. This touches `src/world` (the loader) and `src/render` (the bridge or far picture); follow their existing seams and signals (`place_loaded`), `.connect(` only in `src/app`.
+11. **Test:** an integration test loads a baked fixture place with a sky through the game's own loading path and holds that the far picture carries the preset's texture and softness, then that a place without one restores the default; seen failing. A retained frame from the game's own view (not the shot rig) of `terrain_proving` under `brown_fog` goes in the evidence folder if the game can be started on that place headless under xvfb with what exists; if it cannot, say what is missing.
+12. **`assets/art/world/README.md`** is corrected to say the sky pictures live in `assets/art/world/sky/`.
+13. **Follow-ups (not this story):** a preset sets haze and sky, not light, so `night_blue` shows daylight ground under a night sky; a light tint per preset belongs with the light bake and look story 065. Near haze under 30 m for the short-reach presets is for period-rendering to judge. `terrain_proving` is too small for its ridge to sink into the haze. Stale frames of `terrain_proving` in stories 027 and 029.

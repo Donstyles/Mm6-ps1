@@ -6,8 +6,9 @@
 ## colour; rooms with their layers, openings, cells, navigation classes and parts; the id list and
 ## the ids present; the snapped placements and `fall_out_height` from the `snap` step; the puzzles
 ## from the `puzzles` step (story 052). The haze
-## figures are the look test's `env_haze` values (`STAND_IN_HAZE_*`) until story 037's presets give
-## each place its own; the haze colour is `PLACE_HAZE` until then too.
+## figures are the place's haze preset's and the haze colour its `near_colour` (story 037); a
+## layout with no `haze_preset` keeps the look test's `env_haze` values (`STAND_IN_HAZE_*`) and
+## `PLACE_HAZE`.
 ##
 ## **The map** (`map.png` beside the manifest): `PlaceMapPicture` of the cells' squares and every
 ## mark, the solid upward faces, the grid, the place's benchmark route from `BENCHMARK_PATH` (or a
@@ -49,6 +50,9 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 	manifest.source_hashes = context.report.source_hashes.duplicate()
 	manifest.haze = stand_in_haze()
 	manifest.haze_colour = PLACE_HAZE
+	if context.haze_preset != null:
+		manifest.haze = context.haze_preset.figures.duplicate() as HazeFigures
+		manifest.haze_colour = context.haze_preset.figures.near_colour
 	var builder: PlaceBuilder = context.value(&"builder")
 	if builder != null:
 		manifest.rooms = builder.rooms()

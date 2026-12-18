@@ -171,6 +171,12 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 		if parts != null:
 			out.append_array(parts.save(out_dir))
 		out.append_array(check_part_files(manifest))
+		if context.haze_preset != null and context.bake_knobs != null:
+			var sky_notes: PackedStringArray = PackedStringArray()
+			out.append_array(PlaceKitSky.save(context.haze_preset, manifest, context.bake_knobs.sky_dome_margin,
+					out_dir, sky_notes))
+			for line: String in sky_notes:
+				context.report.note(line)
 		var saved: Error = ResourceSaver.save(manifest, out_dir + "/manifest.res")
 		if saved != OK:
 			out.append("cannot write %s/manifest.res: %s" % [out_dir, error_string(saved)])

@@ -3,8 +3,8 @@
 ## (place pipeline ruling 15). Later stories add their figures here.
 ##
 ## The file is `{"schema": 1, "knobs": {<every field below>: <value>}}`; every field is required.
-## Every field is a number (`blend_width`, `water_alpha_shore_depth`, `water_alpha_depth` and
-## `water_tile_metres` any above 0, with `water_alpha_shore_depth` under `water_alpha_depth`,
+## Every field is a number (`blend_width`, `water_alpha_shore_depth`, `water_alpha_depth`,
+## `water_tile_metres` and `sky_dome_margin` any above 0, with `water_alpha_shore_depth` under `water_alpha_depth`,
 ## `water_alpha_shallow` and `water_alpha_deep` any from 0 to 1) but `ladders_traversable`, which is
 ## `true` or `false`.
 ##
@@ -20,7 +20,7 @@ const SCHEMA: int = 1
 const CELL_SIZE_STEP: float = 1.0 / 1024.0
 ## The fields that are any number above 0, and those that are any number from 0 to 1.
 const ABOVE_ZERO: Array[StringName] = [&"blend_width", &"water_alpha_depth", &"water_tile_metres",
-		&"water_alpha_shore_depth"]
+		&"water_alpha_shore_depth", &"sky_dome_margin"]
 const SHARES: Array[StringName] = [&"water_alpha_shallow", &"water_alpha_deep"]
 
 ## The side of a cell's square, in metres (ADR-0001 Decision 6): above 0 and an exact binary
@@ -62,6 +62,13 @@ var water_tile_metres: float = 0.0
 ## The depth, metres, at which a water surface's cover, 0 at the shoreline, reaches
 ## `water_alpha_shallow` (ruling 10; 0.08): above 0 and under `water_alpha_depth`.
 var water_alpha_shore_depth: float = 0.0
+## The widest gap in a colour channel, in steps of 255, between a haze preset's sky horizon colour
+## and its haze far colour before the bake warns that the haze does not meet the sky (place
+## pipeline story 037, lead ruling 5; 12): a whole number, at least 1.
+var sky_haze_gap_max: int = 0
+## How far past the far corner of the place's bounds its sky dome reaches, metres (story 037, lead
+## ruling 3; 200): above 0. A viewer that draws the dome as it is needs a camera far that reaches it.
+var sky_dome_margin: float = 0.0
 
 
 ## Returns the field names, in file order.
@@ -69,7 +76,8 @@ static func fields() -> Array[StringName]:
 	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max", &"cold_bake_budget_seconds",
 			&"cold_bake_warn_percent", &"ladders_traversable", &"place_pieces_max",
 			&"puzzle_states_max", &"blend_width", &"water_alpha_shallow", &"water_alpha_deep",
-			&"water_alpha_depth", &"water_tile_metres", &"water_alpha_shore_depth"] as Array[StringName]
+			&"water_alpha_depth", &"water_tile_metres", &"water_alpha_shore_depth", &"sky_haze_gap_max",
+			&"sky_dome_margin"] as Array[StringName]
 
 
 ## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,

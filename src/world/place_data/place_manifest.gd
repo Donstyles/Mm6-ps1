@@ -75,6 +75,10 @@ extends Resource
 ## first read; the place pipeline's bake writes them.
 @export var far_near: float = 0.0
 @export var far_far: float = 0.0
+## The place's sky (place pipeline story 037): a scene of one mesh on the plain sky shader with the
+## place's painted sky, saved once beside the cells and in no cell and no room. Empty for a place
+## with no sky; the camera's clear colour (the far haze colour) then shows.
+@export var sky_path: String = ""
 ## True for a test place (place pipeline story 090 lead ruling 3): baked and checked like any
 ## other, never offered to the player (the catalogue's arrival choices, travel and kingdom layout
 ## skip it). The place script declares it with the builder's `test_only()`; the bake writes it.

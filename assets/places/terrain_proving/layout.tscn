@@ -79,6 +79,7 @@ script = ExtResource("1_proot")
 place_name = &"terrain_proving"
 place_seed = 2424
 knobs = Array[ExtResource("2_pknob")]([SubResource("Resource_sunyaw"), SubResource("Resource_sunpitch")])
+metadata/haze_preset = "brown_fog"
 
 [node name="spine" type="Path3D" parent="."]
 editor_description = "The ridge: north to south across the place, 14 m high and 40 m wide."
