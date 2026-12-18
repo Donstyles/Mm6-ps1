@@ -1,0 +1,28 @@
+{
+	"schema": 1,
+	"fence": {
+		"tile": "res://assets/art/world/tiles/weathered_timber.png",
+		"post_spacing": 2.4,
+		"post_lean_max": 4.0,
+		"post_width": 0.12,
+		"post_taper": 0.8,
+		"post_sink": 0.3,
+		"rail_height": 0.09,
+		"rail_thick": 0.04,
+		"rail_top_drop": 0.09,
+		"rail_low_share": 0.45,
+		"rail_stand_off": 0.005,
+		"gap_min": 1.0,
+		"gap_max": 4.0,
+		"gap_every": 12.0,
+		"hang_chance": 0.4
+	},
+	"headstone": {
+		"tile": "res://assets/art/world/tiles/ground_stone.png",
+		"lean_max": 12.0,
+		"sink": 0.15
+	},
+	"headstone_slab": {"width": 0.55, "height": 0.95, "thick": 0.14, "arc_segments": 4},
+	"headstone_cross": {"width": 0.62, "height": 1.1, "thick": 0.14, "bar_at": 0.68, "bar_height": 0.14, "bar_thick_share": 0.8},
+	"headstone_block": {"width": 0.7, "height": 0.45, "thick": 0.4, "bevel": 0.06}
+}

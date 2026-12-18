@@ -127,7 +127,7 @@ Build order for 021 and 022 (they keep their numbers so earlier references stay 
 | 032 | [Broadleaf trees and birches are tapered trunk meshes with root ridges and leaf-cluster cards on their branches, at three sizes](story-032-broadleaf-and-birch-trees.md) | Logic | Done | 2 | ADR-0001, ADR-0002 |
 | 033 | [Pines and firs are needle-card trees, and bare many-branched trees are branching silhouettes with a one-card far version](story-033-conifers-and-bare-trees.md) | Logic | Done | 2 | ADR-0001, ADR-0002 |
 | 034 | [Bushes, grass, reed and flower cards and lily pads are placed by the ground and water under them, within the card and overdraw budgets](story-034-bushes-grass-reeds-flowers-lily-pads.md) | Logic | Done | 2 | ADR-0001, ADR-0002 |
-| 035 | [Post-and-rail fences (whole or broken) follow a line on the ground, and headstones lean and sink into it, all seeded and parameterised](story-035-fences-and-headstones.md) | Logic | Ready | 2 | ADR-0001 |
+| 035 | [Post-and-rail fences (whole or broken) follow a line on the ground, and headstones lean and sink into it, all seeded and parameterised](story-035-fences-and-headstones.md) | Logic | Done | 2 | ADR-0001 |
 | 036 | [Carts, wells, crates and shrine niches are built at the kingdom's fixed scale-giver sizes, never scaled to suit a view](story-036-carts-wells-crates-and-shrines.md) | Logic | Ready | 2 | ADR-0001 |
 
 ### Sky, distance, long sight and composition (037 to 040)

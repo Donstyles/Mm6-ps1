@@ -28,7 +28,10 @@
 		"rotating_bridge": {"triangles": 800, "per": "piece"},
 		"plate": {"triangles": 240, "per": "piece"},
 		"lever": {"triangles": 120, "per": "piece"},
-		"counterweight": {"triangles": 900, "per": "piece"}
+		"counterweight": {"triangles": 900, "per": "piece"},
+		"fence_post": {"triangles": 10, "per": "piece"},
+		"fence_rail": {"triangles": 12, "per": "piece"},
+		"headstone": {"triangles": 24, "per": "piece"}
 	},
 	"plants": {
 		"cards_per_plant_max": {"test": 24,

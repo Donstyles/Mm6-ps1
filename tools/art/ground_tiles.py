@@ -159,6 +159,13 @@ def earth(u: float, v: float):
     return mix(c, (66.0, 52.0, 40.0), max(0.3 - d1, 0.0) * 2.4)
 
 
+def weathered_timber(u: float, v: float):
+    # Sawn wood left out for years: grey-brown, grain along u, no plank joints.
+    grain = noise(u * 1.0, v, 24, 151) * 0.6 + noise(u, v, 6, 157) * 0.4
+    c = mix((84.0, 76.0, 66.0), (118.0, 110.0, 98.0), grain)
+    return mix(c, (60.0, 54.0, 48.0), max(0.3 - cloud(u, v, 8, 2, 163), 0.0) * 2.0)
+
+
 def wood(u: float, v: float):
     plank = math.floor(v * 4.0)
     shade = lattice(plank, 1, 131)
@@ -192,7 +199,8 @@ def water(u: float, v: float):
 
 TILES = [("ground_grass", grass), ("ground_dirt_road", dirt_road), ("ground_flagstone", flagstone),
          ("ground_mud", mud), ("ground_rock", rock), ("ground_stone", stone),
-         ("ground_earth", earth), ("ground_wood", wood), ("water", water)]
+         ("ground_earth", earth), ("ground_wood", wood), ("water", water),
+         ("weathered_timber", weathered_timber)]
 
 
 def draw(paint) -> Image.Image:

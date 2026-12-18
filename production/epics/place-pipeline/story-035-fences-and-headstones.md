@@ -1,13 +1,13 @@
 # Story 035: Post-and-rail fences (whole or broken) follow a line on the ground, and headstones lean and sink into it, all seeded and parameterised
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,9 +34,9 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a fence line over uneven ground, **THEN** every post stands on the ground within 0.02 m and rails join post tops within 0.05 m.
-- [ ] **GIVEN** `broken` 0.5, **THEN** gaps of at least 1.0 m exist, none over 4 m, and a whole fence has none.
-- [ ] **GIVEN** a headstone, **THEN** its lean is at most 12 degrees, its base 0.15 m below the ground and its triangles within budget; built twice with one seed they are identical.
+- [x] **GIVEN** a fence line over uneven ground, **THEN** every post stands on the ground within 0.02 m and rails join post tops within 0.05 m.
+- [x] **GIVEN** `broken` 0.5, **THEN** gaps of at least 1.0 m exist, none over 4 m, and a whole fence has none.
+- [x] **GIVEN** a headstone, **THEN** its lean is at most 12 degrees, its base 0.15 m below the ground and its triangles within budget; built twice with one seed they are identical.
 
 ---
 
@@ -70,7 +70,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_fence_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4458 tests, 2026-12-18)
 
 ---
 
@@ -91,3 +91,11 @@
 7. **Proving ground.** `wood_proving` gains a whole fence along part of the path's north side, a broken one further on, and a small plot of six headstones (two of each style) under the bare trees. Keep 2.5 m clear of the picture suites' spots (the three in `place_ground_blend_picture.gd`, and the pond). One cell; the bake alone stays under 30 s of steps, reported before and after.
 8. **Tests:** `tests/unit/places/kit_fence_test.gd` covers the three criteria on fixtures (a headstone test may share the file or take `kit_headstone_test.gd`), plus pins in `wood_proving_bake_test.gd`. Each seen failing.
 9. **Evidence:** three retained 960x540 frames you have read yourself: the whole fence along the path, the broken fence with a gap, the headstone plot.
+
+## Lead rulings (2026-12-18, at close)
+
+10. **Accepted.** The kit, tests and pins are accepted as built: the fence holding its own budgets, drawn faces colliding, a cross colliding as its upright, posts only removed where the gap rule allows.
+11. **The fence's wood was changed by the lead.** `timber.png` drew a bright orange fence. A new drawn tile, `weathered_timber.png` (grey-brown, from `ground_tiles.py`), is the fence's tile in the knobs; `timber.png` is untouched because `gate_court`'s signed stills use it. The three frames were re-shot from a fresh bake and the lead read 01 and 03.
+12. **Bake time.** The wood measures 29 to 30 s of steps with the props (27 s before). The wood is full: its line is 35 s from now, and no further story adds to it. Story 036's props get their own small proving place.
+13. **Scale-giver disagreements** (house door 1.0 by 2.1 m and mechanism door clear 1.0 by 2.0 m against the table's 1.2 by 2.3 m; stair going 0.5 m against a tread of 0.32 m) are a follow-up for story 036 to settle: the table is the confirmed figure and the kits move to it, or the table records why a kit differs.
+14. **Follow-ups:** the sun split cutting fence shadows into the ground costs about 1 s per 12 m of fence; frames 02 and 03 are dim under the trees.

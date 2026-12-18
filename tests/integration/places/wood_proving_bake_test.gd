@@ -47,6 +47,30 @@ const REED_DEPTH_MAX: float = 0.4
 const PICTURE_SPOTS: Array[Vector2] = [Vector2(36.0, 30.5), Vector2(27.0, 24.7), Vector2(44.7, 29.3)]
 const PICTURE_CLEAR: float = 2.5
 const WOOD_CARDS: int = 616
+## Story 035's props: the whole fence's posts and rails, the broken fence's posts standing, whole
+## rails, hanging rails and gaps (its seed's), the headstones by style, the triangles of each tile,
+## and the pond's box (`place_water_shows_picture.gd`) with the clear kept about it.
+const WHOLE_FENCE: StringName = &"whole_fence"
+const BROKEN_FENCE: StringName = &"broken_fence"
+const WHOLE_POSTS: int = 4
+const WHOLE_RAILS: int = 6
+const BROKEN_POSTS: int = 5
+const BROKEN_STANDING: int = 5
+const BROKEN_WHOLE_RAILS: int = 6
+const BROKEN_HANGING_RAILS: int = 1
+const BROKEN_GAPS: int = 1
+const FENCE_HEIGHT: float = 1.1
+const GAP_MIN: float = 1.0
+const GAP_MAX: float = 4.0
+const POST_ON_GROUND: float = 0.02
+const HEADSTONES: Dictionary[StringName, String] = {&"grave_a": "slab", &"grave_b": "cross", &"grave_c": "block",
+		&"grave_d": "cross", &"grave_e": "block", &"grave_f": "slab"}
+const OF_EACH_STYLE: int = 2
+const TIMBER_TILE: String = "res://assets/art/world/tiles/weathered_timber.png"
+const HEADSTONE_TILE: String = "res://assets/art/world/tiles/ground_stone.png"
+const TIMBER_TRIANGLES: int = 246
+const HEADSTONE_TRIANGLES: int = 124
+const POND_BOX: Rect2 = Rect2(5.0, 37.8, 9.0, 7.4)
 ## Story 032's stand was three of each size; story 033 ruling 9 thinned the ring to two of each
 ## (a broadleaf and a birch) for the bake's time, and to one fir of each size.
 const OF_EACH_SIZE: int = 2
@@ -287,6 +311,68 @@ func test_the_woods_cover_stands_by_the_ground_and_water_under_it_clear_of_the_p
 	for spot_at: Vector2 in PICTURE_SPOTS:
 		var under: PlaceCoverGround.Spot = ground.spot(spot_at.x, spot_at.y)
 		assert_true(under.found and not under.wet, "the pond is not drawn over the picture suite's spot %s" % spot_at)
+
+
+func test_the_wood_has_a_whole_fence_a_broken_fence_and_six_headstones_clear_of_the_picture_suites_spots() -> void:
+	# Arrange
+	var layout: PlaceLayout = PlaceLayout.read(LAYOUT)
+	var builder: PlaceBuilder = PlaceBuilder.new(layout.place_seed(), Color(0, 0, 0, 0),
+			PlaceBuilderFixtures.ground_kinds(), PlaceBuilderFixtures.knobs())
+	var place: Object = (load(SCRIPT) as GDScript).new()
+	# Act
+	place.call(&"build", builder, layout)
+	var fences: Dictionary = place.get(&"fences")
+	var ground: PlaceCoverGround = PlaceCoverGround.new(builder.triangles())
+	# Assert
+	assert_eq(builder.check(), PackedStringArray(), "the wood builds clean with its props")
+	if not assert_true(fences.has(WHOLE_FENCE) and fences.has(BROKEN_FENCE) and fences.size() == 2, "the wood's two fences: %s" % [fences.keys()]):
+		return
+	var whole: PlaceFence.Laid = fences[WHOLE_FENCE]
+	var broken: PlaceFence.Laid = fences[BROKEN_FENCE]
+	assert_eq(whole.feet.size(), WHOLE_POSTS, "the whole fence's posts")
+	assert_eq(whole.rails.size(), WHOLE_RAILS, "the whole fence's rails, two a span")
+	assert_true(whole.gaps.is_empty() and not whole.standing.has(0) and not whole.open.has(1), "the whole fence has no gap")
+	assert_eq(broken.feet.size(), BROKEN_POSTS, "the broken fence's post places")
+	assert_eq(broken.standing.count(1), BROKEN_STANDING, "the broken fence's posts standing")
+	var hanging: int = 0
+	for rail: PlaceFence.Rail in broken.rails:
+		hanging += 1 if rail.hanging else 0
+	assert_eq(broken.rails.size() - hanging, BROKEN_WHOLE_RAILS, "the broken fence's whole rails")
+	assert_eq(hanging, BROKEN_HANGING_RAILS, "the broken fence's hanging rails")
+	assert_eq(broken.gaps.size(), BROKEN_GAPS, "the broken fence's gaps")
+	for width: float in broken.gap_widths:
+		assert_true(width >= GAP_MIN and width <= GAP_MAX, "a gap of the broken fence is 1.0 to 4 m wide: %.2f" % width)
+	for laid: PlaceFence.Laid in [whole, broken]:
+		for i: int in laid.feet.size():
+			var under: PlaceCoverGround.Spot = ground.spot(laid.feet[i].x, laid.feet[i].z)
+			assert_true(under.found and absf(under.y - laid.feet[i].y) <= POST_ON_GROUND and under.kind == &"grass",
+					"post %d stands on the grass: %s" % [i, laid.feet[i]])
+			assert_almost_eq(laid.tops[i].distance_to(laid.feet[i]), FENCE_HEIGHT, 1e-4, "post %d is the scale-giver's 1.1 m" % i)
+	var styles: Dictionary[String, int] = {}
+	for row: PlaceLayout.MarkRow in layout.marks():
+		if not row.meta.has("headstone"):
+			continue
+		assert_eq(str(row.meta["headstone"]), HEADSTONES.get(row.name, ""), "%s is the style the layout marks" % row.name)
+		styles[str(row.meta["headstone"])] = styles.get(str(row.meta["headstone"]), 0) + 1
+	assert_eq(styles, {"slab": OF_EACH_STYLE, "cross": OF_EACH_STYLE, "block": OF_EACH_STYLE} as Dictionary[String, int], "two headstones of each style")
+	var timber: int = 0
+	var stone: int = 0
+	var pond: Rect2 = POND_BOX.grow(PICTURE_CLEAR)
+	for t: BuilderTriangle in builder.triangles():
+		if t.tile != TIMBER_TILE and t.tile != HEADSTONE_TILE:
+			continue
+		timber += 1 if t.tile == TIMBER_TILE else 0
+		stone += 1 if t.tile == HEADSTONE_TILE else 0
+		for p: Vector3 in [t.a, t.b, t.c]:
+			for spot_at: Vector2 in PICTURE_SPOTS:
+				if Vector2(p.x, p.z).distance_to(spot_at) < PICTURE_CLEAR:
+					fail("a prop's %s at %s stands within %s m of the picture suite's spot %s" % [t.call_name, p, PICTURE_CLEAR, spot_at])
+					return
+			if pond.has_point(Vector2(p.x, p.z)):
+				fail("a prop's %s at %s stands within %s m of the pond" % [t.call_name, p, PICTURE_CLEAR])
+				return
+	assert_eq(timber, TIMBER_TRIANGLES, "the fences' triangles")
+	assert_eq(stone, HEADSTONE_TRIANGLES, "the six headstones' triangles")
 
 
 func test_the_places_bake_passes_with_the_plants_and_overdraw_steps_reporting_the_wood() -> void:

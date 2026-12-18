@@ -1,0 +1,8 @@
+{
+	"schema": 1,
+	"door": {"width": 1.2, "height": 2.3},
+	"stair": {"riser": 0.18, "tread": 0.32},
+	"fence": {"height": 1.1},
+	"cart": {"length": 3.0},
+	"well": {"ring_width": 1.4}
+}

@@ -9,7 +9,7 @@
 ## arcade (story 042), arch spans for a stone bridge (`bridge_arch_span`, each span held to it too) and
 ## tens of metres for a rope bridge (story 045), square metres of laid face for a stair's landings and plinths and for a
 ## terrace's earth (story 043), and 1 for a kind budgeted per piece (a gate's frame and each of its
-## leaves, story 046, among them). A terrain's
+## leaves, story 046, and a fence's post, a fence's rail and a headstone, story 035, among them). A terrain's
 ## triangles are budgeted per bake cell (`terrain_cell`, story 024), held by `PlaceBuilder.terrain`.
 ## A rock mass is budgeted per piece (`rock_mass`) and a cliff face per ten metres of its line
 ## (`cliff_face`), both held by `PlaceRock` (story 028). A bad file adds one line a fault, naming the
@@ -52,7 +52,8 @@ const SIZE_MARK: String = "."
 const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"tower", &"keep",
 		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_arch_span", &"rope_bridge", &"arcade", &"landing", &"terrace",
 		&"gate_frame", &"gate_lattice", &"portcullis", &"drawbridge", &"terrain_cell", &"rock_mass",
-		&"cliff_face", &"lift", &"door", &"rotating_bridge", &"plate", &"lever", &"counterweight"]
+		&"cliff_face", &"lift", &"door", &"rotating_bridge", &"plate", &"lever", &"counterweight",
+		&"fence_post", &"fence_rail", &"headstone"]
 
 var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}

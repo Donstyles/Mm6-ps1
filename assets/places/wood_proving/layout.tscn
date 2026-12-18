@@ -46,6 +46,20 @@ _data = {
 }
 point_count = 8
 
+[sub_resource type="Curve3D" id="Curve3D_whole_fence"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 6, 0, 29.6, 0, 0, 0, 0, 0, 0, 13.2, 0, 29.6),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_broken_fence"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 47.6, 0, 29.6, 0, 0, 0, 0, 0, 0, 52.4, 0, 29.6, 0, 0, 0, 0, 0, 0, 56.91, 0, 27.96),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
 [node name="layout" type="Node3D"]
 script = ExtResource("1_proot")
 place_name = &"wood_proving"
@@ -405,3 +419,65 @@ metadata/cover = "bush"
 metadata/width = 15.00
 metadata/length = 5.00
 metadata/density = 0.04
+
+[node name="whole_fence" type="Path3D" parent="."]
+editor_description = "A whole post-and-rail fence (story 035) along the north side of the path's west end: 7.2 m, three spans (kept short for the bake's time: its shadow is cut into the ground)."
+curve = SubResource("Curve3D_whole_fence")
+script = ExtResource("4_pline")
+metadata/fence = "post_and_rail"
+metadata/broken = 0.0
+
+[node name="broken_fence" type="Path3D" parent="."]
+editor_description = "A broken post-and-rail fence (story 035) along the north side of the path's east end: 4.8 m, then 4.8 m turned north-east."
+curve = SubResource("Curve3D_broken_fence")
+script = ExtResource("4_pline")
+metadata/fence = "post_and_rail"
+metadata/broken = 0.5
+
+[node name="grave_a" type="Marker3D" parent="."]
+editor_description = "A headstone (story 035): a slab, in the plot under the bare tree south of the path."
+transform = Transform3D(0.992809, 0, -0.119712, 0, 1, 0, 0.119712, 0, 0.992809, 44.40, 0, 35.40)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/headstone = "slab"
+
+[node name="grave_b" type="Marker3D" parent="."]
+editor_description = "A headstone (story 035): a cross, in the plot under the bare tree south of the path."
+transform = Transform3D(0.995004, 0, 0.099833, 0, 1, 0, -0.099833, 0, 0.995004, 46.00, 0, 35.50)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/headstone = "cross"
+
+[node name="grave_c" type="Marker3D" parent="."]
+editor_description = "A headstone (story 035): a block, in the plot under the bare tree south of the path."
+transform = Transform3D(0.980067, 0, -0.198669, 0, 1, 0, 0.198669, 0, 0.980067, 47.60, 0, 35.30)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/headstone = "block"
+
+[node name="grave_d" type="Marker3D" parent="."]
+editor_description = "A headstone (story 035): a cross, in the plot under the bare tree south of the path."
+transform = Transform3D(0.996802, 0, -0.079915, 0, 1, 0, 0.079915, 0, 0.996802, 44.50, 0, 37.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/headstone = "cross"
+
+[node name="grave_e" type="Marker3D" parent="."]
+editor_description = "A headstone (story 035): a block, in the plot under the bare tree south of the path."
+transform = Transform3D(0.988771, 0, 0.149438, 0, 1, 0, -0.149438, 0, 0.988771, 46.10, 0, 36.90)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/headstone = "block"
+
+[node name="grave_f" type="Marker3D" parent="."]
+editor_description = "A headstone (story 035): a slab, in the plot under the bare tree south of the path."
+transform = Transform3D(0.998750, 0, 0.049979, 0, 1, 0, -0.049979, 0, 0.998750, 47.50, 0, 36.60)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/headstone = "slab"
