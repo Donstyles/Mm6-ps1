@@ -20,15 +20,25 @@
 ##     eye and that piece.
 ##  4. The same seed draws the same eyes: the eye list is drawn twice from the stream and the two
 ##     must be equal; its fingerprint is printed so two runs can be compared.
-##  5. The worst view with culling on is within `DRAW_CALLS_MAX` draw calls and `PRIMITIVES_MAX`
-##     primitives (`RenderingServer.get_rendering_info`, ruling 4), or the check fails naming the
-##     eye and the count. Counters that read 0 are noted as owed to a real device (ruling 4).
+##  5. The worst view with culling on is within the draw call and primitive ceilings of
+##     `tools/place/data/place_budgets.json`, counted and judged by `PlaceBudgets`
+##     (`tools/place/check_budgets.gd`; place pipeline story 039), or the check fails naming the
+##     place, the eye and the count. Counters that read 0 are noted as owed to a real device
+##     (ruling 4).
+##  6. Story 039: the view is the game's picture. The sky and the far scene (`far.scn`: layers and
+##     landmark far forms) are drawn through a real `FarPicture` under the harness's viewport, its
+##     camera written as `RenderBridge._write_camera` writes it and its update switch set from the
+##     culler's `far_picture_wanted()` as `present` sets it; the world camera's `far` is the
+##     manifest's `view_far`. The far picture's own draw calls and primitives are read apart, and
+##     for a place with a far scene the count must fall when the scene is taken away. Two fixtures
+##     built here (1,001 separate meshes; a mesh over the primitive ceiling) must each fail the
+##     judge naming the eye and the count. Each place's estimated held memory is judged, its load
+##     is timed (advisory), and one `PICTURE budget` line a place is printed: the budgets table.
 ## Also checked: the drawing is steady (the arrival eye drawn twice with culling off is the same
 ## picture) and not blank, so an equal pair means something.
 ##
-## Rulings 1 and 2 (2026-12-14): story 039's benchmark routes and story 033's far picture are not
-## built, so the eyes are the arrival eye plus the seeded ones and only the world picture is
-## compared. A walkable eye is a point on the place's `WALK_CLASS` navigation mesh (the smallest
+## Rulings 1 and 2 (2026-12-14): story 039's benchmark routes are not built, so the eyes are the
+## arrival eye plus the seeded ones. A walkable eye is a point on the place's `WALK_CLASS` navigation mesh (the smallest
 ## walking class; the bake's rule-25 mesh is not kept) chosen by area, raised by the bake's own
 ## `pvs_eye_height`, facing a seeded yaw and a pitch within the view's `pitch_limit_deg`; an eye in
 ## no piece is drawn again from the stream (the culler would keep the last piece there).
@@ -61,9 +71,10 @@ const DRAW_FRAMES: int = 2
 const LOOK_AHEAD: float = 10.0
 ## Criterion 1: pixels allowed to differ between culling on and off.
 const PIXELS_DIFFERENT_MAX: int = 0
-## Criterion 4 (ADR-0020 Validation 2): the worst view's ceilings with culling on.
-const DRAW_CALLS_MAX: int = 1000
-const PRIMITIVES_MAX: int = 300000
+## The far picture's samples (none: the check's world viewport has none).
+const FAR_MSAA: int = 0
+## The fixtures' eye, as a failure names it.
+const FIXTURE_EYE: String = "0 (fixture, at (0.00, 0.00, 0.00) looking at (0.00, 0.00, -10.00))"
 ## Failed eyes whose missing pieces are searched for (each search draws every hidden piece once).
 const NAMED_FAILS_MAX: int = 5
 ## Frames a load may take (a hang guard, never a count) and load steps a slice.
@@ -91,6 +102,10 @@ var _camera: Camera3D = null
 var _view: CullingSwitchPieceView = null
 var _culler: PieceCuller = null
 var _first_draw: bool = true
+var _budgets: PlaceBudgets = null
+var _far: FarPicture = null
+var _far_camera: Camera3D = null
+var _table: PackedStringArray = PackedStringArray()
 
 
 func _initialize() -> void:
@@ -119,6 +134,14 @@ func _run() -> void:
 			_plant_place = StringName(arg.trim_prefix("--plant-miss="))
 	_expect(RenderingServer.get_current_rendering_method() == "gl_compatibility",
 			"the check draws under Compatibility (it draws under %s)" % RenderingServer.get_current_rendering_method())
+	var budget_problems: PackedStringArray = PackedStringArray()
+	_budgets = PlaceBudgets.read_file(PlaceBudgets.FILE, budget_problems)
+	_expect(_budgets != null, "the budgets read: %s" % [budget_problems])
+	if _budgets == null:
+		print("PICTURE FAIL culling_same_picture: no budgets")
+		quit(1)
+		return
+	await _check_fixtures()
 	var names: PackedStringArray = _bake_all()
 	_note("bake: %d place(s) in %.1f s" % [names.size(), (Time.get_ticks_msec() - started) / 1000.0])
 	_expect(not names.is_empty(), "at least one place baked")
@@ -131,6 +154,8 @@ func _run() -> void:
 			_held.append(ResourceLoader.load(path))
 		for place_name: String in names:
 			await _check_place(StringName(place_name), catalog)
+	for line: String in _table:
+		print("PICTURE budget ", line)
 	_held.clear()
 	if _rig != null:
 		_rig.free_all()
@@ -212,15 +237,23 @@ func _check_place(place_name: StringName, catalog: PlaceCatalog) -> void:
 	var threaded: ThreadedPlaceFiles = ThreadedPlaceFiles.new()
 	_harness = PlaceHarness.new(root, _test_place(place_name, manifest), STEPS_PER_SLICE, threaded, catalog)
 	_harness.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var load_started: int = Time.get_ticks_msec()
 	_harness.launch([_harness.load_task_for(place_name)] as Array[LoadingTask], &"exploring")
 	var loaded: bool = await _harness.step_until_top(&"exploring", FRAME_LIMIT)
 	_expect(loaded and _harness.load_task().failure_text_key() == &"",
 			"%s: loads through LoadPlaceTask into Exploring: %s" % [place_name, _harness.sink.entries])
+	var load_seconds: float = (Time.get_ticks_msec() - load_started) / 1000.0
 	if loaded:
+		_note("%s: harness load %s" % [place_name, _budgets.load_line(load_seconds)])
 		_note("%s: loaded in %.1f s; %d pieces, table %d bytes a row (pieces alone need %d)" % [place_name,
 				(Time.get_ticks_msec() - started) / 1000.0, _harness.ledger.piece_view().piece_count(),
 				_harness.ledger.piece_view().row_byte_count(), bytes])
-		await _draw_place(place_name, manifest)
+		var worst: Dictionary = await _draw_place(place_name, manifest)
+		_judge_memory(place_name, manifest, worst, load_seconds)
+	if _far != null:
+		_far.teardown()
+	_far = null
+	_far_camera = null
 	_view = null
 	_culler = null
 	_camera = null
@@ -230,7 +263,9 @@ func _check_place(place_name: StringName, catalog: PlaceCatalog) -> void:
 	_note("%s: checked in %.1f s" % [place_name, (Time.get_ticks_msec() - started) / 1000.0])
 
 
-func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
+# Draws the place from every eye; the worst view's figures as `PlaceBudgets.report_line` takes
+# them, empty when the place could not be drawn.
+func _draw_place(place_name: StringName, manifest: PlaceManifest) -> Dictionary:
 	var pieces: PieceView = _harness.ledger.piece_view()
 	var problems: PackedStringArray = PackedStringArray()
 	var vis: PlaceVisibilityKnobs = PlaceVisibilityKnobs.read_file(PlaceVisibilityKnobs.FILE, problems)
@@ -244,7 +279,7 @@ func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
 	_camera = Camera3D.new()
 	_camera.fov = FOV
 	_camera.near = float(view_knobs["view_near"])
-	_camera.far = float(view_knobs["view_far"])
+	_camera.far = manifest.view_far if manifest.view_far > 0.0 else float(view_knobs["view_far"])
 	var environment: Environment = Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	var far: Color = manifest.haze.far_colour if manifest.haze != null else Color.BLACK
@@ -252,6 +287,7 @@ func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
 	_camera.environment = environment
 	_harness.viewport.add_child(_camera)
 	_camera.current = true
+	_make_far_picture(manifest)
 	_view = CullingSwitchPieceView.new(pieces)
 	_culler = PieceCuller.new(_view, _harness.ledger.render_view())
 	_first_draw = true
@@ -268,7 +304,7 @@ func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
 	_expect(eyes.size() == _eye_count, "%s: %d walkable eyes in pieces drawn (wanted %d)" % [place_name, eyes.size(), _eye_count])
 	_expect(pieces.piece_at(arrival["from"]) >= 0, "%s: the arrival eye %s is in a piece" % [place_name, arrival["from"]])
 	if pieces.piece_at(arrival["from"]) < 0:
-		return
+		return {}
 	# How much the baked table hides at all: a table with no cleared bit culls nothing here.
 	var cleared: int = 0
 	for row_piece: int in _view.piece_count():
@@ -278,12 +314,12 @@ func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
 				cleared += 1
 	_note("%s: the table hides %d of %d piece pairs" % [place_name, cleared, _view.piece_count() * _view.piece_count()])
 	# The culler takes the place in table mode (it places each part by `piece_at` then).
-	_culler.cull_step(arrival["from"])
+	_step(arrival["from"])
 
 	# The drawing is steady and not blank at the arrival.
 	_aim(arrival)
 	_view.force_row(_view.full_row())
-	_culler.cull_step(arrival["from"])
+	_step(arrival["from"])
 	var first: Image = await _picture()
 	var second: Image = await _picture()
 	_expect(_differing(first, second) == 0, "%s: the arrival drawn twice with culling off is the same picture" % place_name)
@@ -305,10 +341,14 @@ func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
 	var hidden_total: int = 0
 	var worst_calls: Dictionary = {"count": -1}
 	var worst_prims: Dictionary = {"count": -1}
+	var far_calls: int = 0
+	var far_prims: int = 0
 	var drawing: int = Time.get_ticks_msec()
 	for i: int in all.size():
 		var result: Dictionary = await _compare(all[i], named < NAMED_FAILS_MAX)
 		hidden_total += int(result["hidden"])
+		far_calls = maxi(far_calls, int(result["far_calls"]))
+		far_prims = maxi(far_prims, int(result["far_primitives"]))
 		if int(result["calls"]) > int(worst_calls["count"]):
 			worst_calls = {"count": result["calls"], "eye": i}
 		if int(result["primitives"]) > int(worst_prims["count"]):
@@ -335,6 +375,12 @@ func _draw_place(place_name: StringName, manifest: PlaceManifest) -> void:
 			"%s: the planted miss (piece %d's bit cleared in its own row) is caught naming %s: %s" % [place_name,
 			eye_piece, wanted, line])
 	_note("planted miss caught: " + line)
+	await _check_far_counted(place_name, arrival)
+	if int(worst_calls["count"]) < 0:
+		return {}
+	return {"calls": worst_calls["count"], "calls_eye": _eye_name(int(worst_calls["eye"]), all[int(worst_calls["eye"])]),
+			"primitives": worst_prims["count"], "primitives_eye": _eye_name(int(worst_prims["eye"]), all[int(worst_prims["eye"])]),
+			"far_calls": far_calls, "far_primitives": far_prims}
 
 
 # Fails when the worst view with culling on is over a ceiling; notes zero counters as owed (ruling 4).
@@ -347,10 +393,10 @@ func _judge_counts(place_name: StringName, all: Array[Dictionary], calls: Dictio
 	_note("%s: worst view with culling on: %d draw calls at eye %s; %d primitives at eye %s" % [place_name,
 			call_count, _eye_name(int(calls["eye"]), all[int(calls["eye"])]), prim_count,
 			_eye_name(int(prims["eye"]), all[int(prims["eye"])])])
-	_expect(call_count <= DRAW_CALLS_MAX, "%s: eye %s draws %d draw calls with culling on, over %d" % [place_name,
-			_eye_name(int(calls["eye"]), all[int(calls["eye"])]), call_count, DRAW_CALLS_MAX])
-	_expect(prim_count <= PRIMITIVES_MAX, "%s: eye %s draws %d primitives with culling on, over %d" % [place_name,
-			_eye_name(int(prims["eye"]), all[int(prims["eye"])]), prim_count, PRIMITIVES_MAX])
+	var over: PackedStringArray = _budgets.judge_counts(String(place_name), _eye_name(int(calls["eye"]), all[int(calls["eye"])]),
+			call_count, _eye_name(int(prims["eye"]), all[int(prims["eye"])]), prim_count)
+	_expect(over.is_empty(), "; ".join(over))
+	_checks += 1  # two ceilings, as before story 039
 
 
 # Draws `eye` with culling off then on: {pixels, missing (piece names), hidden, calls, primitives}.
@@ -360,13 +406,12 @@ func _compare(eye: Dictionary, search: bool) -> Dictionary:
 	var from: Vector3 = eye["from"]
 	_aim(eye)
 	_view.force_row(_view.full_row())
-	_culler.cull_step(from)
+	_step(from)
 	var off: Image = await _picture()
 	_view.use_table()
-	_culler.cull_step(from)
+	_step(from)
 	var on: Image = await _picture()
-	var calls: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-	var prims: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var counts: Dictionary = PlaceBudgets.frame_counts(_far.viewport() if _far != null else null)
 	var hidden: PackedInt32Array = PackedInt32Array()
 	for p: int in _view.piece_count():
 		if not _culler.is_drawn(p):
@@ -379,16 +424,156 @@ func _compare(eye: Dictionary, search: bool) -> Dictionary:
 			var row: PackedByteArray = _view.table_row(eye_piece)
 			row[p >> 3] |= 1 << (p & 7)
 			_view.force_row(row)
-			_culler.cull_step(from)
+			_step(from)
 			if _differing(await _picture(), on) > 0:
 				missing.append(_piece_name(p))
 		_view.use_table()
-		_culler.cull_step(from)
-	return {"pixels": pixels, "missing": missing, "hidden": hidden.size(), "calls": calls, "primitives": prims}
+		_step(from)
+	return {"pixels": pixels, "missing": missing, "hidden": hidden.size(), "calls": counts["calls"],
+			"primitives": counts["primitives"], "far_calls": counts["far_calls"], "far_primitives": counts["far_primitives"]}
 
 
+# The world camera at `eye`, and the far camera on the same pose with the manifest's far range, as
+# `RenderBridge._write_camera` writes the two; the sky dome and the world's sky mesh follow the eye.
 func _aim(eye: Dictionary) -> void:
 	_camera.look_at_from_position(eye["from"], eye["to"], Vector3.UP)
+	if _far == null:
+		return
+	var manifest: PlaceManifest = _harness.ledger.render_view().manifest()
+	var has_far_picture: bool = manifest != null and manifest.far_far > 0.0
+	_far.set_world_sky_distance(_camera.far * FarPicture.SKY_RADIUS_SHARE)
+	_far_camera.transform = _camera.global_transform
+	_far_camera.fov = _camera.fov
+	_far_camera.near = manifest.far_near if has_far_picture else _camera.near
+	_far_camera.far = manifest.far_far if has_far_picture else _camera.far
+	_far.follow(_camera.global_transform.origin, _far_camera.far)
+
+
+# One cull step at `from`, then the far picture's update switch from the culler's row, in the order
+# `RenderBridge.present` keeps.
+func _step(from: Vector3) -> void:
+	_culler.cull_step(from)
+	if _far != null:
+		_far.set_updating(_culler.far_picture_wanted())
+
+
+# Story 039 ruling 2: the far picture under the harness's viewport as `RenderBridge` makes and fills
+# it: its camera, the place's far haze colour as its clear colour, the place's sky on the dome with
+# the world's sky mesh shown (`_sync_sky`), and the place's far scene stood under it
+# (`_sync_far_forms`).
+func _make_far_picture(manifest: PlaceManifest) -> void:
+	var place: PlaceRenderView = _harness.ledger.render_view()
+	_far = FarPicture.new()
+	_far.build(_harness.viewport, FAR_MSAA)
+	_far_camera = Camera3D.new()
+	_far_camera.name = &"FarCamera"
+	_far_camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	_far.viewport().add_child(_far_camera)
+	_far.attach_camera(_far_camera)
+	if manifest.haze != null:
+		_far.set_clear_colour(manifest.haze.far_colour)
+	var sky: Texture2D = place.sky_texture()
+	_far.set_sky_texture(sky)
+	_far.set_horizon_soft(place.sky_horizon_soft() if sky != null else 0.0)
+	_far.show_world_sky(sky != null)
+	_far.show_layers(place.far_forms())
+	_note("far picture: sky %s, far scene of %d forms" % ["shown" if sky != null else "none",
+			_far.layers().get_child_count() if _far.layers() != null else 0])
+
+
+# Story 039 ruling 2: for a place with a far scene, the far scene is counted. From the arrival eye
+# looking at the scene's first form with culling off, the frame's counts with the scene standing
+# must be above the counts with it taken away, in the whole frame and in the far picture's own.
+func _check_far_counted(place_name: StringName, arrival: Dictionary) -> void:
+	var scene: PackedScene = _harness.ledger.render_view().far_forms()
+	if _far == null or scene == null or _far.layers() == null or _far.layers().get_child_count() == 0:
+		return
+	var form: MeshInstance3D = _far.layers().get_child(0) as MeshInstance3D
+	var target: Vector3 = form.global_transform * form.get_aabb().get_center() if form != null else arrival["to"]
+	var eye: Dictionary = {"from": arrival["from"], "to": target, "piece": arrival["piece"], "label": "arrival, facing the far scene"}
+	_aim(eye)
+	_view.force_row(_view.full_row())
+	_step(eye["from"])
+	await _picture()
+	var with_far: Dictionary = PlaceBudgets.frame_counts(_far.viewport())
+	_far.show_layers(null)
+	await _picture()
+	var without: Dictionary = PlaceBudgets.frame_counts(_far.viewport())
+	_far.show_layers(scene)
+	_view.use_table()
+	_step(eye["from"])
+	_note("%s: far scene counted at eye %s: %d draw calls and %d primitives with it (far picture %d and %d), %d and %d without (far picture %d and %d)" % [
+			place_name, _eye_name(0, eye), with_far["calls"], with_far["primitives"], with_far["far_calls"], with_far["far_primitives"],
+			without["calls"], without["primitives"], without["far_calls"], without["far_primitives"]])
+	_expect(int(with_far["far_calls"]) > int(without["far_calls"]) and int(with_far["calls"]) > int(without["calls"]),
+			"%s: the far scene's draw calls are counted (%d with it, %d without; the far picture's own %d and %d)" % [place_name,
+			with_far["calls"], without["calls"], with_far["far_calls"], without["far_calls"]])
+	_expect(int(with_far["far_primitives"]) > int(without["far_primitives"]) and int(with_far["primitives"]) > int(without["primitives"]),
+			"%s: the far scene's primitives are counted (%d with it, %d without; the far picture's own %d and %d)" % [place_name,
+			with_far["primitives"], without["primitives"], with_far["far_primitives"], without["far_primitives"]])
+
+
+# Story 039 rulings 4 and 6: the place's estimated held memory judged (every file the manifest names
+# by its size, every texture a material under the harness's viewport holds), and its table line kept.
+func _judge_memory(place_name: StringName, manifest: PlaceManifest, worst: Dictionary, load_seconds: float) -> void:
+	var problems: PackedStringArray = PackedStringArray()
+	var entries: Array[Dictionary] = PlaceBudgets.file_entries(
+			PlaceBudgets.manifest_paths(manifest, "%s/%s/manifest.res" % [BAKE_ROOT, place_name]), problems)
+	entries.append_array(PlaceBudgets.texture_entries(_harness.viewport))
+	_expect(problems.is_empty(), "%s: every file the manifest names is sized: %s" % [place_name, problems])
+	var over: PackedStringArray = _budgets.judge_memory(String(place_name), entries)
+	_expect(over.is_empty(), "; ".join(over))
+	if not worst.is_empty():
+		_table.append(_budgets.report_line(String(place_name), worst, entries, load_seconds))
+
+
+# Story 039 ruling 3: the judge fails a view over either count, by the engine's own counters. A
+# viewport of its own holds, in turn, as many separate meshes as the draw call ceiling less what an
+# empty frame draws (passes), one mesh more than the ceiling (fails naming the eye and the count)
+# and one mesh over the primitive ceiling (fails naming the eye and the count).
+func _check_fixtures() -> void:
+	var viewport: SubViewport = SubViewport.new()
+	viewport.own_world_3d = true
+	viewport.size = SIZE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = FOV
+	viewport.add_child(camera)
+	camera.current = true
+	for _i: int in SETTLE_FRAMES:
+		await RenderingServer.frame_post_draw
+	var empty: Dictionary = PlaceBudgets.frame_counts(null)
+	var cases: Array[Array] = [
+		["within", BudgetFixtures.many_meshes(_budgets.draw_calls_max - int(empty["calls"])), ""],
+		["over draw calls", BudgetFixtures.many_meshes(_budgets.draw_calls_max + 1), "draw calls"],
+		["over primitives", BudgetFixtures.dense_mesh(_budgets.primitives_max + 1), "primitives"],
+	]
+	for case: Array in cases:
+		var scene: Node3D = case[1]
+		viewport.add_child(scene)
+		for _i: int in SETTLE_FRAMES:
+			await RenderingServer.frame_post_draw
+		var counts: Dictionary = PlaceBudgets.frame_counts(null)
+		viewport.remove_child(scene)
+		scene.free()
+		var lines: PackedStringArray = _budgets.judge_counts("fixture", FIXTURE_EYE, counts["calls"], FIXTURE_EYE, counts["primitives"])
+		_note("fixture %s: %d draw calls, %d primitives (an empty frame: %d and %d): %s" % [case[0], counts["calls"],
+				counts["primitives"], empty["calls"], empty["primitives"], "passes" if lines.is_empty() else "; ".join(lines)])
+		if int(counts["calls"]) <= 0 and int(counts["primitives"]) <= 0:
+			_note("fixture %s: the counters read 0 in the drawing mode; owed to a run with a real device (ruling 4)" % case[0])
+			continue
+		if case[2] == "":
+			_expect(lines.is_empty() and int(counts["calls"]) == _budgets.draw_calls_max,
+					"the fixture at the draw call ceiling (%d draw calls) passes: %s" % [counts["calls"], lines])
+		else:
+			var count: int = int(counts["calls"]) if case[2] == "draw calls" else int(counts["primitives"])
+			var ceiling: int = _budgets.draw_calls_max if case[2] == "draw calls" else _budgets.primitives_max
+			var wanted: String = "fixture: eye %s draws %d %s, over %d" % [FIXTURE_EYE, count, case[2], ceiling]
+			_expect(count > ceiling and lines.size() == 1 and lines[0] == wanted,
+					"the fixture over the %s ceiling fails naming the eye and the count ('%s'): %s" % [case[2], wanted, lines])
+	root.remove_child(viewport)
+	viewport.free()
 
 
 # The harness viewport's picture after the frames a change needs, in RGB8.

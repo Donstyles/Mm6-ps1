@@ -3,6 +3,11 @@
 # tests/picture/places/culling_same_picture.gd under xvfb with the project's renderer (Compatibility
 # on llvmpipe): every baked place drawn from its arrival eye and the seeded walkable eyes with
 # PieceCuller on and off, 0 pixels different, a planted miss caught, the worst view's counts judged.
+# Place pipeline story 039: the same run is the budgets check. The view drawn is the game's picture
+# (the sky and the far scene through a real FarPicture); PlaceBudgets (tools/place/check_budgets.gd)
+# counts and judges each place's worst view, its estimated held memory and its load time (advisory)
+# against tools/place/data/place_budgets.json, and one `PICTURE budget` line a place is printed: the
+# budgets table.
 # Fails on a failed check, an engine ERROR line, a script or parse error, no PASS line, or a hang.
 # Missing xvfb-run is a failure, never a skip.
 #

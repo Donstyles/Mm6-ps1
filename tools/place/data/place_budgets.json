@@ -1,0 +1,11 @@
+{
+	"schema": 1,
+	"knobs": {
+		"draw_calls_max": 1000,
+		"primitives_max": 300000,
+		"held_mb_max": 512,
+		"texture_mb_max": 256,
+		"load_seconds_max": 5.0,
+		"largest_files_named": 3
+	}
+}

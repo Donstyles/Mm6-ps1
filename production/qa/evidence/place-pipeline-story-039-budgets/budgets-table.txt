@@ -1,0 +1,21 @@
+Place pipeline story 039: the budgets table, from 'bash tools/ci/culling_check.sh' (500 seeded eyes a place and the arrival eye; Compatibility on llvmpipe under xvfb; exit 0), 2026-12-18.
+Ceilings: tools/place/data/place_budgets.json. Counts are the engine's counters for the whole frame with culling on; 'far scene' is the far picture's own viewport (its sky dome is 1 draw call and 1,088 primitives).
+
+PICTURE info: fixture within: 1000 draw calls, 1000 primitives (an empty frame: 0 and 0): passes
+PICTURE info: fixture over draw calls: 1001 draw calls, 1001 primitives (an empty frame: 0 and 0): fixture: eye 0 (fixture, at (0.00, 0.00, 0.00) looking at (0.00, 0.00, -10.00)) draws 1001 draw calls, over 1000
+PICTURE info: fixture over primitives: 1 draw calls, 301088 primitives (an empty frame: 0 and 0): fixture: eye 0 (fixture, at (0.00, 0.00, 0.00) looking at (0.00, 0.00, -10.00)) draws 301088 primitives, over 300000
+PICTURE info: gate_court: harness load advisory: 0.13 s against 5 s (within)
+PICTURE info: prop_proving: harness load advisory: 0.07 s against 5 s (within)
+PICTURE info: proving_stack: harness load advisory: 0.07 s against 5 s (within)
+PICTURE info: terrain_proving: harness load advisory: 0.18 s against 5 s (within)
+PICTURE info: terrain_proving: far scene counted at eye 0 (arrival, facing the far scene, at (14.00, 1.68, 32.00) looking at (90.29, -18.00, 32.00), piece 0): 46 draw calls and 116937 primitives with it (far picture 7 and 3848), 40 and 114177 without (far picture 1 and 1088)
+PICTURE info: wood_proving: harness load advisory: 0.12 s against 5 s (within)
+PICTURE info: zone_proving: harness load advisory: 0.06 s against 5 s (within)
+PICTURE budget gate_court | worst draw calls 8 of 1000 at eye 0 (arrival, at (15.00, 0.33, 47.50) looking at (23.13, 0.33, 41.67), piece 0) | worst primitives 80048 of 300000 at eye 0 (arrival, at (15.00, 0.33, 47.50) looking at (23.13, 0.33, 41.67), piece 0) | far scene 1 draw calls, 1088 primitives | held 6.5 of 512 MB | textures 0.2 of 256 MB | load advisory: 0.13 s against 5 s (within)
+PICTURE budget prop_proving | worst draw calls 9 of 1000 at eye 0 (arrival, at (23.00, 1.67, 32.00) looking at (33.00, 1.67, 32.00), piece 0) | worst primitives 24469 of 300000 at eye 0 (arrival, at (23.00, 1.67, 32.00) looking at (33.00, 1.67, 32.00), piece 0) | far scene 1 draw calls, 1088 primitives | held 1.9 of 512 MB | textures 0.2 of 256 MB | load advisory: 0.07 s against 5 s (within)
+PICTURE budget proving_stack | worst draw calls 6 of 1000 at eye 7 (seeded, at (20.44, 9.35, 22.57) looking at (20.46, 1.39, 28.62), piece 0) | worst primitives 34353 of 300000 at eye 7 (seeded, at (20.44, 9.35, 22.57) looking at (20.46, 1.39, 28.62), piece 0) | far scene 1 draw calls, 1088 primitives | held 2.6 of 512 MB | textures 0.0 of 256 MB | load advisory: 0.07 s against 5 s (within)
+PICTURE budget terrain_proving | worst draw calls 46 of 1000 at eye 0 (arrival, at (14.00, 1.68, 32.00) looking at (24.00, 1.68, 32.00), piece 0) | worst primitives 116937 of 300000 at eye 0 (arrival, at (14.00, 1.68, 32.00) looking at (24.00, 1.68, 32.00), piece 0) | far scene 7 draw calls, 3848 primitives | held 9.4 of 512 MB | textures 0.3 of 256 MB | load advisory: 0.18 s against 5 s (within)
+PICTURE budget wood_proving | worst draw calls 27 of 1000 at eye 1 (seeded, at (1.87, 1.73, 36.77) looking at (10.67, -0.71, 40.85), piece 0) | worst primitives 85432 of 300000 at eye 1 (seeded, at (1.87, 1.73, 36.77) looking at (10.67, -0.71, 40.85), piece 0) | far scene 1 draw calls, 1088 primitives | held 8.5 of 512 MB | textures 1.6 of 256 MB | load advisory: 0.12 s against 5 s (within)
+PICTURE budget zone_proving | worst draw calls 2 of 1000 at eye 0 (arrival, at (27.00, 1.60, 32.00) looking at (37.00, 1.60, 32.00), piece 0) | worst primitives 36254 of 300000 at eye 0 (arrival, at (27.00, 1.60, 32.00) looking at (37.00, 1.60, 32.00), piece 0) | far scene 1 draw calls, 1088 primitives | held 3.5 of 512 MB | textures 0.0 of 256 MB | load advisory: 0.06 s against 5 s (within)
+PICTURE PASS culling_same_picture: 3100 checks, renderer gl_compatibility
+CULLING CHECK PASSED

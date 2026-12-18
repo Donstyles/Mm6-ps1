@@ -1,13 +1,13 @@
 # Story 039: A place's worst view stays within 1,000 draw calls and 300,000 primitives, its held memory within 512 MB and its load within 5 s, and a place over them fails
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,10 +34,10 @@ ADR-0013 Decisions 5, 6 and 12: counts need no card. `tools/place/check_budgets.
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a fixture over 1,000 draw calls or 300,000 primitives in some view, **THEN** the check fails naming the view's eye and the count; `gate_court` passes.
-- [ ] **GIVEN** far layers and landmarks in view, **THEN** they are counted and the figure is in the report.
-- [ ] **GIVEN** held memory over 512 MB or over 256 MB of textures (estimated), **THEN** the check fails naming the largest files.
-- [ ] **GIVEN** the harness load, **THEN** its time is reported and compared with 5 s as an advisory line.
+- [x] **GIVEN** a fixture over 1,000 draw calls or 300,000 primitives in some view, **THEN** the check fails naming the view's eye and the count; `gate_court` passes.
+- [x] **GIVEN** far layers and landmarks in view, **THEN** they are counted and the figure is in the report.
+- [x] **GIVEN** held memory over 512 MB or over 256 MB of textures (estimated), **THEN** the check fails naming the largest files.
+- [x] **GIVEN** the harness load, **THEN** its time is reported and compared with 5 s as an advisory line.
 
 ---
 
@@ -71,7 +71,7 @@ ADR-0013 Decisions 5, 6 and 12: counts need no card. `tools/place/check_budgets.
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/place_budgets_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4532 tests); table in `production/qa/evidence/place-pipeline-story-039-budgets/`
 
 ---
 
@@ -92,3 +92,11 @@ ADR-0013 Decisions 5, 6 and 12: counts need no card. `tools/place/check_budgets.
 6. **Report.** `culling_check.sh`'s output gains, per place: worst draw calls and primitives with the eye, far scene figures, held MB, texture MB, load seconds. The six places' figures go in the hand-back.
 7. **Tests:** `tests/unit/places/place_budgets_test.gd` for the judging and the memory estimate; `tests/integration/places/place_budgets_test.gd` for the fixtures and a real place. `culling_check.sh` keeps its exit codes and its planted-miss mode.
 8. **Evidence:** the check's printed table for the six places saved as `production/qa/evidence/place-pipeline-story-039-budgets/budgets-table.txt`. No frames; this story changes nothing the player sees.
+
+## Lead rulings (2026-12-18, closing)
+
+9. **Rulings 1 to 8 are met.** Worst views of the six places: 2 to 46 draw calls and 24,469 to 116,937 primitives against 1,000 and 300,000; held 1.9 to 9.4 MB against 512; textures at most 1.6 MB against 256. `terrain_proving`'s far scene adds 6 calls and 2,760 primitives.
+10. **The headless tally is accepted.** The engine's counters read 0 without a display, so the headless suite counts with `PlaceBudgets.tally` and the picture run proves the same fixtures on the engine's counters. The judge is one; the two counts are held to the same fixtures.
+11. **The mirrored far picture is accepted** for the culling pictures. The estimate counting the sky texture twice errs high and stands.
+12. **Follow-ups:** the sun's shadow pass count (ADR-0013 Decision 5) once the check can draw with the bridge; a benchmark route of eyes per place in place of seeded eyes; load seconds on the reference machine.
+13. **Done.** 4532 tests.
