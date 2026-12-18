@@ -1049,8 +1049,10 @@ class StepCells:
 		var size: float = context.bake_knobs.cell_size
 		var lists: Dictionary[Vector2i, PackedInt32Array] = PlaceCellCut.cells(mesh, size)
 		var store: PlaceMaterialsStore = PlaceMaterialsStore.new()
+		store.water_tile_metres = context.bake_knobs.water_tile_metres
 		var writer: PlaceCellWriter = PlaceCellWriter.new(mesh, builder.triangles(), builder.rooms(),
 				PlaceCellWriter.corner_normals(mesh, builder.triangles(), light), store)
+		writer.water_knobs = context.bake_knobs
 		var scenes: Dictionary[Vector2i, PackedScene] = {}
 		var records: Array[PlaceCell] = []
 		for cell: Vector2i in lists:

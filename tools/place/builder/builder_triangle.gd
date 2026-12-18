@@ -66,6 +66,11 @@ var foot_lit: bool = false
 var foot: Vector3 = Vector3.ZERO
 ## The unit direction the ground faces at `foot`, the normal the light is read with there.
 var foot_facing: Vector3 = Vector3.UP
+## The depth of water under a, b and c, metres (the surface less the bed, under 0 where the bed
+## stands over it), on a water surface `PlaceBuilder.water` laid (place pipeline story 027's fix,
+## rulings 1 and 2); empty for any other face. The light bake lights such a face as open ground
+## facing up and the cell writer gives each corner its cover (the vertex colour's alpha) by its depth.
+var depths: PackedFloat32Array = PackedFloat32Array()
 ## The builder method that made it.
 var call_name: StringName = &""
 ## That method's count in the script, from 1.
@@ -90,6 +95,11 @@ func is_sprite() -> bool:
 ## never masonry (story 032 rulings 8 and 9).
 func is_card() -> bool:
 	return call_name == CARD_CALL
+
+
+## Returns true when it is a water surface `PlaceBuilder.water` laid: it carries `depths`.
+func is_water() -> bool:
+	return depths.size() == 3
 
 
 ## Returns true when it is drawn blended: it carries `blend_kinds` and `weights`.

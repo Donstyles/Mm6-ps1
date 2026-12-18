@@ -48,6 +48,8 @@ const HEAD: String = "water '%s':"
 const SPAN_CLEAR: float = 0.001
 ## The side of the plan grid faces are filed in for the edge walls, metres.
 const SPAN_GRID: float = 2.0
+## How many times an edge is halved to find where the shoreline crosses it.
+const SHORE_HALVINGS: int = 24
 
 
 ## One triangle cut on a depth level: its pieces, which of them lie deeper than the level, and the
@@ -230,10 +232,13 @@ func grade_problems() -> PackedStringArray:
 	return out
 
 
-## Meshes the surface on a `water_step` grid over the water's bounds, each square two triangles,
-## kept where all three corners are drawn over (`drawn_over`), each cut on the line where the depth
-## to the ground passes `wade_depth` (`cut`). `ground` is the ground's height at (x, z), the bed laid
-## in (the height field's `height`). The deeper pieces collide.
+## Meshes the surface on a `water_step` grid over the water's bounds, each square two triangles.
+## Where all three corners are drawn over (`drawn_over`) a triangle is cut on the line where the
+## depth to the ground passes `wade_depth` (`cut`); the deeper pieces collide and are kept whole, as
+## the edge line is. Every shallower piece, and every other triangle with a wet corner, is clipped
+## to the shoreline (`wet` passing 0; story 027's fix, ruling 9) and only its wet side kept: no
+## corner is left with the ground over it but by a float's rounding. `ground` is the ground's height
+## at (x, z), the bed laid in (the height field's `height`).
 func surface_mesh(ground: Callable, wade_depth: float) -> Surface:
 	var out: Surface = Surface.new()
 	var x0: float = floorf(shape.min_x / _step) * _step
@@ -243,6 +248,7 @@ func surface_mesh(ground: Callable, wade_depth: float) -> Surface:
 	var points: PackedVector3Array = PackedVector3Array()
 	var depths: PackedFloat64Array = PackedFloat64Array()
 	var kept: PackedByteArray = PackedByteArray()
+	var wets: PackedFloat64Array = PackedFloat64Array()
 	for j: int in nz:
 		for i: int in nx:
 			var x: float = x0 + i * _step
@@ -251,6 +257,7 @@ func surface_mesh(ground: Callable, wade_depth: float) -> Surface:
 			points.append(Vector3(x, top, z))
 			depths.append(top - float(ground.call(x, z)))
 			kept.append(1 if drawn_over(x, z) else 0)
+			wets.append(minf(depths[depths.size() - 1], inward(x, z)))
 	for j: int in nz - 1:
 		for i: int in nx - 1:
 			var a: int = j * nx + i
@@ -258,18 +265,83 @@ func surface_mesh(ground: Callable, wade_depth: float) -> Surface:
 			var c: int = a + nx + 1
 			var d: int = a + nx
 			for tri: PackedInt32Array in [PackedInt32Array([a, b, c]), PackedInt32Array([a, c, d])]:
-				if kept[tri[0]] == 0 or kept[tri[1]] == 0 or kept[tri[2]] == 0:
-					continue
+				var dry: int = 0
+				for n: int in 3:
+					if wets[tri[n]] <= 0.0:
+						dry += 1
 				var corners: PackedVector3Array = PackedVector3Array([points[tri[0]], points[tri[1]], points[tri[2]]])
+				if kept[tri[0]] == 0 or kept[tri[1]] == 0 or kept[tri[2]] == 0:
+					if dry < 3:
+						_add_wet(out, corners, ground)
+					continue
 				var at: PackedFloat64Array = PackedFloat64Array([depths[tri[0]], depths[tri[1]], depths[tri[2]]])
 				var piece_cut: Cut = cut(corners, at, wade_depth)
 				for n: int in piece_cut.pieces.size():
+					if piece_cut.deeper[n] == 0 and dry > 0:
+						_add_wet(out, piece_cut.pieces[n], ground)
+						continue
 					out.corners.append_array(piece_cut.pieces[n])
 					out.deep.append(piece_cut.deeper[n])
 				for p: Vector3 in piece_cut.edge:
 					out.edges.append(p)
 					out.beds.append(float(ground.call(p.x, p.z)))
 	return out
+
+
+## Returns how wet the surface is at (`x`, `z`), metres, given the surface's height `top` there and
+## `ground`, the ground's height at (x, z): the depth of water over the ground, or how far inside
+## the water's edge the point lies when that is less (past the edge the surface is not drawn, though
+## the ground fall away under it). Above 0 is water; the line where it passes 0 is the shoreline.
+func wet(x: float, z: float, top: float, ground: Callable) -> float:
+	return minf(top - float(ground.call(x, z)), inward(x, z))
+
+
+# Adds the wet side of the surface triangle `corners` to `out` as shallow pieces: the whole of it
+# when every corner is wet, nothing when none is, else the triangle or the quad its wet corners make
+# with the shoreline's crossings of its edges, in its own turn.
+func _add_wet(out: Surface, corners: PackedVector3Array, ground: Callable) -> void:
+	var is_wet: Array[bool] = []
+	var count: int = 0
+	for p: Vector3 in corners:
+		is_wet.append(wet(p.x, p.z, p.y, ground) > 0.0)
+		count += 1 if is_wet[is_wet.size() - 1] else 0
+	if count == 0:
+		return
+	var pieces: Array[PackedVector3Array] = [corners]
+	if count < 3:
+		var lone: int = 0
+		if is_wet[1] != is_wet[0] and is_wet[1] != is_wet[2]:
+			lone = 1
+		elif is_wet[2] != is_wet[0] and is_wet[2] != is_wet[1]:
+			lone = 2
+		var j: int = (lone + 1) % 3
+		var k: int = (lone + 2) % 3
+		if count == 1:
+			pieces = [PackedVector3Array([corners[lone], _shore(corners[lone], corners[j], ground),
+					_shore(corners[lone], corners[k], ground)])]
+		else:
+			var at_j: Vector3 = _shore(corners[j], corners[lone], ground)
+			var at_k: Vector3 = _shore(corners[k], corners[lone], ground)
+			pieces = [PackedVector3Array([at_j, corners[j], corners[k]]), PackedVector3Array([at_j, corners[k], at_k])]
+	for piece: PackedVector3Array in pieces:
+		out.corners.append_array(piece)
+		out.deep.append(0)
+
+
+# The shoreline's crossing of the surface's edge from the wet point `from` to the dry point `to`:
+# found by halving, always from the wet end, so the two triangles sharing the edge find one point,
+# and ending on the wet side.
+func _shore(from: Vector3, to: Vector3, ground: Callable) -> Vector3:
+	var low: float = 0.0
+	var high: float = 1.0
+	for _n: int in SHORE_HALVINGS:
+		var mid: float = (low + high) * 0.5
+		var p: Vector3 = from.lerp(to, mid)
+		if wet(p.x, p.z, p.y, ground) > 0.0:
+			low = mid
+		else:
+			high = mid
+	return from.lerp(to, low)
 
 
 ## Cuts the triangle `corners` on the line where `depths` (one a corner, interpolated straight

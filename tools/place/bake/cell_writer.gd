@@ -16,7 +16,9 @@
 ## - TEX_UV: the builder triangle's texture coordinates at the corner, barycentric;
 ## - TEX_UV2: a sprite's corner offsets, barycentric, when the triangles carry them;
 ## - COLOR: the baked light, linear, halved (the shaders draw `tex x bake x 2`, story 008 ruling 2),
-##   each channel clamped to 1; alpha 0 (no sun flecks yet);
+##   each channel clamped to 1; alpha 0 (no sun flecks yet), but on a water surface
+##   (`BuilderTriangle.is_water`) with `water_knobs` set, where alpha is the water's cover by the
+##   depth under the corner, `PlaceBakeKnobs.water_cover` (story 027's fix, ruling 2);
 ## - CUSTOM0, RGBA float: r is `s` (0 on a plain surface), gba the corner's haze colour
 ##   (`BakeMesh.corner_haze`, story 010 ruling 5);
 ## - CUSTOM1, R float, on grounded surfaces only: the corner's `sun_keep` packed as three 1/255
@@ -69,6 +71,10 @@ var meshes: int = 0
 var drawn: int = 0
 ## For the report: part triangles left out (`PlacePartBake` draws them).
 var parts_left: int = 0
+
+## The bake's knobs, whose `water_cover` gives a water surface's corner its alpha by the depth under
+## it (story 027's fix, ruling 2); null leaves every alpha 0.
+var water_knobs: PlaceBakeKnobs = null
 
 var _mesh: BakeMesh
 var _triangles: Array[BuilderTriangle]
@@ -267,7 +273,10 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 			var light: Color = _mesh.corner_light(i)
 			if light.r > 2.0 or light.g > 2.0 or light.b > 2.0:
 				clipped += 1
-			var colour: Color = Color(minf(light.r * 0.5, 1.0), minf(light.g * 0.5, 1.0), minf(light.b * 0.5, 1.0), 0.0)
+			var cover: float = 0.0
+			if water_knobs != null and source.is_water():
+				cover = water_knobs.water_cover(_bary_depth(source, p, k))
+			var colour: Color = Color(minf(light.r * 0.5, 1.0), minf(light.g * 0.5, 1.0), minf(light.b * 0.5, 1.0), cover)
 			var s: float = _mesh.corner_share[i] if grounded and i < _mesh.corner_share.size() else 0.0
 			var haze: Color = _mesh.corner_haze[i]
 			var keep: float = PlaceSunKeep.pack(_mesh.corner_keep[i]) if grounded and has_keep else 0.0
@@ -326,6 +335,13 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 	meshes += 1
 	drawn += group.size()
 	return node
+
+
+# The depth of water under point `p` of water surface `source`, by `p`'s barycentric weights.
+static func _bary_depth(source: BuilderTriangle, p: Vector3, k: int) -> float:
+	var as_x: PackedVector2Array = PackedVector2Array([Vector2(source.depths[0], 0.0),
+			Vector2(source.depths[1], 0.0), Vector2(source.depths[2], 0.0)])
+	return _bary(source, p, as_x, k).x
 
 
 # The texture of `tile` (a path), loaded once; null for "".

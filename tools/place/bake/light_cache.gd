@@ -27,7 +27,7 @@ class_name PlaceLightCache
 extends RefCounted
 
 ## The cache's own format; a file of another is not read.
-const FORMAT: int = 5
+const FORMAT: int = 6
 ## The file's name in the place's baked folder.
 const FILE_NAME: String = "light_cache.bin"
 ## The file's first four bytes.

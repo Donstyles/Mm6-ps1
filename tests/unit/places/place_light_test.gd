@@ -820,7 +820,7 @@ func test_the_light_inputs_hash_changes_with_a_triangles_smoothing_group_and_ret
 	# Assert
 	assert_ne(grouped, first, "a smoothing group changes the hash")
 	assert_eq(back, first, "the group back gives the first hash again")
-	assert_eq(PlaceLightCache.FORMAT, 5, "the cache format is bumped (story 032 ruling 13: the solid share kept beside the light), so a cache of the old format is refused")
+	assert_eq(PlaceLightCache.FORMAT, 6, "the cache format is bumped (story 027's fix, ruling 1: a water surface's corners carry light), so a cache of the old format is refused")
 
 
 func test_worn_pavings_joint_bevels_are_in_the_joint_group_and_its_slab_tops_are_not() -> void:

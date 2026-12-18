@@ -36,7 +36,7 @@ const STAND: Dictionary[StringName, StringName] = {&"great_oak": &"broadleaf.lar
 ## kept about each.
 const COVER_KINDS: Array[StringName] = [&"grass_clump", &"flowers", &"reed_bed", &"lily_pads", &"bush"]
 const COVER_CARDS: Dictionary[StringName, int] = {&"grass_north": 174, &"grass_south": 139, &"flower_patch": 18,
-		&"mere_reeds": 22, &"mere_pads": 0, &"bushes": 8}
+		&"mere_reeds": 24, &"mere_pads": 0, &"bushes": 8}
 const PAD_FACES: int = 65
 const BUSHES: int = 3
 const MOUND_FACES: int = 18
@@ -46,7 +46,7 @@ const GRASS_SLOPE_MAX: float = 35.0
 const REED_DEPTH_MAX: float = 0.4
 const PICTURE_SPOTS: Array[Vector2] = [Vector2(36.0, 30.5), Vector2(27.0, 24.7), Vector2(44.7, 29.3)]
 const PICTURE_CLEAR: float = 2.5
-const WOOD_CARDS: int = 614
+const WOOD_CARDS: int = 616
 ## Story 032's stand was three of each size; story 033 ruling 9 thinned the ring to two of each
 ## (a broadleaf and a birch) for the bake's time, and to one fir of each size.
 const OF_EACH_SIZE: int = 2
@@ -106,6 +106,31 @@ const OPEN_CORNERS: int = 200
 ## The least any one card corner in open light may be drawn of the ground corner beside it (the two
 ## stand up to `OPEN_REACH` apart, on ground that rolls).
 const OPEN_FLOOR: float = 0.9
+## Story 027's defect (baked water never drew; fix rulings 1, 2, 3, 4 and 5): the pond's baked
+## surface. Its shader and the parameter its tile is set on, the drawn tile, the bake knobs' file and
+## the knobs the cover and the tile size come from, the least light a corner carries (the sum of its
+## vertex colour's three channels, each light / 2), how far a corner's cover may stand from the
+## figure the depth under it gives (read from the place's own height field, as the builder reads it;
+## 0 at the shoreline, `water_alpha_shallow` at `water_alpha_shore_depth`, `water_alpha_deep` at
+## `water_alpha_depth`: ruling 10 after the first hand-back), how far the most must stand over the
+## least (the mere is 0.77 m deep at its deepest corner, short of `water_alpha_depth`), the least
+## corners, and the least of them on the shoreline (no depth: cover 0 within one colour step).
+const WATER_SHADER: StringName = &"spatial_env_water"
+const WATER_SHADER_FILE: String = "res://src/render/shaders/spatial_env_water.gdshader"
+const WATER_TEXTURE: StringName = &"water_tex"
+const WATER_TILE: String = "res://assets/art/world/tiles/water.png"
+const BAKE_KNOBS_FILE: String = "res://tools/place/data/place_bake_knobs.json"
+const WATER_KNOBS: Array[String] = ["water_alpha_shallow", "water_alpha_deep", "water_alpha_depth", "water_tile_metres",
+		"water_alpha_shore_depth"]
+const WATER_LIGHT_MIN: float = 0.15
+const WATER_COVER_SLACK: float = 0.01
+const WATER_SPREAD_MIN: float = 0.3
+const WATER_CORNERS_MIN: int = 30
+const WATER_SHORE_CORNERS_MIN: int = 20
+## A corner no deeper than this, metres, is on the shoreline (the builder's weld tolerance).
+const WATER_SHORE_DEPTH: float = 1e-4
+## One step of a vertex colour's 8 bits.
+const COLOUR_STEP: float = 1.0 / 255.0 + 1e-6
 const BLEND_SHADER_FILE: String = "res://src/render/shaders/spatial_env_blend.gdshader"
 const BLEND_TEXTURES: Array[StringName] = [&"base_tex", &"over_tex", &"second_tex"]
 const BLEND_OWN_METRES: Vector3 = Vector3(3.0, 2.0, 3.0)
@@ -372,6 +397,91 @@ func test_the_baked_cell_carries_each_ground_groups_shares_in_uv2_and_its_blend_
 		if kinds.size() == 2:
 			assert_almost_eq(most.x, 1.0, SHARE_SLACK, "%s: the fall reaches all %s" % [key, kinds[0]])
 			assert_almost_eq(most.y, 1.0, SHARE_SLACK, "%s: the fall reaches all %s" % [key, kinds[1]])
+	root.free()
+
+
+func test_the_baked_ponds_water_is_lit_covers_by_the_depth_under_it_and_its_material_has_its_tile_size_and_priority() -> void:
+	# Arrange
+	var dir: String = _bake()
+	if dir.is_empty():
+		return
+	var layout: PlaceLayout = PlaceLayout.read(LAYOUT)
+	var builder: PlaceBuilder = PlaceBuilder.new(layout.place_seed(), Color(0, 0, 0, 0),
+			PlaceBuilderFixtures.ground_kinds(), PlaceBuilderFixtures.knobs())
+	var place: Object = (load(SCRIPT) as GDScript).new()
+	place.call(&"build", builder, layout)
+	var field: PlaceHeightField = place.get(&"field") as PlaceHeightField
+	if not assert_not_null(field, "the wood's script keeps its height field"):
+		return
+	var file: Variant = JSON.parse_string(FileAccess.get_file_as_string(BAKE_KNOBS_FILE))
+	var knobs: Dictionary = (file as Dictionary).get("knobs", {})
+	# Act
+	var scene: PackedScene = load("%s/%s/cell.scn" % [dir, BLEND_CELL]) as PackedScene
+	if not assert_not_null(scene, "cell %s of the baked wood loads" % BLEND_CELL):
+		return
+	var root: Node = scene.instantiate()
+	var waters: Array[MeshInstance3D] = []
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		if node.get_meta(&"shader", &"") == WATER_SHADER:
+			waters.append(node as MeshInstance3D)
+	# Assert
+	assert_eq(waters.size(), 1, "the cell draws the pond's surface as one mesh")
+	for name: String in WATER_KNOBS:
+		assert_true(knobs.has(name), "place_bake_knobs.json has the knob '%s'" % name)
+	var shallow: float = float(knobs.get("water_alpha_shallow", 0.0))
+	var deep: float = float(knobs.get("water_alpha_deep", 0.0))
+	var reach: float = float(knobs.get("water_alpha_depth", 1.0))
+	var shore: float = float(knobs.get("water_alpha_shore_depth", 0.5))
+	for water: MeshInstance3D in waters:
+		var material: ShaderMaterial = water.mesh.surface_get_material(0) as ShaderMaterial
+		if not assert_not_null(material, "the water has a shader material"):
+			continue
+		assert_eq(material.shader.resource_path, WATER_SHADER_FILE, "the water is drawn with the water shader")
+		var texture: Texture2D = material.get_shader_parameter(WATER_TEXTURE) as Texture2D
+		assert_eq(texture.resource_path if texture != null else "", WATER_TILE, "the material's %s is the water tile" % WATER_TEXTURE)
+		assert_eq(material.get_shader_parameter(&"tile_metres"), knobs.get("water_tile_metres"),
+				"the material's tile_metres is the knob water_tile_metres")
+		assert_eq(material.render_priority, RenderPriorities.WATER, "the material's render priority is RenderPriorities.WATER")
+		var arrays: Array = water.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		assert_true(at.size() >= WATER_CORNERS_MIN, "the water has %d corners, at least %d" % [at.size(), WATER_CORNERS_MIN])
+		var darkest: float = INF
+		var least: float = INF
+		var most: float = -INF
+		var worst: float = 0.0
+		var worst_at: Vector3 = Vector3.ZERO
+		var shore_most: float = 0.0
+		var measured: int = 0
+		var on_shore: int = 0
+		for v: int in at.size():
+			var c: Color = colours[v]
+			darkest = minf(darkest, c.r + c.g + c.b)
+			least = minf(least, c.a)
+			most = maxf(most, c.a)
+			var depth: float = at[v].y - field.height(at[v].x, at[v].z)
+			measured += 1
+			var want: float = lerpf(shallow, deep, clampf((depth - shore) / (reach - shore), 0.0, 1.0))
+			if depth < shore:
+				want = shallow * clampf(depth / shore, 0.0, 1.0)
+			if depth <= WATER_SHORE_DEPTH:
+				on_shore += 1
+				shore_most = maxf(shore_most, c.a)
+			if absf(c.a - want) > worst:
+				worst = absf(c.a - want)
+				worst_at = at[v]
+		assert_true(darkest >= WATER_LIGHT_MIN, "every water corner carries light: the darkest vertex colour sums to %.4f, at least %s"
+				% [darkest, WATER_LIGHT_MIN])
+		assert_true(least >= 0.0 and most <= deep + COLOUR_STEP,
+				"every corner's cover lies from 0 to water_alpha_deep %s: found %.4f to %.4f" % [deep, least, most])
+		assert_true(on_shore >= WATER_SHORE_CORNERS_MIN, "%d corners lie on the shoreline (no deeper than %s m), at least %d"
+				% [on_shore, WATER_SHORE_DEPTH, WATER_SHORE_CORNERS_MIN])
+		assert_true(shore_most <= COLOUR_STEP, "the shoreline is clear: the most cover of a corner on it is %.4f, no more than one colour step"
+				% shore_most)
+		assert_true(most >= least + WATER_SPREAD_MIN, "the middle covers more than the rim: the most is %.4f, the least %.4f, at least %s apart"
+				% [most, least, WATER_SPREAD_MIN])
+		assert_true(measured >= WATER_CORNERS_MIN, "%d corners were measured, at least %d" % [measured, WATER_CORNERS_MIN])
+		assert_le(worst, WATER_COVER_SLACK, "each corner's cover is its depth's: the worst is %.4f off at %s" % [worst, worst_at])
 	root.free()
 
 

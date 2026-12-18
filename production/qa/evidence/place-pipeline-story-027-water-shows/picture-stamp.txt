@@ -1,0 +1,5 @@
+Story 027 (water shows) picture-test stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-18T04:57:41.
+wood_proving baked by tools/bake_place.gd in a second process; cell 0_0 loaded from its cell.scn and drawn through the production shaders with the manifest's haze, shadow keep and sun, the eye 6.0 m over the pond's middle at (9.5, 41.5) looking straight down with north up, 320 by 180 enlarged 3 times with nearest filtering. Only the blended ground and the water are drawn (plants hidden).
+picture-pond-bed-without-water: the ground with the water hidden.
+picture-pond-from-above: the ground and the water.
+picture-pond-water-alone: the water with the ground hidden, over a plain pale background.

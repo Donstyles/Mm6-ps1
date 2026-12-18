@@ -121,3 +121,8 @@ Rulings 1 to 8 are met and accepted, the `floor_under_cover` change included. Th
 10. **The shore fades in.** Cover at depth 0 is 0, rising to `water_alpha_shallow` at a new knob `water_alpha_shore_depth` (0.08 m), then the ramp as ruled. The clipped edge is then soft, not a line.
 11. **Lighter water.** The tile is redrawn a step lighter and a little bluer-grey (mean about 62, 78, 80), still muted, so open water reads as water under an overcast sky and not as a black sheet. The picture suite's checks are kept or tightened, not loosened.
 12. **Frames re-shot and read:** story 034's frame 02, and the two in `place-pipeline-story-027-water-shows/` with the river shot from a better eye (along the river, no rock face filling the frame).
+
+### Lead rulings at close of the fix (2026-12-18)
+
+13. **Accepted.** Rulings 1 to 12 are met. "Wet" as the lesser of depth and distance inside the water's edge, and clipping the grid triangles the old rule dropped, are accepted. The shore fade per corner (wider than 8 cm) is accepted.
+14. **Follow-up, next:** the bed's mud shows as a hard-edged dark polygon that does not follow the pond's outline, and the wood's pond is dim. That is the bed's ground kind and blend, taken up as its own fix. Also: `builder.water()`'s doc comment should mention the clip.

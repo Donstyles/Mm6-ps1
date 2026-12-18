@@ -127,7 +127,8 @@ func test_puzzle_states_max_is_1000000_in_the_shipped_bake_data_and_0_is_refused
 	var knobs: PlaceBakeKnobs = PlaceBakeKnobs.read_file(PlaceBakeKnobs.FILE, problems)
 	var bad: PlaceBakeKnobs = PlaceBakeKnobs.from_dict({"cell_size": 64, "collision_chunk_max": 2500,
 			"place_collision_triangles_max": 1000000, "cold_bake_budget_seconds": 60, "cold_bake_warn_percent": 80,
-			"ladders_traversable": false, "place_pieces_max": 4096, "puzzle_states_max": 0, "blend_width": 1.5}, refused)
+			"ladders_traversable": false, "place_pieces_max": 4096, "puzzle_states_max": 0, "blend_width": 1.5,
+			"water_alpha_shallow": 0.35, "water_alpha_deep": 0.85, "water_alpha_depth": 1.0, "water_tile_metres": 2.5, "water_alpha_shore_depth": 0.08}, refused)
 	# Assert
 	assert_eq(problems, PackedStringArray(), "the shipped file reads")
 	if knobs != null:

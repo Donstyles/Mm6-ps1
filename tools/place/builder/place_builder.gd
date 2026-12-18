@@ -28,6 +28,9 @@ const TERRAIN_SHADER: StringName = &"spatial_env_blend"
 ## Two corners of the pieces a water's depth line cuts the ground into are one corner within this,
 ## metres: each face cuts the edge it shares for itself.
 const CUT_WELD: float = 1e-4
+## The tile `water` draws a surface with when no tile is current (place pipeline story 027's fix,
+## ruling 3): drawn by `tools/art/ground_tiles.py`.
+const WATER_TILE: String = "res://assets/art/world/tiles/water.png"
 ## A walked-only triangle's shader: none (story 087 ruling 16).
 const WALKED_SHADER: StringName = &""
 ## The tolerance on an opening's unit normal and axes, and on their right angles (ADR-0001
@@ -1171,6 +1174,9 @@ func _bed_pieces(field: PlaceHeightField, corners: PackedVector3Array, kind: Str
 ## drawn only. The cuts' segments are kept as the edge line, for `edge_walls`. The current kind is
 ## kept for the calls after. Refused: no field, or no `wade_depth`. Returns how many triangles it
 ## made.
+## Each face is drawn with the current tile, or with `WATER_TILE` when there is none, and carries
+## the depth of water under its corners (`BuilderTriangle.depths`, from `field`'s bed), by which the
+## bake gives it its cover (story 027's fix, rulings 2 and 3).
 func water(shader: StringName, water_name: StringName, field: PlaceHeightField) -> int:
 	_begin(&"water")
 	if not _shader_ok(shader):
@@ -1190,17 +1196,26 @@ func water(shader: StringName, water_name: StringName, field: PlaceHeightField) 
 		return 0
 	_water_knobs = field.knobs()
 	var was: StringName = _ground
+	var was_tile: String = _tile
+	if _tile.is_empty():
+		_tile = WATER_TILE
 	var made: int = 0
 	for body: PlaceTerrainWater in field.waters():
 		var surface: PlaceTerrainWater.Surface = body.surface_mesh(field.height, wade_depth)
 		for t: int in surface.deep.size():
 			var deep: bool = surface.deep[t] == 1
 			_ground = PlaceTerrainWater.DEEP if deep else PlaceTerrainWater.WADE
-			made += _record(shader, surface.corners[t * 3], surface.corners[t * 3 + 1],
-					surface.corners[t * 3 + 2], deep)
+			if _record(shader, surface.corners[t * 3], surface.corners[t * 3 + 1],
+					surface.corners[t * 3 + 2], deep) == 0:
+				continue
+			made += 1
+			var laid: BuilderTriangle = _triangles[_triangles.size() - 1]
+			for p: Vector3 in [laid.a, laid.b, laid.c]:
+				laid.depths.append(p.y - field.height(p.x, p.z))
 		_water_edges.append_array(surface.edges)
 		_water_beds.append_array(surface.beds)
 	_ground = was
+	_tile = was_tile
 	return made
 
 

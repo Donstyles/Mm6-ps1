@@ -75,7 +75,8 @@ static func measure(mesh: BakeMesh, triangles: Array[BuilderTriangle], rooms: Ar
 		if mesh.corner_share[i] != 0.0:
 			continue
 		var tri: BuilderTriangle = triangles[mesh.sources[i / 3]]
-		if not PlaceSunSplit.Edges.target(tri, true):
+		# A water surface is no floor: it is lit (story 027's fix) but takes no mover's shadow.
+		if tri.is_water() or not PlaceSunSplit.Edges.target(tri, true):
 			continue
 		if i < unseen.size() and unseen[i] == 1:
 			out.unseen_left_out += 1

@@ -3,7 +3,10 @@
 ## (place pipeline ruling 15). Later stories add their figures here.
 ##
 ## The file is `{"schema": 1, "knobs": {<every field below>: <value>}}`; every field is required.
-## Every field is a number (`blend_width` any above 0) but `ladders_traversable`, which is `true` or `false`.
+## Every field is a number (`blend_width`, `water_alpha_shore_depth`, `water_alpha_depth` and
+## `water_tile_metres` any above 0, with `water_alpha_shore_depth` under `water_alpha_depth`,
+## `water_alpha_shallow` and `water_alpha_deep` any from 0 to 1) but `ladders_traversable`, which is
+## `true` or `false`.
 ##
 ## Example: `var knobs := PlaceBakeKnobs.read_file(PlaceBakeKnobs.FILE, problems)`.
 class_name PlaceBakeKnobs
@@ -15,6 +18,10 @@ const FILE: String = "res://tools/place/data/place_bake_knobs.json"
 const SCHEMA: int = 1
 ## A cell size must be a whole number of these, so it is an exact binary fraction of a metre.
 const CELL_SIZE_STEP: float = 1.0 / 1024.0
+## The fields that are any number above 0, and those that are any number from 0 to 1.
+const ABOVE_ZERO: Array[StringName] = [&"blend_width", &"water_alpha_depth", &"water_tile_metres",
+		&"water_alpha_shore_depth"]
+const SHARES: Array[StringName] = [&"water_alpha_shallow", &"water_alpha_deep"]
 
 ## The side of a cell's square, in metres (ADR-0001 Decision 6): above 0 and an exact binary
 ## fraction, a whole number of `CELL_SIZE_STEP`.
@@ -42,13 +49,27 @@ var puzzle_states_max: int = 0
 ## How wide the soft blend between two ground kinds is at their border, metres (place pipeline
 ## story 029, lead ruling 4; 1.5 to start): a number above 0, not held to a whole number.
 var blend_width: float = 0.0
+## How much of a water surface shows over its bed where the water is `water_alpha_shore_depth` deep,
+## 0 to 1 (place pipeline story 027's fix, rulings 2 and 10; 0.35 to start): never over
+## `water_alpha_deep`.
+var water_alpha_shallow: float = 0.0
+## How much of a water surface shows where it is `water_alpha_depth` deep or deeper, 0 to 1 (0.85).
+var water_alpha_deep: float = 0.0
+## The depth, metres, at which a water surface's cover reaches `water_alpha_deep` (1.0): above 0.
+var water_alpha_depth: float = 0.0
+## Metres of water one repeat of the water tile covers (ruling 3; 2.5): above 0.
+var water_tile_metres: float = 0.0
+## The depth, metres, at which a water surface's cover, 0 at the shoreline, reaches
+## `water_alpha_shallow` (ruling 10; 0.08): above 0 and under `water_alpha_depth`.
+var water_alpha_shore_depth: float = 0.0
 
 
 ## Returns the field names, in file order.
 static func fields() -> Array[StringName]:
 	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max", &"cold_bake_budget_seconds",
 			&"cold_bake_warn_percent", &"ladders_traversable", &"place_pieces_max",
-			&"puzzle_states_max", &"blend_width"] as Array[StringName]
+			&"puzzle_states_max", &"blend_width", &"water_alpha_shallow", &"water_alpha_deep",
+			&"water_alpha_depth", &"water_tile_metres", &"water_alpha_shore_depth"] as Array[StringName]
 
 
 ## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,
@@ -70,11 +91,17 @@ static func from_dict(row: Dictionary, problems: PackedStringArray) -> PlaceBake
 		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
 			problems.append("place_bake_knobs: '%s' is not a number" % field)
 			continue
-		if field == &"blend_width":
+		if ABOVE_ZERO.has(field):
 			if float(value) <= 0.0:
-				problems.append("place_bake_knobs: 'blend_width' is %s, not above 0" % value)
+				problems.append("place_bake_knobs: '%s' is %s, not above 0" % [field, value])
 			else:
-				knobs.blend_width = float(value)
+				knobs.set(field, float(value))
+			continue
+		if SHARES.has(field):
+			if float(value) < 0.0 or float(value) > 1.0:
+				problems.append("place_bake_knobs: '%s' is %s, not from 0 to 1" % [field, value])
+			else:
+				knobs.set(field, float(value))
 			continue
 		if field != &"cell_size" and (float(value) < 1.0 or float(value) != floorf(float(value))):
 			problems.append("place_bake_knobs: '%s' is %s, not a whole number of at least 1" % [field, value])
@@ -86,6 +113,12 @@ static func from_dict(row: Dictionary, problems: PackedStringArray) -> PlaceBake
 	for key: Variant in row:
 		if not fields().has(StringName(str(key))):
 			problems.append("place_bake_knobs: '%s' is not a knob" % key)
+	if problems.size() == before and knobs.water_alpha_shallow > knobs.water_alpha_deep:
+		problems.append("place_bake_knobs: 'water_alpha_shallow' is %s, over 'water_alpha_deep' %s"
+				% [knobs.water_alpha_shallow, knobs.water_alpha_deep])
+	if problems.size() == before and knobs.water_alpha_shore_depth >= knobs.water_alpha_depth:
+		problems.append("place_bake_knobs: 'water_alpha_shore_depth' is %s, not under 'water_alpha_depth' %s"
+				% [knobs.water_alpha_shore_depth, knobs.water_alpha_depth])
 	if problems.size() == before:
 		var steps: float = knobs.cell_size / CELL_SIZE_STEP
 		if knobs.cell_size <= 0.0 or steps != floorf(steps):
@@ -113,3 +146,14 @@ static func read_file(path: String, problems: PackedStringArray) -> PlaceBakeKno
 		problems.append("place_bake_knobs: %s is not schema %d" % [path, SCHEMA])
 		return null
 	return from_dict((top as Dictionary)["knobs"], problems)
+
+
+## Returns how much of a water surface shows over a bed `depth` metres under it (story 027's fix,
+## rulings 2 and 10): 0 at no depth (and over a bed above the surface), rising evenly to
+## `water_alpha_shallow` at `water_alpha_shore_depth`, then evenly to `water_alpha_deep` at
+## `water_alpha_depth` and beyond.
+func water_cover(depth: float) -> float:
+	if depth < water_alpha_shore_depth:
+		return water_alpha_shallow * clampf(depth / water_alpha_shore_depth, 0.0, 1.0)
+	return lerpf(water_alpha_shallow, water_alpha_deep, clampf((depth - water_alpha_shore_depth)
+			/ (water_alpha_depth - water_alpha_shore_depth), 0.0, 1.0))

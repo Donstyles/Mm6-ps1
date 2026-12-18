@@ -19,6 +19,10 @@ const TEXTURE_PARAMETER: StringName = &"albedo_tex"
 const CARD_PARAMETER: StringName = &"card_tex"
 ## The shaders that read `CARD_PARAMETER`.
 const CARD_SHADERS: Array[StringName] = [&"spatial_env_cutout", &"spatial_env_sprite"]
+## The water shader, the parameter its tile is set on and its tile size's (`spatial_env_water.gdshader`).
+const WATER_SHADER: StringName = &"spatial_env_water"
+const WATER_PARAMETER: StringName = &"water_tex"
+const WATER_METRES_PARAMETER: StringName = &"tile_metres"
 ## The blend shader's three tiles, in order, and its tile sizes (`spatial_env_blend.gdshader`).
 const BLEND_PARAMETERS: Array[StringName] = [&"base_tex", &"over_tex", &"second_tex"]
 const BLEND_METRES_PARAMETER: StringName = &"tile_metres"
@@ -27,12 +31,20 @@ const BLEND_METRES: Vector3 = Vector3(3.0, 2.0, 3.0)
 ## The folder under a bake's output that holds the materials.
 const FOLDER: String = "materials"
 
+## Metres of water one repeat of a water material's tile covers (`PlaceBakeKnobs.water_tile_metres`;
+## place pipeline story 027's fix, ruling 3); 0 leaves the shader's own. Set before the first
+## water material is made.
+var water_tile_metres: float = 0.0
+
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _textures: Dictionary[String, Texture2D] = {}
 var _more: Dictionary[String, Array] = {}
 
 
 ## Returns the one material for `shader` and `texture` (null: none), making it the first time.
+## A water material (`WATER_SHADER`) is drawn first of the blended surfaces
+## (`RenderPriorities.WATER`, ADR-0002 Decision 10) and takes `water_tile_metres` (story 027's fix,
+## rulings 3 and 4).
 func material(shader: StringName, texture: Texture2D = null) -> ShaderMaterial:
 	var key: String = file_name(shader, texture)
 	if _materials.has(key):
@@ -41,6 +53,10 @@ func material(shader: StringName, texture: Texture2D = null) -> ShaderMaterial:
 	made.shader = load(SHADER_PATH % shader) as Shader
 	if texture != null:
 		made.set_shader_parameter(texture_parameter(shader), texture)
+	if shader == WATER_SHADER:
+		made.render_priority = RenderPriorities.WATER
+		if water_tile_metres > 0.0:
+			made.set_shader_parameter(WATER_METRES_PARAMETER, water_tile_metres)
 	_materials[key] = made
 	_textures[key] = texture
 	return made
@@ -69,10 +85,13 @@ func blend_material(shader: StringName, kinds: PackedStringArray, textures: Arra
 	return made
 
 
-## Returns the parameter `shader` reads its texture from: `CARD_PARAMETER` for a card shader, else
-## `TEXTURE_PARAMETER`. (Story 032 ruling 14: a leaf card's tile was set on `albedo_tex`, which the
+## Returns the parameter `shader` reads its texture from: `CARD_PARAMETER` for a card shader,
+## `WATER_PARAMETER` for the water shader (story 027's fix: its tile was set on `albedo_tex`, which
+## it does not have), else `TEXTURE_PARAMETER`. (Story 032 ruling 14: a leaf card's tile was set on `albedo_tex`, which the
 ## cut-out shader does not have, so every card drew its white default, whole and uncut.)
 static func texture_parameter(shader: StringName) -> StringName:
+	if shader == WATER_SHADER:
+		return WATER_PARAMETER
 	return CARD_PARAMETER if CARD_SHADERS.has(shader) else TEXTURE_PARAMETER
 
 

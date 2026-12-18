@@ -55,6 +55,12 @@
 ## shade of its own, never buried. Such a face is left out of the scene that shades (`shades`), so a
 ## clump darkens neither itself nor the ground under it.
 ##
+## **A water surface is lit as open ground facing up** (story 027's fix, ruling 1). A face
+## `PlaceBuilder.water` laid (`BuilderTriangle.is_water`) is drawn by a plain shader, which takes its
+## whole light from the vertex colour, so each of its corners takes the sample a grounded face facing
+## up at that point would (sky, bounce and the sun's share, the cavity term with them) and is never
+## called buried. It is no part of the scene that shades, and the sun split never cuts it.
+##
 ## **A card never drives the sun split** (story 032 ruling 13). Each sample also keeps the `s` the
 ## solid faces alone would give it (`solid_share` per corner): the sun rays a card stopped are cast
 ## again against the solid scene. The sun split looks for its edges in that, so a leaf card's shadow
@@ -243,6 +249,13 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 	buried.resize(count)
 	for i: int in count:
 		var tri: BuilderTriangle = triangles[mesh.sources[i / 3]]
+		if tri.is_water():
+			var open: Array = _sample(mesh.corners[i], mesh.positions[mesh.corners[i]], Vector3.UP)
+			mesh.corner_sky[i] = open[1]
+			mesh.corner_sun[i] = open[2]
+			mesh.corner_share[i] = open[3]
+			solid_share[i] = open[5]
+			continue
 		if not PlaceShaderTable.is_grounded(tri.shader):
 			mesh.corner_share[i] = 0.0
 			mesh.corner_sky[i] = black

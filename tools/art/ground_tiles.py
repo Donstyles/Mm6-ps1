@@ -13,6 +13,10 @@ without a seam. `tools/place/data/place_ground_look.json` names one a ground kin
   assets/art/world/tiles/ground_stone.png      worn dressed stone, pale and even.
   assets/art/world/tiles/ground_earth.png      bare brown earth, crumbly.
   assets/art/world/tiles/ground_wood.png       weathered planks along x.
+  assets/art/world/tiles/water.png             still water under an overcast sky: muted blue-grey
+                                               (mean about 62, 78, 80) with soft lighter streaks
+                                               along x (place pipeline story 027's fix, rulings 3
+                                               and 11; `PlaceBuilder.water`'s tile).
 
 Usage: python3 tools/art/ground_tiles.py [tiles_dir]   (default assets/art/world/tiles)
 """
@@ -164,9 +168,31 @@ def wood(u: float, v: float):
     return mix((50.0, 40.0, 32.0), c, edge * 10.0 + 0.2)
 
 
+def streak(u: float, v: float, across: int, along: int, seed: int) -> float:
+    """Smooth noise from 0 to 1, `along` lattice cells down v and `across` along u: long in u."""
+    x = u * across
+    y = v * along
+    ix = math.floor(x)
+    iy = math.floor(y)
+    fx = ease(x - ix)
+    fy = ease(y - iy)
+    a = lattice(ix % across, iy % along, seed)
+    b = lattice((ix + 1) % across, iy % along, seed)
+    c = lattice(ix % across, (iy + 1) % along, seed)
+    d = lattice((ix + 1) % across, (iy + 1) % along, seed)
+    return (a + (b - a) * fx) * (1.0 - fy) + (c + (d - c) * fx) * fy
+
+
+def water(u: float, v: float):
+    big = cloud(u, v, 3, 2, 131)
+    lines = 0.6 * streak(u, v, 2, 9, 137) + 0.4 * streak(u, v, 3, 17, 139)
+    c = mix((52.0, 68.0, 70.0), (66.0, 82.0, 84.0), big)
+    return mix(c, (100.0, 116.0, 118.0), max(lines - 0.5, 0.0) * 1.5)
+
+
 TILES = [("ground_grass", grass), ("ground_dirt_road", dirt_road), ("ground_flagstone", flagstone),
          ("ground_mud", mud), ("ground_rock", rock), ("ground_stone", stone),
-         ("ground_earth", earth), ("ground_wood", wood)]
+         ("ground_earth", earth), ("ground_wood", wood), ("water", water)]
 
 
 def draw(paint) -> Image.Image:
