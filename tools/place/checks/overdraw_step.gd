@@ -1,7 +1,8 @@
 ## The overdraw estimate as a bake step (place pipeline story 031 lead rulings 4 and 5): after the
 ## placement checks, with the cells' collision made and the marks set on the ground. It runs
 ## `PlaceOverdraw` from each eye over the builder's cards and fails the bake by each of its lines.
-## A place with no card logs `overdraw: none`.
+## A place with no card logs `overdraw: none`. A low ground cover item's cards are one layer to it
+## (story 034 ruling 13: `PlaceGroundCover.card_layers`, by the cover knobs' `overdraw_layers`).
 ##
 ## **The eyes.** The place's benchmark route when it has one (`PlaceManifestWriter.BENCHMARK_PATH`):
 ## each point, facing the next (the last as the one before it). Otherwise the anchor mark `start`
@@ -48,11 +49,12 @@ func run(context: BakeContext) -> void:
 		return
 	var problems: PackedStringArray = PackedStringArray()
 	var budgets: PlaceKitBudgets = PlaceKitBudgets.read_file(PlaceKitBudgets.FILE, problems)
+	var cover: PlaceKitCoverKnobs = PlaceKitCoverKnobs.read_file(PlaceKitCoverKnobs.FILE, problems)
 	var fov: float = read_fov(VIEW_OPTIONS_FILE, problems)
 	var route: PackedVector3Array = PlaceMapPicture.read_route(PlaceManifestWriter.BENCHMARK_PATH, context.place_name, problems)
 	for line: String in problems:
 		context.report.fail(line)
-	if budgets == null or fov <= 0.0 or not problems.is_empty():
+	if budgets == null or cover == null or fov <= 0.0 or not problems.is_empty():
 		return
 	if not context.space.is_valid():
 		context.report.fail("overdraw: no physics space for the bake's own rays")
@@ -68,10 +70,16 @@ func run(context: BakeContext) -> void:
 	collision.add_bodies(context.space)
 	var state: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(context.space)
 	var estimate: PlaceOverdraw = PlaceOverdraw.new()
-	estimate.run(eyes, cards, fov, budgets.overdraw_rays(), budgets.overdraw_depth_max(), _solid.bind(state))
-	collision.free_bodies()
+	estimate.run(eyes, cards, fov, budgets.overdraw_rays(), budgets.overdraw_depth_max(), _solid.bind(state),
+			PlaceGroundCover.card_layers(builder.triangles(), builder.plant_kinds(), cover))
 	for line: String in estimate.lines:
 		context.report.fail(line)
+	for i: int in eyes.size():
+		if estimate.deepest[i] > budgets.overdraw_depth_max():
+			for line: String in PlaceGroundCover.overdraw_lines(builder.triangles(), builder.plant_names(), builder.plant_kinds(),
+					budgets, eyes[i].name, eyes[i].pose, fov, estimate.deepest_ray[i], _solid.bind(state)):
+				context.report.fail(line)
+	collision.free_bodies()
 	context.report.note("overdraw: %d cards from %d eyes (%s), %d by %d rays over %s degrees; deepest ray %d (overdraw_depth_max %d)"
 			% [cards.size(), eyes.size(), source, budgets.overdraw_rays().x, budgets.overdraw_rays().y, fov, estimate.worst,
 			budgets.overdraw_depth_max()])

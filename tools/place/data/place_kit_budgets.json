@@ -45,5 +45,12 @@
 	"trees": {
 		"triangles_per_tree_max": {"small": 268, "medium": 474, "large": 730, "far": 4,
 			"depth2": 414, "depth3": 510, "depth4": 702, "depth5": 1086}
+	},
+	"cover": {
+		"grass_clump": {"triangles": 6, "cards": 3},
+		"flowers": {"triangles": 4, "cards": 2},
+		"reed_bed": {"triangles": 4, "cards": 2},
+		"bush": {"triangles": 24, "cards": 3},
+		"lily_pads": {"triangles": 8, "cards": 0}
 	}
 }

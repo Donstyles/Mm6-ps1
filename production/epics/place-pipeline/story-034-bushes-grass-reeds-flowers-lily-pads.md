@@ -1,13 +1,13 @@
 # Story 034: Bushes, grass, reed and flower cards and lily pads are placed by the ground and water under them, within the card and overdraw budgets
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,9 +34,9 @@
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a road strip through grass, **THEN** no grass card stands on a road or flagstone face or on ground over 35 degrees.
-- [ ] **GIVEN** a pond, **THEN** reeds stand only where depth is between 0 and 0.4 m, and every lily pad is at the surface height within 0.01 m with no two closer than their radii.
-- [ ] **GIVEN** a region at the density's maximum, **THEN** the cell's card count and the overdraw estimate pass the budgets, and a denser one fails the bake naming the region.
+- [x] **GIVEN** a road strip through grass, **THEN** no grass card stands on a road or flagstone face or on ground over 35 degrees.
+- [x] **GIVEN** a pond, **THEN** reeds stand only where depth is between 0 and 0.4 m, and every lily pad is at the surface height within 0.01 m with no two closer than their radii.
+- [x] **GIVEN** a region at the density's maximum, **THEN** the cell's card count and the overdraw estimate pass the budgets, and a denser one fails the bake naming the region.
 
 ---
 
@@ -70,7 +70,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_ground_cover_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4443 tests, 2026-12-18)
 
 ---
 
@@ -102,3 +102,10 @@ The kit, the tests and the checks are accepted as built (the extra files `cover_
 12. **Cover is lit like the ground it stands on, not darker.** A cover card takes the baked light of the ground at its foot for all its corners (no self-shade, no bury), and the drawn tiles in `cover_tiles.py` are brightened so a clump in open light reads a little lighter than the grass tile, flowers show their colour, and a bush's mound is the leaf colour, not black. Measure it: a test or the shot holds a grass card's mean colour in open light at no less than the ground's beside it.
 13. **Low cover counts as one layer a clump for overdraw.** A grass clump or flower item under 0.6 m is one layer to the overdraw estimate, not one per card; reeds and bushes count per card as now. This is written in the knobs (`overdraw_layers` per kind), not in code. Then raise `density_max` for grass and flowers to what the estimate and the card budget allow, aiming for at least 1.5 clumps a square metre, and raise the wood's grass regions to at least 1.0. Report cards in the cell, the deepest ray and the bake seconds; the bake alone stays under 30 s.
 14. **Frames 01 to 03 are re-shot** after 10 to 13 and read. `b033_layout.py` is dead; the layout is edited by hand from now on.
+
+## Lead rulings (2026-12-18, at close)
+
+15. **Accepted.** Rulings 11 to 14 are met. Grass `density_max` stands at 1.2 (the overdraw depth of 6 binds); flowers at 1.5.
+16. **Water (ruling 10) is a defect of story 027, not of this story.** Baked water has had black, fully clear corners, no tile and no draw priority since story 027, so no pond or river has ever shown. It is fixed next as a bug fix under story 027 with a regression test, and frame 02 of this story is re-shot then.
+17. **Cover casts no baked shade.** Accepted as built for cards. A bush's mound is small enough that this is not missed.
+18. **Follow-ups:** the hard mud-to-grass edge at a pond's rim; bushes read a little darker than their ground and their mound facets show; an item is known to the overdraw estimate by region and shared foot, not by an id; polygon regions from the layout (rectangles only today); the overdraw step's region line has not been tripped by a real bake.

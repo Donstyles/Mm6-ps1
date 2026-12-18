@@ -57,6 +57,15 @@ var walked_only: bool = false
 ## triangles at its vertex in the same group (and within `smooth_degrees`), so 0, every surface's,
 ## smooths as before and a joint bevel (`SMOOTH_JOINT`) meets the slab's top at a hard edge.
 var smooth_group: int = 0
+## True for a face lit as the ground at `foot` is, at every corner (a ground cover card, place
+## pipeline story 034 ruling 12): the light bake reads one sample there, facing `foot_facing`, for all three
+## corners, never calls a corner buried, and leaves the face out of the scene that shades.
+var foot_lit: bool = false
+## Where a `foot_lit` face reads its light: a point on the ground (the top of a bush's mound, which
+## closes over the ground), the place's coordinates.
+var foot: Vector3 = Vector3.ZERO
+## The unit direction the ground faces at `foot`, the normal the light is read with there.
+var foot_facing: Vector3 = Vector3.UP
 ## The builder method that made it.
 var call_name: StringName = &""
 ## That method's count in the script, from 1.

@@ -39,6 +39,13 @@ _data = {
 }
 point_count = 2
 
+[sub_resource type="Curve3D" id="Curve3D_mere"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5, 0, 40, 0, 0, 0, 0, 0, 0, 6.5, 0, 38.3, 0, 0, 0, 0, 0, 0, 9.5, 0, 37.8, 0, 0, 0, 0, 0, 0, 12.5, 0, 38.5, 0, 0, 0, 0, 0, 0, 14, 0, 41, 0, 0, 0, 0, 0, 0, 13, 0, 44, 0, 0, 0, 0, 0, 0, 9.5, 0, 45.2, 0, 0, 0, 0, 0, 0, 6.2, 0, 44.2),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
 [node name="layout" type="Node3D"]
 script = ExtResource("1_proot")
 place_name = &"wood_proving"
@@ -324,3 +331,77 @@ snap = false
 metadata/plant = "bare.far"
 metadata/height = 10.0
 metadata/spread = 9.0
+
+[node name="mere" type="Path3D" parent="."]
+editor_description = "A small shelving pond south of the path's west end (story 034): about 9 by 7 m, its surface 0.35 m under the base, 1 m deep at most."
+curve = SubResource("Curve3D_mere")
+script = ExtResource("4_pline")
+metadata/shape = "pond"
+metadata/surface = -0.35
+metadata/depth = 1.0
+
+[node name="grass_north" type="Marker3D" parent="."]
+editor_description = "A grass region north of the path (story 034): 13 by 5.4 m."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.50, 0, 27.50)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/cover = "grass_clump"
+metadata/width = 13.00
+metadata/length = 5.40
+metadata/density = 1.0
+
+[node name="grass_south" type="Marker3D" parent="."]
+editor_description = "A grass region south of the path (story 034): 14 by 4 m."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.00, 0, 35.75)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/cover = "grass_clump"
+metadata/width = 14.00
+metadata/length = 4.00
+metadata/density = 1.0
+
+[node name="flower_patch" type="Marker3D" parent="."]
+editor_description = "A flower patch south of the path (story 034): 4 by 2.6 m."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.00, 0, 35.20)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/cover = "flowers"
+metadata/width = 4.00
+metadata/length = 2.60
+metadata/density = 1.2
+
+[node name="mere_reeds" type="Marker3D" parent="."]
+editor_description = "A reed bed on the pond's south-west rim (story 034): the region is 9 by 6 m, the reeds stand only in its shallows."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.00, 0, 43.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/cover = "reed_bed"
+metadata/width = 9.00
+metadata/length = 6.00
+metadata/density = 0.7
+
+[node name="mere_pads" type="Marker3D" parent="."]
+editor_description = "Lily pads on the pond (story 034): the region covers it, the pads lie only over its deeper water."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.50, 0, 41.50)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/cover = "lily_pads"
+metadata/width = 11.00
+metadata/length = 9.00
+metadata/density = 0.5
+
+[node name="bushes" type="Marker3D" parent="."]
+editor_description = "Three bushes north-east of the clearing (story 034): a region 15 by 5 m."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.00, 0, 23.00)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/cover = "bush"
+metadata/width = 15.00
+metadata/length = 5.00
+metadata/density = 0.04

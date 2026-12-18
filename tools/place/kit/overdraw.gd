@@ -4,7 +4,9 @@
 ## From each eye (a position and a facing, looking down its own -z) it casts `rays.x` by `rays.y`
 ## rays over a picture `fov_degrees` high and `rays.x / rays.y` as wide as high, counts the cards
 ## each ray crosses before its first solid hit, and keeps the deepest ray an eye. A card is one
-## `PlaceBuilder.card` call, two triangles, crossed from either side and counted once. An eye whose
+## `PlaceBuilder.card` call, two triangles, crossed from either side and counted once. Cards that
+## share a layer (`layers`, one figure a card: the same figure at 0 or over is one layer, -1 a layer
+## of its own; story 034 ruling 13, a low clump's crossed cards) count once a ray between them. An eye whose
 ## deepest ray crosses more than `depth_max` cards adds a line to `lines`, naming the eye, the ray
 ## and the depth; the bake fails by it (`PlaceOverdrawStep`).
 ##
@@ -77,16 +79,20 @@ static func ray_direction(pose: Transform3D, fov_degrees: float, rays: Vector2i,
 
 
 ## Returns how many of `cards` each ray from the eye at `pose` crosses before its first solid hit,
-## `rays.x * rays.y` counts, row by row from the top left.
+## `rays.x * rays.y` counts, row by row from the top left. With `layers` (one figure a card), the
+## crossed cards of one layer count once.
 static func ray_depths(pose: Transform3D, cards: Array[PackedVector3Array], fov_degrees: float, rays: Vector2i,
-		solid: Callable) -> PackedInt32Array:
+		solid: Callable, layers: PackedInt32Array = PackedInt32Array()) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
 	out.resize(rays.x * rays.y)
 	var crossed: Dictionary[int, PackedFloat32Array] = {}
+	var crossed_layers: Dictionary[int, PackedInt32Array] = {}
 	var to_eye: Transform3D = pose.affine_inverse()
 	var half: float = tan(deg_to_rad(fov_degrees) * 0.5)
 	var aspect: float = float(rays.x) / float(rays.y)
-	for card: PackedVector3Array in cards:
+	for index: int in cards.size():
+		var card: PackedVector3Array = cards[index]
+		var layer: int = layers[index] if index < layers.size() else -1
 		var span: Rect2i = _span(to_eye, card, half, aspect, rays)
 		for row: int in range(span.position.y, span.end.y):
 			for column: int in range(span.position.x, span.end.x):
@@ -97,7 +103,9 @@ static func ray_depths(pose: Transform3D, cards: Array[PackedVector3Array], fov_
 				var at: int = row * rays.x + column
 				if not crossed.has(at):
 					crossed[at] = PackedFloat32Array()
+					crossed_layers[at] = PackedInt32Array()
 				crossed[at].append(distance)
+				crossed_layers[at].append(layer)
 	for at: int in crossed:
 		var distances: PackedFloat32Array = crossed[at]
 		var farthest: float = 0.0
@@ -107,23 +115,55 @@ static func ray_depths(pose: Transform3D, cards: Array[PackedVector3Array], fov_
 		var direction: Vector3 = ray_direction(pose, fov_degrees, rays, at % rays.x, at / rays.x)
 		var stop: float = float(solid.call(pose.origin, pose.origin + direction * farthest))
 		var count: int = 0
-		for distance: float in distances:
-			if distance < stop:
-				count += 1
+		var seen: Dictionary[int, bool] = {}
+		for n: int in distances.size():
+			var layer: int = crossed_layers[at][n]
+			if distances[n] >= stop or seen.has(layer):
+				continue
+			if layer >= 0:
+				seen[layer] = true
+			count += 1
 		out[at] = count
 	return out
 
 
+## Returns which of `cards` (their indexes, in order) the ray at `ray` (column, row from the top
+## left) of `rays` rays crosses before its first solid hit, from the eye at `pose`: what
+## `ray_depths` counts there, by card (story 034: to name the regions on a ray over the depth).
+static func ray_cards(pose: Transform3D, cards: Array[PackedVector3Array], fov_degrees: float, rays: Vector2i,
+		ray: Vector2i, solid: Callable) -> PackedInt32Array:
+	var direction: Vector3 = ray_direction(pose, fov_degrees, rays, ray.x, ray.y)
+	var hit: PackedInt32Array = PackedInt32Array()
+	var distances: PackedFloat32Array = PackedFloat32Array()
+	var farthest: float = 0.0
+	for i: int in cards.size():
+		var distance: float = _crossing(pose.origin, direction, cards[i])
+		if distance < 0.0:
+			continue
+		hit.append(i)
+		distances.append(distance)
+		farthest = maxf(farthest, distance)
+	var out: PackedInt32Array = PackedInt32Array()
+	if hit.is_empty():
+		return out
+	var stop: float = float(solid.call(pose.origin, pose.origin + direction * farthest))
+	for i: int in hit.size():
+		if distances[i] < stop:
+			out.append(hit[i])
+	return out
+
+
 ## Estimates every eye of `eyes` against `cards`: fills `deepest`, `deepest_ray` and `worst`, and
-## adds a line to `lines` for each eye whose deepest ray crosses more than `depth_max` cards.
+## adds a line to `lines` for each eye whose deepest ray crosses more than `depth_max` cards
+## (layers, where `layers` puts cards in one: see `ray_depths`).
 func run(eyes: Array[Eye], cards: Array[PackedVector3Array], fov_degrees: float, rays: Vector2i, depth_max: int,
-		solid: Callable) -> void:
+		solid: Callable, layers: PackedInt32Array = PackedInt32Array()) -> void:
 	deepest = PackedInt32Array()
 	deepest_ray = []
 	lines = PackedStringArray()
 	worst = 0
 	for eye: Eye in eyes:
-		var depths: PackedInt32Array = ray_depths(eye.pose, cards, fov_degrees, rays, solid)
+		var depths: PackedInt32Array = ray_depths(eye.pose, cards, fov_degrees, rays, solid, layers)
 		var most: int = 0
 		var where: Vector2i = Vector2i(-1, -1)
 		for at: int in depths.size():

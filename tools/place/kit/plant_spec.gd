@@ -32,6 +32,12 @@
 ## or `bare.far` (`height`, `spread`): one or two crossed cards with a silhouette tile. `wood`
 ## builds any of them and returns its shape.
 ##
+## **Ground cover** (story 034). `bush`, `grass_clump`, `reed_bed`, `flowers` and `lily_pads`
+## (`PlaceGroundCover`, `PlaceLilyPads`) are regions, each one plant by name: `region` (a polygon in
+## x and z) and `density` a square metre; the frame is not read. A region is held an item by the
+## budgets' `cover` rows and not by `cards_per_plant_max`; `budget_lines` names the regions of a
+## cell over `cards_per_cell_max` beside the cell's own line.
+##
 ## Example:
 ## ```
 ## var spec := PlacePlantSpec.new(&"test", &"yard_bush_1", {"height": 1.2, "stem_radius": 0.04,
@@ -82,6 +88,9 @@ static func plant(builder: PlaceBuilder, frame: Transform3D, spec: PlacePlantSpe
 	if WOOD_KINDS.has(spec.kind):
 		var shape: PlaceTreeParts.Shape = wood(builder, frame, spec)
 		return shape.triangles if shape != null else 0
+	if PlaceKitCoverKnobs.KINDS.has(spec.kind):
+		var laid: PlaceGroundCover.Laid = PlaceGroundCover.plant(builder, spec.name, spec.kind, spec.params)
+		return laid.triangles if laid != null else 0
 	if not builder.plant(spec.name, spec.kind):
 		return 0
 	var made: int = 0
@@ -209,6 +218,8 @@ static func budget_lines(triangles: Array[BuilderTriangle], names: Array[StringN
 	var out: PackedStringArray = PackedStringArray()
 	var counts: PackedInt32Array = cards_per_plant(triangles, names.size())
 	for i: int in names.size():
+		if budgets.is_cover(kinds[i]):
+			continue
 		var line: String = budgets.plant_over(kinds[i], names[i], counts[i])
 		if line != "":
 			out.append(line)
@@ -224,6 +235,7 @@ static func budget_lines(triangles: Array[BuilderTriangle], names: Array[StringN
 		if cells[cell] > budgets.cards_per_cell_max():
 			out.append("cell (%d, %d): %d cards, over cards_per_cell_max of %d" % [cell.x, cell.y, cells[cell],
 					budgets.cards_per_cell_max()])
+			out.append_array(PlaceGroundCover.cell_lines(triangles, names, kinds, budgets, cell_size, cell))
 	return out
 
 

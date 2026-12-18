@@ -49,6 +49,12 @@
 ## cast against the solid faces only, the scene less its cards: a branch inside a leaf cluster met
 ## the cards' backs on most of its rays and was called buried, with no open neighbour to fill from.
 ##
+## **A ground cover card is lit as the ground at its foot** (story 034 ruling 12). A face marked
+## `foot_lit` takes, at every corner, the one sample of the ground at its `foot`, facing as the
+## ground does there (`foot_facing`): no
+## shade of its own, never buried. Such a face is left out of the scene that shades (`shades`), so a
+## clump darkens neither itself nor the ground under it.
+##
 ## **A card never drives the sun split** (story 032 ruling 13). Each sample also keeps the `s` the
 ## solid faces alone would give it (`solid_share` per corner): the sun rays a card stopped are cast
 ## again against the solid scene. The sun split looks for its edges in that, so a leaf card's shadow
@@ -122,6 +128,8 @@ var _sky_local: PackedVector3Array = PackedVector3Array()
 var _sun_rays: PackedVector3Array = PackedVector3Array()
 ## Per vertex id: the samples worked there, each `[normal, sky, sun, s, buried]`.
 var _cache: Dictionary[int, Array] = {}
+# Per foot of a `foot_lit` face: the ground's sample there, as `_work` gives it.
+var _foot_cache: Dictionary[Vector3, Array] = {}
 ## Per face of `_solid`, in its order: the builder triangle's facing.
 var _scene_facing: PackedVector3Array = PackedVector3Array()
 ## The triangles, their builder triangles and the vertex count of the mesh the corner state is of.
@@ -170,9 +178,11 @@ func bounce_light() -> Color:
 
 
 ## Returns true when `shader` and `part` make a triangle that shades others in the bake: grounded,
-## not a sprite, not a mover's.
+## not a sprite, not a mover's, not a ground cover card lit from its foot (story 034 ruling 12).
 static func shades(triangle: BuilderTriangle, parts: Array[PlacePart]) -> bool:
 	if triangle.walked_only or not PlaceShaderTable.is_grounded(triangle.shader) or not triangle.offsets.is_empty():
+		return false
+	if triangle.foot_lit:
 		return false
 	if triangle.part >= 0 and triangle.part < parts.size() and parts[triangle.part].style == PlacePart.Style.MOVER:
 		return false
@@ -194,6 +204,7 @@ func set_scene(triangles: Array[BuilderTriangle], parts: Array[PlacePart]) -> vo
 	_scene = null
 	_solid = null
 	_cache.clear()
+	_foot_cache.clear()
 	if faces.is_empty():
 		return
 	_scene = TriangleMesh.new()
@@ -236,6 +247,13 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 			mesh.corner_share[i] = 0.0
 			mesh.corner_sky[i] = black
 			mesh.corner_sun[i] = black
+			continue
+		if tri.foot_lit:
+			var ground: Array = _foot_sample(tri.foot, tri.foot_facing)
+			mesh.corner_sky[i] = ground[1]
+			mesh.corner_sun[i] = ground[2]
+			mesh.corner_share[i] = ground[3]
+			solid_share[i] = ground[5]
 			continue
 		var v: int = mesh.corners[i]
 		var n: Vector3 = normal_at(triangles, at_vertex[v], mesh.sources[i / 3])
@@ -568,6 +586,23 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 	for sample: Array in _cache[v]:
 		if sample[0] == n:
 			return sample
+	var sample: Array = _work(p, n)
+	(_cache[v] as Array).append(sample)
+	return sample
+
+
+# The sample of the ground at `foot`, facing `facing` as the ground does there, that a `foot_lit`
+# face takes at every corner (story 034 ruling 12): worked once a foot. It is never called buried.
+func _foot_sample(foot: Vector3, facing: Vector3) -> Array:
+	if not _foot_cache.has(foot):
+		var sample: Array = _work(foot, facing)
+		sample[4] = false
+		_foot_cache[foot] = sample
+	return _foot_cache[foot]
+
+
+# Works the sample at `p` for normal `n`: `[n, sky, sun, s, buried, solid s]`.
+func _work(p: Vector3, n: Vector3) -> Array:
 	samples += 1
 	var origin: Vector3 = p + n * knobs.ray_lift
 	var reach: float = knobs.light_ray_length
@@ -612,9 +647,7 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 		sun_part = _scaled(sun_part, k)
 	_cast_from = origin
 	_cast_normal = n
-	var sample: Array = [n, sky_part, sun_part, s, is_buried(origin), solid_s]
-	(_cache[v] as Array).append(sample)
-	return sample
+	return [n, sky_part, sun_part, s, is_buried(origin), solid_s]
 
 
 # True when the segment from `from` to `to` hits a solid face (no card), either face. Counts a ray.

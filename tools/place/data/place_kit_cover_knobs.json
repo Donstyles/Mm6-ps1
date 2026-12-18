@@ -1,0 +1,74 @@
+{
+	"schema": 1,
+	"lines": {
+		"grass_slope_max": 35.0,
+		"reed_depth_max": 0.4,
+		"pad_depth_min": 0.3,
+		"pad_lift": 0.004,
+		"pad_level_within": 0.01,
+		"low_cover_height_max": 0.6
+	},
+	"grass_clump": {
+		"tile": "res://assets/art/world/foliage/grass_blades.png",
+		"overdraw_layers": "item",
+		"tile_cover": 0.2888,
+		"density_max": 1.2,
+		"cards_min": 2,
+		"cards_max": 3,
+		"height_min": 0.3,
+		"height_max": 0.6,
+		"width_per_height": 0.9,
+		"sink": 0.04
+	},
+	"flowers": {
+		"tile": "res://assets/art/world/foliage/flower_heads.png",
+		"overdraw_layers": "item",
+		"tile_cover": 0.2880,
+		"density_max": 1.5,
+		"cards_min": 1,
+		"cards_max": 2,
+		"height_min": 0.22,
+		"height_max": 0.36,
+		"width_per_height": 1.5,
+		"sink": 0.02
+	},
+	"reed_bed": {
+		"tile": "res://assets/art/world/foliage/reeds.png",
+		"overdraw_layers": "card",
+		"tile_cover": 0.4056,
+		"density_max": 0.8,
+		"cards_min": 2,
+		"cards_max": 2,
+		"height_min": 1.0,
+		"height_max": 1.8,
+		"width_per_height": 0.35,
+		"sink": 0.05
+	},
+	"bush": {
+		"tile": "res://assets/art/world/foliage/bush_leaves.png",
+		"tile_cover": 0.4858,
+		"mound_tile": "res://assets/art/world/foliage/bush_mound.png",
+		"overdraw_layers": "card",
+		"density_max": 0.04,
+		"cards_min": 2,
+		"cards_max": 3,
+		"height_min": 0.8,
+		"height_max": 1.3,
+		"width_per_height": 1.4,
+		"sink": 0.1,
+		"mound_sides": 6,
+		"mound_share": 0.6,
+		"shoulder_height": 0.55,
+		"shoulder_width": 0.7,
+		"card_width": 1.7,
+		"card_from": 0.04
+	},
+	"lily_pads": {
+		"tile": "res://assets/art/world/foliage/pad_top.png",
+		"density_max": 1.0,
+		"sides_min": 6,
+		"sides_max": 8,
+		"radius_min": 0.18,
+		"radius_max": 0.38
+	}
+}

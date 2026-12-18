@@ -21,6 +21,12 @@
 ## every field required, every number above 0. They are proposed and tuned from the first real
 ## place; counts block. `read_file` reads them; budgets made by `from_dict` alone carry none.
 ##
+## **Ground cover** (story 034 lead ruling 5). The file's `cover` object,
+## `{"<cover kind>": {"triangles": <whole number>, "cards": <whole number from 0>}}`, is the most one
+## item of a region may make (a clump, a reed stand, a bush, a pad); `PlaceGroundCover` holds each
+## item to it as it builds, by `cover_over`. A cover region is one plant by name and is not held to
+## `cards_per_plant_max`; its cards count toward `cards_per_cell_max` and the overdraw as any do.
+##
 ## **Trees** (story 032 lead ruling 2). A plant kind's `cards_per_plant_max` may be an object of
 ## whole numbers by size instead of one number (`{"small": 12, "medium": 24, "large": 40}`): a tree
 ## is budgeted, and opened in the builder, as `sized_kind(kind, size)`, `"broadleaf.small"`. Beside
@@ -52,6 +58,8 @@ var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}
 var _plant_cards: Dictionary[StringName, int] = {}
 var _tree_triangles: Dictionary[StringName, int] = {}
+var _cover_triangles: Dictionary[StringName, int] = {}
+var _cover_cards: Dictionary[StringName, int] = {}
 var _cards_per_cell_max: int = 0
 var _overdraw_depth_max: int = 0
 var _overdraw_rays: Vector2i = Vector2i.ZERO
@@ -194,6 +202,64 @@ func set_trees(trees: Variant, problems: PackedStringArray) -> bool:
 	return problems.size() == before
 
 
+## Returns true when `kind` is a ground cover kind (story 034): a region of many items under one
+## plant name, budgeted an item by the `cover` rows and not by `cards_per_plant_max`.
+func is_cover(kind: StringName) -> bool:
+	return _cover_cards.has(kind)
+
+
+## Returns the most cards one item of cover `kind` may make, or -1 when the kind has no row.
+func cover_cards_max(kind: StringName) -> int:
+	return _cover_cards.get(kind, -1)
+
+
+## Returns the most triangles one item of cover `kind` may make, cards among them, or -1 when the
+## kind has no row.
+func cover_triangles_max(kind: StringName) -> int:
+	return _cover_triangles.get(kind, -1)
+
+
+## Returns "" when one item of region `region_name` of cover `kind` made at most its row's `cards`
+## and `triangles`; otherwise the line that fails the bake, naming the region and the count.
+func cover_over(kind: StringName, region_name: StringName, cards: int, triangles: int) -> String:
+	if not is_cover(kind):
+		return "plant '%s': cover kind '%s' has no row in the budgets' 'cover'" % [region_name, kind]
+	if cards > _cover_cards[kind]:
+		return "plant '%s' (%s): an item of %d cards, over the kind's %d cards an item" % [region_name, kind, cards, _cover_cards[kind]]
+	if triangles > _cover_triangles[kind]:
+		return "plant '%s' (%s): an item of %d triangles, over the kind's %d triangles an item" % [region_name, kind, triangles,
+				_cover_triangles[kind]]
+	return ""
+
+
+## Reads the file's `cover` object into these budgets (story 034 ruling 5): each kind's `triangles`
+## (a whole number above 0) and `cards` (a whole number from 0) an item. Appends one line to
+## `problems` for each missing or bad field. Returns true when none was added.
+func set_cover(cover: Variant, problems: PackedStringArray) -> bool:
+	var before: int = problems.size()
+	if typeof(cover) != TYPE_DICTIONARY or (cover as Dictionary).is_empty():
+		problems.append("place_kit_budgets: no 'cover' object naming a kind")
+		return false
+	for kind: Variant in cover:
+		var row: Variant = (cover as Dictionary)[kind]
+		if typeof(row) != TYPE_DICTIONARY:
+			problems.append("place_kit_budgets: cover '%s' is not an object" % kind)
+			continue
+		var triangles: Variant = (row as Dictionary).get("triangles")
+		var cards: Variant = (row as Dictionary).get("cards")
+		if not _whole_above_zero(triangles):
+			problems.append("place_kit_budgets: cover '%s' 'triangles' is not a whole number above 0" % kind)
+		if not _whole_above_zero(cards) and not _is_zero(cards):
+			problems.append("place_kit_budgets: cover '%s' 'cards' is not a whole number from 0" % kind)
+		for key: Variant in row:
+			if not ["triangles", "cards"].has(str(key)):
+				problems.append("place_kit_budgets: cover '%s' '%s' is not a field" % [kind, key])
+		if problems.size() == before:
+			_cover_triangles[StringName(str(kind))] = int(triangles)
+			_cover_cards[StringName(str(kind))] = int(cards)
+	return problems.size() == before
+
+
 # Whether `value` is the number 0: a sized kind that carries no card at all (story 033's bare tree).
 static func _is_zero(value: Variant) -> bool:
 	return (typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT) and float(value) == 0.0
@@ -290,5 +356,7 @@ static func read_file(path: String, problems: PackedStringArray) -> PlaceKitBudg
 	if budgets == null or not budgets.set_plants((top as Dictionary).get("plants"), problems):
 		return null
 	if not budgets.set_trees((top as Dictionary).get("trees"), problems):
+		return null
+	if not budgets.set_cover((top as Dictionary).get("cover"), problems):
 		return null
 	return budgets
