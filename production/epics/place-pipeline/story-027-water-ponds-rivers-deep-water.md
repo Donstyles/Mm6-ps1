@@ -112,3 +112,12 @@ Baked water has never drawn. In a baked cell every corner of the water mesh has 
 6. **Evidence:** story 034's frame 02 is re-shot (`production/qa/evidence/place-pipeline-story-034-ground-cover/`), and one frame of `terrain_proving`'s pond and river goes in `production/qa/evidence/place-pipeline-story-027-water-shows/`. Read both.
 7. **The game.** Check that the place loader in `src/world` draws a baked cell's water as the rig does (it instantiates the same scene); say what you found.
 8. Signed stills are not expected to change (no signed still shows water). If one does, list it and leave it for the lead.
+
+### Lead rulings after the first hand-back (2026-12-18)
+
+Rulings 1 to 8 are met and accepted, the `floor_under_cover` change included. The lead read story 034's frame 02: water shows, but the surface is a square sheet that overhangs the bed onto the grass and hangs in the air where the ground falls away.
+
+9. **The surface is clipped to the shoreline.** `builder.water()` cuts its surface triangles on the line where depth is 0 (the ground's height equals the surface height, read from the same field the bed is cut on) and keeps only the wet side. Collision tops and edge walls of story 027 are not changed; if they depend on the uncut surface, keep the uncut one for collision and draw the cut one. No surface corner is left with depth under 0 beyond a weld tolerance; a test holds that on both proving places, seen failing on the uncut surface.
+10. **The shore fades in.** Cover at depth 0 is 0, rising to `water_alpha_shallow` at a new knob `water_alpha_shore_depth` (0.08 m), then the ramp as ruled. The clipped edge is then soft, not a line.
+11. **Lighter water.** The tile is redrawn a step lighter and a little bluer-grey (mean about 62, 78, 80), still muted, so open water reads as water under an overcast sky and not as a black sheet. The picture suite's checks are kept or tightened, not loosened.
+12. **Frames re-shot and read:** story 034's frame 02, and the two in `place-pipeline-story-027-water-shows/` with the river shot from a better eye (along the river, no rock face filling the frame).
