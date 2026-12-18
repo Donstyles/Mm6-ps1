@@ -93,3 +93,14 @@ From the references: tiled photo-style grass, dirt road, flagstone path, fallen 
 7. **Signed stills will change** on every place with terrain. That is expected. List each changed still with the count of changed pixels; the lead re-signs.
 8. **Evidence:** three retained 960x540 frames you have read yourself: a road across grass in `wood_proving` or `terrain_proving` showing the soft edge, a close view of one border, and one wider view with at least three kinds.
 9. **Bake time** of each place is reported before and after from the same `bake_all` run pair.
+
+## Lead rulings (2026-12-17, after the first hand-back)
+
+10. **The table moves** to `tools/place/data/place_ground_look.json`. Only the bake reads it, so it does not belong in the folder the Boot data catalog scans. This replaces the path in ruling 2 and in the Files list. The two failing catalog tests must pass again untouched.
+11. **Tint is dropped** from the table and its reader; the tiles carry their own colour.
+12. **Rows match kinds.** A row whose kind is not in `world_ground_kinds.json` is removed (`mud`, `fallen_leaves`); a test holds the two lists equal. Tiles no row uses are deleted with their drawing code, `dirt_path.png` included.
+13. **Ruling 6 is settled without extra vertices.** The fall is exact at corners and the drawn edge is soft; that is enough here. The narrow visible fade and the overlay-slot step are follow-ups for look story 063 or 064.
+14. **Tests still owed:** one that reads a baked cell of `wood_proving` and holds its `UV2` shares and the blend material's three textures and tile sizes; a clean mutation for the four-kinds test (it must fail on its assertion); and criterion 3 as a picture test of baked blended ground under the bake's light, whose new still the lead will read and sign. Each seen failing.
+15. **Say why no signed still changed**: name which places the signed stills show and whether any of them draws terrain.
+16. **Frame 03 is re-shot** in open light where three kinds meet (`terrain_proving` if `wood_proving` has no such place), and one frame of `terrain_proving` is added.
+17. **Bake seconds:** run `bake_all` twice after the last change and report both runs per place.
