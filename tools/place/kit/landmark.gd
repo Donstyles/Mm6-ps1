@@ -130,7 +130,7 @@ static func sight_fault(anchor_name: StringName, eye: Vector3, landmark_name: St
 		triangles: Array[BuilderTriangle], margin: float) -> String:
 	var top: Vector3 = top_of(outline)
 	var ray: Vector3 = top - eye
-	var reach: float = _entry(eye, ray, box_of(outline).grow(margin))
+	var reach: float = ray_entry(eye, ray, box_of(outline).grow(margin))
 	var low: Vector3 = eye.min(eye + ray * reach)
 	var high: Vector3 = eye.max(eye + ray * reach)
 	var first: float = INF
@@ -139,7 +139,7 @@ static func sight_fault(anchor_name: StringName, eye: Vector3, landmark_name: St
 				or maxf(t.a.z, maxf(t.b.z, t.c.z)) < low.z or minf(t.a.z, minf(t.b.z, t.c.z)) > high.z \
 				or maxf(t.a.y, maxf(t.b.y, t.c.y)) < low.y or minf(t.a.y, minf(t.b.y, t.c.y)) > high.y:
 			continue
-		var at: float = _crossing(eye, ray, t.a, t.b, t.c)
+		var at: float = ray_crossing(eye, ray, t.a, t.b, t.c)
 		if at > NEAR_EYE / maxf(ray.length(), 1e-6) and at < reach:
 			first = minf(first, at)
 	if first == INF:
@@ -264,7 +264,7 @@ static func stand_of(point: Vector3, triangles: Array[BuilderTriangle]) -> Vecto
 		if maxf(t.a.x, maxf(t.b.x, t.c.x)) < point.x or minf(t.a.x, minf(t.b.x, t.c.x)) > point.x \
 				or maxf(t.a.z, maxf(t.b.z, t.c.z)) < point.z or minf(t.a.z, minf(t.b.z, t.c.z)) > point.z:
 			continue
-		var at: float = _crossing(from, ray, t.a, t.b, t.c)
+		var at: float = ray_crossing(from, ray, t.a, t.b, t.c)
 		if at >= 0.0 and at <= 1.0:
 			first = minf(first, at)
 	return point if first == INF else from + ray * first
@@ -280,8 +280,9 @@ static func _plan_distance(corners: PackedVector3Array, plan: Rect2) -> float:
 	return least
 
 
-# The share of `ray` from `eye` at which it enters `box`; 1 when it never does, 0 when `eye` is inside.
-static func _entry(eye: Vector3, ray: Vector3, box: AABB) -> float:
+## Returns the share of `ray` from `eye` at which it enters `box`; 1 when it never does, 0 when `eye`
+## is inside. The overlook ray stops where it enters the landmark's own box (story 040 reads it too).
+static func ray_entry(eye: Vector3, ray: Vector3, box: AABB) -> float:
 	var enter: float = 0.0
 	var leave: float = 1.0
 	for axis: int in 3:
@@ -296,8 +297,9 @@ static func _entry(eye: Vector3, ray: Vector3, box: AABB) -> float:
 	return enter if enter <= leave else 1.0
 
 
-# The share of `ray` from `eye` at which it crosses triangle `a`, `b`, `c` (either face), or INF.
-static func _crossing(eye: Vector3, ray: Vector3, a: Vector3, b: Vector3, c: Vector3) -> float:
+## Returns the share of `ray` from `eye` at which it crosses triangle `a`, `b`, `c` (either face), or
+## INF: the overlook ray's own sum (story 040's composition checks cast the same ray).
+static func ray_crossing(eye: Vector3, ray: Vector3, a: Vector3, b: Vector3, c: Vector3) -> float:
 	var e1: Vector3 = b - a
 	var e2: Vector3 = c - a
 	var p: Vector3 = ray.cross(e2)

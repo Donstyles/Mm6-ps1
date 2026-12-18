@@ -33,6 +33,8 @@ const RUIN_PIECE: String = "terrain_proving/ruin"
 const RUIN_FORM: String = "terrain_proving_ruin"
 const FAR_KEEP: String = "far_keep"
 const OVERLOOK: String = "crest_overlook"
+## Story 040 ruling 6: the road the place script asks to lead the eye to the ruin.
+const ROAD: String = "track"
 ## Lead rulings 23 and 24: where the overlook stands in plan (x, z), the least a far form stands from
 ## it and from the cells, metres, and the least bearing between the two forms as it sees them, degrees.
 const OVERLOOK_PLAN: Vector2 = Vector2(64.0, 50.0)
@@ -173,6 +175,23 @@ func test_the_far_keep_stands_beyond_the_rim_in_the_far_scene_and_the_ruin_is_se
 	assert_true(report.contains("overlook '%s': landmark '%s' is in clear sight" % [OVERLOOK, RUIN]), "the crest sees the ruin")
 	assert_false(report.contains("from afar they read as one"), "the tower and the keep are not too alike")
 	assert_eq(manifest.rooms.size(), 1, "no far form made a room: the open air only")
+
+
+# Place pipeline story 040 (lead rulings 6 and 7): the proving ground asks the three composition
+# checks in their warning form, and the bake's report carries a line for each: the road's share
+# toward the ruin (it may warn), the four layers paler with distance, and the crest's clear sight.
+func test_the_report_carries_the_three_composition_lines_the_place_script_asked_for() -> void:
+	if _manifest() == null:
+		return
+	var report: String = FileAccess.get_file_as_string(_bake() + "/report.txt")
+	var lead: RegEx = RegEx.create_from_string(("composition: lead_path: road '%s' leads the eye to landmark '%s' at \\d+ of \\d+"
+			+ " samples, a share of \\d\\.\\d\\d \\(lead_share asks 0\\.70\\)") % [ROAD, RUIN])
+	assert_not_null(lead.search(report), "the road's share toward the ruin is reported")
+	assert_true(report.contains(("composition: paler_layers: each of 4 far layers is paler than the nearer one (mean haze luminance"
+			+ " in 255, nearest first: '%s' ") % NAMES[0]), "the four layers are paler with distance")
+	assert_true(report.contains("composition: clear_overlook: overlook '%s' has landmark '%s' in clear sight" % [OVERLOOK, RUIN]),
+			"the crest's sight of the ruin is clear")
+	assert_false(report.contains("composition: require_"), "every check is in its warning form")
 
 
 func test_no_cell_holds_or_reaches_for_a_far_layer() -> void:

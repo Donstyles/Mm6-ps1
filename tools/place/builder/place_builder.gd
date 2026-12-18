@@ -37,6 +37,12 @@ const WALKED_SHADER: StringName = &""
 ## Decision 12).
 const AXIS_TOLERANCE: float = 1e-4
 ## The warp noise's fractal layers (the look test's unsteady hand, ported as it was signed off).
+## The composition checks a script can ask for (story 040), as `compositions()` names them, and what
+## the name of a twin that fails the bake starts with.
+const LEAD_PATH: StringName = &"lead_path"
+const PALER_LAYERS: StringName = &"paler_layers"
+const CLEAR_OVERLOOK: StringName = &"clear_overlook"
+const REQUIRE: String = "require_"
 const WARP_OCTAVES: int = 3
 ## Each warp layer's step up in frequency.
 const WARP_LACUNARITY: float = 2.7
@@ -99,6 +105,9 @@ var _test_only: bool = false
 var _far_layers: Array[Dictionary] = []
 var _far_forms: Array[Dictionary] = []
 var _landmarks: Array[Dictionary] = []
+# Story 040: each road's centre line by name, and the composition checks the script asked for.
+var _road_lines: Dictionary[StringName, PackedVector3Array] = {}
+var _compositions: Array[Dictionary] = []
 var _mark_reader: Callable = Callable()
 # The zones and their boundaries (story 026), checked by the bake's `zones` step.
 var _zones: PlaceZones = PlaceZones.new()
@@ -876,6 +885,67 @@ func landmarks() -> Array[Dictionary]:
 	return _landmarks.duplicate(true)
 
 
+## Declares the centre line of road `road_name`, `points` in the place's space on the ground, for a
+## road `terrain` did not lay (a street of slabs, a stair); `terrain` declares each of its field's
+## roads itself. `lead_path` reads it (story 040). Refused: a name declared twice, under two points.
+func road_line(road_name: StringName, points: PackedVector3Array) -> void:
+	_begin(&"road_line")
+	if _road_lines.has(road_name):
+		_refuse("road '%s' is declared twice" % road_name)
+		return
+	if points.size() < 2:
+		_refuse("road '%s': %d points are not a line" % [road_name, points.size()])
+		return
+	_road_lines[road_name] = points.duplicate()
+
+
+## Returns each road's centre line by name: every `road_line`, and each road a `terrain` laid.
+func road_lines() -> Dictionary[StringName, PackedVector3Array]:
+	return _road_lines.duplicate(true)
+
+
+## Asks the bake to check that road `road_name` leads the eye to landmark `landmark_name` (story 040
+## ruling 3; `PlaceKitComposition`): walked toward the landmark, `lead_share` of its samples must
+## run within `lead_angle` of the landmark's bearing with its top in clear sight. A road that does
+## not is a warning in the bake report naming its longest stretch that does not.
+func lead_path(road_name: StringName, landmark_name: StringName) -> void:
+	_ask(LEAD_PATH, false, [road_name, landmark_name] as Array[StringName])
+
+
+## As `lead_path`, but a road that does not lead the eye fails the bake.
+func require_lead_path(road_name: StringName, landmark_name: StringName) -> void:
+	_ask(LEAD_PATH, true, [road_name, landmark_name] as Array[StringName])
+
+
+## Asks the bake to check that each of far layers `layer_names` is paler than the next nearer of
+## them (story 040 ruling 2). A layer that is not is a warning in the bake report naming both.
+func paler_layers(layer_names: Array[StringName]) -> void:
+	_ask(PALER_LAYERS, false, layer_names.duplicate())
+
+
+## As `paler_layers`, but a layer that is not paler than the nearer one fails the bake.
+func require_paler_layers(layer_names: Array[StringName]) -> void:
+	_ask(PALER_LAYERS, true, layer_names.duplicate())
+
+
+## Asks the bake to check that nothing stands between an eye over layout mark `anchor_name` and the
+## top of landmark `landmark_name` (story 040 rulings 2 and 4): story 038's overlook ray, from any
+## mark. A blocked sight is a warning in the bake report naming the piece that blocks it.
+func clear_overlook(anchor_name: StringName, landmark_name: StringName) -> void:
+	_ask(CLEAR_OVERLOOK, false, [anchor_name, landmark_name] as Array[StringName])
+
+
+## As `clear_overlook`, but a blocked sight fails the bake.
+func require_clear_overlook(anchor_name: StringName, landmark_name: StringName) -> void:
+	_ask(CLEAR_OVERLOOK, true, [anchor_name, landmark_name] as Array[StringName])
+
+
+## Returns the composition checks asked for, in call order: one dictionary each (`check`, one of
+## `LEAD_PATH`, `PALER_LAYERS` or `CLEAR_OVERLOOK`; `require`, true for a `require_` twin; `names`, what it named).
+func compositions() -> Array[Dictionary]:
+	return _compositions.duplicate(true)
+
+
 ## Declares the place a test place (story 090 lead ruling 3): the bake writes `test_only` into its
 ## manifest, and the catalogue's player-facing list skips it.
 func test_only() -> void:
@@ -1096,6 +1166,11 @@ func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightFie
 			add_problem("terrain #%d '%s': %s" % [_call_number, terrain_name, line])
 		for line: String in road.sun_warnings(sun_yaw):
 			add_warning("terrain #%d '%s': %s" % [_call_number, terrain_name, line])
+		var centre: PackedVector3Array = PackedVector3Array()
+		var plan: PackedVector2Array = road.sample_points()
+		for i: int in plan.size():
+			centre.append(Vector3(plan[i].x, road.profile_at(road.shape.length() * i / float(maxi(plan.size() - 1, 1))), plan[i].y))
+		_road_lines[road.shape.shape_name] = centre
 	var mesh: PlaceTerrainMesh = PlaceTerrainMesh.build(field, area, lines)
 	for line: String in mesh.problems:
 		_refuse("terrain '%s': %s" % [terrain_name, line])
@@ -1657,6 +1732,12 @@ static func point_text(point: Vector3) -> String:
 
 
 # --- inside -----------------------------------------------------------------------------------
+
+# Records composition check `check` on `names`, failing the bake when `require`.
+func _ask(check_name: StringName, require: bool, names: Array[StringName]) -> void:
+	_begin(StringName((REQUIRE if require else "") + String(check_name)))
+	_compositions.append({"check": check_name, "require": require, "names": names})
+
 
 func _begin(method: StringName) -> void:
 	_counts[method] = _counts.get(method, 0) + 1

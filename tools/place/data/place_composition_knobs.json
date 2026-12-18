@@ -1,0 +1,9 @@
+{
+	"schema": 1,
+	"knobs": {
+		"lead_angle": 35.0,
+		"lead_sample_metres": 4.0,
+		"lead_eye_height": 1.6,
+		"lead_share": 0.7
+	}
+}

@@ -10,6 +10,8 @@
 ## rim (the layout's `landmark` mark `ruin`), the far form of a keep beyond the rim 30 degrees or
 ## more of bearing from it, and an `overlook` mark on the ridge's crest that must see the tower.
 ## (Story 032's stand of trees grew here until story 033 moved it to `wood_proving`.)
+## Story 040 asks three composition checks of it, warnings only: the road leading the eye to the
+## ruin, the far layers paler with distance, and the crest's clear sight of the ruin.
 ## Its look is not judged. It declares itself `test_only`, so the player-facing catalogue never offers it.
 ##
 ## Its shapes are lines and a mark in `assets/places/terrain_proving/layout.tscn`, with their
@@ -73,6 +75,13 @@ const TWIN_FOOTPRINT: Vector2 = Vector2(16.0, 14.0)
 const TWIN_FLOORS: int = 4
 const TWIN_PROFILE: String = "stepped"
 
+## The composition checks the script asks for (story 040 ruling 6), each in its warning form so the
+## place bakes whatever they say: the layout's road toward the ruin, the four far layers each paler
+## than the nearer, and the crest's overlook in clear sight of the ruin.
+const ROAD: StringName = &"track"
+const RUIN: StringName = &"ruin"
+const OVERLOOK: StringName = &"crest_overlook"
+
 
 ## The field the script laid, kept for tests.
 var field: PlaceHeightField = null
@@ -119,6 +128,12 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	for row: Array in FAR_LAYERS:
 		builder.far_layer(row[0], row[1], row[2], row[3], {"from": VISTA, "toward": Vector3.RIGHT})
 	_landmarks(builder, layout, budgets)
+	var layer_names: Array[StringName] = []
+	for row: Array in FAR_LAYERS:
+		layer_names.append(row[0])
+	builder.lead_path(ROAD, RUIN)
+	builder.paler_layers(layer_names)
+	builder.clear_overlook(OVERLOOK, RUIN)
 
 
 # Declares the tower at each `landmark` mark of the layout, its foot at the mark, and the far keep

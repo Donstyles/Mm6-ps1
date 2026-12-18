@@ -59,6 +59,26 @@ class StepBuild:
 			context.report.warn("landmark: %s" % line)
 		for line: String in landmark_notes:
 			context.report.note(line)
+		var given: PlaceKitComposition.Given = PlaceKitComposition.Given.new()
+		given.roads = builder.road_lines()
+		given.marks = layout.marks()
+		given.landmarks = builder.landmarks()
+		given.forms = builder.far_forms()
+		given.far_layers = builder.far_layers()
+		given.triangles = builder.triangles()
+		given.plant_names = builder.plant_names()
+		for info: PlacePart in builder.parts():
+			given.part_ids.append(info.id)
+		given.haze = context.haze_preset.figures if context.haze_preset != null else PlaceManifestWriter.stand_in_haze()
+		given.middle = PlaceKitComposition.middle_of(given.triangles)
+		var composition_warnings: PackedStringArray = PackedStringArray()
+		var composition_notes: PackedStringArray = PackedStringArray()
+		for line: String in PlaceKitComposition.check(builder.compositions(), given, composition_warnings, composition_notes):
+			context.report.fail("composition: %s" % line)
+		for line: String in composition_warnings:
+			context.report.warn("composition: %s" % line)
+		for line: String in composition_notes:
+			context.report.note("composition: %s" % line)
 		for line: String in layout.errors():
 			context.report.fail("layout: %s" % line)
 		if String(layout.place_name()) != context.place_name and layout.errors().is_empty():

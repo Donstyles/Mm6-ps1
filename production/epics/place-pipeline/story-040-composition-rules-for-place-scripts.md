@@ -1,13 +1,13 @@
 # Story 040: A place script can require that a path leads the eye to a landmark and that each layer of distance is paler, and the bake checks both
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,9 +34,9 @@ Shared by the owner's references: the path leads the eye to a far tower, shrine 
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a road whose tangent is within `lead_angle` (35 degrees) of the landmark's bearing at 70 percent or more of its samples and from which the landmark is visible there, **THEN** `lead_path` passes; a road turning away fails or warns naming the stretch.
-- [ ] **GIVEN** layers where one is darker than a nearer one, **THEN** `paler_layers` names it.
-- [ ] **GIVEN** a tree on the line from an overlook to a landmark's top, **THEN** `clear_overlook` names the tree.
+- [x] **GIVEN** a road whose tangent is within `lead_angle` (35 degrees) of the landmark's bearing at 70 percent or more of its samples and from which the landmark is visible there, **THEN** `lead_path` passes; a road turning away fails or warns naming the stretch.
+- [x] **GIVEN** layers where one is darker than a nearer one, **THEN** `paler_layers` names it.
+- [x] **GIVEN** a tree on the line from an overlook to a landmark's top, **THEN** `clear_overlook` names the tree.
 
 ---
 
@@ -70,7 +70,7 @@ Shared by the owner's references: the path leads the eye to a far tower, shrine 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_composition_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4543 tests)
 
 ---
 
@@ -90,3 +90,10 @@ Shared by the owner's references: the path leads the eye to a far tower, shrine 
 6. **Proving ground.** `terrain_proving` is at its bake cap and gets nothing new but calls: `lead_path` for its road toward the ruin (report the share it scores; it may warn), `paler_layers` on its four layers, `clear_overlook` from `crest_overlook` to the ruin. All three in the warning form, so the place bakes whatever they say. The report lines go in the hand-back.
 7. **Tests:** `tests/unit/places/kit_composition_test.gd` on fixtures: a straight road at a landmark passes, a road turning away is named by its stretch, a hill between hides it, a darker far layer is named, a tree on the line is named by its piece name, each `require_` form fails where the plain form warns. One integration test asserts `terrain_proving`'s report carries the three lines.
 8. **Evidence:** none to shoot; the checks change no picture. Type is Logic.
+
+## Lead rulings (2026-12-18, closing)
+
+9. **Rulings 1 to 8 are met.** `terrain_proving` reports: its track leads the eye to the ruin at 19 of 29 samples (0.66 against 0.70, a warning; the ridge hides the ruin from 12 m to 44 m along it), its four layers each paler than the nearer, and the ruin in clear sight from `crest_overlook`.
+10. **Accepted readings:** one blocking box per card or sprite call; terrain named by its call label; an asking that names something the place lacks fails the bake in both forms; `road_line(name, points)` for roads the terrain did not lay.
+11. **Follow-ups:** `paler_layers` for a layer with no `from` measures from the laid triangles' box, not the cells'; a unit test that `terrain` records its roads; terrain pieces carrying a name so a blocker reads better than `terrain #1`.
+12. **Done.** 4543 tests.
