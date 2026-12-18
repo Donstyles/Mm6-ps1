@@ -3,6 +3,12 @@
 	"door": {"width": 1.2, "height": 2.3},
 	"stair": {"riser": 0.18, "tread": 0.32},
 	"fence": {"height": 1.1},
-	"cart": {"length": 3.0},
-	"well": {"ring_width": 1.4}
+	"cart": {"length": 3.0, "bed_width": 1.4, "wheel_width": 1.1},
+	"well": {"ring_width": 1.4, "ring_height": 0.9},
+	"crate": {"edge": 0.8},
+	"shrine": {"niche_width": 0.9, "niche_height": 1.4},
+	"notes": {
+		"door": "The table's door, 1.2 by 2.3 m, is the kingdom's figure for new work. The house kit's wall opening is 1.0 by 2.1 m and the mechanism door's is about 1.24 by 2.15 m outside; neither is the table's. The house and mechanism kits predate the table, and moving them to it is a follow-up that will change gate_court's signed stills (story 036 lead ruling 11).",
+		"stair": "The table's 0.32 m tread is the indoor stair. The stair kit's 0.5 m going is the walked going of a broad outdoor stair (place_kit_stair_knobs.json); the difference is deliberate (story 036 lead ruling 2)."
+	}
 }

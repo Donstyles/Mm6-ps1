@@ -1,13 +1,13 @@
 # Story 036: Carts, wells, crates and shrine niches are built at the kingdom's fixed scale-giver sizes, never scaled to suit a view
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,9 +34,9 @@ The art bible fixes the door, stair, fence, cart and well at one size kingdom-wi
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the scale-giver table, **THEN** every prop reads its dimensions from it and a script that passes a scale to a scale-giver is refused.
-- [ ] **GIVEN** a well, **THEN** it has a shaft 3 m deep cut into the ground with water at its foot (deep water kind) and a ring that collides.
-- [ ] **GIVEN** a stack of crates and a cart, **THEN** they collide on both faces, within budget; a shrine's niche is built at its mark with the id on the mark.
+- [x] **GIVEN** the scale-giver table, **THEN** every prop reads its dimensions from it and a script that passes a scale to a scale-giver is refused.
+- [x] **GIVEN** a well, **THEN** it has a shaft 3 m deep cut into the ground with water at its foot (deep water kind) and a ring that collides.
+- [x] **GIVEN** a stack of crates and a cart, **THEN** they collide on both faces, within budget; a shrine's niche is built at its mark with the id on the mark.
 
 ---
 
@@ -71,7 +71,7 @@ The art bible fixes the door, stair, fence, cart and well at one size kingdom-wi
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_props_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4470 tests, 2026-12-18)
 
 ---
 
@@ -102,3 +102,9 @@ The first builder wrote the whole story but ran none of it (Godot was held by a 
 12. **The terrain hole by clipping is accepted** in principle (triangles are 2 m and the shaft 0.9 m). It must leave no open edge, sliver or T-junction the bake's checks object to; if the open-edge or light step objects, fix the hole, not the check.
 13. **Ruling 9 means the baked place.** The integration test reads the baked output for the well's shaft depth and water kind and for the cart's and crates' collision (baked collision shapes or a ray against the baked collision), not the script's triangles alone.
 14. **Engine calls** used by `terrain_hole` (`Geometry2D.clip_polygons`, `intersect_polygons`, `triangulate_polygon`, `convex_hull`, `Geometry3D.get_triangle_barycentric_coords`, `point_is_inside_triangle`) are checked by running them; a call that does not exist in 4.7.2 is replaced.
+
+## Lead rulings (2026-12-18, at close)
+
+15. **Accepted.** Rulings 1 to 14 are met. The draft's faults (hole rim not welding, marks with no role, a wrong wheel measure in the test, the test reading the script and not the bake) were fixed by the second builder. The lead read frames 01 and 03.
+16. **The well's water is black at its foot and that is accepted.** Three metres down a 0.9 m shaft is dark; the water is there for collision and kind.
+17. **Follow-ups:** the shrine placement's transform keeps the mark's height, not the ground's; the well's ring is one plain drum with no separate stones, and the crates are near-black in shade (look story 064); moving the house and mechanism doors to the table's door; the cart's shafts and tyres do not read at distance.

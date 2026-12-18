@@ -1219,6 +1219,151 @@ func water(shader: StringName, water_name: StringName, field: PlaceHeightField) 
 	return made
 
 
+## Lays a small pool of deep water (place pipeline story 036 lead ruling 4: a well's foot): a fan
+## of `rim` (three points or more at the surface's height, a convex outline) about its middle,
+## `depth` metres of water under every corner, the faces `water` lays: drawn with `shader` in the
+## current room and tile (`WATER_TILE` when there is none), solid with ground kind `deep_water`
+## and carrying their depth, by which the bake lights and covers them. No edge line is kept: what
+## stands round the pool (a well's ring) keeps a walker out. `knobs` are the terrain's, by which
+## the cell writer covers water. Refused: a rim under three points, a depth of 0 or less, no
+## knobs, or no `deep_water` ground kind. Returns how many triangles it made.
+func pool(shader: StringName, pool_name: StringName, rim: PackedVector3Array, depth: float,
+		knobs: PlaceTerrainKnobs) -> int:
+	_begin(&"pool")
+	if not _shader_ok(shader):
+		return 0
+	if rim.size() < 3 or depth <= 0.0 or knobs == null or not _ground_kinds.has(PlaceTerrainWater.DEEP):
+		_refuse("pool '%s': it needs a rim of three points, a depth, the terrain's knobs and ground kind '%s'"
+				% [pool_name, PlaceTerrainWater.DEEP])
+		return 0
+	_water_knobs = knobs
+	var was: StringName = _ground
+	var was_tile: String = _tile
+	if _tile.is_empty():
+		_tile = WATER_TILE
+	_ground = PlaceTerrainWater.DEEP
+	var middle: Vector3 = Vector3.ZERO
+	for p: Vector3 in rim:
+		middle += p / float(rim.size())
+	var made: int = 0
+	for k: int in rim.size():
+		if _tri(shader, middle, rim[k], rim[(k + 1) % rim.size()], Vector3.UP, true) == 0:
+			continue
+		made += 1
+		_triangles[_triangles.size() - 1].depths = PackedFloat32Array([depth, depth, depth])
+	_ground = was
+	_tile = was_tile
+	return made
+
+
+## Cuts a hole through the terrain laid so far (place pipeline story 036 lead ruling 4: a well's
+## shaft): `outline` is a convex outline in plan (x, z), three points or more. Every triangle
+## `terrain` laid that the outline overlaps is replaced by what of it lies outside, on its own
+## plane, with its own kind, tiles and blend (its shares carried to the new corners), so the
+## ground's look, collision and navigation all end at the hole's rim. A triangle is cut only where
+## the outline crosses it, so no neighbour is left with a corner on its edge; one that holds the
+## outline's middle is first cut in three about it. Call it before anything reads the ground
+## (`PlaceCoverGround`). Refused: a bad outline, or no terrain under it. Returns how many terrain
+## triangles it cut or dropped.
+func terrain_hole(hole_name: StringName, outline: PackedVector2Array) -> int:
+	_begin(&"terrain_hole")
+	if outline.size() < 3 or Geometry2D.convex_hull(outline).size() != outline.size() + 1:
+		_refuse("terrain hole '%s': its outline is not a convex outline of three points or more" % hole_name)
+		return 0
+	var middle: Vector2 = Vector2.ZERO
+	var box: Rect2 = Rect2(outline[0], Vector2.ZERO)
+	for p: Vector2 in outline:
+		middle += p / float(outline.size())
+		box = box.expand(p)
+	var kept: Array[BuilderTriangle] = []
+	var cut: int = 0
+	for t: BuilderTriangle in _triangles:
+		var plan: PackedVector2Array = PackedVector2Array([Vector2(t.a.x, t.a.z), Vector2(t.b.x, t.b.z), Vector2(t.c.x, t.c.z)])
+		var own: Rect2 = Rect2(plan[0], Vector2.ZERO).expand(plan[1]).expand(plan[2])
+		if t.call_name != &"terrain" or not own.intersects(box, true) or Geometry2D.intersect_polygons(plan, outline).is_empty():
+			kept.append(t)
+			continue
+		cut += 1
+		var sources: Array[PackedVector2Array] = [plan]
+		if Geometry2D.point_is_inside_triangle(middle, plan[0], plan[1], plan[2]):
+			sources = [PackedVector2Array([plan[0], plan[1], middle]), PackedVector2Array([plan[1], plan[2], middle]),
+					PackedVector2Array([plan[2], plan[0], middle])]
+		for source: PackedVector2Array in sources:
+			for piece: PackedVector2Array in Geometry2D.clip_polygons(source, outline):
+				if Geometry2D.is_polygon_clockwise(piece) != Geometry2D.is_polygon_clockwise(source):
+					continue
+				var corners: PackedInt32Array = Geometry2D.triangulate_polygon(piece)
+				for n: int in corners.size() / 3:
+					var part_of: BuilderTriangle = _hole_piece(t, plan, outline, piece[corners[n * 3]],
+							piece[corners[n * 3 + 1]], piece[corners[n * 3 + 2]])
+					if part_of != null:
+						kept.append(part_of)
+	if cut == 0:
+		_refuse("terrain hole '%s': no terrain lies under it" % hole_name)
+		return 0
+	_triangles = kept
+	return cut
+
+
+# Returns the piece of terrain triangle `t` (in plan, `plan`) over the plan triangle p, q, r: on
+# `t`'s plane, facing as it does, with its look and its shares at the new corners; null for a piece
+# with no area. A corner within `CUT_WELD` of one of `t`'s or of `outline`'s is set on it.
+func _hole_piece(t: BuilderTriangle, plan: PackedVector2Array, outline: PackedVector2Array, p: Vector2, q: Vector2,
+		r: Vector2) -> BuilderTriangle:
+	var piece: BuilderTriangle = BuilderTriangle.new()
+	var corners: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var weights: PackedVector2Array = PackedVector2Array()
+	for at: Vector2 in [p, q, r]:
+		var point: Vector2 = at
+		for near: Vector2 in outline:
+			if near.distance_to(at) < CUT_WELD:
+				point = near
+		for near: Vector2 in plan:
+			if near.distance_to(at) < CUT_WELD:
+				point = near
+		var share: Vector3 = Geometry3D.get_triangle_barycentric_coords(Vector3(point.x, 0.0, point.y),
+				Vector3(plan[0].x, 0.0, plan[0].y), Vector3(plan[1].x, 0.0, plan[1].y), Vector3(plan[2].x, 0.0, plan[2].y))
+		# The height is the triangle's own there; the plan point is kept exact, so the rim's corners
+		# are the outline's own and what lines the hole welds to them.
+		corners.append(Vector3(point.x, t.a.y * share.x + t.b.y * share.y + t.c.y * share.z, point.y))
+		uvs.append(t.uvs[0] * share.x + t.uvs[1] * share.y + t.uvs[2] * share.z)
+		if t.weights.size() == 3:
+			weights.append(t.weights[0] * share.x + t.weights[1] * share.y + t.weights[2] * share.z)
+	if (corners[2] - corners[0]).cross(corners[1] - corners[0]).dot(t.facing()) < 0.0:
+		var held: Vector3 = corners[1]
+		corners[1] = corners[2]
+		corners[2] = held
+		var held_uv: Vector2 = uvs[1]
+		uvs[1] = uvs[2]
+		uvs[2] = held_uv
+		if weights.size() == 3:
+			var held_weight: Vector2 = weights[1]
+			weights[1] = weights[2]
+			weights[2] = held_weight
+	piece.a = corners[0]
+	piece.b = corners[1]
+	piece.c = corners[2]
+	if (piece.c - piece.a).cross(piece.b - piece.a).length_squared() < 1e-12:
+		return null
+	piece.uvs = uvs
+	piece.weights = weights
+	piece.room = t.room
+	piece.shader = t.shader
+	piece.ground_kind = t.ground_kind
+	piece.tile = t.tile
+	piece.blend_kinds = t.blend_kinds
+	piece.blend_tiles = t.blend_tiles
+	piece.blend_metres = t.blend_metres
+	piece.part = t.part
+	piece.plant = t.plant
+	piece.solid = t.solid
+	piece.smooth_group = t.smooth_group
+	piece.call_name = t.call_name
+	piece.call_number = t.call_number
+	return piece
+
+
 ## Returns the deep water's edge line laid by `water`: stretches at the surface, two points each.
 func water_edges() -> PackedVector3Array:
 	return _water_edges

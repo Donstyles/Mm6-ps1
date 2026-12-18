@@ -1,6 +1,7 @@
 ## The figures of the kit's small props (place pipeline story 035 lead ruling 5), read from
 ## `tools/place/data/place_kit_prop_knobs.json` by `read_file`: the post-and-rail fence and the
-## headstone with its three styles. A bake tool's data, never read at Boot. A fence's height is not
+## headstone with its three styles, and story 036's crate, cart, well and shrine pier (what the
+## scale-giver table does not fix of them). A bake tool's data, never read at Boot. A fence's height is not
 ## here: it is a scale-giver (`PlaceScaleGivers`).
 ##
 ## The file is `{"schema": 1, "<section>": {...}}`, one object for each of `SECTIONS`, each one
@@ -27,10 +28,15 @@ const HEADSTONE: StringName = &"headstone"
 const SLAB: StringName = &"headstone_slab"
 const CROSS: StringName = &"headstone_cross"
 const BLOCK: StringName = &"headstone_block"
-const SECTIONS: Array[StringName] = [FENCE, HEADSTONE, SLAB, CROSS, BLOCK]
+const CRATE: StringName = &"crate"
+const CART: StringName = &"cart"
+const WELL: StringName = &"well"
+const SHRINE: StringName = &"shrine"
+const SECTIONS: Array[StringName] = [FENCE, HEADSTONE, SLAB, CROSS, BLOCK, CRATE, CART, WELL, SHRINE]
 ## Each section's texture fields and number fields.
 const PATHS: Dictionary[StringName, Array] = {
 	FENCE: ["tile"], HEADSTONE: ["tile"], SLAB: [], CROSS: [], BLOCK: [],
+	CRATE: ["tile"], CART: ["tile", "iron_tile"], WELL: ["tile"], SHRINE: ["tile"],
 }
 const NUMBERS: Dictionary[StringName, Array] = {
 	FENCE: ["post_spacing", "post_lean_max", "post_width", "post_taper", "post_sink", "rail_height", "rail_thick",
@@ -39,11 +45,16 @@ const NUMBERS: Dictionary[StringName, Array] = {
 	SLAB: ["width", "height", "thick", "arc_segments"],
 	CROSS: ["width", "height", "thick", "bar_at", "bar_height", "bar_thick_share"],
 	BLOCK: ["width", "height", "thick", "bevel"],
+	CRATE: ["turn_max", "shift_max", "gap", "sink"],
+	CART: ["bed_length", "bed_thick", "board_height", "board_thick", "shaft_thick", "axle_thick", "axle_over",
+			"wheel_thick", "wheel_sides", "wheel_sink", "shaft_tip_max"],
+	WELL: ["sides", "stone_thick", "shaft_depth", "water_depth", "row_height", "sink", "knock"],
+	SHRINE: ["pier_width", "pier_depth", "sill", "over", "recess", "arc_segments", "cap_over", "cap_thick", "sink"],
 }
 ## The numbers that are shares, at most 1.
 const SHARES: Array[String] = ["post_taper", "rail_low_share", "hang_chance", "bar_at", "bar_thick_share"]
 ## The numbers that are whole.
-const WHOLE: Array[String] = ["arc_segments"]
+const WHOLE: Array[String] = ["arc_segments", "sides", "wheel_sides"]
 ## A lean, degrees, is under this.
 const LEAN_UNDER: float = 45.0
 
@@ -159,5 +170,13 @@ func _rules(problems: PackedStringArray) -> void:
 		problems.append("%s fence 'post_spacing' less 'post_width' is %s, outside 'gap_min' to 'gap_max'" % [head, clear])
 	if f.n(&"rail_top_drop") < f.n(&"rail_height") * 0.5:
 		problems.append("%s fence 'rail_top_drop' is under half 'rail_height': the upper rail stands over the post" % head)
+	if rows[WELL].n(&"sides") < 6.0 or rows[CART].n(&"wheel_sides") < 6.0:
+		problems.append("%s well 'sides' and cart 'wheel_sides' are 6 or more" % head)
+	if rows[WELL].n(&"water_depth") >= rows[WELL].n(&"shaft_depth"):
+		problems.append("%s well 'water_depth' is not under 'shaft_depth'" % head)
+	if rows[SHRINE].n(&"recess") >= rows[SHRINE].n(&"pier_depth"):
+		problems.append("%s shrine 'recess' is not under 'pier_depth'" % head)
+	if rows[SHRINE].n(&"arc_segments") < 2.0:
+		problems.append("%s shrine 'arc_segments' is 2 or more" % head)
 	if rows[SLAB].n(&"arc_segments") < 2.0:
 		problems.append("%s headstone_slab 'arc_segments' is 2 or more" % head)

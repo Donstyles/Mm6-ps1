@@ -1,5 +1,7 @@
 ## The contract every architecture kit piece is built through (place pipeline story 041):
-## `build(builder, frame, params, detail, piece_name)`. A piece is laid by the place builder's own
+## `build(builder, frame, params, detail, piece_name)`. A scale-giver (`scale_giver()`) handed a
+## `scale`, `size`, `width`, `height` or `length` is refused by name and nothing of it is built
+## (story 036 lead ruling 3). A piece is laid by the place builder's own
 ## shape calls (story 003), never by writing triangles round it (lead ruling 3); its chance comes
 ## from `builder.seed_for` on names under `piece_name`. After it is built, its triangles are held to
 ## its kind's budget (`PlaceKitBudgets`, `place_kit_budgets.json`) at NEAR detail; a piece over it adds a
@@ -26,6 +28,13 @@ enum Detail { NEAR, FAR }
 ## The shader a piece draws with when `params` names none (ADR-0002's baked environment shader).
 const DEFAULT_SHADER: StringName = &"spatial_env_baked"
 
+## The scale-givers built by the kit (art bible Section 6; story 036 lead ruling 3), and the
+## parameters none of them takes: each is built at the kingdom's one size.
+const SCALE_GIVERS: Array[StringName] = [&"cart", &"well", &"crate", &"shrine", &"fence"]
+const SCALE_PARAMS: Array[String] = ["scale", "size", "width", "height", "length"]
+## What a refusal says of the piece.
+const SCALE_REFUSAL: String = "a scale-giver is built at the kingdom's size"
+
 var _budgets: PlaceKitBudgets = null
 var _last_count: int = 0
 
@@ -39,6 +48,11 @@ func _init(budgets: PlaceKitBudgets) -> void:
 ## `detail`; then holds it to its budget at NEAR. Returns how many triangles it made.
 func build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detail: Detail,
 		piece_name: StringName) -> int:
+	var refusal: String = scale_refusal(scale_giver(), piece_name, params)
+	if refusal != "":
+		builder.add_problem(refusal)
+		_last_count = 0
+		return 0
 	var made: int = _build(builder, frame, params, detail, piece_name)
 	_last_count = made
 	if detail == Detail.NEAR and made > 0:
@@ -46,6 +60,25 @@ func build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detail
 		if line != "":
 			builder.add_problem(line)
 	return made
+
+
+## Returns "" when `params` may be handed to scale-giver `giver` (or `giver` is none of
+## `SCALE_GIVERS`); otherwise the line that refuses piece `piece_name`, naming the giver and the
+## first of `SCALE_PARAMS` it was handed. The fence, which is not built through `build`, is checked
+## by the same call on its line's settings.
+static func scale_refusal(giver: StringName, piece_name: StringName, params: Dictionary) -> String:
+	if not SCALE_GIVERS.has(giver):
+		return ""
+	for key: String in SCALE_PARAMS:
+		if params.has(key) or params.has(StringName(key)):
+			return "kit %s '%s': it takes no '%s'; %s" % [giver, piece_name, key, SCALE_REFUSAL]
+	return ""
+
+
+## Returns which of `SCALE_GIVERS` the piece is, or `&""` for a piece that is none. Each
+## scale-giver says its own.
+func scale_giver() -> StringName:
+	return &""
 
 
 ## Returns the triangles the last `build` made.

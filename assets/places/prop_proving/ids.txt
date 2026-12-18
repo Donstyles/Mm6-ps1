@@ -1,0 +1,2 @@
+prop_proving/arrival/start live arrival
+prop_proving/shrine/wayside live shrine

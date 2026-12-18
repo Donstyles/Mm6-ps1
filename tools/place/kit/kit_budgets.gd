@@ -53,7 +53,8 @@ const KINDS: Array[StringName] = [&"wall", &"arch", &"column", &"stair_step", &"
 		&"rampart", &"small_house", &"medium_house", &"large_house", &"bridge_arch_span", &"rope_bridge", &"arcade", &"landing", &"terrace",
 		&"gate_frame", &"gate_lattice", &"portcullis", &"drawbridge", &"terrain_cell", &"rock_mass",
 		&"cliff_face", &"lift", &"door", &"rotating_bridge", &"plate", &"lever", &"counterweight",
-		&"fence_post", &"fence_rail", &"headstone"]
+		&"fence_post", &"fence_rail", &"headstone",
+		&"crate", &"crate_stack", &"cart", &"well", &"shrine"]
 
 var _triangles: Dictionary[StringName, float] = {}
 var _per: Dictionary[StringName, StringName] = {}

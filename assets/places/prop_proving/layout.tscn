@@ -1,0 +1,151 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_proot"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_pknob"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_pmark"]
+[ext_resource type="Script" path="res://tools/place/layout/place_line.gd" id="4_pline"]
+
+[sub_resource type="Resource" id="Resource_sunyaw"]
+script = ExtResource("2_pknob")
+name = &"sun_yaw"
+value = 135.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_sunpitch"]
+script = ExtResource("2_pknob")
+name = &"sun_pitch"
+value = 30.0
+min_value = 5.0
+max_value = 90.0
+
+[sub_resource type="Curve3D" id="Curve3D_north_swell"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 6, 0, 22, 0, 0, 0, 0, 0, 0, 58, 0, 24),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_south_swell"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 6, 0, 43, 0, 0, 0, 0, 0, 0, 58, 0, 41),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_yard"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 25, 0, 32, 0, 0, 0, 0, 0, 0, 41, 0, 32),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_yard_fence"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 24, 0, 26, 0, 0, 0, 0, 0, 0, 33.6, 0, 26),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="layout" type="Node3D"]
+script = ExtResource("1_proot")
+place_name = &"prop_proving"
+place_seed = 3636
+knobs = Array[ExtResource("2_pknob")]([SubResource("Resource_sunyaw"), SubResource("Resource_sunpitch")])
+
+[node name="north_swell" type="Path3D" parent="."]
+editor_description = "A low swell west to east along the north: 0.6 m high and 14 m wide."
+curve = SubResource("Curve3D_north_swell")
+script = ExtResource("4_pline")
+metadata/shape = "ridge"
+metadata/width = 14.0
+metadata/height = 0.6
+metadata/falloff = 1.0
+
+[node name="south_swell" type="Path3D" parent="."]
+editor_description = "A lower swell west to east along the south: 0.4 m high and 12 m wide."
+curve = SubResource("Curve3D_south_swell")
+script = ExtResource("4_pline")
+metadata/shape = "ridge"
+metadata/width = 12.0
+metadata/height = 0.4
+metadata/falloff = 1.0
+
+[node name="yard" type="Path3D" parent="."]
+editor_description = "The dirt yard: 16 m west to east and 8 m wide."
+curve = SubResource("Curve3D_yard")
+script = ExtResource("4_pline")
+metadata/shape = "road"
+metadata/width = 8.0
+metadata/ground = "dirt_road"
+
+[node name="yard_fence" type="Path3D" parent="."]
+editor_description = "A short whole fence north of the yard, for scale: 9.6 m."
+curve = SubResource("Curve3D_yard_fence")
+script = ExtResource("4_pline")
+metadata/fence = "post_and_rail"
+
+[node name="arrival" type="Marker3D" parent="."]
+editor_description = "Where a test arrives: the yard's west end, looking east."
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 23, 0, 32)
+script = ExtResource("3_pmark")
+id = "prop_proving/arrival/start"
+kind = &"arrival"
+
+[node name="wayside" type="Marker3D" parent="."]
+editor_description = "A shrine pier south of the yard, its niche opening north. The mark carries the shrine's id; the figure is Figures'."
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 27, 0, 37.2)
+script = ExtResource("3_pmark")
+snap = false
+id = "prop_proving/shrine/wayside"
+kind = &"shrine"
+metadata/prop = "shrine"
+
+[node name="yard_well" type="Marker3D" parent="."]
+editor_description = "The well, in the yard's middle."
+transform = Transform3D(1.000000, 0, -0.000000, 0, 1, 0, 0.000000, 0, 1.000000, 32, 0, 30.5)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/prop = "well"
+
+[node name="whole_cart" type="Marker3D" parent="."]
+editor_description = "A whole cart behind the well, its shafts toward the north-east."
+transform = Transform3D(0.906308, 0, 0.422618, 0, 1, 0, -0.422618, 0, 0.906308, 36.5, 0, 27.2)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/prop = "cart"
+
+[node name="broken_cart" type="Marker3D" parent="."]
+editor_description = "A broken cart at the yard's east end."
+transform = Transform3D(-0.766044, 0, -0.642788, 0, 1, 0, 0.642788, 0, -0.766044, 41, 0, 35.5)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/prop = "cart"
+metadata/broken = true
+
+[node name="crates_a" type="Marker3D" parent="."]
+editor_description = "A crate stack beside the shrine pier."
+transform = Transform3D(0.984808, 0, -0.173648, 0, 1, 0, 0.173648, 0, 0.984808, 28.9, 0, 37.0)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/prop = "crate"
+metadata/count = 3
+
+[node name="crates_b" type="Marker3D" parent="."]
+editor_description = "A crate stack the other side of the pier."
+transform = Transform3D(0.939693, 0, 0.342020, 0, 1, 0, -0.342020, 0, 0.939693, 25.2, 0, 36.9)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/prop = "crate"
+
+[node name="crates_c" type="Marker3D" parent="."]
+editor_description = "A crate stack by the whole cart."
+transform = Transform3D(0.866025, 0, -0.500000, 0, 1, 0, 0.500000, 0, 0.866025, 34.2, 0, 25.6)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/prop = "crate"
