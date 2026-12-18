@@ -115,3 +115,12 @@ Read by the lead: the lilac frame shows four tones of separate summits, mesas an
 19. **Ruling 16 is withdrawn.** The layers are written after the timed steps; the clean-copy bake of the first half showed no place over its cap.
 20. **Third pass is landmarks only:** rulings 4, 5, 6, the rest of 7, 8 and 9; criteria 2 to 4. The overlook anchor in `terrain_proving` stands high enough (on the ridge crest or the knoll) that the far layers and the tower's far twin both show in the third frame. Small leftovers ride along: the report note prints each layer's top elevation, the unit test header is corrected, and the 8-in-255 line gets its own mutation (a layer at 290 m).
 21. **Follow-up, not this story:** the `broken` recipe's notches do not read as notches; a look story takes it.
+
+## Lead rulings (2026-12-18, after the third pass)
+
+Read by the lead: the overlook frame shows the ruin's far form 26 m from the eye as a flat black slab on a green knoll. A far form is a distant silhouette on one tone; that close it is a cut-out, not a tower.
+
+22. **Rulings 4, 5 and 6 are met** on fixtures: far forms at 2.5 to 4.2 percent of the full triangles, silhouette areas 0.969 to 1.002 of the full piece, profile gap warning, overlook ray.
+23. **A far form stands far.** The bake refuses a far form nearer than `far_form_distance_min` (100 m, far-forms knobs) to any overlook anchor or to the place's cells, naming the form and the distance. A unit test covers the refusal.
+24. **Ruling 7's ruin on a knoll is withdrawn.** The knoll terrain shape leaves `terrain_proving` (it cost the bake about 9,000 triangles and pushed it near its cap). The ruin's far form moves beyond the rim, at least 100 m from the overlook, apart from the far keep by at least 30 degrees of bearing as seen from `crest_overlook`. The full kit tower failing this place's bake four ways is a follow-up for the look stories, not this one.
+25. **Landmark forms separate from the layers.** A landmark far form is drawn a step darker than a far layer at its distance (`far_form_tone`, its own knob) so it does not merge with the layer behind. The retaken overlook frame must show both forms distinct from the layers.
