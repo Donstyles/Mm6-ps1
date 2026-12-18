@@ -38,6 +38,9 @@ var part_of_body: Dictionary[RID, PlacePart] = {}
 var piece_rids: Array[Array] = []
 ## Per part, in the manifest's order, the instance RIDs of its picture, the same way.
 var part_rids: Array[Array] = []
+## The held place's sky, read from the manifest's `sky_path` at the load's sky step (place pipeline
+## story 037); null for a place with no sky and when none is held.
+var sky: PlaceSky = null
 ## The one empty, read-only array every unfilled slot and every bad index answers.
 var no_rids: Array[RID] = _frozen_empty()
 
@@ -53,6 +56,7 @@ func hold(name_value: StringName, manifest_value: PlaceManifest, node: Node3D) -
 	place_name = name_value
 	manifest = manifest_value
 	place_node = node
+	sky = null
 	done = false
 	played = false
 	_squares.clear()
@@ -87,6 +91,7 @@ func clear() -> void:
 	place_name = &""
 	manifest = null
 	place_node = null
+	sky = null
 	done = false
 	played = false
 	chunk_of.clear()

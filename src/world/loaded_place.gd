@@ -87,6 +87,19 @@ func hold(name_value: StringName, manifest: PlaceManifest, node: Node3D) -> void
 	_pieces.refill(manifest)
 
 
+## Records the held place's sky (place pipeline story 037): the picture and softness `LoadPlaceTask`
+## read from the manifest's `sky_path`. The render view answers it once the load is `DONE`; it is
+## forgotten by `free_all` and by the next `hold`. Does nothing with no place held.
+##
+## Example:
+## [codeblock]
+## ledger.set_sky(PlaceSky.read(scene))
+## [/codeblock]
+func set_sky(sky: PlaceSky) -> void:
+	if _held.is_held():
+		_held.sky = sky
+
+
 ## Enters chunk body `body` of cell `cell_id`, made with `shape` (held until the body is freed) for
 ## `chunk` (its face table and light). Makes the chunk's `ChunkLight` once, from the shape's faces
 ## and the body's transform at this call. Cells are kept in the order of their first entry.

@@ -46,6 +46,25 @@ func suns() -> Array[DirectionalLight3D]:
 	return [] as Array[DirectionalLight3D]
 
 
+## The held place's painted sky (place pipeline story 037; `PlaceManifest.sky_path`, read once by
+## the load): the picture the far picture's dome shows. Null when no place is held, before its load
+## is `DONE`, and for a place with no sky. The base answers null; the view that holds a place
+## overrides it. Allocates nothing: the render bridge asks it each frame.
+##
+## Example:
+## [codeblock]
+## var sky: Texture2D = view.sky_texture()   # null: no sky, the clear colour shows
+## [/codeblock]
+func sky_texture() -> Texture2D:
+	return null
+
+
+## The held place's sky's `horizon_soft` (the sky shader's input); 0 whenever `sky_texture()` is
+## null. Allocates nothing.
+func sky_horizon_soft() -> float:
+	return 0.0
+
+
 ## True when the door whose placement id is `door` (`OpeningInfo.door`) is shut, so the opening it
 ## closes joins no light to the room beyond (ADR-0002 Decision 12). The base answers false: ADR-0008
 ## does not list it, the real view's owner confirms where the door's state is read (lead ruling

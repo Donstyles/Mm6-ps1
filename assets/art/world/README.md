@@ -19,8 +19,11 @@ own:
 Filtering is chosen in each shader, never here (`filter_linear_mipmap` for world tiles; a cut-out as
 `spatial_env_cutout.gdshader` has it). `tests/picture/render_texture_import_picture.gd` checks every
 `.import` file under this folder against the table, and a cut-out under `foliage/` for the last row.
-No texture here is wider than 512 px (art bible Section 6, 2026-12-14). Interface pictures, figure
-sheets and the sky do not live here and carry their own `.import` files.
+No texture here is wider than 512 px (art bible Section 6, 2026-12-14). Interface pictures and
+figure sheets do not live here and carry their own `.import` files. The sky pictures live in
+`assets/art/world/sky/` (one painted sky a haze preset, `sky_<preset>.png`, drawn by
+`tools/art/sky_tiles.py`; place pipeline story 037): they are under this folder, so their `.import`
+files are checked against the table like every other.
 
 ## Stand-ins
 

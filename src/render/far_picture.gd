@@ -4,7 +4,9 @@
 ## far forms under `forms_root()`, and no light. Its camera is made, written and cleared by
 ## `RenderBridge` (story 034); this class holds the viewport, the dome that follows that camera, the
 ## clear colour and the update switch. The world picture's sky mesh draws `texture()` at `SCREEN_UV`
-## through `world_sky_material()`. Made by the bridge's `setup`; not for any other caller to make.
+## through `world_sky_material()`: `show_world_sky` makes that mesh (`WorldSky`, under
+## `WorldViewport`) for a place with a sky (place pipeline story 037), and frees it for one without,
+## where the camera's clear colour shows as before. Made by the bridge's `setup`; not for any other caller to make.
 ## Main thread only.
 ##
 ## Example:
@@ -20,6 +22,11 @@ extends RefCounted
 const VIEWPORT_NAME: StringName = &"FarViewport"
 const SKY_NAME: StringName = &"FarSky"
 const FORMS_NAME: StringName = &"FarForms"
+## The world picture's sky mesh, a child of `WorldViewport` while a place with a sky is held.
+const WORLD_SKY_NAME: StringName = &"WorldSky"
+## The world sky mesh's own radius about the eye, in metres. Its shader stands every point at
+## `sky_distance` along its view ray, so this only keeps the mesh's box about the eye.
+const WORLD_SKY_RADIUS: float = 50.0
 ## The sky dome stands this share of the far camera's `far` out: inside the depth range, and past
 ## every far form (the bake's `far` is 110 percent of the farthest form), so the dome is the
 ## picture's back and no form is hidden by it.
@@ -28,6 +35,8 @@ const _SKY_SHADER: String = "res://src/render/shaders/spatial_env_sky.gdshader"
 const _WORLD_SKY_SHADER: String = "res://src/render/shaders/spatial_env_sky_far.gdshader"
 const _FAR_FORM_SHADER: String = "res://src/render/shaders/spatial_env_far.gdshader"
 const _SKY_DISTANCE: StringName = &"sky_distance"
+const _SKY_TEX: StringName = &"sky_tex"
+const _HORIZON_SOFT: StringName = &"horizon_soft"
 const _DOME_RINGS: int = 16
 const _DOME_SEGMENTS: int = 32
 
@@ -39,6 +48,8 @@ var _world_sky_material: ShaderMaterial = null
 var _far_form_material: ShaderMaterial = null
 var _env: Environment = null
 var _updating: bool = true
+var _world_viewport: SubViewport = null
+var _world_sky: MeshInstance3D = null
 
 
 ## A unit-radius sky dome whose faces are wound toward the eye inside it (the plain sky shader
@@ -100,6 +111,7 @@ func build(world_viewport: SubViewport, msaa: int) -> void:
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_COLOR
 	world_viewport.add_child(_viewport)
+	_world_viewport = world_viewport
 	_updating = true
 
 
@@ -167,7 +179,67 @@ func set_clear_colour(colour: Color) -> void:
 
 ## Sets the sky the dome shows (a photographed sky, never compressed); null leaves the default.
 func set_sky_texture(texture_2d: Texture2D) -> void:
-	_sky_material.set_shader_parameter(&"sky_tex", texture_2d)
+	_sky_material.set_shader_parameter(_SKY_TEX, texture_2d)
+
+
+## Sets the dome's `horizon_soft`, the height above the horizon (the sine of the elevation) by
+## which the far haze tone has let go of the sky; 0 or less leaves the shader's own default.
+##
+## Example:
+## [codeblock]
+## far.set_sky_texture(view.sky_texture())
+## far.set_horizon_soft(view.sky_horizon_soft())
+## [/codeblock]
+func set_horizon_soft(soft: float) -> void:
+	if soft > 0.0:
+		_sky_material.set_shader_parameter(_HORIZON_SOFT, soft)
+	else:
+		_sky_material.set_shader_parameter(_HORIZON_SOFT, null)
+
+
+## The world picture's sky mesh; null while none is shown.
+func world_sky() -> MeshInstance3D:
+	return _world_sky
+
+
+## True while the world picture draws the far picture behind everything.
+func is_world_sky_shown() -> bool:
+	return _world_sky != null
+
+
+## Shows (`true`) or takes away the world picture's sky mesh: the dome's own mesh on
+## `world_sky_material()`, a child of `WorldViewport`, casting nothing, standing on the eye
+## (`follow`). It is how the far picture, and so the dome's sky, reaches the screen. Made and added
+## at `true`, taken out of the tree and freed at `false` (it is in the tree or it does not exist:
+## nothing here sets a mesh's `visible`, which is `PieceCuller`'s alone); a place with no sky never
+## makes it, so its picture is the camera's clear colour as before. A call that changes nothing
+## writes nothing.
+func show_world_sky(on: bool) -> void:
+	if on == (_world_sky != null):
+		return
+	if not on:
+		_free_world_sky()
+		return
+	if _world_viewport == null or not is_instance_valid(_world_viewport):
+		return
+	_world_sky = MeshInstance3D.new()
+	_world_sky.name = WORLD_SKY_NAME
+	_world_sky.mesh = _sky.mesh
+	_world_sky.material_override = _world_sky_material
+	_world_sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_world_sky.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	_world_sky.scale = Vector3.ONE * WORLD_SKY_RADIUS
+	_world_sky.position = _sky.position
+	_world_viewport.add_child(_world_sky)
+
+
+func _free_world_sky() -> void:
+	if _world_sky != null and is_instance_valid(_world_sky):
+		var parent: Node = _world_sky.get_parent()
+		if parent != null:
+			parent.remove_child(_world_sky)
+		_world_sky.free()
+	_world_sky = null
 
 
 ## Makes the far viewport the world viewport's size.
@@ -176,10 +248,13 @@ func fit(size_px: Vector2i) -> void:
 		_viewport.size = size_px
 
 
-## Stands the dome on the far camera's eye, out to `SKY_RADIUS_SHARE` of its `far`.
+## Stands the dome on the far camera's eye, out to `SKY_RADIUS_SHARE` of its `far`, and the world
+## picture's sky mesh, when made, on the same eye (the two cameras share one pose).
 func follow(eye: Vector3, camera_far: float) -> void:
 	_sky.position = eye
 	_sky.scale = Vector3.ONE * (camera_far * SKY_RADIUS_SHARE)
+	if _world_sky != null:
+		_world_sky.position = eye
 
 
 ## True while the far viewport redraws each frame.
@@ -203,6 +278,8 @@ func teardown() -> void:
 		if parent != null:
 			parent.remove_child(_viewport)
 		_viewport.free()
+	_free_world_sky()
+	_world_viewport = null
 	_viewport = null
 	_forms = null
 	_sky = null

@@ -10,7 +10,11 @@
 ##   cell and one `PartJob` a part (the bake refuses a part with no files, place-pipeline story
 ##   014, so a part with an empty path fails `sys.loading.file_failed`), and the scratch space
 ##   (`space_create()`, never active, in the ledger); requests every file, every cell's chunks
-##   first; sets every cell `LOADING`.
+##   first; sets every cell `LOADING`. A manifest with a `sky_path` (place pipeline story 037) has
+##   that scene requested too and one more step, run after the last part: the scene is taken, its
+##   picture and softness read (`PlaceSky.read`) and handed to the ledger (`set_sky`); the dome
+##   itself joins no tree, since the far picture's dome draws the picture. A sky file that does not
+##   load fails `sys.loading.file_failed`, one that is not a sky `sys.loading.wrong_type`.
 ## - Each slice: polls each stray once, then each open request once (`FAILED` fails `sys.loading.file_failed`; `LOADED`
 ##   is a unit of progress, and a rise of a file's fraction is progress); runs at most
 ##   `load_steps_per_slice` steps whose files are in, cells in manifest order then parts; after
@@ -77,6 +81,9 @@ var _in_tree: bool = false
 var _done: bool = false
 var _abandoned: bool = false
 var _cell_job_maker: Callable = Callable()
+# Story 037: the manifest's sky scene, `""` for a place with none, and whether its step took it.
+var _sky_path: String = ""
+var _sky_taken: bool = false
 
 
 ## A task that loads `place_name` into `world` (a `WorldStructure`, held as `Object`). `&""` is the place the store's `game/world.place`
@@ -128,6 +135,10 @@ func begin() -> void:
 	for part_job: PartJob in _part_jobs:
 		for path: String in part_job.paths():
 			_request(files, path)
+	_sky_path = _manifest.sky_path
+	if _sky_path != "":
+		_request(files, _sky_path)
+		_steps_total += 1
 	_units_total = _pending.size() + _steps_total
 	for cell: PlaceCell in _manifest.cells:
 		_world.cell_states().set_state(cell.cell_id, cell.square, WorldQuery.CellState.LOADING)
@@ -229,6 +240,8 @@ func _reset() -> void:
 	_in_tree = false
 	_done = false
 	_abandoned = false
+	_sky_path = ""
+	_sky_taken = false
 
 
 func _make_cell_job(cell: PlaceCell) -> CellJob:
@@ -246,6 +259,8 @@ func _let_go_of_requests() -> void:
 		untaken.append_array(job.untaken_paths())
 	for part_job: PartJob in _part_jobs:
 		untaken.append_array(part_job.untaken_paths())
+	if _sky_path != "" and not _sky_taken:
+		untaken.append(_sky_path)
 	for path: String in untaken:
 		if _arrived.has(path) or files.status(path, _progress) != PlaceFiles.Status.IN_FLIGHT:
 			files.take(path)
@@ -318,7 +333,27 @@ func _run_one_step() -> int:
 			return _failed(job.fail_key(), "part %s" % job.part_id())
 		_count_step()
 		return 1
+	if _sky_path != "" and not _sky_taken:
+		return _run_sky_step()
 	return 0
+
+
+# Story 037: the sky's one step, after the last part. Takes the scene `sky_path` names (once), reads
+# its picture and softness and hands them to the ledger; the dome is not added to the place.
+func _run_sky_step() -> int:
+	if not _ready(_sky_path):
+		return 0
+	_sky_taken = true
+	var res: Resource = _world.place_files().take(_sky_path)
+	if res == null:
+		return _failed(CellJob.KEY_FILE_FAILED, "the sky")
+	var sky: PlaceSky = PlaceSky.read(res as PackedScene)
+	if sky == null:
+		return _failed(CellJob.KEY_WRONG_TYPE, "the sky")
+	var ledger: LoadedPlace = _world.ledger()
+	ledger.set_sky(sky)
+	_count_step()
+	return 1
 
 
 func _ready(path: String) -> bool:

@@ -7,7 +7,9 @@
 ## the start of its load. `suns()` finds the held `Place` node's `DirectionalLight3D` nodes, in the
 ## tree or not. `door_shut` stays the base's false until a door's state has an owner
 ## (period-rendering story 030's open ruling). Piece and part-picture instance RIDs (ADR-0020) are
-## recorded by the ledger at each scene step (place-pipeline story 076). Main thread only.
+## recorded by the ledger at each scene step (place-pipeline story 076). `sky_texture()` and
+## `sky_horizon_soft()` answer the sky the load read (place-pipeline story 037), once `DONE`. Main
+## thread only.
 ##
 ## Usage:
 ## [codeblock]
@@ -50,6 +52,22 @@ func suns() -> Array[DirectionalLight3D]:
 	for node: Node in _held.place_node.find_children("*", "DirectionalLight3D", true, false):
 		found.append(node as DirectionalLight3D)
 	return found
+
+
+## The held place's painted sky once its load is `DONE`; null before, with no place held, and for a
+## place with no sky. Allocates nothing.
+func sky_texture() -> Texture2D:
+	if not _held.done or _held.sky == null:
+		return null
+	return _held.sky.texture
+
+
+## The held place's sky's `horizon_soft` once its load is `DONE`; 0 whenever `sky_texture()` is
+## null. Allocates nothing.
+func sky_horizon_soft() -> float:
+	if not _held.done or _held.sky == null:
+		return 0.0
+	return _held.sky.horizon_soft
 
 
 ## The instance RIDs of `piece`'s meshes from the ledger's record (read-only); the shared empty

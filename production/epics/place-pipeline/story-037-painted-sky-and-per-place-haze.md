@@ -1,13 +1,13 @@
 # Story 037: A place gets a painted overcast sky and a coloured haze (blue night, brown fog, lilac valley) from presets chosen by a knob
 
 > **Epic**: Place pipeline
-> **Status**: In Progress
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,10 +34,10 @@ The references' strong coloured haze and heavy skies. `HazeFigures` already live
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** `haze_preset` `brown_fog`, **THEN** the manifest's `HazeFigures` equal the preset and the place's haze colour is its `near_colour`.
-- [ ] **GIVEN** a place whose sky horizon colour differs from `far_colour` by more than 12 in 255 in a channel, **THEN** the bake warns (the haze must meet the sky).
-- [ ] **GIVEN** the sky dome, **THEN** it is plain-shader, casts and takes nothing, sits outside every room, and is not hidden by distance.
-- [ ] **GIVEN** the three presets on one fixture, **THEN** stills are retained and differ in far colour as the table says (judged in story 065).
+- [x] **GIVEN** `haze_preset` `brown_fog`, **THEN** the manifest's `HazeFigures` equal the preset and the place's haze colour is its `near_colour`.
+- [x] **GIVEN** a place whose sky horizon colour differs from `far_colour` by more than 12 in 255 in a channel, **THEN** the bake warns (the haze must meet the sky).
+- [x] **GIVEN** the sky dome, **THEN** it is plain-shader, casts and takes nothing, sits outside every room, and is not hidden by distance.
+- [x] **GIVEN** the three presets on one fixture, **THEN** stills are retained and differ in far colour as the table says (judged in story 065).
 
 ---
 
@@ -55,7 +55,7 @@ The references' strong coloured haze and heavy skies. `HazeFigures` already live
 
 ## Files
 
-- `assets/data/world/haze_presets.json`
+- `tools/place/data/place_haze_presets.json` (moved by ruling 1)
 - `tools/place/kit/sky.gd`
 - `tests/integration/places/place_sky_haze_test.gd`
 
@@ -72,7 +72,7 @@ The references' strong coloured haze and heavy skies. `HazeFigures` already live
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/place_sky_haze_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4487 tests, 2026-12-18)
 
 ---
 
@@ -102,3 +102,9 @@ The bake side is accepted and committed: presets, the knob, the dome scene besid
 11. **Test:** an integration test loads a baked fixture place with a sky through the game's own loading path and holds that the far picture carries the preset's texture and softness, then that a place without one restores the default; seen failing. A retained frame from the game's own view (not the shot rig) of `terrain_proving` under `brown_fog` goes in the evidence folder if the game can be started on that place headless under xvfb with what exists; if it cannot, say what is missing.
 12. **`assets/art/world/README.md`** is corrected to say the sky pictures live in `assets/art/world/sky/`.
 13. **Follow-ups (not this story):** a preset sets haze and sky, not light, so `night_blue` shows daylight ground under a night sky; a light tint per preset belongs with the light bake and look story 065. Near haze under 30 m for the short-reach presets is for period-rendering to judge. `terrain_proving` is too small for its ridge to sink into the haze. Stale frames of `terrain_proving` in stories 027 and 029.
+
+## Lead rulings (2026-12-18, at close)
+
+14. **Accepted.** Rulings 10 to 12 are met. The game loads the sky with the place and draws it through the far picture; the lead read the game-view frame (the game's own App on `terrain_proving`, brown overcast meeting the haze at the pass, no seam).
+15. **Accepted choices:** the bridge polls the view each `present` so leaving needs no wiring; `show_world_sky(false)` frees the mesh because `render_check.sh` forbids hiding in `far_picture.gd`; a `sky_path` that names no file or a scene that is not a sky fails the load.
+16. **Follow-ups:** `PlaceCatalog.load_all` does not check the sky file exists; no unit test of `PlaceSky.read` alone; the sky is applied even when `_apply_place` faults; a bridge with no far picture draws no sky.

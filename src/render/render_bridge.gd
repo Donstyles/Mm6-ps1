@@ -138,6 +138,9 @@ var _culler: PieceCuller = null
 var _view_far: float = 0.0
 var _far_near: float = 0.0
 var _far_far: float = 0.0
+# Place pipeline story 037: the sky the far picture was last given (null: none, the default).
+var _sky_texture: Texture2D = null
+var _sky_soft: float = 0.0
 # Story 021: the sun flecks' pattern, built in `setup` and let go in `teardown`.
 var _dapple_pattern: ImageTexture = null
 # Story 040: every shader in `WarmUpSource.SHADERS`, loaded on the main thread in `setup` and let go
@@ -449,6 +452,8 @@ func teardown() -> void:
 	_view_far = 0.0
 	_far_near = 0.0
 	_far_far = 0.0
+	_sky_texture = null
+	_sky_soft = 0.0
 	_warm_up_source = null
 	_mover_feet = null
 	_dapple_pattern = null
@@ -493,7 +498,9 @@ func _hold_shaders() -> void:
 ## when the window's size differs from the one `WorldViewport` was last sized for, sizes it again,
 ## so the frame that finds a resize draws at the new size (Decision 8; the kit finds a resize the
 ## same way, ADR-0011 Decision 2); then, when a `place_loaded` was recorded, the place (story 029:
-## the sun pointed, the seven globals, the camera); then the sun's shadow look (story 016);
+## the sun pointed, the seven globals, the camera); then the held place's sky (place pipeline story
+## 037, `_sync_sky`: given to the far picture in the frame `place_loaded` is acted on, taken back
+## in the first frame after the place is left); then the sun's shadow look (story 016);
 ## then the handed `PieceCuller`'s `cull_step` at the shown eye position (place pipeline story
 ## 022); then, the light pool's
 ## `present` writes the lights from the values handed this frame (story 012); then the shader clocks, `world_time`, `stage_time` and
@@ -505,6 +512,7 @@ func present(clocks: ClockView) -> void:
 	_fit_world_viewport()
 	if _place_pending:
 		_apply_place()
+	_sync_sky()
 	if _sun_pending:
 		_apply_shadow_look()
 	if _culler != null and _view != null:
@@ -686,6 +694,27 @@ func _apply_place() -> void:
 	_show_camera(manifest.haze.far_colour)
 	if _far != null:
 		_far.set_clear_colour(manifest.haze.far_colour)
+
+
+# Place pipeline story 037 (lead ruling 10): the held place's sky, drawn by the far picture and by
+# nothing else. The view answers a picture from the place's `DONE` (so in the `present` that acts on
+# `place_loaded`) until the place is freed. When what it answers differs from what the far picture
+# was last given: the picture and its `horizon_soft` go to the far dome and the world picture's sky
+# mesh is shown; with none (a place with no sky, or the place left) the dome's defaults come back
+# and that mesh is freed, so the camera's clear colour shows as before. A frame with no change
+# reads two values and writes nothing.
+func _sync_sky() -> void:
+	if _far == null or _place == null:
+		return
+	var texture: Texture2D = _place.sky_texture()
+	var soft: float = _place.sky_horizon_soft() if texture != null else 0.0
+	if texture == _sky_texture and soft == _sky_soft:
+		return
+	_sky_texture = texture
+	_sky_soft = soft
+	_far.set_sky_texture(texture)
+	_far.set_horizon_soft(soft)
+	_far.show_world_sky(texture != null)
 
 
 # A DirectionalLight3D shines along its -Z, so it looks away from the sun: along -toward.
