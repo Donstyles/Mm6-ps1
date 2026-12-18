@@ -18,7 +18,9 @@
 ## - COLOR: the baked light, linear, halved (the shaders draw `tex x bake x 2`, story 008 ruling 2),
 ##   each channel clamped to 1; alpha 0 (no sun flecks yet), but on a water surface
 ##   (`BuilderTriangle.is_water`) with `water_knobs` set, where alpha is the water's cover by the
-##   depth under the corner, `PlaceBakeKnobs.water_cover` (story 027's fix, ruling 2);
+##   depth under the corner, `PlaceBakeKnobs.water_cover` (story 027's fix, ruling 2), and on a
+##   face of falling water or mist (`BuilderTriangle.is_fall`), where it is the face's own cover
+##   at the corner (story 030);
 ## - CUSTOM0, RGBA float: r is `s` (0 on a plain surface), gba the corner's haze colour
 ##   (`BakeMesh.corner_haze`, story 010 ruling 5);
 ## - CUSTOM1, R float, on grounded surfaces only: the corner's `sun_keep` packed as three 1/255
@@ -276,6 +278,9 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 			var cover: float = 0.0
 			if water_knobs != null and source.is_water():
 				cover = water_knobs.water_cover(_bary_depth(source, p, k))
+			elif source.is_fall():
+				cover = clampf(_bary(source, p, PackedVector2Array([Vector2(source.covers[0], 0.0),
+						Vector2(source.covers[1], 0.0), Vector2(source.covers[2], 0.0)]), k).x, 0.0, 1.0)
 			var colour: Color = Color(minf(light.r * 0.5, 1.0), minf(light.g * 0.5, 1.0), minf(light.b * 0.5, 1.0), cover)
 			var s: float = _mesh.corner_share[i] if grounded and i < _mesh.corner_share.size() else 0.0
 			var haze: Color = _mesh.corner_haze[i]

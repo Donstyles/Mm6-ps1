@@ -1,13 +1,13 @@
 # Story 030: A waterfall is a scrolling sheet from lip to foot with a mist card at its foot, scrolled by `world_time` and never by `TIME`
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,10 +34,10 @@ From the gorge reference. `waterfall(line_top, drop, width)` builds a sheet on `
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the changed `spatial_env_fall.gdshader`, **THEN** `bash tools/ci/render_check.sh` passes and the shader names `world_time`, not `TIME`.
-- [ ] **GIVEN** a sheet, **THEN** its top is at the lip and its foot at the pool's surface within 0.1 m, it has no collision, and the pool under it is deep water (story 027).
-- [ ] **GIVEN** the world clock running, **THEN** frames at `world_time` t and t + 0.5 differ over the sheet; with the world stopped they are identical.
-- [ ] **GIVEN** the mist card, **THEN** it is wound to face the eye, `solid` false, and drawn with the plain blend shader.
+- [x] **GIVEN** the changed `spatial_env_fall.gdshader`, **THEN** `bash tools/ci/render_check.sh` passes and the shader names `world_time`, not `TIME`.
+- [x] **GIVEN** a sheet, **THEN** its top is at the lip and its foot at the pool's surface within 0.1 m, it has no collision, and the pool under it is deep water (story 027).
+- [x] **GIVEN** the world clock running, **THEN** frames at `world_time` t and t + 0.5 differ over the sheet; with the world stopped they are identical.
+- [x] **GIVEN** the mist card, **THEN** it is wound to face the eye, `solid` false, and drawn with the plain blend shader.
 
 ---
 
@@ -72,7 +72,7 @@ From the gorge reference. `waterfall(line_top, drop, width)` builds a sheet on `
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/terrain_waterfall_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Done 2026-12-18. `kit_waterfall_test.gd` (8), `fall_proving_bake_test.gd` (3), `place_waterfall_moves_picture.gd` (5 checks); six frames in `production/qa/evidence/place-pipeline-story-030-waterfall/`.
 
 ---
 
@@ -94,3 +94,12 @@ From the gorge reference. `waterfall(line_top, drop, width)` builds a sheet on `
 9. **Motion test.** A picture suite `tests/picture/place_waterfall_moves_picture.gd`: the baked `fall_proving` drawn at `world_time` t and t + 0.5 differs over the sheet's pixels and is identical elsewhere within the suite's usual tolerance; drawn twice at the same t it is identical.
 10. **Tests:** `tests/unit/places/kit_waterfall_test.gd` (criteria 2 and 4, budget, refusals), `tests/integration/places/fall_proving_bake_test.gd` (ruling 6, pool check), the picture suite. `render_check.sh` passes.
 11. **Evidence:** three retained 960x540 frames read by the builder in `production/qa/evidence/place-pipeline-story-030-waterfall/`: the fall from the pool's far bank, from the side showing the bow off the cliff, and close at the foot with the mist. Under the default haze and under `lilac_valley`. Say plainly what looks wrong.
+
+## Lead rulings (2026-12-18, at closing)
+
+12. **Accepted.** The frames read as a waterfall from the far bank, the side and the foot under both hazes. 4554 tests pass; the fall is 90 triangles of 400; `fall_proving` bakes in about 10 s.
+13. **Paths.** The kit paths of rulings 2 and 10 stand over the Files section's `tools/place/terrain/` names. The mist cards are fixed, wound to face down the flow (ruling 4); criterion 4 is met that way.
+14. **The moved clock check is accepted.** `render_plain_surfaces_picture.gd` now asserts, for `spatial_env_fall` only, that it reads `world_time` and none of `stage_time`, `interface_time` or `TIME`. The other plain shaders keep the old check.
+15. **Both changes beyond the brief are accepted:** the non-finite bed cut at a lip is redone with those corners read as far above the water (places with finite cuts bake to the same bytes), and open-edge drawing leaves out fall faces as it does cards.
+16. **`fall_tile_metres_down` is 6.0** so the scroll closes on the 3600 s clock wrap. This fall's `bow` is 2.8 in its layout because deep water starts about 5 m out from the lip.
+17. **Follow-ups, not this story:** the sheet's sides are straight and hard and the strands read as flat ribbons; the sheet is lit as shaded ground, so its streaks are dull; the mist is one still blob and reads as a card from the side; the terrain makes a 77 degree dam-like cliff, not a plumb wall, and the lip rocks are blocky; the stream's surface ends in a rounded cap at the lip; `run_picture.sh` does not pass `--stills` to a suite; the sheet-coverage check was not seen failing on its own.

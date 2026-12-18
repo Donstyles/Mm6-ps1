@@ -256,6 +256,20 @@ func bake(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> void:
 			mesh.corner_share[i] = open[3]
 			solid_share[i] = open[5]
 			continue
+		if tri.is_fall():
+			# Falling water and mist (story 030 rulings 4 and 6): open ground facing up, at the
+			# corner or at the face's foot. A plain surface: it keeps no `s`.
+			var fall: Array = _foot_sample(tri.foot, tri.foot_facing) if tri.foot_lit \
+					else _sample(mesh.corners[i], mesh.positions[mesh.corners[i]], Vector3.UP)
+			if not tri.foot_lit and (fall[4] or _is_dark(fall)):
+				# A corner sunk in the ground (a strand's top under the notch's side, the run-in's
+				# start under the stream) takes the light of the open lip, never black.
+				fall = _foot_sample(tri.foot, tri.foot_facing)
+			mesh.corner_sky[i] = fall[1]
+			mesh.corner_sun[i] = fall[2]
+			mesh.corner_share[i] = fall[3]
+			solid_share[i] = fall[5]
+			continue
 		if not PlaceShaderTable.is_grounded(tri.shader):
 			mesh.corner_share[i] = 0.0
 			mesh.corner_sky[i] = black
@@ -602,6 +616,12 @@ func _sample(v: int, p: Vector3, n: Vector3) -> Array:
 	var sample: Array = _work(p, n)
 	(_cache[v] as Array).append(sample)
 	return sample
+
+
+# True when `sample` (as `_work` gives it) holds no light at all: no sky and no sun.
+static func _is_dark(sample: Array) -> bool:
+	var sky: Color = sample[1]
+	return maxf(sky.r, maxf(sky.g, sky.b)) <= 0.0 and float(sample[3]) <= 0.0
 
 
 # The sample of the ground at `foot`, facing `facing` as the ground does there, that a `foot_lit`

@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_proot"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_pknob"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_pmark"]
+[ext_resource type="Script" path="res://tools/place/layout/place_line.gd" id="4_pline"]
+
+[sub_resource type="Resource" id="Resource_sunyaw"]
+script = ExtResource("2_pknob")
+name = &"sun_yaw"
+value = 135.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_sunpitch"]
+script = ExtResource("2_pknob")
+name = &"sun_pitch"
+value = 40.0
+min_value = 5.0
+max_value = 90.0
+
+[sub_resource type="Curve3D" id="Curve3D_scarp"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 60, 0, 29, 0, 0, 0, 0, 0, 0, 4, 0, 29),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_notch"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 32, 0, 10, 0, 0, 0, 0, 0, 0, 32, 0, 27),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_beck"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 32, 0, 16.5, 0, 0, 0, 0, 0, 0, 32, 0, 22.4),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_plunge"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 28, 0, 27.5, 0, 0, 0, 0, 0, 0, 36, 0, 27.5, 0, 0, 0, 0, 0, 0, 37.5, 0, 32, 0, 0, 0, 0, 0, 0, 36, 0, 38.5, 0, 0, 0, 0, 0, 0, 32, 0, 40, 0, 0, 0, 0, 0, 0, 28, 0, 38.5, 0, 0, 0, 0, 0, 0, 26.5, 0, 32),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[sub_resource type="Curve3D" id="Curve3D_fall_line"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 32, 0, 23.0, 0, 0, 0, 0, 0, 0, 32, 0, 24.6),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="layout" type="Node3D"]
+script = ExtResource("1_proot")
+place_name = &"fall_proving"
+place_seed = 3030
+knobs = Array[ExtResource("2_pknob")]([SubResource("Resource_sunyaw"), SubResource("Resource_sunpitch")])
+
+[node name="scarp" type="Path3D" parent="."]
+editor_description = "The cliff: a step about 14 m high across the place, its top to the north, its face to the south."
+curve = SubResource("Curve3D_scarp")
+script = ExtResource("4_pline")
+metadata/shape = "cliff"
+metadata/width = 22.0
+metadata/height = 14.0
+metadata/falloff = 0.2
+
+[node name="notch" type="Path3D" parent="."]
+editor_description = "The notch the stream has worn in the cliff's top, down to its lip."
+curve = SubResource("Curve3D_notch")
+script = ExtResource("4_pline")
+metadata/shape = "valley"
+metadata/width = 7.0
+metadata/height = 1.6
+metadata/falloff = 0.5
+
+[node name="beck" type="Path3D" parent="."]
+editor_description = "The stream above the fall, flowing south to the lip: 3.5 m wide, its surface read from its banks."
+curve = SubResource("Curve3D_beck")
+script = ExtResource("4_pline")
+metadata/shape = "river"
+metadata/width = 3.5
+metadata/depth = 0.5
+
+[node name="plunge" type="Path3D" parent="."]
+editor_description = "The plunge pool: about 10 m across, 2 m deep at most, reaching in under the cliff where the fall comes down."
+curve = SubResource("Curve3D_plunge")
+script = ExtResource("4_pline")
+metadata/shape = "pond"
+metadata/surface = -0.6
+metadata/depth = 2.0
+
+[node name="fall_line" type="Path3D" parent="."]
+editor_description = "The fall's line, with the water: from where the stream's surface ends to the lip. The script reads each point's height from the stream and the ground."
+curve = SubResource("Curve3D_fall_line")
+script = ExtResource("4_pline")
+metadata/fall = "gorge_fall"
+metadata/width = 4.0
+metadata/bow = 2.8
+
+[node name="arrival" type="Marker3D" parent="."]
+editor_description = "Where a test arrives: the pool's south bank, looking north at the fall."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 45)
+script = ExtResource("3_pmark")
+id = "fall_proving/arrival/start"
+kind = &"arrival"
+
+[node name="lip_rock_west" type="Marker3D" parent="."]
+editor_description = "A rock at the notch's west side, on the lip."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.4, 0, 24.2)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/rock = "mass"
+metadata/width = 2.8
+metadata/height = 2.6
+metadata/depth = 2.4
+metadata/facets = 9
+
+[node name="lip_rock_east" type="Marker3D" parent="."]
+editor_description = "A rock at the notch's east side, on the lip."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0, 24.0)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/rock = "mass"
+metadata/width = 2.6
+metadata/height = 2.2
+metadata/depth = 2.6
+metadata/facets = 9
+
+[node name="pool_rock_west" type="Marker3D" parent="."]
+editor_description = "A boulder on the pool's west bank."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.6, 0, 35.5)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/rock = "mass"
+metadata/width = 2.6
+metadata/height = 1.5
+metadata/depth = 2.2
+metadata/facets = 9
+
+[node name="pool_rock_east" type="Marker3D" parent="."]
+editor_description = "A boulder on the pool's east bank."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.6, 0, 34.0)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/rock = "mass"
+metadata/width = 2.0
+metadata/height = 1.2
+metadata/depth = 1.8
+metadata/facets = 9
+
+[node name="pool_rock_south" type="Marker3D" parent="."]
+editor_description = "A stone at the pool's south rim."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.6, 0, 40.6)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/rock = "mass"
+metadata/width = 1.8
+metadata/height = 1.5
+metadata/depth = 1.5
+metadata/facets = 9
+
+[node name="pool_reeds_west" type="Marker3D" parent="."]
+editor_description = "A few reeds in the pool's south-west shallows."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.0, 0, 39.0)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/cover = "reed_bed"
+metadata/width = 4.0
+metadata/length = 3.0
+metadata/density = 0.6
+
+[node name="pool_reeds_east" type="Marker3D" parent="."]
+editor_description = "A few reeds in the pool's east shallows."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.8, 0, 37.0)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/cover = "reed_bed"
+metadata/width = 2.5
+metadata/length = 3.0
+metadata/density = 0.6

@@ -23,6 +23,15 @@ const CARD_SHADERS: Array[StringName] = [&"spatial_env_cutout", &"spatial_env_sp
 const WATER_SHADER: StringName = &"spatial_env_water"
 const WATER_PARAMETER: StringName = &"water_tex"
 const WATER_METRES_PARAMETER: StringName = &"tile_metres"
+## The fall shader (falling water and mist), the parameter its tile is set on, its tile size's and
+## its scroll speed's (`spatial_env_fall.gdshader`; place pipeline story 030).
+const FALL_SHADER: StringName = &"spatial_env_fall"
+const FALL_PARAMETER: StringName = &"fall_tex"
+const FALL_METRES_PARAMETER: StringName = &"tile_metres"
+const FALL_SCROLL_PARAMETER: StringName = &"scroll_speed"
+## The mist card's tile: a fall-shader material with it is mist (`RenderPriorities.MIST`), its
+## texture running 0 to 1 over the card and never scrolled.
+const MIST_TILE: String = "res://assets/art/world/tiles/mist.png"
 ## The blend shader's three tiles, in order, and its tile sizes (`spatial_env_blend.gdshader`).
 const BLEND_PARAMETERS: Array[StringName] = [&"base_tex", &"over_tex", &"second_tex"]
 const BLEND_METRES_PARAMETER: StringName = &"tile_metres"
@@ -36,6 +45,12 @@ const FOLDER: String = "materials"
 ## water material is made.
 var water_tile_metres: float = 0.0
 
+## Metres one repeat of a fall material's tile covers, across and down the sheet, and the metres a
+## second it scrolls down (`PlaceKitFallKnobs`; story 030 rulings 1 and 6); zero leaves the
+## shader's own. Set before the first fall material is made.
+var fall_tile_metres: Vector2 = Vector2.ZERO
+var fall_scroll_speed: float = 0.0
+
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _textures: Dictionary[String, Texture2D] = {}
 var _more: Dictionary[String, Array] = {}
@@ -44,7 +59,9 @@ var _more: Dictionary[String, Array] = {}
 ## Returns the one material for `shader` and `texture` (null: none), making it the first time.
 ## A water material (`WATER_SHADER`) is drawn first of the blended surfaces
 ## (`RenderPriorities.WATER`, ADR-0002 Decision 10) and takes `water_tile_metres` (story 027's fix,
-## rulings 3 and 4).
+## rulings 3 and 4). A fall material (`FALL_SHADER`) is drawn after water (`RenderPriorities.FALL`)
+## with `fall_tile_metres` and `fall_scroll_speed`; with `MIST_TILE` it is mist, drawn after falls
+## (`RenderPriorities.MIST`), its tile once over the card and still (story 030).
 func material(shader: StringName, texture: Texture2D = null) -> ShaderMaterial:
 	var key: String = file_name(shader, texture)
 	if _materials.has(key):
@@ -57,6 +74,16 @@ func material(shader: StringName, texture: Texture2D = null) -> ShaderMaterial:
 		made.render_priority = RenderPriorities.WATER
 		if water_tile_metres > 0.0:
 			made.set_shader_parameter(WATER_METRES_PARAMETER, water_tile_metres)
+	if shader == FALL_SHADER:
+		var mist: bool = texture != null and texture.resource_path == MIST_TILE
+		made.render_priority = RenderPriorities.MIST if mist else RenderPriorities.FALL
+		if mist:
+			made.set_shader_parameter(FALL_METRES_PARAMETER, Vector2.ONE)
+		else:
+			if fall_tile_metres.x > 0.0 and fall_tile_metres.y > 0.0:
+				made.set_shader_parameter(FALL_METRES_PARAMETER, fall_tile_metres)
+			if fall_scroll_speed > 0.0:
+				made.set_shader_parameter(FALL_SCROLL_PARAMETER, fall_scroll_speed)
 	_materials[key] = made
 	_textures[key] = texture
 	return made
@@ -92,6 +119,8 @@ func blend_material(shader: StringName, kinds: PackedStringArray, textures: Arra
 static func texture_parameter(shader: StringName) -> StringName:
 	if shader == WATER_SHADER:
 		return WATER_PARAMETER
+	if shader == FALL_SHADER:
+		return FALL_PARAMETER
 	return CARD_PARAMETER if CARD_SHADERS.has(shader) else TEXTURE_PARAMETER
 
 

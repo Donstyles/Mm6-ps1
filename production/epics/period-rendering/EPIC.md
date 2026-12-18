@@ -194,3 +194,7 @@ On the story writer's numbered decisions (the stories cite them by these numbers
 1. ADR-0002 is amended for one air (`docs/architecture/adr-0002-amendment-2026-12-14-one-air-haze.md`). The control manifest is 2026-12-14.3.
 2. Owed: the warm-up list leaves out the cards' own-values shaders (`spatial_fx_card_*_own`), so the first card past the cap could compile in play (Validation 7). Story 038 adds them to the warm-up list.
 3. Story 014's "h 0.93 at 300 m" picture check runs with `haze_end` 0, so it tests only the fog branch. The story 035 rework sets `haze_end` in that check, or adds one that does.
+
+## Lead rulings (2026-12-18, the fall shader)
+
+1. Place-pipeline story 030 edited `spatial_env_fall.gdshader`: a `scroll_speed` uniform (default 0) and the global `world_time` scroll the tile down the sheet. It reads no other clock, and `render_plain_surfaces_picture.gd` asserts that for this shader alone.

@@ -49,6 +49,10 @@ const DAPPLE: String = SHADERS + "env_dapple.gdshaderinc"
 const PLAIN: Array[String] = [SKY, WATER, FALL, GLOW]
 const GROUNDED: Array[String] = [BAKED, BLEND, CUTOUT, SPRITE]
 const CLOCKS: Array[String] = ["world_time", "stage_time", "interface_time"]
+## The one clock the fall shader reads, to scroll its sheet (place pipeline story 030, lead ruling
+## 1), and the clocks it must not.
+const SCROLL_CLOCK: String = "world_time"
+const OTHER_CLOCKS: Array[String] = ["stage_time", "interface_time", "TIME"]
 const SPIKE_TEXTURES: String = "res://tests/fixtures/render/spike_tiles/"
 
 const BACKGROUND: Color = Color(0.04, 0.05, 0.05)
@@ -206,9 +210,9 @@ func _modes(code: String) -> String:
 
 
 # Whether the code (its comments left out: a comment may say which clock it would read) names a clock.
-func _reads_a_clock(code: String) -> bool:
+func _reads_a_clock(code: String, clocks: Array[String] = CLOCKS) -> bool:
 	var bare: String = RegEx.create_from_string("//[^\n]*").sub(code, "", true)
-	for clock: String in CLOCKS:
+	for clock: String in clocks:
 		if RegEx.create_from_string("\\b%s\\b" % clock).search(bare) != null:
 			return true
 	return false
@@ -226,7 +230,13 @@ func _check_code() -> void:
 		_expect(code.contains("Texture reads:") and code.contains("Used by:"), "%s's comment does not name its texture reads and the surfaces that use it" % name)
 		_expect(RegEx.create_from_string("\\bunshaded\\b").search(modes) != null, "%s is not unshaded: a plain surface takes no light and no shadow (render_mode%s)" % [name, modes])
 		_expect(not code.contains("env_ground_light"), "%s takes the shared light: a plain surface takes none" % name)
-		_expect(not _reads_a_clock(code), "%s reads a clock: no plain shader animates until lead decision 10 says which do" % name)
+		if path == FALL:
+			# Place pipeline story 030, lead ruling 1 (the lead's sign-off for period-rendering): the
+			# fall's sheet scrolls by the world's clock, and by no other.
+			_expect(_reads_a_clock(code, [SCROLL_CLOCK]), "%s does not read %s: a fall scrolls by the world's clock (place pipeline story 030 ruling 1)" % [name, SCROLL_CLOCK])
+			_expect(not _reads_a_clock(code, OTHER_CLOCKS), "%s reads a clock other than %s: a fall scrolls by the world's clock only" % [name, SCROLL_CLOCK])
+		else:
+			_expect(not _reads_a_clock(code), "%s reads a clock: no plain shader animates until lead decision 10 says which do" % name)
 		_expect(code.contains("ALBEDO = to_screen("), "%s does not hand its colour to the screen with to_screen()" % name)
 	if _failures.size() > 0:
 		return

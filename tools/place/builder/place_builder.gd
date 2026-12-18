@@ -33,6 +33,9 @@ const CUT_WELD: float = 1e-4
 const WATER_TILE: String = "res://assets/art/world/tiles/water.png"
 ## A walked-only triangle's shader: none (story 087 ruling 16).
 const WALKED_SHADER: StringName = &""
+## How far over the water a bed corner the water is not drawn over is read as standing, metres,
+## when a cut on the wade line would otherwise have no place (`_bed_pieces`).
+const UNDRAWN_ABOVE: float = 1000.0
 ## The tolerance on an opening's unit normal and axes, and on their right angles (ADR-0001
 ## Decision 12).
 const AXIS_TOLERANCE: float = 1e-4
@@ -116,6 +119,8 @@ var _zones: PlaceZones = PlaceZones.new()
 var _water_edges: PackedVector3Array = PackedVector3Array()
 var _water_beds: PackedFloat64Array = PackedFloat64Array()
 var _water_knobs: PlaceTerrainKnobs = null
+# What each waterfall laid worked out (story 030).
+var _falls: Array[PlaceKitWaterfall.Plan] = []
 
 
 ## Builds an empty builder for a place with seed `place_seed` and haze colour `place_haze`. Only
@@ -1285,6 +1290,15 @@ func _read_ground_look(terrain_name: StringName) -> bool:
 	return true
 
 
+# True when every corner of every piece of `bed` is a finite point.
+static func _cut_is_finite(bed: PlaceTerrainWater.Cut) -> bool:
+	for piece: PackedVector3Array in bed.pieces:
+		for p: Vector3 in piece:
+			if not p.is_finite():
+				return false
+	return true
+
+
 # Replaces `pieces` and `kinds` (the terrain triangle `corners` of kind `kind`) with the triangle cut
 # on the `wade_depth` line under the field's water (story 027, lead ruling 2): a piece deeper than
 # it is `deep_water`, a shallower one under the surface `wade`, the rest keeps `kind`.
@@ -1299,6 +1313,15 @@ func _bed_pieces(field: PlaceHeightField, corners: PackedVector3Array, kind: Str
 	if not wet:
 		return
 	var bed: PlaceTerrainWater.Cut = PlaceTerrainWater.cut(corners, depths, wade_depth)
+	if not _cut_is_finite(bed):
+		# A corner the water is not drawn over reads -INF, and a cut from it has no place (story
+		# 030: a stream that ends at a fall's lip, deep at its end over ground that drops away).
+		# It is read as standing `UNDRAWN_ABOVE` over the water, so the cut falls beside the
+		# drawn corners.
+		for i: int in depths.size():
+			if not is_finite(depths[i]):
+				depths[i] = -UNDRAWN_ABOVE
+		bed = PlaceTerrainWater.cut(corners, depths, wade_depth)
 	pieces.clear()
 	kinds.clear()
 	for n: int in bed.pieces.size():
@@ -1400,6 +1423,63 @@ func pool(shader: StringName, pool_name: StringName, rim: PackedVector3Array, de
 	_ground = was
 	_tile = was_tile
 	return made
+
+
+## Lays the waterfall `fall_name` (place pipeline story 030; `PlaceKitWaterfall`): a sheet of
+## falling water from the lip to a pool's surface that follows the cliff and bows out from it, two
+## thin side strands, a short run-in over the lip and mist at the foot, all drawn by ADR-0002's
+## plain fall shader, in the current room, colliding with nothing and never walked. `line_top`
+## runs with the water, two points or more, the last on the lip, each at the water's height; the
+## fall leaves along its last stretch, `width` metres across, and drops `drop` metres. Call it
+## after the cliff and the pool are laid: the sheet reads the cliff's face from the solid faces
+## built so far, and its foot must come down within `fall_foot_within` of a water surface of
+## ground kind `deep_water` (`water` or `pool`). `params`: `bow`, `rows`, `mist` (see the kit).
+## The figures are `place_kit_fall_knobs.json`'s. Each face carries its cover
+## (`BuilderTriangle.covers`), by which the bake lights it and writes its alpha; the mist reads its
+## light at the foot. Refused, naming the fall, nothing laid: see `PlaceKitWaterfall`. Returns how
+## many triangles it made.
+func waterfall(fall_name: StringName, line_top: PackedVector3Array, drop: float, width: float,
+		params: Dictionary = {}) -> int:
+	_begin(&"waterfall")
+	if not _shader_ok(PlaceKitWaterfall.SHADER):
+		return 0
+	var problems: PackedStringArray = PackedStringArray()
+	var knobs: PlaceKitFallKnobs = PlaceKitFallKnobs.read_file(PlaceKitFallKnobs.FILE, problems)
+	var plan: PlaceKitWaterfall.Plan = null
+	if knobs != null:
+		plan = PlaceKitWaterfall.plan(fall_name, line_top, drop, width, params, knobs, _triangles)
+		problems.append_array(plan.problems)
+	for line: String in problems:
+		_refuse(line)
+	if plan == null or not problems.is_empty():
+		return 0
+	var was_tile: String = _tile
+	var made: int = 0
+	for face: PlaceKitWaterfall.Face in plan.faces:
+		var mist: bool = face.piece == PlaceKitWaterfall.MIST
+		_tile = PlaceKitWaterfall.MIST_TILE if mist else PlaceKitWaterfall.FALL_TILE
+		if _record(PlaceKitWaterfall.SHADER, face.a, face.b, face.c, false, PackedVector2Array(), face.uvs) == 0:
+			continue
+		made += 1
+		var laid: BuilderTriangle = _triangles[_triangles.size() - 1]
+		laid.covers = face.covers
+		if mist:
+			laid.foot_lit = true
+			laid.foot = plan.mist_foot
+			laid.foot_facing = Vector3.UP
+		else:
+			# Where a corner sunk in the ground reads its light instead: the open lip.
+			laid.foot = plan.lip
+			laid.foot_facing = Vector3.UP
+	_tile = was_tile
+	_falls.append(plan)
+	return made
+
+
+## Returns what each `waterfall` call that laid a fall worked out, in call order: its lip, foot,
+## the surface found, the foot's gap and the pool's depth (`PlaceKitWaterfall.Plan`).
+func falls() -> Array[PlaceKitWaterfall.Plan]:
+	return _falls
 
 
 ## Cuts a hole through the terrain laid so far (place pipeline story 036 lead ruling 4: a well's

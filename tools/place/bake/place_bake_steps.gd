@@ -1081,6 +1081,17 @@ class StepCells:
 		var lists: Dictionary[Vector2i, PackedInt32Array] = PlaceCellCut.cells(mesh, size)
 		var store: PlaceMaterialsStore = PlaceMaterialsStore.new()
 		store.water_tile_metres = context.bake_knobs.water_tile_metres
+		var has_fall: bool = false
+		for tri: BuilderTriangle in builder.triangles():
+			has_fall = has_fall or tri.is_fall()
+		if has_fall:
+			var fall_problems: PackedStringArray = PackedStringArray()
+			var fall: PlaceKitFallKnobs = PlaceKitFallKnobs.read_file(PlaceKitFallKnobs.FILE, fall_problems)
+			for line: String in fall_problems:
+				context.report.fail("cells: %s" % line)
+			if fall != null:
+				store.fall_tile_metres = fall.tile_metres()
+				store.fall_scroll_speed = fall.n("fall_scroll_speed")
 		var writer: PlaceCellWriter = PlaceCellWriter.new(mesh, builder.triangles(), builder.rooms(),
 				PlaceCellWriter.corner_normals(mesh, builder.triangles(), light), store)
 		writer.water_knobs = context.bake_knobs

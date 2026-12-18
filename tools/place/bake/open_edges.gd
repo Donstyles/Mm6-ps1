@@ -2,7 +2,7 @@
 ## fails the bake rather than showing as a line of whatever lies behind it.
 ##
 ## **An open edge** is an edge of the welded mesh used by one drawn triangle (not walked-only, not
-## a sprite, not a card) whose two ends are not both on one side of the place's outer bound (the box, in x and
+## a sprite, not a card, not a waterfall's face) whose two ends are not both on one side of the place's outer bound (the box, in x and
 ## z, round every drawn vertex). Much of the place is open on purpose: a ground's hole under the
 ## court's paving, a paving slab's rim, a dirt patch laid on a floor. **A crack** is an open edge
 ## beside which another open edge's vertex lies, nearer than `CRACK_REACH` and farther than that
@@ -32,10 +32,10 @@ const BOUND_NEAR: float = 1e-4
 const BUCKET: float = 1.0
 
 
-## Returns true when builder triangle `t` is drawn masonry or ground: not walked-only, not a sprite
-## and not a cut-out card.
+## Returns true when builder triangle `t` is drawn masonry or ground: not walked-only, not a sprite,
+## not a cut-out card and not a waterfall's face (story 030: a sheet of water is open by nature).
 static func drawn(t: BuilderTriangle) -> bool:
-	return not t.walked_only and not t.is_sprite() and not t.is_card()
+	return not t.walked_only and not t.is_sprite() and not t.is_card() and not t.is_fall()
 
 
 ## Returns one line for each crack in `mesh` (welded from `triangles`), in edge order: the edge,

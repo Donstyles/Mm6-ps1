@@ -1,0 +1,29 @@
+{
+	"schema": 1,
+	"knobs": {
+		"fall_bow": 0.6,
+		"fall_rows": 8,
+		"fall_scroll_speed": 3.0,
+		"fall_tile_metres": 2.2,
+		"fall_tile_metres_down": 6.0,
+		"fall_alpha": 0.92,
+		"fall_edge_alpha": 0.35,
+		"fall_foot_alpha": 0.45,
+		"fall_face_clear": 0.2,
+		"fall_probe_reach": 8.0,
+		"fall_foot_within": 0.1,
+		"fall_foot_sink": 0.03,
+		"fall_strand_width": 0.45,
+		"fall_strand_gap": 0.3,
+		"fall_strand_bow_share": 0.55,
+		"fall_strand_alpha": 0.6,
+		"fall_run_in_sink": 0.05,
+		"mist_cards": 2,
+		"mist_height_share": 0.3333,
+		"mist_height_max": 4.0,
+		"mist_width_share": 1.7,
+		"mist_out": 0.35,
+		"mist_alpha": 1.0,
+		"fall_triangles_max": 400
+	}
+}
