@@ -81,3 +81,14 @@ ADR-0013 Decisions 5, 6 and 12: counts need no card. `tools/place/check_budgets.
 - Depends on: `production/epics/place-pipeline/story-031-vegetation-contract-and-budgets.md`
 - Depends on: `production/epics/place-pipeline/story-038-far-forms-layers-and-landmarks.md`
 - Unlocks: `story-058-hill-town-baked-and-walked.md`
+
+## Lead rulings (2026-12-18, at start)
+
+1. **One counter, not two.** `tests/picture/places/culling_same_picture.gd` (story 077) already draws every baked place from seeded eyes and judges the worst view's counts. The builder reads it first. The counting and the judging move to one shared script, `tools/place/check_budgets.gd` (class `PlaceBudgets`), which the culling check calls; nothing is measured twice and no second budget table appears. The budgets come from the existing ADR-0013 data file if one exists, else from a new `tools/place/data/place_budgets.json` (1,000 draw calls, 300,000 primitives, 512 MB held, 256 MB textures, 5 s load).
+2. **The game's picture is what is counted.** The view is drawn the way the game draws it: cells through the culler, the sky and the far scene (`far.scn`: layers and landmark far forms) through the far picture. Criterion 2: the report line for a place gives the far scene's draw calls and primitives as their own figures, and a test shows the count rises when the far scene is present.
+3. **Failing names the eye.** Over either count, the check fails naming the place, the eye's position and the count. Criterion 1's fixture is a small generated place or scene over 1,000 draw calls (many separate meshes) and one over 300,000 primitives; they are built in the test, never committed as baked output.
+4. **Held memory is an estimate from files.** Held bytes: every file the manifest names (cells, collision, navigation, sky, far) by size on disk, plus each texture the cells' materials use at width times height times 4 times 4/3. Over 512 MB held or 256 MB of textures fails naming the three largest files. Pure function over a list of (path, bytes); unit tested without file I/O, with one integration test reading a real baked place.
+5. **Load time is advisory.** The harness load of each place is timed and printed with "advisory: N s against 5 s". No test asserts on it.
+6. **Report.** `culling_check.sh`'s output gains, per place: worst draw calls and primitives with the eye, far scene figures, held MB, texture MB, load seconds. The six places' figures go in the hand-back.
+7. **Tests:** `tests/unit/places/place_budgets_test.gd` for the judging and the memory estimate; `tests/integration/places/place_budgets_test.gd` for the fixtures and a real place. `culling_check.sh` keeps its exit codes and its planted-miss mode.
+8. **Evidence:** the check's printed table for the six places saved as `production/qa/evidence/place-pipeline-story-039-budgets/budgets-table.txt`. No frames; this story changes nothing the player sees.
