@@ -80,3 +80,17 @@ From the gorge reference. `waterfall(line_top, drop, width)` builds a sheet on `
 
 - Depends on: `production/epics/place-pipeline/story-027-water-ponds-rivers-deep-water.md`
 - Unlocks: `story-060-high-burg-baked-and-walked.md`, `story-063-look-terrain-rock-ground-water.md`
+
+## Lead rulings (2026-12-18, at start)
+
+1. **Shader sign-off given.** The lead signs for period-rendering: `spatial_env_fall.gdshader` gains scroll uniforms (`scroll_speed`, metres a second down the sheet) read against the global `world_time` the render bridge already writes. No `TIME`. The edit is noted in the period-rendering epic's EPIC.md by the lead at closing.
+2. **`waterfall(name, line_top, drop, width, params)`** on the builder, built by `tools/place/kit/waterfall.gd` (`PlaceKitWaterfall`). The sheet follows the cliff: it leaves the lip, bows out by `fall_bow` (0.6 m) and drops to the pool's surface, in `fall_rows` (8) rows so it curves, UVs in metres so the tile does not stretch. Two thin side strands and a short lip run-in over the edge so it does not read as a flat card. No collision, never walked, `solid` false.
+3. **The pool is checked.** The bake fails naming the fall when the sheet's foot is more than 0.1 m off a water surface, or when the water under the foot is not deep water by story 027's rule.
+4. **Mist.** One or two cards at the foot on the plain blend shader, facing the eye by the kit's existing card facing, soft-edged, lit by the bake at the foot (story 034's `foot_lit`), no taller than `mist_height` (a third of the drop, at most 4 m).
+5. **Tile.** `tools/art/water_tiles.py` (or the existing water tile script, if one drew `water.png`) draws `assets/art/world/tiles/fall.png`: vertical white streaks on blue-grey, tiling in both axes, alpha stronger in the streaks. Drawn by script, never fetched.
+6. **Water must show** (the lesson of story 027's fix): the fall material has its texture, its `tile_metres`, the water render priority, and its corners are lit by the bake. A baked-place test reads the sheet's vertex colour and material and fails on black or untextured.
+7. **Knobs** in `tools/place/data/place_kit_fall_knobs.json`: `fall_bow`, `fall_rows`, `fall_scroll_speed` (3.0), `fall_tile_metres`, `fall_alpha`, `mist_height_share`, `mist_height_max`, `fall_triangles_max` (400).
+8. **New test-only place `fall_proving`**, one cell, lean (bake under 15 s): a rock cliff about 14 m high with a notch at its lip, a stream above feeding it, a fall about 4 m wide dropping into a deep pool about 10 m across, rocks and a few reeds at the pool. `bake_all` lists seven places. `terrain_proving` and `wood_proving` get nothing.
+9. **Motion test.** A picture suite `tests/picture/place_waterfall_moves_picture.gd`: the baked `fall_proving` drawn at `world_time` t and t + 0.5 differs over the sheet's pixels and is identical elsewhere within the suite's usual tolerance; drawn twice at the same t it is identical.
+10. **Tests:** `tests/unit/places/kit_waterfall_test.gd` (criteria 2 and 4, budget, refusals), `tests/integration/places/fall_proving_bake_test.gd` (ruling 6, pool check), the picture suite. `render_check.sh` passes.
+11. **Evidence:** three retained 960x540 frames read by the builder in `production/qa/evidence/place-pipeline-story-030-waterfall/`: the fall from the pool's far bank, from the side showing the bow off the cliff, and close at the foot with the mist. Under the default haze and under `lilac_valley`. Say plainly what looks wrong.
