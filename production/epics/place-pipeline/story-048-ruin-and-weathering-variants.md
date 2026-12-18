@@ -84,3 +84,16 @@ Art bible growth states, shape changes before texture. `state` on every kit piec
 - Depends on: `production/epics/place-pipeline/story-044-towers-keeps-ramparts.md`
 - Depends on: `production/epics/place-pipeline/story-047-roofs-and-houses-three-sizes.md`
 - Unlocks: `story-066-look-masonry-stairs-arches.md`
+
+## Lead rulings (2026-12-18, at start)
+
+1. **One helper, `tools/place/kit/weathering.gd` (`PlaceKitWeathering`)**, with its figures in `tools/place/data/place_kit_weathering_knobs.json`. A piece takes `params["state"]`: `kept` (the default), `yielding` or `swallowed`. With `kept` or no state, every piece lays the same bytes as today: no baked place may change.
+2. **Scope.** The wall (`ashlar_wall.gd`), the roof and the house take all three states in this story. Every other piece reads `state` through `KitPiece` and refuses `yielding` or `swallowed` by a named line in `builder.check()`. The rest follow in the look stories.
+3. **Yielding wall.** The skyline is the kept one, no point more than 0.1 m lower. Corner stones are capped and rounded, joints are opened by a knob, and growth cards climb from the foot to under a third of the height. The growth card's tile is drawn by a script in `tools/art/`.
+4. **Swallowed wall.** The top is broken in seeded notches that take whole stones, so the top profile's height variance is above `swallowed_variance_min`; kept and yielding stay under it. Growth cards may reach the top. Fallen stones lie at the foot within `fall_reach`, solid, counted in the piece's budget.
+5. **An opening never changes.** A wall's or house's `opening()` rectangle is the same in all three states. No notch cuts into the ring or the stones over it, and no fallen stone lies in a lane `door_clear_depth` deep on both sides of an opening, as wide as the opening plus a margin.
+6. **Swallowed house.** A seeded share of the roof is gone, leaving a ragged hole with broken edges. The walls take the swallowed top where the roof is gone. With `params["tree"]` set to a kit tree's name, that tree stands inside and rises through the hole. Roots lifting paving are a follow-up.
+7. **Wear rows.** `place_wear_knobs.json` gains `yielding` and `swallowed` rows for stairs and paving, more worn than `kept` and still passing the reader's own limits. Nothing reads them yet except the tests.
+8. **New test-only place `ruin_proving`**, one cell, lean (bake under 15 s), eighth in `bake_all`: one wall in each state side by side, one of them with an arch, and a kept and a swallowed house with doors on a flat court. `fall_proving`, `terrain_proving` and `wood_proving` stay untouched.
+9. **Tests.** `tests/unit/places/kit_weathering_test.gd`: criteria 1, 2 and 4, ruling 5's lane, the refusals of ruling 2, same bytes for `kept`, and one seed laying the same ruin twice. `tests/integration/places/ruin_proving_bake_test.gd`: criterion 3 on the baked navigation, a walker's path through each door and the arch in both forms.
+10. **Evidence.** Three retained 960x540 frames read by the builder in `production/qa/evidence/place-pipeline-story-048-ruin-states/`: the three walls side by side, the swallowed house from outside, and from inside looking up through the roof. The outline must differ before the texture does: say plainly if the three walls read alike.
