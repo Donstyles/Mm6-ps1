@@ -93,3 +93,12 @@ The art bible fixes the door, stair, fence, cart and well at one size kingdom-wi
 8. **Proving ground.** A new small test-only place, `prop_proving` (32 by 32 m of gently uneven grass with a dirt yard, one cell), in the shape of `wood_proving`: a well, a whole cart and a broken one, three crate stacks, a shrine pier, and a short fence for scale. `wood_proving` is not touched. It bakes alone in under 20 s of steps.
 9. **Tests:** `tests/unit/places/kit_props_test.gd` for the three criteria, and `tests/integration/places/prop_proving_bake_test.gd` for the baked place (one cell, the well's shaft depth and water kind, the shrine's id in the manifest, collision on the cart and crates). Each seen failing.
 10. **Evidence:** three retained 960x540 frames you have read yourself: the well with the cart behind, looking down the well's shaft at the water, the shrine pier with crates beside it.
+
+## Lead rulings (2026-12-18, after the first hand-back)
+
+The first builder wrote the whole story but ran none of it (Godot was held by a verify). A fresh builder parses, tests, bakes and shoots it.
+
+11. **The door note was wrong and is reworded.** The house kit's wall opening is 1.0 by 2.1 m and the mechanism door's is about 1.24 by 2.15 m outside; neither is the table's 1.2 by 2.3 m. The table's `notes.door` now says exactly that: the table's door is the kingdom's figure for new work, the house and mechanism kits predate it, and moving them is a follow-up that will change `gate_court`'s signed stills. No frame-opening test is written.
+12. **The terrain hole by clipping is accepted** in principle (triangles are 2 m and the shaft 0.9 m). It must leave no open edge, sliver or T-junction the bake's checks object to; if the open-edge or light step objects, fix the hole, not the check.
+13. **Ruling 9 means the baked place.** The integration test reads the baked output for the well's shaft depth and water kind and for the cart's and crates' collision (baked collision shapes or a ray against the baked collision), not the script's triangles alone.
+14. **Engine calls** used by `terrain_hole` (`Geometry2D.clip_polygons`, `intersect_polygons`, `triangulate_polygon`, `convex_hull`, `Geometry3D.get_triangle_barycentric_coords`, `point_is_inside_triangle`) are checked by running them; a call that does not exist in 4.7.2 is replaced.
