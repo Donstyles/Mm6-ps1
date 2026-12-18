@@ -46,6 +46,12 @@ const AIR_ABOVE: float = 40.0
 ## name of the line its ledge's trail is drawn on, each trail point's y its height over the ground).
 const ROCK_MASS: String = "mass"
 const ROCK_CLIFF: String = "cliff"
+## The eye the far layers are measured from (story 038 ruling 7): the arrival's place, at eye height.
+const VISTA: Vector3 = Vector3(14.0, 2.0, 32.0)
+## The far layers east beyond the ridge: name, profile, metres from `VISTA`, greatest height over it.
+const FAR_LAYERS: Array[Array] = [[&"east_ridge", &"ridge", 150.0, 44.0], [&"east_mesa", &"mesa", 260.0, 84.0],
+		[&"east_broken", &"broken", 440.0, 150.0], [&"east_peaks", &"peaks", 620.0, 225.0]]
+
 
 ## The field the script laid, kept for tests.
 var field: PlaceHeightField = null
@@ -89,6 +95,8 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 		builder.box(SHADER, Vector3(plan.position.x, under, plan.position.y),
 				Vector3(plan.end.x, under + DECK_THICK, plan.end.y), true, 0.0)
 	_rocks(builder, layout, budgets)
+	for row: Array in FAR_LAYERS:
+		builder.far_layer(row[0], row[1], row[2], row[3], {"from": VISTA, "toward": Vector3.RIGHT})
 
 
 # Lays the layout's rock masses and cliffs (story 028) on the field.

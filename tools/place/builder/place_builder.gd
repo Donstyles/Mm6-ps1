@@ -95,6 +95,8 @@ var _triggers: Array[PlacementInfo] = []
 # The puzzles the script declared (story 052), in call order.
 var _puzzles: Array[PlacePuzzleDecl] = []
 var _test_only: bool = false
+## The far layers declared (story 038), in call order.
+var _far_layers: Array[Dictionary] = []
 var _mark_reader: Callable = Callable()
 # The zones and their boundaries (story 026), checked by the bake's `zones` step.
 var _zones: PlaceZones = PlaceZones.new()
@@ -803,6 +805,32 @@ func join(kind: StringName, mark_a: StringName, mark_b: StringName, part_id: Str
 	climb.transform = a
 	climb.data = {"to": String(mark_b), "height": b.origin.y - a.origin.y}
 	_climbs.append(climb)
+
+
+## Declares far layer `layer_name` (story 038, `PlaceKitFarLayer`): a silhouette of top-line recipe
+## `profile` standing `distance` m off and at most `height` m high. `params` may give `from` (the
+## eye point it is measured from, a `Vector3`; the middle of the place's cells when left out) and
+## `toward` (the bearing its arc is about; +x when left out). Its top line is drawn from
+## `seed_for` on `far_layer/<layer_name>`. Refused: a name declared twice, a distance or height
+## not above 0.
+func far_layer(layer_name: StringName, profile: StringName, distance: float, height: float, params: Dictionary = {}) -> void:
+	_begin(&"far_layer")
+	for row: Dictionary in _far_layers:
+		if row["name"] == layer_name:
+			_refuse("far layer '%s' is declared twice" % layer_name)
+			return
+	if distance <= 0.0 or height <= 0.0:
+		_refuse("far layer '%s': distance %s m and height %s m must both be above 0" % [layer_name, distance, height])
+		return
+	_far_layers.append({"name": layer_name, "profile": profile, "distance": distance, "height": height,
+			"has_from": params.has("from"), "from": params.get("from", Vector3.ZERO),
+			"toward": params.get("toward", Vector3.RIGHT), "seed": seed_for(StringName("far_layer/%s" % layer_name))})
+
+
+## Returns the far layers declared, in call order: one dictionary each (`name`, `profile`,
+## `distance`, `height`, `has_from`, `from`, `toward`, `seed`).
+func far_layers() -> Array[Dictionary]:
+	return _far_layers.duplicate(true)
 
 
 ## Declares the place a test place (story 090 lead ruling 3): the bake writes `test_only` into its

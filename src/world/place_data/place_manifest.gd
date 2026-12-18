@@ -79,6 +79,9 @@ extends Resource
 ## place's painted sky, saved once beside the cells and in no cell and no room. Empty for a place
 ## with no sky; the camera's clear colour (the far haze colour) then shows.
 @export var sky_path: String = ""
+## The place's far layers (place pipeline story 038): a scene of plain meshes on the far shader,
+## saved once beside the cells and in no cell and no room, as the sky is. Empty for a place with none.
+@export var far_path: String = ""
 ## True for a test place (place pipeline story 090 lead ruling 3): baked and checked like any
 ## other, never offered to the player (the catalogue's arrival choices, travel and kingdom layout
 ## skip it). The place script declares it with the builder's `test_only()`; the bake writes it.

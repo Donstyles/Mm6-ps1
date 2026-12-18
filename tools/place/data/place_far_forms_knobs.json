@@ -1,0 +1,18 @@
+{
+	"schema": 1,
+	"knobs": {
+		"far_layer_triangles_max": 600,
+		"layer_step": 6.0,
+		"far_layer_columns": 96,
+		"far_layer_arc_degrees": 200.0,
+		"far_layer_foot_drop": 60.0,
+		"far_layer_tone": [0.05, 0.055, 0.06],
+		"haze_end": 1000.0
+	},
+	"profiles": {
+		"ridge": {"floor": 0.55, "bumps": 5.0, "octaves": 3, "gain": 0.45, "sharp": 1.0, "plateau": 0.0, "notches": 0, "notch_depth": 0.0, "notch_width": 0.0},
+		"peaks": {"floor": 0.3, "bumps": 7.0, "octaves": 4, "gain": 0.5, "sharp": 2.2, "plateau": 0.0, "notches": 0, "notch_depth": 0.0, "notch_width": 0.0},
+		"mesa": {"floor": 0.4, "bumps": 4.0, "octaves": 2, "gain": 0.4, "sharp": 1.0, "plateau": 0.55, "notches": 0, "notch_depth": 0.0, "notch_width": 0.0},
+		"broken": {"floor": 0.35, "bumps": 6.0, "octaves": 3, "gain": 0.5, "sharp": 1.4, "plateau": 0.0, "notches": 4, "notch_depth": 0.7, "notch_width": 0.05}
+	}
+}

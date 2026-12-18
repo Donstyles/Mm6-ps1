@@ -128,6 +128,13 @@ func _draw(from: Vector3, to: Vector3) -> Image:
 			viewport.add_child(scene.instantiate())
 	# The place's sky, drawn as it is saved (place pipeline story 037): a place with none shows the
 	# clear colour, as before.
+	# The place's far layers, drawn as they are saved (place pipeline story 038).
+	if not _manifest.far_path.is_empty():
+		var far_forms: PackedScene = ResourceLoader.load(_manifest.far_path) as PackedScene
+		if far_forms == null:
+			_failures.append("no far scene at %s" % _manifest.far_path)
+		else:
+			viewport.add_child(far_forms.instantiate())
 	if not _manifest.sky_path.is_empty():
 		var sky: PackedScene = ResourceLoader.load(_manifest.sky_path) as PackedScene
 		if sky == null:
