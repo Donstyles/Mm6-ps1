@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"rows": [
+		{"kind": "rock", "texture": "res://assets/art/world/tiles/ground_rock.png", "tile_metres": 3.0},
+		{"kind": "stone", "texture": "res://assets/art/world/tiles/ground_stone.png", "tile_metres": 2.0},
+		{"kind": "earth", "texture": "res://assets/art/world/tiles/ground_earth.png", "tile_metres": 2.0},
+		{"kind": "deep_water", "texture": "res://assets/art/world/tiles/ground_mud.png", "tile_metres": 3.0},
+		{"kind": "wade", "texture": "res://assets/art/world/tiles/ground_mud.png", "tile_metres": 2.5},
+		{"kind": "grass", "texture": "res://assets/art/world/tiles/ground_grass.png", "tile_metres": 2.5},
+		{"kind": "dirt_road", "texture": "res://assets/art/world/tiles/ground_dirt_road.png", "tile_metres": 2.0},
+		{"kind": "flagstone_path", "texture": "res://assets/art/world/tiles/ground_flagstone.png", "tile_metres": 2.0},
+		{"kind": "wood", "texture": "res://assets/art/world/tiles/ground_wood.png", "tile_metres": 1.5}
+	]
+}

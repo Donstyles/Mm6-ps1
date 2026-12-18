@@ -3,7 +3,7 @@
 ## (place pipeline ruling 15). Later stories add their figures here.
 ##
 ## The file is `{"schema": 1, "knobs": {<every field below>: <value>}}`; every field is required.
-## Every field is a number but `ladders_traversable`, which is `true` or `false`.
+## Every field is a number (`blend_width` any above 0) but `ladders_traversable`, which is `true` or `false`.
 ##
 ## Example: `var knobs := PlaceBakeKnobs.read_file(PlaceBakeKnobs.FILE, problems)`.
 class_name PlaceBakeKnobs
@@ -39,13 +39,16 @@ var place_pieces_max: int = 0
 ## The most states the bake's puzzle search may visit for one puzzle (place pipeline story 053 lead
 ## ruling 7; 1,000,000): a whole number, at least 1. The bake fails a puzzle past it, naming it.
 var puzzle_states_max: int = 0
+## How wide the soft blend between two ground kinds is at their border, metres (place pipeline
+## story 029, lead ruling 4; 1.5 to start): a number above 0, not held to a whole number.
+var blend_width: float = 0.0
 
 
 ## Returns the field names, in file order.
 static func fields() -> Array[StringName]:
 	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max", &"cold_bake_budget_seconds",
 			&"cold_bake_warn_percent", &"ladders_traversable", &"place_pieces_max",
-			&"puzzle_states_max"] as Array[StringName]
+			&"puzzle_states_max", &"blend_width"] as Array[StringName]
 
 
 ## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,
@@ -66,6 +69,12 @@ static func from_dict(row: Dictionary, problems: PackedStringArray) -> PlaceBake
 			continue
 		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
 			problems.append("place_bake_knobs: '%s' is not a number" % field)
+			continue
+		if field == &"blend_width":
+			if float(value) <= 0.0:
+				problems.append("place_bake_knobs: 'blend_width' is %s, not above 0" % value)
+			else:
+				knobs.blend_width = float(value)
 			continue
 		if field != &"cell_size" and (float(value) < 1.0 or float(value) != floorf(float(value))):
 			problems.append("place_bake_knobs: '%s' is %s, not a whole number of at least 1" % [field, value])

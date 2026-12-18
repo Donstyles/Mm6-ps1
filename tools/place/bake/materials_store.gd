@@ -19,11 +19,17 @@ const TEXTURE_PARAMETER: StringName = &"albedo_tex"
 const CARD_PARAMETER: StringName = &"card_tex"
 ## The shaders that read `CARD_PARAMETER`.
 const CARD_SHADERS: Array[StringName] = [&"spatial_env_cutout", &"spatial_env_sprite"]
+## The blend shader's three tiles, in order, and its tile sizes (`spatial_env_blend.gdshader`).
+const BLEND_PARAMETERS: Array[StringName] = [&"base_tex", &"over_tex", &"second_tex"]
+const BLEND_METRES_PARAMETER: StringName = &"tile_metres"
+## The blend shader's own `tile_metres`, kept for a tile a material does not set.
+const BLEND_METRES: Vector3 = Vector3(3.0, 2.0, 3.0)
 ## The folder under a bake's output that holds the materials.
 const FOLDER: String = "materials"
 
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _textures: Dictionary[String, Texture2D] = {}
+var _more: Dictionary[String, Array] = {}
 
 
 ## Returns the one material for `shader` and `texture` (null: none), making it the first time.
@@ -37,6 +43,29 @@ func material(shader: StringName, texture: Texture2D = null) -> ShaderMaterial:
 		made.set_shader_parameter(texture_parameter(shader), texture)
 	_materials[key] = made
 	_textures[key] = texture
+	return made
+
+
+## Returns the one material that draws `kinds` blended with `shader` (place pipeline story 029):
+## the blend shader's `BLEND_PARAMETERS` set to `textures` in order (one to three, as `kinds`) and
+## its `tile_metres` to `metres` (a missing tile's the shader's own default), made the first time.
+## Its file is `<shader>__<kinds joined by "__">.tres`.
+func blend_material(shader: StringName, kinds: PackedStringArray, textures: Array[Texture2D],
+		metres: PackedFloat32Array) -> ShaderMaterial:
+	var key: String = "%s__%s.tres" % [shader, "__".join(kinds)]
+	if _materials.has(key):
+		return _materials[key]
+	var made: ShaderMaterial = ShaderMaterial.new()
+	made.shader = load(SHADER_PATH % shader) as Shader
+	var sizes: Vector3 = BLEND_METRES
+	for n: int in mini(textures.size(), BLEND_PARAMETERS.size()):
+		made.set_shader_parameter(BLEND_PARAMETERS[n], textures[n])
+		if n < metres.size():
+			sizes[n] = metres[n]
+	made.set_shader_parameter(BLEND_METRES_PARAMETER, sizes)
+	_materials[key] = made
+	_textures[key] = textures[0] if not textures.is_empty() else null
+	_more[key] = textures.slice(1)
 	return made
 
 
@@ -73,9 +102,10 @@ static func file_name(shader: StringName, texture: Texture2D = null) -> String:
 func save(out_dir: String) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	for key: String in _materials:
-		var texture: Texture2D = _textures[key]
-		if texture != null and (texture.resource_path.is_empty() or texture.resource_path.contains("::")):
-			out.append("material %s: its texture has no file of its own, so it would be held inside the material" % key)
+		var held: Array = [_textures[key]] + _more.get(key, [])
+		for texture: Texture2D in held:
+			if texture != null and (texture.resource_path.is_empty() or texture.resource_path.contains("::")):
+				out.append("material %s: its texture has no file of its own, so it would be held inside the material" % key)
 	if not out.is_empty() or _materials.is_empty():
 		return out
 	var folder: String = out_dir + "/" + FOLDER

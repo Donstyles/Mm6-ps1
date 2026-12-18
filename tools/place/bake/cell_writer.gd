@@ -166,7 +166,7 @@ func cell_node(cell: Vector2i, cell_triangles: PackedInt32Array) -> Node3D:
 
 ## Returns the mesh group `source` belongs to: `[room, shader's place in order, tile]`.
 static func group_key(source: BuilderTriangle, order: Array[StringName]) -> Array:
-	return [source.room, order.find(source.shader), source.tile]
+	return [source.room, order.find(source.shader), source.tile_key()]
 
 
 ## Returns `groups`' keys (`group_key`s) in room, then shader, then tile order ("" first).
@@ -239,6 +239,9 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 	var with_offsets: bool = false
 	for t: int in group:
 		with_offsets = with_offsets or not _triangles[_mesh.sources[t]].offsets.is_empty()
+	# A blended group (story 029): every triangle of it carries the blend shader's weights for UV2.
+	var first: BuilderTriangle = _triangles[_mesh.sources[group[0]]] if not group.is_empty() else null
+	var blended: bool = first != null and first.is_blended()
 	var verts: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var uvs: PackedVector2Array = PackedVector2Array()
@@ -259,6 +262,8 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 			var p: Vector3 = _mesh.positions[_mesh.corners[i]]
 			var uv: Vector2 = _bary(source, p, source.uvs, k)
 			var uv2: Vector2 = _bary(source, p, source.offsets, k) if with_offsets else Vector2.ZERO
+			if blended:
+				uv2 = _bary(source, p, source.weights, k).clamp(Vector2.ZERO, Vector2.ONE)
 			var light: Color = _mesh.corner_light(i)
 			if light.r > 2.0 or light.g > 2.0 or light.b > 2.0:
 				clipped += 1
@@ -282,7 +287,7 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	if with_offsets:
+	if with_offsets or blended:
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_COLOR] = colours
 	arrays[Mesh.ARRAY_CUSTOM0] = custom
@@ -297,10 +302,19 @@ func _mesh_node(cell: Vector2i, room: int, shader: StringName, group: PackedInt3
 		problems.append("cell %s, room %d, %s: packing flags %d leave a mesh that does not read back: %s"
 				% [cell_id(cell), room, shader, _flags, fault])
 	var tile: String = _triangles[_mesh.sources[group[0]]].tile if not group.is_empty() else ""
-	array_mesh.surface_set_material(0, _store.material(shader, _texture(tile)))
+	if blended:
+		var textures: Array[Texture2D] = []
+		for path: String in first.blend_tiles:
+			textures.append(_texture(path))
+		array_mesh.surface_set_material(0, _store.blend_material(shader, first.blend_kinds, textures, first.blend_metres))
+	else:
+		array_mesh.surface_set_material(0, _store.material(shader, _texture(tile)))
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.name = "room_%d_%s" % [room, shader]
-	if not tile.is_empty():
+	if blended:
+		node.name = "room_%d_%s__%s" % [room, shader, first.tile_key()]
+		node.set_meta(&"blend", first.blend_kinds)
+	elif not tile.is_empty():
 		node.name = "room_%d_%s__%s" % [room, shader, tile.get_file().get_basename()]
 		node.set_meta(&"tile", tile)
 	node.mesh = array_mesh

@@ -16,12 +16,8 @@ cards are cut out at a threshold). The top row of an image is the top of its car
 The script prints each tile's cover, the share of its pixels that are opaque: the `*_cover` figures
 of `tools/place/data/place_kit_tree_knobs.json`, which `kit_conifers_test.gd` holds to the images.
 
-It also draws assets/art/world/tiles/dirt_path.png (story 033 ruling 12): trodden earth for the
-ground of a dirt road, dark and opaque, the same at its left and right and top and bottom edges so
-it repeats without a seam.
-
-Usage: python3 tools/art/wood_tiles.py [out_dir] [tiles_dir]
-   (defaults assets/art/world/foliage and assets/art/world/tiles)
+Usage: python3 tools/art/wood_tiles.py [out_dir]
+   (default assets/art/world/foliage)
 """
 
 import math
@@ -38,7 +34,6 @@ FAR_FIR = (44.0, 60.0, 54.0)
 FAR_PINE = (54.0, 68.0, 54.0)
 BARK = (58.0, 46.0, 38.0)
 BARE = (46.0, 39.0, 35.0)
-DIRT = (74.0, 60.0, 46.0)
 # The far fir's tiers and where its skirt ends, as a share of the card's height from the top.
 FAR_FIR_TIERS = 7
 FAR_FIR_SKIRT = 0.84
@@ -155,19 +150,6 @@ def bare_far() -> Image.Image:
     return image
 
 
-def dirt_path() -> Image.Image:
-    """Trodden earth: whole waves across the tile both ways, so its edges meet themselves."""
-    image = Image.new("RGB", (SIZE, SIZE))
-    for y in range(SIZE):
-        for x in range(SIZE):
-            u = x / SIZE
-            v = y / SIZE
-            k = 1.0 + 0.1 * math.sin(TAU * (3 * u + 2 * v)) + 0.08 * math.sin(TAU * (7 * v - 5 * u)) \
-                + 0.07 * math.sin(TAU * (13 * u + 11 * v)) + 0.05 * math.sin(TAU * (29 * u - 17 * v))
-            image.putpixel((x, y), tuple(max(0, min(255, round(c * k))) for c in DIRT))
-    return image
-
-
 def cover(image: Image.Image) -> float:
     alpha = image.getchannel("A").tobytes()
     return sum(1 for value in alpha if value >= 128) / (SIZE * SIZE)
@@ -180,8 +162,6 @@ def main() -> int:
     for name, image in tiles.items():
         image.save(out / (name + ".png"))
         sys.stdout.write("%s cover %.4f\n" % (name, cover(image)))
-    tiles_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("assets/art/world/tiles")
-    dirt_path().save(tiles_dir / "dirt_path.png")
     return 0
 
 

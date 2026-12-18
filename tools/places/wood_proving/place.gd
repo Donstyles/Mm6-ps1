@@ -1,7 +1,7 @@
 ## `wood_proving` (place pipeline story 033, lead ruling 4): a test place, never reached in play,
 ## with no lore. It exists so the kit's trees are proved on real bake output: one 64 m cell of
 ## gently rolling ground (a low swell to the north and a lower one to the south) with a dirt path
-## (drawn darker than the grass, with its own tile) west to east along the dale between them, and a
+## (drawn with the road kind's tile from `place_ground_look.json`, blended into the grass; story 029) west to east along the dale between them, and a
 ## wood about a clearing. Story 032's stand grows here, moved out of `terrain_proving`: six of its
 ## nine, a broadleaf and a birch of each size, since story 033 ruling 9 thinned the ring; story
 ## 033 adds firs, pines and bare trees near the clearing and far forms of each along the east edge,
@@ -33,12 +33,6 @@ const AIR_ABOVE: float = 40.0
 const PLANT: String = "plant"
 const PLANT_PARAMS: Array[String] = ["height", "spread", "density", "tiers", "depth", "thorns"]
 
-## The ground kind of the path's ground and the tile it is drawn with (story 033 ruling 12). The
-## builder's `terrain` gives every triangle the one current tile whatever its ground kind, so a road
-## drew as the grass about it; the place sets the path's tile on the terrain's triangles itself.
-const PATH_GROUND: StringName = &"dirt_road"
-const PATH_TILE: String = "res://assets/art/world/tiles/dirt_path.png"
-const TERRAIN_CALL: StringName = &"terrain"
 ## What a trunk or a thick branch sounds like underfoot or struck: its ground kind.
 const TRUNK_GROUND: StringName = &"wood"
 
@@ -66,9 +60,6 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	field = PlaceHeightField.new(shapes, knobs, BASE, builder.seed_for)
 	builder.terrain(SHADER, GROUND_NAME, field, AREA, budgets, bake.cell_size, [] as Array[PackedVector2Array],
 			layout.knob(&"sun_yaw"))
-	for t: BuilderTriangle in builder.triangles():
-		if t.call_name == TERRAIN_CALL and t.ground_kind == PATH_GROUND:
-			t.tile = PATH_TILE
 	builder.ground(TRUNK_GROUND)
 	for row: PlaceLayout.MarkRow in layout.marks():
 		if not row.meta.has(PLANT):

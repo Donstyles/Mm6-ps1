@@ -34,6 +34,16 @@ var shader: StringName = &""
 var ground_kind: StringName = &""
 ## The tile current when it was built: a texture's path, or "" for none (`PlaceBuilder.tile`).
 var tile: String = ""
+## The ground kinds it is drawn with, blended (place pipeline story 029): the blend shader's base,
+## then its first overlay, then its second, one to three of them; empty for any other surface,
+## which is drawn with `tile` alone. Set by `PlaceBuilder.terrain` from `PlaceGroundBlend`.
+var blend_kinds: PackedStringArray = PackedStringArray()
+## Each of `blend_kinds`' texture (a path) and the metres one repeat of it covers.
+var blend_tiles: PackedStringArray = PackedStringArray()
+var blend_metres: PackedFloat32Array = PackedFloat32Array()
+## The blend shader's `UV2` at a, b and c (x: the first overlay's weight over the base, y: the
+## second overlay's over both); empty for any surface with no `blend_kinds`.
+var weights: PackedVector2Array = PackedVector2Array()
 ## The index of the part it belongs to in `PlaceBuilder.parts()`, or -1.
 var part: int = -1
 ## The index of the plant it belongs to in `PlaceBuilder.plant_names()`, or -1 (story 031).
@@ -71,6 +81,17 @@ func is_sprite() -> bool:
 ## never masonry (story 032 rulings 8 and 9).
 func is_card() -> bool:
 	return call_name == CARD_CALL
+
+
+## Returns true when it is drawn blended: it carries `blend_kinds` and `weights`.
+func is_blended() -> bool:
+	return not blend_kinds.is_empty()
+
+
+## Returns what tells its material from another's: `tile`, or for a blended triangle its kinds
+## joined by "__" (one look table a bake, so the kinds name the tiles and their sizes).
+func tile_key() -> String:
+	return "__".join(blend_kinds) if is_blended() else tile
 
 
 ## Returns the triangle's middle, the mean of its corners.

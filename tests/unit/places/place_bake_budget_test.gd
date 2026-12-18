@@ -85,4 +85,4 @@ func _report(usec: Array[int]) -> BakeReport:
 func _row(budget: int, warn: int) -> Dictionary:
 	return {"cell_size": 64, "collision_chunk_max": 2500, "place_collision_triangles_max": 1000000,
 			"cold_bake_budget_seconds": budget, "cold_bake_warn_percent": warn, "ladders_traversable": false, "place_pieces_max": 4096,
-			"puzzle_states_max": 1000000}
+			"puzzle_states_max": 1000000, "blend_width": 1.5}

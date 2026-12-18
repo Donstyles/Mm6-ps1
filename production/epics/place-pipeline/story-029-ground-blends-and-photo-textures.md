@@ -1,13 +1,13 @@
 # Story 029: Ground kinds blend softly into each other on the blend shader with at most three tiles a triangle, from a kind-to-texture table
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,9 +34,9 @@ From the references: tiled photo-style grass, dirt road, flagstone path, fallen 
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a road strip across grass, **THEN** weights sum to 1 at every vertex, no vertex has more than three kinds, and across the border the road's weight falls from 1 to 0 over `blend_width`.
-- [ ] **GIVEN** a kind with no texture in the table, or a texture file missing, **THEN** the bake fails naming the kind.
-- [ ] **GIVEN** the blended ground drawn on a fixture, **THEN** the picture test of period-rendering story 013 passes (the bake's light is carried through the blend).
+- [x] **GIVEN** a road strip across grass, **THEN** weights sum to 1 at every vertex, no vertex has more than three kinds, and across the border the road's weight falls from 1 to 0 over `blend_width`.
+- [x] **GIVEN** a kind with no texture in the table, or a texture file missing, **THEN** the bake fails naming the kind.
+- [x] **GIVEN** the blended ground drawn on a fixture, **THEN** the picture test of period-rendering story 013 passes (the bake's light is carried through the blend).
 
 ---
 
@@ -54,7 +54,7 @@ From the references: tiled photo-style grass, dirt road, flagstone path, fallen 
 
 ## Files
 
-- `assets/data/world/ground_look.json`
+- `tools/place/data/place_ground_look.json` (moved by ruling 10)
 - `tools/place/terrain/ground_blend.gd`
 - `tests/integration/places/terrain_blend_test.gd`
 
@@ -71,7 +71,7 @@ From the references: tiled photo-style grass, dirt road, flagstone path, fallen 
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/terrain_blend_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4429 tests, 2026-12-18)
 
 ---
 
@@ -104,3 +104,10 @@ From the references: tiled photo-style grass, dirt road, flagstone path, fallen 
 15. **Say why no signed still changed**: name which places the signed stills show and whether any of them draws terrain.
 16. **Frame 03 is re-shot** in open light where three kinds meet (`terrain_proving` if `wood_proving` has no such place), and one frame of `terrain_proving` is added.
 17. **Bake seconds:** run `bake_all` twice after the last change and report both runs per place.
+
+## Lead rulings (2026-12-18, at close)
+
+18. **Accepted.** Rulings 1 to 17 are met as amended. The picture test sits in `tests/picture/place_ground_blend_picture.gd` with measured checks (12 rows of fall, worst step 1.10 in 255, shade at 0.47 of the open). The lead read the border still and frames 03 and 04 and signs them.
+19. **The rock tile was redrawn by the lead.** Its first form had cell joints and read as paving on the cliffs. It now has soft seams and a little lichen, no regular joint. Frames 03 and 04 were re-shot from a fresh bake of `terrain_proving`.
+20. **Criterion 3's wording** names period-rendering story 013's picture test; the new measured suite and the unchanged `render_grounded_variants` suite stand for it.
+21. **Follow-ups:** the visible fade is narrower than `blend_width`; the road spills in ragged blotches where it meets steep rock at the pass, and both tiles show at once in the blend zone; a kind can change overlay slot across an edge; the road shows a paler centre strip in `terrain_proving`; the tight-threshold form of the rounding mutation was not re-run; the shade check does not separate baked light from the rig's sun; the bake does not prune stale materials; two suites (`app_builds_heroes_test`, `render_bridge_shader_hold_test`) failed once under load after a container restart.

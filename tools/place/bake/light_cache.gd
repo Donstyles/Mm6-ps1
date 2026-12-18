@@ -191,7 +191,7 @@ static func inputs_hash(triangles: Array[BuilderTriangle], parts: Array[PlacePar
 		numbers.append(t.smooth_group)
 		numbers.append(t.offsets.size())
 		offsets.append_array(t.offsets)
-		names.append("%s|%s|%s" % [t.shader, t.ground_kind, t.tile])
+		names.append("%s|%s|%s" % [t.shader, t.ground_kind, t.tile_key()])
 	for part: PlacePart in parts:
 		numbers.append(int(part.style))
 	_put(context, corners.to_byte_array())

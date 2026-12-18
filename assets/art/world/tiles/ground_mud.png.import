@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvct768wohsjf"
-path="res://.godot/imported/dirt_path.png-f7439155678071e2ff54e63b2839273c.ctex"
+uid="uid://d4dt26861telr"
+path="res://.godot/imported/ground_mud.png-35b0080edf5d1f2eda59a680bcb30dbf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/world/tiles/dirt_path.png"
-dest_files=["res://.godot/imported/dirt_path.png-f7439155678071e2ff54e63b2839273c.ctex"]
+source_file="res://assets/art/world/tiles/ground_mud.png"
+dest_files=["res://.godot/imported/ground_mud.png-35b0080edf5d1f2eda59a680bcb30dbf.ctex"]
 
 [params]
 

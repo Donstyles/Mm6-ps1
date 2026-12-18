@@ -1,0 +1,5 @@
+Story 029 picture-test stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-18T00:37:31.
+wood_proving baked by tools/bake_place.gd in a second process; cell 0_0 loaded from its cell.scn and drawn through the production shaders with the manifest's haze, shadow keep and sun, every eye looking straight down with north up, 320 by 180 enlarged 3 times with nearest filtering.
+picture-path-border-from-above: from 1.2 m over the path's north border at (36, 30.5): grass above, road below, the fall between them.
+picture-grass-in-the-open: grass from 1.0 m over (27, 24.7), in open light.
+picture-grass-in-shade: grass from 1.0 m over (44.7, 29.3), in a tree's shade.

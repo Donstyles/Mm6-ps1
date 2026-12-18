@@ -52,9 +52,28 @@ const CELL: float = 64.0
 ## The place is one cell (story 033 ruling 8): nothing it builds crosses the cell's border.
 const CELLS: int = 1
 const BASE_FIT: float = 0.05
-## The path's ground kind and the tile the place draws it with (story 033 ruling 12).
+## The path's ground kind, and the tile the builder's `terrain` gives each ground kind of the wood
+## from `place_ground_look.json` (story 033 ruling 12, closed by story 029 ruling 3).
 const PATH_GROUND: StringName = &"dirt_road"
-const PATH_TILE: String = "res://assets/art/world/tiles/dirt_path.png"
+const GROUND_TILES: Dictionary[StringName, String] = {
+	&"dirt_road": "res://assets/art/world/tiles/ground_dirt_road.png",
+	&"grass": "res://assets/art/world/tiles/ground_grass.png",
+	&"rock": "res://assets/art/world/tiles/ground_rock.png",
+}
+## Story 029 ruling 14: the blended ground of the baked cell `BLEND_CELL`. Each group of kinds the
+## wood's ground is drawn with, in the look table's order (base, first overlay, second overlay),
+## the metres one repeat of each kind's tile covers (`place_ground_look.json`), and the blend
+## shader with its three tile parameters and its own sizes for a tile a group does not set.
+const BLEND_CELL: String = "0_0"
+const BLEND_GROUPS: Array[Array] = [["grass"], ["grass", "dirt_road"], ["rock", "grass"],
+		["rock", "grass", "dirt_road"]]
+const GROUND_METRES: Dictionary[StringName, float] = {&"dirt_road": 2.0, &"grass": 2.5, &"rock": 3.0}
+const BLEND_SHADER_FILE: String = "res://src/render/shaders/spatial_env_blend.gdshader"
+const BLEND_TEXTURES: Array[StringName] = [&"base_tex", &"over_tex", &"second_tex"]
+const BLEND_OWN_METRES: Vector3 = Vector3(3.0, 2.0, 3.0)
+## A share over this is seen, and a `UV2` may stand this far outside 0 to 1.
+const SHARE_SEEN: float = 0.1
+const SHARE_SLACK: float = 1e-4
 ## The two faults the wood's first bakes found (story 033 rulings 13 and 14), each a tree alone on
 ## the wood's ground under a place seed: the small fir whose root crossed open air with every corner
 ## buried, under the three names that drew such a root, and the great oak at its old place on the
@@ -98,7 +117,7 @@ func test_the_wood_builds_every_plant_the_layout_names_in_budget_with_every_trun
 	var path_triangles: int = 0
 	for t: BuilderTriangle in builder.triangles():
 		if t.call_name == &"terrain":
-			assert_eq(t.tile, PATH_TILE if t.ground_kind == PATH_GROUND else "", "the path's ground alone is drawn with the dirt tile (at %s, %s)" % [t.a, t.ground_kind])
+			assert_eq(t.tile, GROUND_TILES.get(t.ground_kind, "no tile listed"), "each ground kind is drawn with its own tile (at %s, %s)" % [t.a, t.ground_kind])
 			path_triangles += 1 if t.ground_kind == PATH_GROUND else 0
 	assert_true(path_triangles > 0, "the path has ground of its own kind: %d triangles" % path_triangles)
 	for t: BuilderTriangle in builder.triangles():
@@ -188,6 +207,77 @@ func test_the_places_bake_passes_with_the_plants_and_overdraw_steps_reporting_th
 		return
 	assert_true(int(found.get_string(1)) > 0 and int(found.get_string(2)) > 0, "it cast at cards from eyes: '%s'" % overdraw)
 	assert_le(int(found.get_string(3)), budgets.overdraw_depth_max(), "the deepest ray: '%s'" % overdraw)
+
+
+func test_the_baked_cell_carries_each_ground_groups_shares_in_uv2_and_its_blend_material_the_groups_tiles_and_sizes() -> void:
+	# Arrange
+	var dir: String = _bake()
+	if dir.is_empty():
+		return
+	# Act
+	var scene: PackedScene = load("%s/%s/cell.scn" % [dir, BLEND_CELL]) as PackedScene
+	if not assert_not_null(scene, "cell %s of the baked wood loads" % BLEND_CELL):
+		return
+	var root: Node = scene.instantiate()
+	var found: Dictionary[String, MeshInstance3D] = {}
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		if node.has_meta(&"blend"):
+			found["+".join(node.get_meta(&"blend") as PackedStringArray)] = node as MeshInstance3D
+	# Assert
+	var wanted: Array[String] = []
+	for group: Array in BLEND_GROUPS:
+		wanted.append("+".join(PackedStringArray(group)))
+	var got: Array[String] = []
+	got.assign(found.keys())
+	wanted.sort()
+	got.sort()
+	assert_eq(got, wanted, "the cell's blended ground is drawn in these groups of kinds")
+	for group: Array in BLEND_GROUPS:
+		var kinds: PackedStringArray = PackedStringArray(group)
+		var key: String = "+".join(kinds)
+		if not found.has(key):
+			continue
+		var mesh: Mesh = found[key].mesh
+		var material: ShaderMaterial = mesh.surface_get_material(0) as ShaderMaterial
+		if not assert_not_null(material, "%s has a shader material" % key):
+			continue
+		assert_eq(material.shader.resource_path, BLEND_SHADER_FILE, "%s is drawn with the blend shader" % key)
+		var metres: Vector3 = material.get_shader_parameter(&"tile_metres")
+		for n: int in BLEND_TEXTURES.size():
+			var texture: Texture2D = material.get_shader_parameter(BLEND_TEXTURES[n]) as Texture2D
+			if n < kinds.size():
+				assert_eq(texture.resource_path if texture != null else "", GROUND_TILES[StringName(kinds[n])],
+						"%s: %s is %s's tile" % [key, BLEND_TEXTURES[n], kinds[n]])
+				assert_almost_eq(metres[n], GROUND_METRES[StringName(kinds[n])], SHARE_SLACK,
+						"%s: tile_metres[%d] is %s's tile size" % [key, n, kinds[n]])
+			else:
+				assert_null(texture, "%s: %s is not set" % [key, BLEND_TEXTURES[n]])
+				assert_almost_eq(metres[n], BLEND_OWN_METRES[n], SHARE_SLACK, "%s: tile_metres[%d] is the shader's own" % [key, n])
+		var uv2: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+		assert_true(uv2.size() >= 3, "%s carries UV2 at its %d corners" % [key, uv2.size()])
+		var most: Vector3 = Vector3.ZERO
+		var between: int = 0
+		for at: Vector2 in uv2:
+			if at.x < -SHARE_SLACK or at.y < -SHARE_SLACK or at.x > 1.0 + SHARE_SLACK or at.y > 1.0 + SHARE_SLACK:
+				fail("%s: a UV2 of %s is outside 0 to 1" % [key, at])
+				break
+			var shares: Vector3 = PlaceGroundBlend.shares_of(at)
+			most = most.max(shares)
+			if shares.x > SHARE_SLACK and shares.x < 1.0 - SHARE_SLACK:
+				between += 1
+		for n: int in BLEND_TEXTURES.size():
+			if n < kinds.size():
+				assert_true(most[n] > SHARE_SEEN, "%s: %s has a share somewhere in the group" % [key, kinds[n]])
+			else:
+				assert_almost_eq(most[n], 0.0, SHARE_SLACK, "%s: no corner gives a share to tile %d, which the group has not" % [key, n])
+		if kinds.size() == 1:
+			assert_eq(between, 0, "%s: every corner is all %s" % [key, kinds[0]])
+		else:
+			assert_true(between > 0, "%s: corners between all and none carry the fall" % key)
+		if kinds.size() == 2:
+			assert_almost_eq(most.x, 1.0, SHARE_SLACK, "%s: the fall reaches all %s" % [key, kinds[0]])
+			assert_almost_eq(most.y, 1.0, SHARE_SLACK, "%s: the fall reaches all %s" % [key, kinds[1]])
+	root.free()
 
 
 func test_a_small_firs_root_that_crosses_open_air_has_open_corners_and_no_face_is_left_unfilled() -> void:

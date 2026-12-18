@@ -22,6 +22,9 @@ extends RefCounted
 
 ## The kit budget row a terrain's cells are held to (place pipeline story 024).
 const TERRAIN_BUDGET: StringName = &"terrain_cell"
+## The shader `terrain` draws the ground with: a base tile and two overlays by the weights in `UV2`
+## (place pipeline story 029, lead ruling 4).
+const TERRAIN_SHADER: StringName = &"spatial_env_blend"
 ## A walked-only triangle's shader: none (story 087 ruling 16).
 const WALKED_SHADER: StringName = &""
 ## The tolerance on an opening's unit normal and axes, and on their right angles (ADR-0001
@@ -54,6 +57,8 @@ var _seed_names: Array[StringName] = []
 var _room: int = -1
 var _ground: StringName = &""
 var _tile: String = ""
+var _look: PlaceGroundLook = null
+var _blend_width: float = 0.0
 var _part: int = -1
 var _part_label: String = ""
 var _plant: int = -1
@@ -964,9 +969,23 @@ func corner_dirt(dirt_name: StringName, line: PackedVector3Array, side: Vector3,
 	return _worn.corner_dirt(shader, dirt_name, line, side, inset)
 
 
+## Sets the ground look table and the blend's width (metres) `terrain` draws with, in place of the
+## shipped `place_ground_look.json` and `place_bake_knobs.json`'s `blend_width`, which `terrain` reads
+## itself when none was set (place pipeline story 029, lead rulings 2 to 4).
+func set_ground_look(look: PlaceGroundLook, blend_width: float) -> void:
+	_look = look
+	_blend_width = blend_width
+
+
 ## Lays the ground of `field` over `area` (x and z) as `PlaceTerrainMesh` meshes it (place pipeline
-## story 024), drawn with `shader`, solid, in the current room and tile: the ground the party stands
-## on and the picture are the same triangles. Each face takes its own ground kind (`rock` when
+## story 024), solid, in the current room: the ground the party stands on and the picture are the
+## same triangles. `shader` must be a place's grounded shader; the ground itself is drawn with
+## `TERRAIN_SHADER`, each triangle with the tile of its ground kind from the ground look table
+## (story 029, lead ruling 3; the current `tile` is not read) and its neighbours' kinds blended in
+## across `blend_width` at every kind border, at most three kinds a triangle (`PlaceGroundBlend`;
+## ruling 4). A kind the mesh uses with no row in the table, or whose row's texture file is missing,
+## refuses the terrain naming the kind (ruling 2). A triangle's `ground_kind`, what collision
+## reads, stays its face's own kind (ruling 5). Each face takes its own ground kind (`rock` when
 ## steep, else its shape's `ground` tag, else `grass`); the current kind is kept for the calls after.
 ## `lines` (points in plan) are meshed finer, as each pass's line is. Then each `cell_size` cell's
 ## terrain triangles are held to `budgets`' `terrain_cell` row: a cell over it fails the bake,
@@ -1019,11 +1038,25 @@ func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightFie
 		for water: PlaceTerrainWater in field.waters():
 			for line: String in water.grade_problems():
 				add_problem("terrain #%d '%s': %s" % [_call_number, terrain_name, line])
+	if not _read_ground_look(terrain_name):
+		return 0
+	var unlooked: PackedStringArray = _look.problems_for(mesh.kinds_used())
+	for line: String in unlooked:
+		_refuse("terrain '%s': %s" % [terrain_name, line])
+	if not unlooked.is_empty():
+		return 0
+	var blend: PlaceGroundBlend = PlaceGroundBlend.build(mesh.positions, mesh.triangles, mesh.kinds, _blend_width)
 	var was: StringName = _ground
 	var made: int = 0
 	var per_cell: Dictionary[Vector2i, int] = {}
 	for t: int in mesh.triangle_count():
 		var c: PackedVector3Array = mesh.corners(t)
+		var lay: PlaceGroundBlend.Lay = blend.lay(t, _look)
+		var lay_tiles: PackedStringArray = PackedStringArray()
+		var lay_metres: PackedFloat32Array = PackedFloat32Array()
+		for kind: StringName in lay.kinds:
+			lay_tiles.append(_look.texture(kind))
+			lay_metres.append(_look.tile_metres(kind))
 		var pieces: Array[PackedVector3Array] = [c]
 		var kinds: Array[StringName] = [mesh.kinds[t]]
 		if wade_depth > 0.0:
@@ -1031,8 +1064,15 @@ func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightFie
 		for n: int in pieces.size():
 			var p: PackedVector3Array = pieces[n]
 			_ground = kinds[n]
-			if _record(shader, p[0], p[1], p[2], true) == 0:
+			if _record(TERRAIN_SHADER, p[0], p[1], p[2], true) == 0:
 				continue
+			var laid: BuilderTriangle = _triangles[_triangles.size() - 1]
+			laid.tile = _look.texture(mesh.kinds[t])
+			laid.blend_kinds = PackedStringArray(lay.kinds)
+			laid.blend_tiles = lay_tiles
+			laid.blend_metres = lay_metres
+			laid.weights = PackedVector2Array([_weights_at(c, lay.uv2, p[0]), _weights_at(c, lay.uv2, p[1]),
+					_weights_at(c, lay.uv2, p[2])])
 			made += 1
 			var mid: Vector3 = (p[0] + p[1] + p[2]) / 3.0
 			var cell: Vector2i = Vector2i(floori(mid.x / cell_size), floori(mid.z / cell_size))
@@ -1047,6 +1087,40 @@ func terrain(shader: StringName, terrain_name: StringName, field: PlaceHeightFie
 			add_problem("terrain #%d '%s': cell %d_%d has %d terrain triangles, over its budget of %d (%s)"
 					% [_call_number, terrain_name, cell.x, cell.y, per_cell[cell], most, TERRAIN_BUDGET])
 	return made
+
+
+# Reads the ground look table and the blend's width from their shipped files when none was set;
+# false, with the terrain refused, when either does not read.
+func _read_ground_look(terrain_name: StringName) -> bool:
+	if _look != null and _blend_width > 0.0:
+		return true
+	var problems: PackedStringArray = PackedStringArray()
+	var look: PlaceGroundLook = PlaceGroundLook.read_file(PlaceGroundLook.FILE, problems)
+	var bake: PlaceBakeKnobs = PlaceBakeKnobs.read_file(PlaceBakeKnobs.FILE, problems)
+	for line: String in problems:
+		_refuse("terrain '%s': %s" % [terrain_name, line])
+	if look == null or bake == null:
+		return false
+	_look = look
+	_blend_width = bake.blend_width
+	return true
+
+
+# `values` (one a corner of the triangle `corners`) at point `p` of it, by `p`'s barycentric
+# weights; the first value for a triangle with no area.
+static func _weights_at(corners: PackedVector3Array, values: PackedVector2Array, p: Vector3) -> Vector2:
+	var e0: Vector3 = corners[1] - corners[0]
+	var e1: Vector3 = corners[2] - corners[0]
+	var d00: float = e0.dot(e0)
+	var d01: float = e0.dot(e1)
+	var d11: float = e1.dot(e1)
+	var det: float = d00 * d11 - d01 * d01
+	if det <= 0.0:
+		return values[0]
+	var e2: Vector3 = p - corners[0]
+	var v: float = (d11 * e2.dot(e0) - d01 * e2.dot(e1)) / det
+	var w: float = (d00 * e2.dot(e1) - d01 * e2.dot(e0)) / det
+	return values[0] * (1.0 - v - w) + values[1] * v + values[2] * w
 
 
 # Replaces `pieces` and `kinds` (the terrain triangle `corners` of kind `kind`) with the triangle cut
