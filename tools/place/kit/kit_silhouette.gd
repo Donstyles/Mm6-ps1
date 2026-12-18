@@ -62,6 +62,18 @@ static func profiles_of(corners: PackedVector3Array, centre: Vector3, half_width
 	return out
 
 
+## Returns the silhouette area, square metres, under each of `profiles` (as `profiles` gives them at
+## `step`): the heights summed across the view (story 038, lead ruling 4).
+static func areas(profiles_in: Array[PackedFloat64Array], step: float) -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	for line: PackedFloat64Array in profiles_in:
+		var total: float = 0.0
+		for h: float in line:
+			total += maxf(h, 0.0) * step
+		out.append(total)
+	return out
+
+
 ## Returns the mean absolute height difference between profiles `a` and `b` (as `profiles` gives),
 ## over every direction and sample; INF when their shapes differ.
 static func difference(a: Array[PackedFloat64Array], b: Array[PackedFloat64Array]) -> float:

@@ -180,8 +180,11 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 		var far_builder: PlaceBuilder = context.value(&"builder")
 		if far_builder != null and context.bake_knobs != null:
 			var far_notes: PackedStringArray = PackedStringArray()
+			var far_layout: PlaceLayout = context.value(&"layout")
+			if far_layout != null:
+				out.append_array(PlaceKitLandmark.check_distances(far_builder.far_forms(), far_layout.marks(), manifest))
 			out.append_array(PlaceKitFarLayer.save(far_builder.far_layers(), manifest, context.bake_knobs.sky_dome_margin,
-					out_dir, far_notes))
+					out_dir, far_notes, PlaceKitFarLayer.FILE, far_builder.far_forms()))
 			for line: String in far_notes:
 				context.report.note(line)
 		var saved: Error = ResourceSaver.save(manifest, out_dir + "/manifest.res")

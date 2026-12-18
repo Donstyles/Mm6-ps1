@@ -10,8 +10,9 @@
 ## `frame` places the piece: its origin and axes in the place's space. Scale-givers (the door, the
 ## stair, the fence, the cart and the well; art bible Section 6) are never scaled (story 036).
 ##
-## `detail` is NEAR or FAR (story 038). Until story 038 defines far forms, FAR builds the NEAR form
-## (lead ruling 2).
+## `detail` is NEAR or FAR (story 038). A piece that can be a landmark (the tower and the keep) builds
+## its far form at FAR (story 038, lead ruling 4: at most a tenth of the triangles, handed to
+## `PlaceBuilder.far_form`); every other piece builds its NEAR form at FAR.
 ##
 ## Example:
 ## ```

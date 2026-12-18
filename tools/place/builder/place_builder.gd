@@ -97,6 +97,8 @@ var _puzzles: Array[PlacePuzzleDecl] = []
 var _test_only: bool = false
 ## The far layers declared (story 038), in call order.
 var _far_layers: Array[Dictionary] = []
+var _far_forms: Array[Dictionary] = []
+var _landmarks: Array[Dictionary] = []
 var _mark_reader: Callable = Callable()
 # The zones and their boundaries (story 026), checked by the bake's `zones` step.
 var _zones: PlaceZones = PlaceZones.new()
@@ -831,6 +833,47 @@ func far_layer(layer_name: StringName, profile: StringName, distance: float, hei
 ## `distance`, `height`, `has_from`, `from`, `toward`, `seed`).
 func far_layers() -> Array[Dictionary]:
 	return _far_layers.duplicate(true)
+
+
+## Declares far form `form_name` (story 038, lead ruling 4): the cheap form of a landmark, `corners`
+## three a triangle in the place's space, clockwise seen from outside. Like a far layer it is in no
+## cell, room, collision or light bake; when `drawn` it is saved in `far.scn` beside the cells
+## (`PlaceKitFarLayer.save`). A kit piece built at `PlaceKitPiece.Detail.FAR` calls this. Refused: a
+## name declared twice, corners that are not whole triangles.
+func far_form(form_name: StringName, corners: PackedVector3Array, drawn: bool = true) -> void:
+	_begin(&"far_form")
+	for row: Dictionary in _far_forms:
+		if row["name"] == form_name:
+			_refuse("far form '%s' is declared twice" % form_name)
+			return
+	if corners.is_empty() or corners.size() % 3 != 0:
+		_refuse("far form '%s': %d corners are not whole triangles" % [form_name, corners.size()])
+		return
+	_far_forms.append({"name": form_name, "corners": corners, "drawn": drawn})
+
+
+## Returns the far forms declared, in call order: one dictionary each (`name`, `corners`, `drawn`).
+func far_forms() -> Array[Dictionary]:
+	return _far_forms.duplicate(true)
+
+
+## Declares landmark `landmark_name` (story 038, lead rulings 5 and 6), its outline far form
+## `form_name` (declared before by `far_form`). A landmark that stands in the place carries the name
+## of its `landmark` mark in the layout; `overlook` marks name it. The bake compares every pair's
+## top profiles and holds each overlook's sight of it (`PlaceKitLandmark.check`). Refused: a name
+## declared twice.
+func landmark(landmark_name: StringName, form_name: StringName) -> void:
+	_begin(&"landmark")
+	for row: Dictionary in _landmarks:
+		if row["name"] == landmark_name:
+			_refuse("landmark '%s' is declared twice" % landmark_name)
+			return
+	_landmarks.append({"name": landmark_name, "form": form_name})
+
+
+## Returns the landmarks declared, in call order: one dictionary each (`name`, `form`).
+func landmarks() -> Array[Dictionary]:
+	return _landmarks.duplicate(true)
 
 
 ## Declares the place a test place (story 090 lead ruling 3): the bake writes `test_only` into its

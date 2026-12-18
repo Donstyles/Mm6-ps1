@@ -68,6 +68,9 @@ static func read_knobs(path: String, problems: PackedStringArray) -> Dictionary:
 	var tone: Variant = out.get("far_layer_tone")
 	if not (tone is Array) or (tone as Array).size() != 3:
 		problems.append("far forms: knob 'far_layer_tone' is not three numbers in %s" % path)
+	var form_tone: Variant = out.get("far_form_tone")
+	if not (form_tone is Array) or (form_tone as Array).size() != 3:
+		problems.append("far forms: knob 'far_form_tone' is not three numbers in %s" % path)
 	var rows: Dictionary = (parsed as Dictionary)["profiles"]
 	for row_name: String in rows:
 		for key: String in RECIPE:
@@ -80,6 +83,13 @@ static func read_knobs(path: String, problems: PackedStringArray) -> Dictionary:
 ## Returns the layer's tone from `knobs`.
 static func tone_of(knobs: Dictionary) -> Color:
 	var tone: Array = knobs["far_layer_tone"]
+	return Color(float(tone[0]), float(tone[1]), float(tone[2]), 1.0)
+
+
+## Returns the tone a landmark's far form is drawn in from `knobs` (`far_form_tone`, lead ruling 25):
+## a step darker than a layer's, so the form does not merge with the layer behind it.
+static func form_tone_of(knobs: Dictionary) -> Color:
+	var tone: Array = knobs["far_form_tone"]
 	return Color(float(tone[0]), float(tone[1]), float(tone[2]), 1.0)
 
 
@@ -298,11 +308,17 @@ func mesh_instance(tone: Color, material: Material) -> MeshInstance3D:
 ## Builds the far layers the place script declared (`declared`, `PlaceBuilder.far_layers()`), holds
 ## them to `step_lines` under `manifest.haze` and to the sky's dome (radius by `margin`, which must
 ## reach past every corner), saves them at `<out_dir>/far.scn` and names it in `manifest.far_path`.
-## Returns one line a fault; `notes` takes the report's lines. A place with none writes nothing.
+## Returns one line a fault; `notes` takes the report's lines. The drawn far forms of landmarks
+## (`forms`, `PlaceBuilder.far_forms()`; lead ruling 4) are saved after the layers, one mesh each on
+## the same shader in their own darker tone (`far_form_tone`, lead ruling 25), held to the dome the same way. A place with neither writes nothing.
 static func save(declared: Array[Dictionary], manifest: PlaceManifest, margin: float, out_dir: String,
-		notes: PackedStringArray, knobs_path: String = FILE) -> PackedStringArray:
+		notes: PackedStringArray, knobs_path: String = FILE, forms: Array[Dictionary] = []) -> PackedStringArray:
 	var problems: PackedStringArray = PackedStringArray()
-	if declared.is_empty():
+	var drawn: Array[Dictionary] = []
+	for form: Dictionary in forms:
+		if bool(form["drawn"]):
+			drawn.append(form)
+	if declared.is_empty() and drawn.is_empty():
 		return problems
 	var knobs: Dictionary = read_knobs(knobs_path, problems)
 	if knobs.is_empty():
@@ -330,6 +346,7 @@ static func save(declared: Array[Dictionary], manifest: PlaceManifest, margin: f
 	var root: Node3D = Node3D.new()
 	root.name = NODE_NAME
 	var tone: Color = tone_of(knobs)
+	var form_tone: Color = form_tone_of(knobs)
 	for layer: PlaceKitFarLayer in layers:
 		var reach: float = 0.0
 		for corner: Vector3 in layer.corners:
@@ -340,9 +357,25 @@ static func save(declared: Array[Dictionary], manifest: PlaceManifest, margin: f
 		var node: MeshInstance3D = layer.mesh_instance(tone, material)
 		root.add_child(node)
 		node.owner = root
-		notes.append("far layer '%s': %s, %.0f m, %d triangles, mean haze luminance %.2f in 255" % [layer.layer_name,
-				layer.profile, layer.distance, layer.triangle_count(),
-				layer.mean_luminance(tone, manifest.haze, float(knobs["haze_end"]))])
+		notes.append(("far layer '%s': %s, %.0f m, %d triangles, mean haze luminance %.2f in 255, tops out %.2f degrees up"
+				+ " (mean top %.2f)") % [layer.layer_name, layer.profile, layer.distance, layer.triangle_count(),
+				layer.mean_luminance(tone, manifest.haze, float(knobs["haze_end"])), layer.top_elevation(true),
+				layer.top_elevation(false)])
+	for form: Dictionary in drawn:
+		var shape: PlaceKitFarLayer = PlaceKitFarLayer.new()
+		shape.layer_name = form["name"]
+		shape.corners = form["corners"]
+		var reach: float = 0.0
+		for corner: Vector3 in shape.corners:
+			reach = maxf(reach, corner.distance_to(bounds.get_center()))
+		if manifest.sky_path != "" and reach >= radius:
+			problems.append(("far form '%s' reaches %.1f m from the middle of the place, past the sky's dome of %.1f m;"
+					+ " raise sky_dome_margin") % [shape.layer_name, reach, radius])
+		var form_node: MeshInstance3D = shape.mesh_instance(form_tone, material)
+		root.add_child(form_node)
+		form_node.owner = root
+		notes.append("far form '%s': %d triangles, reaching %.0f m from the middle of the place" % [shape.layer_name,
+				shape.triangle_count(), reach])
 	if problems.is_empty():
 		var scene: PackedScene = PackedScene.new()
 		var packed: Error = scene.pack(root)

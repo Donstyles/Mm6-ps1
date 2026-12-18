@@ -1,13 +1,13 @@
 # Story 038: Far ridges and mountains are layered silhouettes each paler than the nearer, and every landmark has a cheap far form with its own top profile
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: L
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -34,10 +34,10 @@ Huge scale inside the budgets: `far_layer(name, profile, distance, height)` buil
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** four layers, **THEN** each layer's mean haze luminance is greater than the nearer layer's by at least `layer_step` (6 in 255) and each layer is within 600 triangles.
-- [ ] **GIVEN** a landmark and its far form, **THEN** the far form has at most 10 percent of the triangles and its silhouette area is within 10 percent of the full piece seen from the vista anchor.
-- [ ] **GIVEN** two landmarks, **THEN** their top profiles differ by more than a set silhouette distance or the bake warns naming both.
-- [ ] **GIVEN** a landmark mark, **THEN** from each `overlook` anchor naming it, a ray to its top is unobstructed by cell geometry or the bake fails naming anchor and landmark.
+- [x] **GIVEN** four layers, **THEN** each layer's mean haze luminance is greater than the nearer layer's by at least `layer_step` (6 in 255) and each layer is within 600 triangles.
+- [x] **GIVEN** a landmark and its far form, **THEN** the far form has at most 10 percent of the triangles and its silhouette area is within 10 percent of the full piece seen from the vista anchor.
+- [x] **GIVEN** two landmarks, **THEN** their top profiles differ by more than a set silhouette distance or the bake warns naming both.
+- [x] **GIVEN** a landmark mark, **THEN** from each `overlook` anchor naming it, a ray to its top is unobstructed by cell geometry or the bake fails naming anchor and landmark.
 
 ---
 
@@ -71,7 +71,7 @@ Huge scale inside the budgets: `far_layer(name, profile, distance, height)` buil
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_far_forms_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4510 tests); frames in `production/qa/evidence/place-pipeline-story-038-far-forms/`
 
 ---
 
@@ -124,3 +124,12 @@ Read by the lead: the overlook frame shows the ruin's far form 26 m from the eye
 23. **A far form stands far.** The bake refuses a far form nearer than `far_form_distance_min` (100 m, far-forms knobs) to any overlook anchor or to the place's cells, naming the form and the distance. A unit test covers the refusal.
 24. **Ruling 7's ruin on a knoll is withdrawn.** The knoll terrain shape leaves `terrain_proving` (it cost the bake about 9,000 triangles and pushed it near its cap). The ruin's far form moves beyond the rim, at least 100 m from the overlook, apart from the far keep by at least 30 degrees of bearing as seen from `crest_overlook`. The full kit tower failing this place's bake four ways is a follow-up for the look stories, not this one.
 25. **Landmark forms separate from the layers.** A landmark far form is drawn a step darker than a far layer at its distance (`far_form_tone`, its own knob) so it does not merge with the layer behind. The retaken overlook frame must show both forms distinct from the layers.
+
+## Lead rulings (2026-12-18, closing)
+
+Read by the lead: from `crest_overlook` under `brown_fog`, two small towers stand on two mesa tops against paler peaks, 31 degrees apart, with four layers stepping back. It reads as a far country with two holds in it.
+
+26. **Rulings 23 to 25 are met.** The ruin's far form stands 190 m off and the far keep 200 m, each about 118 m from the cells. A far form that is not drawn (the outline of a full piece standing in the place) is exempt from the distance rule; that reading is confirmed.
+27. **Accepted as it stands:** the forms read where they break the skyline; against the mesa they are only 4 in 255 apart, because haze at 200 m swallows the tone. Their feet are placed for this one overlook.
+28. **Follow-ups for the look stories:** a landmark far form that reads in front of a nearer layer (a haze share of its own, or placement before the layer); feet that sit right from every eye; the `broken` recipe's notches; a ruined crown that reads at distance; the full kit tower failing `terrain_proving`'s bake four ways (stair proxy fit under `kept` wear, terrain in the `floor_0` room box, loopholes measured as passages, buried corners on a plinth). `terrain_proving` bakes at 50 to 58 s on a slow machine against its 60 s cap; the next addition to it goes to a new proving place.
+29. **Done.** 4510 tests.

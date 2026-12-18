@@ -200,3 +200,25 @@ metadata/width = 9.0
 metadata/height = 4.5
 metadata/depth = 6.0
 metadata/facets = 16
+
+[node name="ruin" type="Marker3D" parent="."]
+editor_description = "The landmark (story 038): a ruined tower beyond the rim, east of the mesa layer. The place script stands its far form with its foot at this mark; the bake holds it 100 m or more from the overlook and the cells."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 248, 44, 96)
+script = ExtResource("3_pmark")
+role = 0
+kind = &"landmark"
+settings = {
+"piece": "terrain_proving/ruin"
+}
+snap = false
+
+[node name="crest_overlook" type="Marker3D" parent="."]
+editor_description = "An overlook on the ridge's crest (story 038): the bake fails if the ruin's top cannot be seen from an eye over the ground here. Only its plan matters."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 0, 50)
+script = ExtResource("3_pmark")
+role = 0
+kind = &"overlook"
+settings = {
+"landmark": "ruin"
+}
+snap = false

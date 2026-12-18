@@ -6,6 +6,9 @@
 ## crossing its west edge line and a bridge 1.8 m over it crossing its east, and the rim closed by
 ## a cliff, so the outer-bound check passes. Rock masses and a cliff face with a trail along its
 ## ledge (story 028, lead ruling 7: the owner's reference is a rocky trail) stand west of the ridge.
+## Story 038 adds four far layers east beyond the ridge, the far form of a ruined tower beyond the
+## rim (the layout's `landmark` mark `ruin`), the far form of a keep beyond the rim 30 degrees or
+## more of bearing from it, and an `overlook` mark on the ridge's crest that must see the tower.
 ## (Story 032's stand of trees grew here until story 033 moved it to `wood_proving`.)
 ## Its look is not judged. It declares itself `test_only`, so the player-facing catalogue never offers it.
 ##
@@ -53,6 +56,22 @@ const VISTA: Vector3 = Vector3(14.0, 2.0, 32.0)
 ## greater elevation than the nearer one (story 038 ruling 14).
 const FAR_LAYERS: Array[Array] = [[&"east_ridge", &"ridge", 130.0, 20.0], [&"east_mesa", &"mesa", 190.0, 38.0],
 		[&"east_broken", &"broken", 310.0, 72.0], [&"east_peaks", &"peaks", 620.0, 170.0]]
+## The landmark at the layout's `landmark` mark (story 038 rulings 7 and 24): a ruined tower beyond
+## the rim, its foot at the mark, between the mesa layer and the broken one. Only its far form is
+## built, drawn with the far layers. Plan x by z metres, height to the
+## roof walk, floors and crown.
+const TOWER_PLAN: Vector2 = Vector2(10.05, 9.5)
+const TOWER_HEIGHT: float = 18.0
+const TOWER_FLOORS: int = 5
+const TOWER_PROFILE: String = "broken"
+## The second landmark, outside the rim: the far form of a keep past the mesa layer, its foot
+## behind that layer's top line, 30 degrees or more of bearing from the ruin as the crest's overlook
+## sees them (story 038 ruling 24). Where its ground's middle stands, its footprint, floors and crown.
+const TWIN_NAME: StringName = &"far_keep"
+const TWIN_AT: Vector3 = Vector3(255.0, 42.0, -10.0)
+const TWIN_FOOTPRINT: Vector2 = Vector2(16.0, 14.0)
+const TWIN_FLOORS: int = 4
+const TWIN_PROFILE: String = "stepped"
 
 
 ## The field the script laid, kept for tests.
@@ -99,6 +118,31 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	_rocks(builder, layout, budgets)
 	for row: Array in FAR_LAYERS:
 		builder.far_layer(row[0], row[1], row[2], row[3], {"from": VISTA, "toward": Vector3.RIGHT})
+	_landmarks(builder, layout, budgets)
+
+
+# Declares the tower at each `landmark` mark of the layout, its foot at the mark, and the far keep
+# (story 038 rulings 4, 7 and 24), each as its far form beyond the rim.
+func _landmarks(builder: PlaceBuilder, layout: PlaceLayout, budgets: PlaceKitBudgets) -> void:
+	var problems: PackedStringArray = PackedStringArray()
+	var house: PlaceKitHouseKnobs = PlaceKitHouseKnobs.read_file(PlaceKitHouseKnobs.FILE, problems)
+	var towers: PlaceKitTowerKnobs = PlaceKitTowerKnobs.read_file(PlaceKitTowerKnobs.FILE, problems)
+	var stairs: PlaceKitStairKnobs = PlaceKitStairKnobs.read_file(PlaceKitStairKnobs.FILE, problems)
+	for line: String in problems:
+		builder.add_problem("terrain_proving: %s" % line)
+	if not problems.is_empty():
+		return
+	for row: PlaceLayout.MarkRow in layout.marks():
+		if row.kind != PlaceKitLandmark.LANDMARK_KIND:
+			continue
+		var at: Vector3 = row.transform.origin
+		var piece: StringName = StringName(str(row.settings.get(PlaceKitLandmark.PIECE_KEY, row.name)))
+		PlaceKitTower.new(house, towers, stairs, budgets).build(builder, Transform3D(Basis.IDENTITY, at), {"plan": TOWER_PLAN,
+				"height": TOWER_HEIGHT, "floors": TOWER_FLOORS, "profile": TOWER_PROFILE}, PlaceKitPiece.Detail.FAR, piece)
+		builder.landmark(row.name, piece)
+	PlaceKitKeep.new(house, towers, stairs, budgets).build(builder, Transform3D(Basis.IDENTITY, TWIN_AT),
+			{"footprint": TWIN_FOOTPRINT, "floors": TWIN_FLOORS, "profile": TWIN_PROFILE}, PlaceKitPiece.Detail.FAR, TWIN_NAME)
+	builder.landmark(TWIN_NAME, TWIN_NAME)
 
 
 # Lays the layout's rock masses and cliffs (story 028) on the field.

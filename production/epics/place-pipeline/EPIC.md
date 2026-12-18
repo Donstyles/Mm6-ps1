@@ -135,7 +135,7 @@ Build order for 021 and 022 (they keep their numbers so earlier references stay 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
 | 037 | [A place gets a painted overcast sky and a coloured haze (blue night, brown fog, lilac valley) from presets chosen by a knob](story-037-painted-sky-and-per-place-haze.md) | Integration | Done | 2 | ADR-0001, ADR-0002 |
-| 038 | [Far ridges and mountains are layered silhouettes each paler than the nearer, and every landmark has a cheap far form with its own top profile](story-038-far-forms-layers-and-landmarks.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0013 |
+| 038 | [Far ridges and mountains are layered silhouettes each paler than the nearer, and every landmark has a cheap far form with its own top profile](story-038-far-forms-layers-and-landmarks.md) | Logic | Done | 2 | ADR-0001, ADR-0002, ADR-0013 |
 | 039 | [A place's worst view stays within 1,000 draw calls and 300,000 primitives, its held memory within 512 MB and its load within 5 s, and a place over them fails](story-039-long-sight-budgets-measured.md) | Integration | Ready | 2 | ADR-0013, ADR-0001 |
 | 040 | [A place script can require that a path leads the eye to a landmark and that each layer of distance is paler, and the bake checks both](story-040-composition-rules-for-place-scripts.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
 

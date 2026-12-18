@@ -19,6 +19,8 @@ const PLAIN_PLACE: StringName = &"fixture_court"
 const NAMES: PackedStringArray = ["east_ridge", "east_mesa", "east_broken", "east_peaks"]
 const NAV_KNOBS: String = "res://tools/place/data/place_nav_knobs.json"
 const CELL_SIZE: float = 64.0
+## The landmark far forms saved after the layers (story 038, third pass): the ruin's and the far keep's.
+const LANDMARK_FORMS: int = 2
 const BAKE_SECONDS: String = "600"
 ## A hang guard, never a count.
 const FRAME_LIMIT: int = 2400
@@ -72,7 +74,7 @@ func test_a_loaded_place_with_far_layers_has_the_four_under_the_far_picture_and_
 	if assert_not_null(layers, "the far picture holds the layers"):
 		assert_eq(layers.get_parent(), far.forms_root(), "under the far picture's forms root")
 		assert_eq(layers.name, FarPicture.LAYERS_NAME)
-		assert_eq(layers.get_child_count(), NAMES.size(), "four layers")
+		assert_eq(layers.get_child_count(), NAMES.size() + LANDMARK_FORMS, "four layers, then the landmarks' far forms")
 		for i: int in mini(layers.get_child_count(), NAMES.size()):
 			var mesh: MeshInstance3D = layers.get_child(i) as MeshInstance3D
 			if not assert_not_null(mesh, "layer %d is a mesh" % i):

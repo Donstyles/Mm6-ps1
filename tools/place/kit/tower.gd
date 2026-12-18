@@ -47,6 +47,14 @@
 ## - `stepped`: a drawn corner rises `step_rise` over the merlons as a turret block on its two walls,
 ##   `step_share` of the plan's shorter side long on each.
 ##
+## **Far form** (story 038, lead ruling 4). At `detail` FAR the piece lays nothing in the place: it
+## hands the builder a far form (`PlaceBuilder.far_form`, named `piece_name`) and returns its
+## triangles. The form is the outer faces of the four walls to the crown's foot (to the cut where a
+## broken crown is gone), a cap at the roof walk, and each merlon and stepped block as a box with no
+## underside, from the same draws as the full piece, so its top profile is the full piece's. No
+## rooms, floors, stairs, openings, courses or wear; `params` may add `far_drawn` (false for the
+## twin of a piece that stands in the place, which is measured and never drawn).
+##
 ## Its budget row is `tower` (`keep` for a keep), counting the shell: walls, floors, loopholes, door
 ## and crown. Refused, by a line in `builder.check()`: no room current, no wear knobs, a floor count
 ## from 1 to `floors_max` not given, a frame off the place's axes, a storey too low for its loopholes,
@@ -171,6 +179,8 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 	_tops = PackedFloat64Array()
 	_profile = &""
 	_stair_triangles = 0
+	if detail == Detail.FAR:
+		return _build_far(builder, frame, params, piece_name)
 	var head: String = "kit %s '%s':" % [_group(), piece_name]
 	var plan: Vector2 = Vector2(params.get("plan", params.get("footprint", Vector2.ZERO)))
 	var floors: int = int(params.get("floors", 0))
@@ -390,6 +400,145 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 	builder.room(outside)
 	_profile = profile_kind
 	return made
+
+
+# The far form: see the header. The draws are taken in the order `_build` takes them, so the crown
+# is the full piece's.
+func _build_far(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, piece_name: StringName) -> int:
+	var head: String = "kit %s '%s':" % [_group(), piece_name]
+	var plan: Vector2 = Vector2(params.get("plan", params.get("footprint", Vector2.ZERO)))
+	var floors: int = int(params.get("floors", 0))
+	var height: float = float(params.get("height", 0.0))
+	if floors < 1 or floors > int(_f(&"floors_max")) or plan.x <= 0.0 or plan.y <= 0.0:
+		builder.add_problem("%s a far form takes 1 to floors_max %d floors on a plan above 0, not %d floors on %s"
+				% [head, int(_f(&"floors_max")), floors, plan])
+		return 0
+	var draws: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(StringName("%s/profile" % piece_name)))
+	var drawn: StringName = PROFILES[mini(int(draws.next() * PROFILES.size()), PROFILES.size() - 1)]
+	var asked: StringName = StringName(str(params.get("profile", "")))
+	if asked != &"" and not PROFILES.has(asked):
+		builder.add_problem("%s profile '%s' is not one of %s" % [head, asked, PROFILES])
+		return 0
+	var pick: Dictionary = {"lean_side": mini(int(draws.next() * 4.0), 3), "break_start": draws.next(),
+			"break_share": draws.between(_p(&"break_share_min"), _p(&"break_share_max")),
+			"step_corner": mini(int(draws.next() * 4.0), 3), "stubs": PackedFloat64Array([draws.next(), draws.next()])}
+	var profile_kind: StringName = asked if asked != &"" else drawn
+	var storey: float = height / floors if height > 0.0 else _f(&"floor_height")
+	var roof: float = floors * storey
+	var top: float = roof + _r(&"parapet_height")
+	_crown_top = top + _r(&"merlon_height")
+	var cut: float = _crown_top - _p(&"break_depth") if profile_kind == &"broken" else top
+	var t: float = _f(&"wall_thick")
+	var hx: float = plan.x * 0.5
+	var hz: float = plan.y * 0.5
+	# Each wall's outer run, in the order `_build` goes round: its start, its direction, its outward
+	# side, its outer length, and how far in from its ends its own wall begins.
+	var runs: Array[Array] = [[Vector3(-hx, 0.0, hz), Vector3.RIGHT, Vector3.BACK, plan.x, 0.0],
+			[Vector3(hx, 0.0, hz), Vector3.FORWARD, Vector3.RIGHT, plan.y, t],
+			[Vector3(hx, 0.0, -hz), Vector3.LEFT, Vector3.FORWARD, plan.x, 0.0],
+			[Vector3(-hx, 0.0, -hz), Vector3.BACK, Vector3.LEFT, plan.y, t]]
+	var perimeter: float = 2.0 * (plan.x + plan.y)
+	var break_from: float = float(pick["break_start"]) * perimeter
+	var break_to: float = break_from + float(pick["break_share"]) * perimeter
+	var merlon: float = _r(&"merlon_width")
+	var crenel: float = _r(&"crenel_width")
+	var lean_side: Vector3 = LEAN_SIDES[int(pick["lean_side"])]
+	var extent: float = absf(lean_side.dot(Vector3(hx, 0.0, hz)))
+	var corner: Vector2 = STEP_CORNERS[int(pick["step_corner"])]
+	var share: float = _p(&"step_share") * minf(plan.x, plan.y)
+	var out: PackedVector3Array = PackedVector3Array()
+	var along_perimeter: float = 0.0
+	for run: Array in runs:
+		var start: Vector3 = run[0]
+		var dir: Vector3 = run[1]
+		var side: Vector3 = run[2]
+		var outer: float = run[3]
+		var offset: float = run[4]
+		var stands: Array[Vector2] = [Vector2(offset, outer - offset)]
+		if profile_kind == &"broken":
+			for shift: float in [0.0, -perimeter]:
+				var lo: float = maxf(break_from + shift - along_perimeter, offset)
+				var hi: float = minf(break_to + shift - along_perimeter, outer - offset)
+				if hi - lo <= SLIVER:
+					continue
+				var next: Array[Vector2] = []
+				for s: Vector2 in stands:
+					if lo - s.x > SLIVER:
+						next.append(Vector2(s.x, minf(lo, s.y)))
+					if s.y - hi > SLIVER:
+						next.append(Vector2(maxf(hi, s.x), s.y))
+				stands = next
+			var kept: Array[Vector2] = []
+			for s: Vector2 in stands:
+				if s.y - s.x >= _w(&"face_step") - EPS:
+					kept.append(s)
+			stands = kept
+		var raised: Array[Vector2] = []
+		if profile_kind == &"stepped":
+			for e: int in 2:
+				var end_point: Vector3 = start + dir * (outer if e == 1 else 0.0) - side * t * 0.5
+				if signf(end_point.x) == corner.x and signf(end_point.z) == corner.y:
+					raised.append(Vector2(offset, share) if e == 0 else Vector2(outer - share, outer - offset))
+		_far_face(out, start, start + dir * outer, start + dir * outer + Vector3.UP * cut, start + Vector3.UP * cut, side)
+		if cut < top - SLIVER:
+			for s: Vector2 in stands:
+				_far_face(out, start + dir * s.x + Vector3.UP * cut, start + dir * s.y + Vector3.UP * cut,
+						start + dir * s.y + Vector3.UP * top, start + dir * s.x + Vector3.UP * top, side)
+		var count: int = maxi(1, roundi((outer + crenel) / (merlon + crenel)))
+		var stretch: float = outer / (count * merlon + (count - 1) * crenel)
+		if absf(stretch - 1.0) > _r(&"crenel_fit") + EPS:
+			builder.add_problem("kit %s '%s': its crown is %.2f m; no count of merlons fits it within crenel_fit (%d stretch %.3f)"
+					% [_group(), piece_name, outer, count, stretch])
+			return 0
+		for m: int in count:
+			var a: float = maxf(m * (merlon + crenel) * stretch, offset)
+			var b: float = minf(m * (merlon + crenel) * stretch + merlon * stretch, outer - offset)
+			if b - a <= SLIVER or _hits(a, b, raised):
+				continue
+			var stood: bool = false
+			for s: Vector2 in stands:
+				stood = stood or (a >= s.x - EPS and b <= s.y + EPS)
+			if not stood:
+				continue
+			var rise: float = 0.0
+			if profile_kind == &"lean":
+				var mid: Vector3 = start + dir * (a + b) * 0.5 - side * t * 0.5
+				rise = _p(&"lean_rise") * clampf((mid.dot(lean_side) / extent + 1.0) * 0.5, 0.0, 1.0)
+			_far_block(out, start, dir, side, Vector2(a, b), Vector2(top, top + _r(&"merlon_height") + rise), t)
+		for r: Vector2 in raised:
+			_far_block(out, start, dir, side, r, Vector2(top, top + _r(&"merlon_height") + _p(&"step_rise")), t)
+		along_perimeter += outer
+	_far_face(out, Vector3(-hx, roof, -hz), Vector3(hx, roof, -hz), Vector3(hx, roof, hz), Vector3(-hx, roof, hz), Vector3.UP)
+	for i: int in out.size():
+		out[i] = frame * out[i]
+	builder.far_form(piece_name, out, bool(params.get("far_drawn", true)))
+	_profile = profile_kind
+	return out.size() / 3
+
+
+# Appends the quad `a`, `b`, `c`, `d` (round it) to `out` as two triangles facing `outward`
+# (clockwise seen from there, as the far layers are wound).
+static func _far_face(out: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3, outward: Vector3) -> void:
+	if (b - a).cross(c - a).dot(outward) > 0.0:
+		out.append_array(PackedVector3Array([a, d, c, a, c, b]))
+	else:
+		out.append_array(PackedVector3Array([a, b, c, a, c, d]))
+
+
+# Appends a box with no underside to `out`: `along` (from, to) on the run from `start` along `dir`,
+# `heights` (foot, top), `depth` in from the run's outer face on `side`.
+static func _far_block(out: PackedVector3Array, start: Vector3, dir: Vector3, side: Vector3, along: Vector2,
+		heights: Vector2, depth: float) -> void:
+	var p: Array[Vector3] = []
+	for inward: float in [0.0, depth]:
+		for s: float in [along.x, along.y]:
+			for y: float in [heights.x, heights.y]:
+				p.append(start + dir * s + Vector3.UP * y - side * inward)
+	_far_face(out, p[0], p[2], p[3], p[1], side)
+	_far_face(out, p[4], p[6], p[7], p[5], -side)
+	_far_face(out, p[1], p[3], p[7], p[5], Vector3.UP)
+	_far_face(out, p[0], p[1], p[5], p[4], -dir)
+	_far_face(out, p[2], p[3], p[7], p[6], dir)
 
 
 # The crown on one wall: for a broken crown, the crown's courses laid on the cut walls where the

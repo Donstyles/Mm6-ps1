@@ -8,7 +8,15 @@
 		"far_layer_foot_drop": 60.0,
 		"far_layer_taper_share": 0.1,
 		"far_layer_tone": [0.05, 0.055, 0.06],
-		"haze_end": 1000.0
+		"far_form_tone": [0.0, 0.0, 0.0],
+		"far_form_distance_min": 100.0,
+		"haze_end": 1000.0,
+		"far_form_triangle_share": 0.1,
+		"far_form_area_share": 0.1,
+		"landmark_profile_gap_min": 0.05,
+		"landmark_profile_samples": 65.0,
+		"overlook_eye_height": 1.6,
+		"overlook_clear_margin": 0.5
 	},
 	"profiles": {
 		"ridge": {"floor": 0.5, "bumps": 8.0, "crest_low": 0.55, "saddle_high": 0.3, "point": 0.35, "sharp": 1.0, "plateau": 0.0, "shoulder": 0.0, "rough": 0.12, "octaves": 2, "gain": 0.5, "notches": 0, "notch_depth": 0.0, "notch_width": 0.0},

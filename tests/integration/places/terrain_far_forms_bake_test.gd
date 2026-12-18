@@ -2,8 +2,13 @@
 ## bakes with four far layers east beyond the ridge, saved beside the cells as `far.scn` and named
 ## by the manifest; each is one plain mesh on the far shader, in no cell, casting nothing, within 600
 ## triangles; each is paler than the nearer by `layer_step` under the place's own haze; the sky's
-## dome encloses them; and no cell's bounds moved for them. The landmark and overlook rulings are
-## not built yet and have no test here. The bake runs once a run (a second engine process).
+## dome encloses them; and no cell's bounds moved for them. After the second pass (rulings 4 to 7):
+## the ruined tower's far form and the far keep's, both beyond the rim, are saved after the
+## layers, inside the dome, in `far_form_tone`, 100 m or more from the crest's overlook and the cells
+## and 30 degrees or more of bearing apart as it sees them (rulings 23 to 25), and no room or cell holds either; the report gives each
+## landmark, the pair's top profile gap and the crest overlook's clear sight, with no landmark
+## warning; and each layer's note gives its top elevation. The bake runs once a run (a second
+## engine process).
 extends "res://tests/support/test_case.gd"
 
 const PLACE: String = "terrain_proving"
@@ -22,6 +27,17 @@ const VISTA: Vector3 = Vector3(14.0, 2.0, 32.0)
 const TRIANGLES_MAX: int = 600
 const LAYER_STEP: float = 6.0
 const CELL: float = 64.0
+## Lead ruling 7: the landmark mark and its piece, the far keep, and the overlook on the crest.
+const RUIN: String = "ruin"
+const RUIN_PIECE: String = "terrain_proving/ruin"
+const RUIN_FORM: String = "terrain_proving_ruin"
+const FAR_KEEP: String = "far_keep"
+const OVERLOOK: String = "crest_overlook"
+## Lead rulings 23 and 24: where the overlook stands in plan (x, z), the least a far form stands from
+## it and from the cells, metres, and the least bearing between the two forms as it sees them, degrees.
+const OVERLOOK_PLAN: Vector2 = Vector2(64.0, 50.0)
+const FORM_DISTANCE_MIN: float = 100.0
+const BEARING_APART_MIN: float = 30.0
 const EPS: float = 0.01
 
 
@@ -34,7 +50,7 @@ func test_the_baked_place_carries_four_far_layers_beside_its_cells_each_paler_th
 	if not assert_not_null(scene, "the far scene loads"):
 		return
 	var root: Node = scene.instantiate()
-	assert_eq(root.get_child_count(), 4, "four layers")
+	assert_eq(root.get_child_count(), 6, "four layers, then the ruin's far form and the far keep's")
 	var knobs: Dictionary = PlaceKitFarLayer.read_knobs(PlaceKitFarLayer.FILE, PackedStringArray())
 	var tone: Color = PlaceKitFarLayer.tone_of(knobs)
 	var dome: float = PlaceKitSky.radius_of(PlaceKitSky.bounds_of(manifest.cells), _bake_knobs().sky_dome_margin)
@@ -77,6 +93,7 @@ func test_under_brown_fog_every_step_is_8_in_255_and_each_layer_tops_out_above_t
 	var tone: Color = PlaceKitFarLayer.tone_of(knobs)
 	var foot: float = VISTA.y - float(knobs["far_layer_foot_drop"])
 	var root: Node = scene.instantiate()
+	var report: String = FileAccess.get_file_as_string(_bake() + "/report.txt")
 	var before: float = -INF
 	var mean_before: float = -INF
 	for i: int in mini(root.get_child_count(), 4):
@@ -99,11 +116,63 @@ func test_under_brown_fog_every_step_is_8_in_255_and_each_layer_tops_out_above_t
 		assert_true(now - before >= FOG_STEP, "%s under brown_fog: %.2f after %.2f" % [NAMES[i], now, before])
 		assert_true(elevation > mean_before, "%s tops out %.2f degrees up, the nearer layer's mean top is %.2f" % [NAMES[i],
 				elevation, mean_before])
+		assert_true(report.contains("far layer '%s': " % NAMES[i]) and report.contains("tops out %.2f degrees up (mean top " % elevation),
+				"the report gives %s its top elevation, %.2f degrees" % [NAMES[i], elevation])
 		before = now
 		mean_before = rad_to_deg(atan2(tops / maxi(top_count, 1), DISTANCES[i]))
 		if i == 3:
 			assert_almost_eq(highest, PEAKS_HEIGHT, EPS, "the far peaks stand near 170 m")
 	root.free()
+
+
+func test_the_far_keep_stands_beyond_the_rim_in_the_far_scene_and_the_ruin_is_seen_from_the_crest() -> void:
+	var manifest: PlaceManifest = _manifest()
+	if manifest == null:
+		return
+	var scene: PackedScene = ResourceLoader.load(manifest.far_path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if not assert_not_null(scene, "the far scene loads"):
+		return
+	var root: Node = scene.instantiate()
+	var report: String = FileAccess.get_file_as_string(_bake() + "/report.txt")
+	var bounds: AABB = PlaceKitSky.bounds_of(manifest.cells)
+	var dome: float = PlaceKitSky.radius_of(bounds, _bake_knobs().sky_dome_margin)
+	var knobs: Dictionary = PlaceKitFarLayer.read_knobs(PlaceKitFarLayer.FILE, PackedStringArray())
+	var bearings: PackedFloat64Array = PackedFloat64Array()
+	for row: Array in [[RUIN_FORM, RUIN_PIECE, RUIN, 4, true], [FAR_KEEP, FAR_KEEP, FAR_KEEP, 5, true]]:
+		var form: MeshInstance3D = root.get_node_or_null(String(row[0])) as MeshInstance3D
+		if not assert_not_null(form, "the far form %s is in the far scene" % row[0]):
+			continue
+		assert_eq(form.get_index(), row[3], "after the four layers")
+		assert_eq(form.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "it casts nothing")
+		assert_eq((form.material_override as ShaderMaterial).shader.resource_path, FAR_SHADER, "on the far shader")
+		var corners: PackedVector3Array = form.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		assert_true(corners.size() > 0 and corners.size() / 3 <= TRIANGLES_MAX, "%s is %d triangles" % [row[0], corners.size() / 3])
+		for corner: Vector3 in corners:
+			var beyond: bool = corner.x > bounds.end.x or corner.z > bounds.end.z
+			assert_eq(beyond, bool(row[4]), "%s: the keep and the ruin both stand beyond the rim: %s" % [row[0], corner])
+			assert_true(corner.distance_to(bounds.get_center()) < dome, "inside the sky's dome")
+			assert_true(Vector2(corner.x, corner.z).distance_to(OVERLOOK_PLAN) >= FORM_DISTANCE_MIN,
+					"%s: 100 m or more from the overlook: %s" % [row[0], corner])
+			var off: Vector2 = Vector2(maxf(maxf(bounds.position.x - corner.x, corner.x - bounds.end.x), 0.0),
+					maxf(maxf(bounds.position.z - corner.z, corner.z - bounds.end.z), 0.0))
+			assert_true(off.length() >= FORM_DISTANCE_MIN, "%s: 100 m or more from the cells: %s" % [row[0], corner])
+		var colours: PackedColorArray = form.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		for colour: Color in colours:
+			assert_true(colour.is_equal_approx(PlaceKitFarLayer.form_tone_of(knobs)), "%s is drawn in far_form_tone: %s" % [row[0], colour])
+		var middle: Vector3 = form.mesh.get_aabb().get_center()
+		bearings.append(rad_to_deg(atan2(middle.z - OVERLOOK_PLAN.y, middle.x - OVERLOOK_PLAN.x)))
+		assert_true(report.contains("far form '%s': %d triangles" % [row[1], corners.size() / 3]), "the report gives its triangles")
+		assert_true(report.contains("landmark '%s': far form '%s', %d triangles" % [row[2], row[1], corners.size() / 3]),
+				"%s is a landmark" % row[2])
+	root.free()
+	if assert_eq(bearings.size(), 2):
+		assert_true(absf(bearings[0] - bearings[1]) >= BEARING_APART_MIN, "the ruin bears %.1f degrees and the keep %.1f from the overlook"
+				% [bearings[0], bearings[1]])
+	assert_false(report.contains("a far form stands far"), "no far form is refused for standing near")
+	assert_true(report.contains("landmarks '%s' and '%s': their top profiles are " % [RUIN, FAR_KEEP]), "the pair's gap is reported")
+	assert_true(report.contains("overlook '%s': landmark '%s' is in clear sight" % [OVERLOOK, RUIN]), "the crest sees the ruin")
+	assert_false(report.contains("from afar they read as one"), "the tower and the keep are not too alike")
+	assert_eq(manifest.rooms.size(), 1, "no far form made a room: the open air only")
 
 
 func test_no_cell_holds_or_reaches_for_a_far_layer() -> void:
