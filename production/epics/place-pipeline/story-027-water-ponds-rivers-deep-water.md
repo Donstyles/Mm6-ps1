@@ -97,3 +97,18 @@ Decision 14's deep water and ADR-0010 Decision 7: the script builds water under 
 8. **`left_out` means never walkable, not absent.** Navigation keeps `cannot_stand` faces as solid but wound downward, so they are never walkable and nothing under them with less room than the agent's height is either. Dropping them left a wade-bed polygon under a deep surface where the bed's coarser mesh and the surface's 1 m grid cut the `wade_depth` line apart. Accepted: deep water is out of navigation from above and below.
 9. **Measured:** pond deep surface 238.4 m2 and wade 291.6 m2; wall tops 2 m over the surface, 0.01 m under each deck; the river falls 0.030 m over 38.5 m, banks within 0.0097 m; terrain_proving bakes in 19.9 s with 0 breaks of rule 25 and its largest collision chunk 2,270 of 2,500.
 10. **Follow-ups.** The decks are 0.1 m thick so the low deck's end is no riser; a real bridge comes from story 045. The bed's line and the walls can be a few centimetres apart (bed on the terrain mesh, walls on the surface grid); harmless today, watch it when water meets kit walls.
+
+## Defect found 2026-12-18 (during story 034): baked water does not show
+
+Baked water has never drawn. In a baked cell every corner of the water mesh has vertex colour (0, 0, 0, 0), and `spatial_env_water.gdshader` draws `tile x COLOR.rgb x 2` with `ALPHA = COLOR.a`, so the surface is black and fully clear. The baked material also has no `water_tex`, no `tile_metres`, and render priority 0 where `RenderPriorities.WATER` is wanted. Story 027's tests held the geometry and collision, never the drawn surface.
+
+### Lead rulings for the fix
+
+1. **Light.** The light bake gives each water corner the light a grounded face facing up at that point would get (sun share, sky, haze as the ground gets), not black. Water casts no shade and is never buried.
+2. **Cover (alpha).** Each water corner's alpha comes from the depth under it: `water_alpha_shallow` at depth 0 rising to `water_alpha_deep` at `water_alpha_depth` and beyond, knobs in `place_bake_knobs.json` (start at 0.35, 0.85, 1.0 m). The cell writer writes it for water surfaces only; other surfaces keep alpha as now.
+3. **Tile.** A drawn water tile, `assets/art/world/tiles/water.png`, from `tools/art/ground_tiles.py` or a small script beside it: dark, muted green-grey with soft lighter streaks, tiling. `builder.water()` uses it by default with a tile size from the knobs; a place may still set its own.
+4. **Priority.** The materials store sets `RenderPriorities.WATER` on the water material. Check the shader's render mode against period-rendering story 021's order and do not change the shader unless it cannot draw as that story describes; if so hand back first.
+5. **Regression tests, each seen failing on the unfixed code:** a baked-cell test (water corners have non-zero light, alpha by depth inside the knob range, the material has its tile, size and priority), and a measured picture suite in `tests/picture/` on `wood_proving`'s pond from above: the surface pixels differ from the bed drawn without water, are bluer or greyer than the mud, and the rim is clearer than the middle.
+6. **Evidence:** story 034's frame 02 is re-shot (`production/qa/evidence/place-pipeline-story-034-ground-cover/`), and one frame of `terrain_proving`'s pond and river goes in `production/qa/evidence/place-pipeline-story-027-water-shows/`. Read both.
+7. **The game.** Check that the place loader in `src/world` draws a baked cell's water as the rig does (it instantiates the same scene); say what you found.
+8. Signed stills are not expected to change (no signed still shows water). If one does, list it and leave it for the lead.
