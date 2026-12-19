@@ -46,4 +46,4 @@ Art bible: dark fantasy, worn and weathered, one masonry in many seasons, haze a
 10. **Rocks are boulders, and a rock whose top stands less than `rock_clear` above the ground around it is skipped**, so the world measure finds no riser from rocks on slopes.
 11. **Evidence:** before (story 058's interim frames) and after, in `production/qa/evidence/place-pipeline-story-095-hill-town-look/`.
 12. **What still looks placeholder, plainly:** the growth is sparse; the slopes outside the wall and the lawns inside read as bare grass. Ground cover is barely visible. The street's far end is empty. These go to the look stories 063 to 067, not this one.
-13. **Primitives:** the worst eye is read from the verify's culling check, against 220,000.
+13. **Primitives:** the verify's culling check reads the worst eye at 183,104 of the 220,000 this story allows (154 draw calls). Full verify: 4598 tests, all checks 0.
