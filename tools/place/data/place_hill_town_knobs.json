@@ -79,5 +79,110 @@
 		"plinth_rim": 0.4,
 		"door_inset": 0.85,
 		"door_fall_max": 0.2
+	},
+	"look": {
+		"wall_tile": "res://assets/art/world/tiles/wall_rubble.png",
+		"gate_tile": "res://assets/art/world/tiles/ground_stone.png",
+		"pier_tile": "res://assets/art/world/tiles/ground_stone.png",
+		"plinth_tile": "res://assets/art/world/tiles/wall_rubble.png",
+		"house_tiles": [
+			"res://assets/art/world/tiles/plaster_lime.png",
+			"res://assets/art/world/tiles/plaster_ochre.png",
+			"res://assets/art/world/tiles/plaster_dun.png",
+			"res://assets/art/world/tiles/wall_rubble.png"
+		],
+		"slab_tile": "res://assets/art/world/tiles/roof_slab.png",
+		"merlon_step": 1.7,
+		"merlon_width": 0.95,
+		"merlon_height": 0.75,
+		"merlon_height_spread": 0.35,
+		"merlon_depth_share": 0.55,
+		"merlon_lost_share": 0.18,
+		"far_from": [
+			96.0,
+			40.0,
+			120.0
+		],
+		"far_layers": [
+			[
+				"north_ridge",
+				"ridge",
+				210.0,
+				26.0,
+				[
+					0.0,
+					0.0,
+					-1.0
+				]
+			],
+			[
+				"east_mesa",
+				"mesa",
+				330.0,
+				44.0,
+				[
+					1.0,
+					0.0,
+					-0.3
+				]
+			],
+			[
+				"north_broken",
+				"broken",
+				520.0,
+				80.0,
+				[
+					0.0,
+					0.0,
+					-1.0
+				]
+			],
+			[
+				"east_peaks",
+				"peaks",
+				820.0,
+				170.0,
+				[
+					1.0,
+					0.0,
+					-0.3
+				]
+			]
+		],
+		"merlon_sink": 0.12
+	},
+	"growth": {
+		"area": [
+			6.0,
+			6.0,
+			180.0,
+			244.0
+		],
+		"clusters": 42,
+		"tries": 600,
+		"cluster_reach": 3.0,
+		"road_keep": 3.5,
+		"wall_keep": 2.5,
+		"gate_keep": 10.0,
+		"lot_keep": 1.5,
+		"tree_kinds": [
+			"broadleaf",
+			"broadleaf",
+			"broadleaf"
+		],
+		"trees_most": 2.0,
+		"tree_height_least": 6.0,
+		"tree_height_spread": 4.0,
+		"tree_spread_share": 0.55,
+		"tree_density": 0.7,
+		"rocks_most": 2.0,
+		"rock_least": 1.6,
+		"rock_spread": 1.4,
+		"rock_sink_share": 0.25,
+		"rock_clear": 1.0,
+		"rock_round_share": 1.0,
+		"rock_facets": 10,
+		"grass_density": 0.5,
+		"bush_density": 0.03
 	}
 }

@@ -33,6 +33,8 @@
 ## Its budget is its size's row of `place_kit_budgets.json` (`small_house`, `medium_house`,
 ## `large_house`), counting every triangle it lays, walls and roof included.
 ##
+## `params["slab_tile"]` (story 095), a tile's path, is the tile a slab roof is laid with; without it
+## the roof takes the tile current, as the walls do, and nothing else changes.
 ## `params["windowless"]` true (story 048) lays the house with its door and no window, for a ruin
 ## that wants none. An enterable house bakes with its windows (story 092): the door is declared a
 ## passage and each window a window (`PlaceBuilder.OPENING_WINDOW`), so sight and light pass
@@ -337,11 +339,18 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 					PlaceBuilder.OPENING_PASSAGE if rect == _door else PlaceBuilder.OPENING_WINDOW)
 	if enterable:
 		made += _floor_and_ceiling(builder, shader, frame, hw - t, hd - t, height, ceiling, outside)
+	# A slab roof takes `slab_tile` when one is given (story 095), else the tile current, as before.
+	var walls_tile: String = builder.current_tile()
+	var slab_tile: String = str(params.get("slab_tile", ""))
+	if not slab_tile.is_empty():
+		builder.tile(slab_tile)
 	if swallowed:
 		made += _roof.build(builder, frame, front_w, depth, height, _covering, draws, shader, _hole,
 				_weather.n("roof_ragged"), weather_draws, _weather.n("roof_back_bare") > 0.0)
 	else:
 		made += _roof.build(builder, frame, front_w, depth, height, _covering, draws, shader)
+	if not slab_tile.is_empty():
+		builder.tile(walls_tile)
 	made += _chimneys_laid(builder, shader, frame, int(row["chimneys"]), hw, hd, t, height, draws)
 	if tree_kind != &"":
 		var spec: PlacePlantSpec = PlacePlantSpec.new(tree_kind, StringName("%s/tree" % piece_name),

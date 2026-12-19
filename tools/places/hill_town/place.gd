@@ -32,6 +32,13 @@
 ## order) and `wall.build` (false leaves the wall out) bake a part of the town in a fraction of the
 ## time. The place ships with every house and the wall.
 ##
+## **The look** (story 095): every surface takes a drawn tile of `look` (`tools/art/wall_tiles.py`):
+## the wall's runs coursed rubble with a broken parapet of merlons along their tops, the gate runs and
+## corner piers dressed stone, the plinths rubble, each house one of `house_tiles` by a seeded draw
+## and its slab roof `slab_tile`. The layout's root names the haze preset (`lilac_valley`: a cold dusk
+## air whose 140 m reach keeps the whole town legible from the hill while the far ridges sink into
+## it), and far layers close the horizon north and east, the ways the town is seen from.
+##
 ## Every figure is in `place_hill_town_knobs.json`.
 extends RefCounted
 
@@ -127,7 +134,119 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 			_temple = row.transform.origin
 	_wall(builder, layout, house_knobs, budgets, problems)
 	_houses(builder, lots, house_knobs, budgets, problems)
+	_growth(builder, layout, lots, budgets, problems)
+	builder.tile("")
+	_far(builder)
 	_fail(builder, problems)
+
+
+# Lays the `growth` group's clusters on the hill, in and outside the wall: each a few kit trees,
+# rocks and a patch of grass and bushes about a drawn centre. A centre within its keep of a street,
+# a lane, a road out of a gate, the wall, a lot, a gate or the arrival is dropped, never moved.
+func _growth(builder: PlaceBuilder, layout: PlaceLayout, lots: Array[Dictionary], budgets: PlaceKitBudgets,
+		problems: PackedStringArray) -> void:
+	var g: Dictionary = _figures["growth"]
+	var rock_knobs: PlaceRockKnobs = PlaceRockKnobs.read_file(PlaceRockKnobs.FILE, problems)
+	if rock_knobs == null:
+		return
+	var rock: PlaceRock = PlaceRock.new(builder, rock_knobs, budgets)
+	var roads: Array[PackedVector3Array] = []
+	var spots: PackedVector3Array = PackedVector3Array()
+	for line_name: StringName in layout.line_names():
+		if String(line_name).begins_with(STREET) or String(line_name).begins_with(LANE):
+			roads.append(layout.line(line_name))
+	for row: PlaceLayout.MarkRow in layout.marks():
+		if row.kind == GATE_KIND:
+			var out: Vector3 = row.transform.basis.z.normalized() * float(_figures["ground"]["road_out"])
+			roads.append(PackedVector3Array([row.transform.origin - out, row.transform.origin + out]))
+			spots.append(row.transform.origin)
+		elif row.kind == ARRIVAL_KIND:
+			spots.append(row.transform.origin)
+	var area: Array = g["area"]
+	var draws: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(&"hill_town/growth"))
+	var made: int = 0
+	var tried: int = 0
+	while made < int(g["clusters"]) and tried < int(g["tries"]):
+		tried += 1
+		var x: float = float(area[0]) + draws.next() * float(area[2])
+		var z: float = float(area[1]) + draws.next() * float(area[3])
+		var keep: float = float(g["cluster_reach"])
+		if not _clear_of(Vector3(x, 0.0, z), roads, float(g["road_keep"]) + keep) \
+				or not _clear_of(Vector3(x, 0.0, z), [layout.line(WALL_LINE)], float(g["wall_keep"]) + keep):
+			continue
+		var near: bool = false
+		for spot: Vector3 in spots:
+			near = near or Vector2(spot.x - x, spot.z - z).length() < float(g["gate_keep"]) + keep
+		for lot: Dictionary in lots:
+			var at: Vector3 = (lot["frame"] as Transform3D).origin
+			near = near or Vector2(at.x - x, at.z - z).length() < (lot["half"] as Vector2).length() + float(g["lot_keep"]) + keep
+		if near:
+			continue
+		_cluster(builder, rock, StringName("growth_%02d" % made), Vector2(x, z), draws, g)
+		made += 1
+
+
+# Lays one growth cluster `cluster_name` about `at`: trees, rocks and a cover patch.
+func _cluster(builder: PlaceBuilder, rock: PlaceRock, cluster_name: StringName, at: Vector2, draws: PlaceKitDraws,
+		g: Dictionary) -> void:
+	var reach: float = float(g["cluster_reach"])
+	var kinds: Array = g["tree_kinds"]
+	var trees: int = int(draws.next() * (float(g["trees_most"]) + 1.0))
+	for k: int in trees:
+		var turn: float = draws.next() * TAU
+		var spot: Vector2 = at + Vector2(cos(turn), sin(turn)) * reach * draws.next()
+		var height: float = float(g["tree_height_least"]) + draws.next() * float(g["tree_height_spread"])
+		var kind: StringName = StringName(str(kinds[mini(int(draws.next() * kinds.size()), kinds.size() - 1)]))
+		var spec: PlacePlantSpec = PlacePlantSpec.new(kind, StringName("%s/tree_%d" % [cluster_name, k]),
+				{"height": height, "spread": height * float(g["tree_spread_share"]), "density": float(g["tree_density"])})
+		PlacePlantSpec.tree(builder, Transform3D(Basis(Vector3.UP, turn), Vector3(spot.x, field.height(spot.x, spot.y), spot.y)), spec)
+	var rocks: int = 1 + int(draws.next() * float(g["rocks_most"]))
+	for k: int in rocks:
+		var turn: float = draws.next() * TAU
+		var spot: Vector2 = at + Vector2(cos(turn), sin(turn)) * reach * draws.next()
+		var size: float = float(g["rock_least"]) + draws.next() * float(g["rock_spread"])
+		# A rock whose top stands within `rock_clear` of the highest ground round it reads as a
+		# riser the party cannot climb (world measure): on a slope it is left out.
+		var foot: float = field.height(spot.x, spot.y) - size * float(g["rock_sink_share"])
+		var round_top: float = -INF
+		for e: int in 8:
+			var w: Vector2 = spot + Vector2(cos(e * TAU / 8.0), sin(e * TAU / 8.0)) * size * float(g["rock_round_share"])
+			round_top = maxf(round_top, field.height(w.x, w.y))
+		if foot + size - round_top < float(g["rock_clear"]):
+			continue
+		rock.rock_mass(StringName("%s/rock_%d" % [cluster_name, k]), Vector3(spot.x, field.height(spot.x, spot.y)
+				- size * float(g["rock_sink_share"]), spot.y), Vector3(size * 1.3, size, size), int(g["rock_facets"]))
+	var square: PackedVector2Array = PackedVector2Array([at + Vector2(-reach, -reach), at + Vector2(reach, -reach),
+			at + Vector2(reach, reach), at + Vector2(-reach, reach)])
+	PlaceGroundCover.plant(builder, StringName("%s/grass" % cluster_name), &"grass_clump",
+			{"region": square, "density": float(g["grass_density"])})
+	PlaceGroundCover.plant(builder, StringName("%s/bush" % cluster_name), &"bush",
+			{"region": square, "density": float(g["bush_density"])})
+
+
+# True when `at` (x and z) is more than `keep` from every segment of every line in `lines`.
+func _clear_of(at: Vector3, lines: Array, keep: float) -> bool:
+	var flat: Vector2 = Vector2(at.x, at.z)
+	for line: PackedVector3Array in lines:
+		for i: int in line.size() - 1:
+			var a: Vector2 = Vector2(line[i].x, line[i].z)
+			var b: Vector2 = Vector2(line[i + 1].x, line[i + 1].z)
+			if Geometry2D.get_closest_point_to_segment(flat, a, b).distance_to(flat) < keep:
+				return false
+	return true
+
+
+# Closes the horizon with the `look` group's far layers, measured from `far_from`.
+func _far(builder: PlaceBuilder) -> void:
+	var look: Dictionary = _figures["look"]
+	var from_list: Array = look["far_from"]
+	var from: Vector3 = Vector3(float(from_list[0]), HillGround.BASE + float(from_list[1]), float(from_list[2]))
+	var names: Array[StringName] = []
+	for row: Array in look["far_layers"]:
+		var toward_list: Array = row[4]
+		var toward: Vector3 = Vector3(float(toward_list[0]), float(toward_list[1]), float(toward_list[2])).normalized()
+		builder.far_layer(StringName(str(row[0])), StringName(str(row[1])), float(row[2]), float(row[3]),
+				{"from": from, "toward": toward})
 
 
 # Hands each line of `problems` to the builder; true when there was none.
@@ -330,6 +449,7 @@ func _wall(builder: PlaceBuilder, layout: PlaceLayout, house_knobs: PlaceKitHous
 		return
 	var circuit: PackedVector3Array = layout.line(WALL_LINE)
 	var count: int = circuit.size() - 1
+	var merlon_draws: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(&"hill_town/merlons"))
 	var half_run: float = float(figures["gate_run"]) * 0.5
 	# The circuit's corners in order, each gate's corner replaced by the two ends of its run.
 	var corners: PackedVector3Array = PackedVector3Array()
@@ -389,6 +509,7 @@ func _wall(builder: PlaceBuilder, layout: PlaceLayout, house_knobs: PlaceKitHous
 			var mid_ground: float = field.height(a.x + along.x * length * 0.5, a.z + along.z * length * 0.5)
 			params["opening"] = {"at": length * 0.5 + reach, "span": float(figures["gate_span"]),
 					"spring": float(figures["gate_clear"]) + (mid_ground - low) + float(figures["sink"])}
+		builder.tile(str(_figures["look"]["gate_tile"] if is_gate else _figures["look"]["wall_tile"]))
 		if not is_gate:
 			# Away from the gates the wall is the kit's coursed rubble: 433 m of ashlar, every stone
 			# laid, is over the place's triangles (ruling 7) and its bake ran past 12 minutes.
@@ -396,6 +517,8 @@ func _wall(builder: PlaceBuilder, layout: PlaceLayout, house_knobs: PlaceKitHous
 					along.cross(Vector3.UP)), foot), {"length": params["length"], "height": params["height"],
 					"thick": params["thick"]}, PlaceKitPiece.Detail.NEAR, run_name) > 0:
 				wall_runs += 1
+			_merlons(builder, Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), foot), float(params["length"]),
+					float(params["height"]), float(params["thick"]), merlon_draws)
 			continue
 		var wall: AshlarWall = AshlarWall.new(wall_knobs, budgets, arch_knobs)
 		wall.set_weathering(weather)
@@ -407,6 +530,7 @@ func _wall(builder: PlaceBuilder, layout: PlaceLayout, house_knobs: PlaceKitHous
 			gates[gate_at[k]] = Vector3(mid.x, field.height(mid.x, mid.z), mid.z)
 			PlaceKitGate.new(gate_knobs, budgets).gate_frame(wall, float(figures["gate_frame_span"]), StringName("frame_%s" % gate_at[k]))
 	var pier_half: float = float(figures["pier_half"])
+	builder.tile(str(_figures["look"]["pier_tile"]))
 	for k: int in corners.size():
 		var toward: Vector3 = corners[(k + 1) % corners.size()] - corners[k]
 		var along: Vector3 = Vector3(toward.x, 0.0, toward.z).normalized()
@@ -414,6 +538,27 @@ func _wall(builder: PlaceBuilder, layout: PlaceLayout, house_knobs: PlaceKitHous
 		builder.block(SHADER, Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)),
 				Vector3(corners[k].x, (pier_low[k] + top) * 0.5, corners[k].z)),
 				Vector3(pier_half, (top - pier_low[k]) * 0.5, pier_half))
+
+
+# Lays a broken parapet along the top of a rubble run at `frame` (its foot, x along it, front +z):
+# a merlon every `merlon_step`, each its own height, a drawn share lost, none over the run's ends.
+func _merlons(builder: PlaceBuilder, frame: Transform3D, length: float, height: float, thick: float,
+		draws: PlaceKitDraws) -> void:
+	var look: Dictionary = _figures["look"]
+	var step: float = float(look["merlon_step"])
+	var half_w: float = float(look["merlon_width"]) * 0.5
+	var depth: float = thick * float(look["merlon_depth_share"])
+	var count: int = int(floor((length - step * 0.5) / step))
+	var start: float = (length - float(count - 1) * step) * 0.5
+	for k: int in count:
+		var lost: bool = draws.next() < float(look["merlon_lost_share"])
+		var rise: float = float(look["merlon_height"]) + (draws.next() - 0.5) * float(look["merlon_height_spread"])
+		if lost:
+			continue
+		# Each merlon's foot is sunk `merlon_sink` into the run's top, which leans and bulges.
+		var sink: float = float(look["merlon_sink"])
+		var at: Vector3 = Vector3(start + float(k) * step, height + (rise - sink) * 0.5, (thick - depth) * 0.5)
+		builder.block(SHADER, Transform3D(frame.basis, frame * at), Vector3(half_w, (rise + sink) * 0.5, depth * 0.5))
 
 
 # Builds each lot's house on its plinth.
@@ -424,6 +569,9 @@ func _houses(builder: PlaceBuilder, lots: Array[Dictionary], house_knobs: PlaceK
 	if weather == null:
 		return
 	var draws: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(&"hill_town/house_states"))
+	var tile_draws: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(&"hill_town/house_tiles"))
+	var look: Dictionary = _figures["look"]
+	var house_tiles: Array = look["house_tiles"]
 	var far: float = -INF
 	for lot: Dictionary in lots:
 		var from_temple: float = ((lot["frame"] as Transform3D).origin - _temple).length()
@@ -437,11 +585,14 @@ func _houses(builder: PlaceBuilder, lots: Array[Dictionary], house_knobs: PlaceK
 			state = PlaceKitWeathering.YIELDING
 		if lot["name"] == swallowed:
 			state = PlaceKitWeathering.SWALLOWED
+		builder.tile(str(look["plinth_tile"]))
 		_plinth(builder, frame, lot["half"], float(lot["low"]), figures)
+		builder.tile(str(house_tiles[mini(int(tile_draws.next() * house_tiles.size()), house_tiles.size() - 1)]))
 		var house: PlaceKitHouse = PlaceKitHouse.new(house_knobs, budgets)
 		house.set_weathering(weather)
 		var params: Dictionary = {"size": String(lot["size"]), "enterable": lot["enterable"], "roof": str(figures["roof"]),
-				"state": String(state), "windowless": state == PlaceKitWeathering.SWALLOWED}
+				"state": String(state), "windowless": state == PlaceKitWeathering.SWALLOWED,
+				"slab_tile": str(look["slab_tile"])}
 		if house.build(builder, frame, params, PlaceKitPiece.Detail.NEAR, lot["name"]) > 0:
 			houses[lot["name"]] = house
 			forecourts[lot["name"]] = lot["door"]

@@ -118,6 +118,7 @@ script = ExtResource("1_2vqh2")
 place_name = &"hill_town"
 place_seed = 5846
 knobs = Array[ExtResource("2_f8kaj")]([SubResource("Resource_bujfs"), SubResource("Resource_6d83t"), SubResource("Resource_hqjfg"), SubResource("Resource_uhfuq"), SubResource("Resource_dts9j"), SubResource("Resource_pfhrs")])
+metadata/haze_preset = "lilac_valley"
 
 [node name="wall_circuit" type="Path3D" parent="." unique_id=1411051819]
 curve = SubResource("Curve3D_d2f0r")
