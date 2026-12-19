@@ -26,10 +26,23 @@
 ## **Buried corners** (story 018; story 087 ruling 38). A sample starts inside closed masonry or
 ## under the ground (a wall's sunk foot, paving run in under a wall) when its ray straight up from
 ## its start hits something and at least `BURIED_BACK_SHARE` of the rays the sample casts (sky,
-## bounce and sun) meet a face from behind (`is_buried`). A ray meets one from behind when, over its
-## whole length, it crosses more faces from behind than from the front: where no solid is sunk into
-## another that is its first face met from behind, and inside one sunk into another (the parapet's
-## foot 0.35 m into the walkway) it still comes out of the outer solid. The up ray alone misled both
+## bounce and sun) meet a face from behind (`is_buried`). A ray meets one from behind when, at some
+## face along it, it has crossed more faces from behind than from the front (`_leaves_a_solid`): each
+## face crossed from behind is paired with one crossed from the front before it, the solid the ray
+## went into and now leaves, and a face from behind with no such pair is the side of a solid the ray
+## started in. Where no solid is sunk into another that is its first face met from behind, and inside
+## one sunk into another (the parapet's foot 0.35 m into the walkway, a shutter block in a house's
+## wall) it still comes out of the outer solid. What the ray meets after that is never read (story
+## 093 ruling 2): summed over the whole length, a ray out of a house's wall that then met a hillside
+## or the house across the street from the front came to 0, and a face hidden in the wall read "not
+## buried" on rising ground or in a tight street. The first face alone deciding misleads inside a
+## solid with another sunk into it, where most rays first go into the sunk one from the front. The
+## ground is an open surface, and a ray from under it meets it from behind with no pair, so a point
+## under it is buried on a slope too. Two faces in one plane turned opposite ways (the top of a
+## shutter block and the foot of the lintel block set on it) are both read: the solid faces are kept
+## as two sides by which way they are turned (`_side_of`) and the ray walks both, because one scene
+## gives only one of two faces met at one distance, and the lost one left the count a face short.
+## The up ray alone misled both
 ## ways: a corner under a one-sided overhanging top in the open met the top from behind, and one
 ## inside the rampart met the parapet's sunk foot from the front. Nothing there is ever seen, but its black light was drawn up into the seen face or
 ## ground beside it by the triangles that cross the wall's foot, and the sun splits cut those
@@ -40,9 +53,19 @@
 ## darkest neighbour is the one nearest the masonry that buried it, so the ground and the face keep
 ## the shade they have where they meet, and which side of a warped face a vertex fell on does not
 ## show. A mean of the neighbours drew lighter light in from farther out, a stripe per column.
-## A buried corner with no open neighbour (a wall's end sealed against another piece, a sunk
-## bottom) keeps its own light. The fill reads only the mesh, in corner order, so it is
-## deterministic and a cell border changes nothing.
+## The fill reads only the mesh, in corner order, so it is deterministic and a cell border changes
+## nothing.
+##
+## **The last round** (story 093 ruling 8). A seen face can have every corner inside a solid and its
+## middle in the open: a rail sunk in a post at both ends, the back of a recess. No round fills such
+## a corner, for no corner beside it is open. So a corner no round filled takes the light and `s` of
+## its own face (`last_fill`): a sample worked, as any sample is (sky, bounce, sun, `s`, solid `s`,
+## the cavity term), at the nearest point of its drawn triangle that is not buried, the point lifted
+## `ray_lift` up the triangle's facing and facing as it does. The points are tried in this order: the
+## middles of the two edges at the corner, the nearer first (on a tie the edge to the triangle's
+## next corner), then the centroid, then the far edge's middle. Its `fill_round` is `LAST_ROUND`, and
+## no other corner fills from it. A buried corner whose triangle has no such point (a wall's end
+## sealed against another piece, a sunk bottom) keeps its own light: it is never seen.
 ##
 ## **A card is not masonry** (story 032 ruling 8). A cut-out card shades like any grounded face (a
 ## canopy darkens the ground under it), but the bury test's rays (the up ray and the crossings) are
@@ -77,6 +100,9 @@ const GOLDEN_ANGLE: float = PI * (3.0 - sqrt(5.0))
 const FILL_ROUNDS: int = 6
 ## `fill_round` of a buried corner no round filled: it keeps its own light.
 const NEVER_FILLED: int = 255
+## `fill_round` of a buried corner no round filled that took the light of an open point of its own
+## face in the last round (story 093 ruling 8). Over `FILL_ROUNDS`, so no round fills from it.
+const LAST_ROUND: int = 254
 ## The least share of a sample's rays, first meeting a face from behind, that buries it when its up
 ## ray hits something too (story 087 ruling 38). Inside closed masonry nearly every ray does; in the
 ## open under an overhang only the few toward the overhang's back do.
@@ -106,12 +132,15 @@ var rays: int = 0
 ## The sun split does not keep these current; read them before the split steps run.
 var buried_corners: int = 0
 var filled_corners: int = 0
+## For the report: corners no round filled that took their own face's light in the last round, as
+## of the light step like the two above.
+var last_corners: int = 0
 
 ## **The corner state of the mesh last baked** (story 080), so the sun split works only what a
 ## round changes: per corner, in the mesh's corner order, the light and `s` of its own sample before
 ## the fill (`raw_share`, `raw_sky`, `raw_sun`), 1 where that sample started buried (`raw_buried`),
 ## and the fill round that gave it its neighbour's light (`fill_round`: 0 open, 1 to `FILL_ROUNDS`,
-## or `NEVER_FILLED`). `has_state_for` says whether it is the state of a given mesh.
+## `LAST_ROUND` or `NEVER_FILLED`). `has_state_for` says whether it is the state of a given mesh.
 var raw_share: PackedFloat32Array = PackedFloat32Array()
 var raw_sky: PackedColorArray = PackedColorArray()
 var raw_sun: PackedColorArray = PackedColorArray()
@@ -130,12 +159,20 @@ var _scene: TriangleMesh = null
 ## The scene less its cards, which the bury test's rays are cast against: `_scene` itself where the
 ## place has no card.
 var _solid: TriangleMesh = null
+## The solid faces again as two scenes, by which way each face is turned (`_side_of`), and per scene
+## its faces' facings in its order: the bury test's crossings are walked over both (story 093), so
+## two faces in one plane turned opposite ways are both met.
+var _solid_sides: Array[TriangleMesh] = []
+var _side_facing: Array[PackedVector3Array] = []
 var _sky_local: PackedVector3Array = PackedVector3Array()
 var _sun_rays: PackedVector3Array = PackedVector3Array()
 ## Per vertex id: the samples worked there, each `[normal, sky, sun, s, buried]`.
 var _cache: Dictionary[int, Array] = {}
 # Per foot of a `foot_lit` face: the ground's sample there, as `_work` gives it.
 var _foot_cache: Dictionary[Vector3, Array] = {}
+## Per point of a face the last round asked about (`last_fill`): the samples worked there, each
+## `[facing, sky, sun, s, buried, solid s]`; a buried one holds no light and cast no light ray.
+var _face_cache: Dictionary[Vector3, Array] = {}
 ## Per face of `_solid`, in its order: the builder triangle's facing.
 var _scene_facing: PackedVector3Array = PackedVector3Array()
 ## The triangles, their builder triangles and the vertex count of the mesh the corner state is of.
@@ -201,16 +238,24 @@ func set_scene(triangles: Array[BuilderTriangle], parts: Array[PlacePart]) -> vo
 	var faces: PackedVector3Array = PackedVector3Array()
 	var solid_faces: PackedVector3Array = PackedVector3Array()
 	_scene_facing = PackedVector3Array()
+	var side_faces: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+	var side_facing: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 	for t: BuilderTriangle in triangles:
 		if shades(t, parts):
 			faces.append_array([t.a, t.b, t.c])
 			if not t.is_card():
 				solid_faces.append_array([t.a, t.b, t.c])
 				_scene_facing.append(t.facing())
+				var side: int = _side_of(t.facing())
+				side_faces[side].append_array([t.a, t.b, t.c])
+				side_facing[side].append(t.facing())
 	_scene = null
 	_solid = null
+	_solid_sides = []
+	_side_facing = []
 	_cache.clear()
 	_foot_cache.clear()
+	_face_cache.clear()
 	if faces.is_empty():
 		return
 	_scene = TriangleMesh.new()
@@ -223,6 +268,15 @@ func set_scene(triangles: Array[BuilderTriangle], parts: Array[PlacePart]) -> vo
 		_solid = TriangleMesh.new()
 		if not _solid.create_from_faces(solid_faces):
 			_solid = null
+	if _solid == null:
+		return
+	for side: int in 2:
+		# A side with no face is kept as null: no ray meets it.
+		var half: TriangleMesh = TriangleMesh.new()
+		if side_faces[side].is_empty() or not half.create_from_faces(side_faces[side]):
+			half = null
+		_solid_sides.append(half)
+		_side_facing.append(side_facing[side])
 
 
 ## Returns true when the segment from `from` to `to` hits the scene, either face.
@@ -336,6 +390,11 @@ func apply_cavity(mesh: BakeMesh, triangles: Array[BuilderTriangle], factor: Cal
 			var k: float = float(factor.call(p, sample[0] as Vector3))
 			sample[1] = _scaled(sample[1] as Color, k)
 			sample[2] = _scaled(sample[2] as Color, k)
+	for p: Vector3 in _face_cache:
+		for sample: Array in _face_cache[p]:
+			var k: float = float(factor.call(p, sample[0] as Vector3))
+			sample[1] = _scaled(sample[1] as Color, k)
+			sample[2] = _scaled(sample[2] as Color, k)
 	bake(mesh, triangles)
 
 
@@ -346,7 +405,9 @@ func sample_at(v: int, p: Vector3, n: Vector3) -> Array:
 
 
 ## Returns every sample worked so far, for the light cache (story 080): parallel arrays `vertex`,
-## `normal`, `sky`, `sun`, `share`, `solid` and `buried`, in the order they were worked; with the counts.
+## `normal`, `sky`, `sun`, `share`, `solid` and `buried`, in the order they were worked; the last
+## round's samples the same way under `face_point`, `face_normal`, `face_sky`, `face_sun`,
+## `face_share`, `face_solid` and `face_buried`; with the counts.
 func samples_data() -> Dictionary:
 	var vertex: PackedInt32Array = PackedInt32Array()
 	var normal: PackedVector3Array = PackedVector3Array()
@@ -364,8 +425,27 @@ func samples_data() -> Dictionary:
 			share.append(sample[3])
 			solid.append(sample[5])
 			was_buried.append(1 if sample[4] else 0)
+	var face_point: PackedVector3Array = PackedVector3Array()
+	var face_normal: PackedVector3Array = PackedVector3Array()
+	var face_sky: PackedColorArray = PackedColorArray()
+	var face_sun: PackedColorArray = PackedColorArray()
+	var face_share: PackedFloat64Array = PackedFloat64Array()
+	var face_solid: PackedFloat64Array = PackedFloat64Array()
+	var face_buried: PackedByteArray = PackedByteArray()
+	for p: Vector3 in _face_cache:
+		for sample: Array in _face_cache[p]:
+			face_point.append(p)
+			face_normal.append(sample[0])
+			face_sky.append(sample[1])
+			face_sun.append(sample[2])
+			face_share.append(sample[3])
+			face_solid.append(sample[5])
+			face_buried.append(1 if sample[4] else 0)
 	return {"vertex": vertex, "normal": normal, "sky": sky, "sun": sun_light, "share": share, "solid": solid, "buried": was_buried,
-			"samples": samples, "rays": rays, "buried_corners": buried_corners, "filled_corners": filled_corners}
+			"face_point": face_point, "face_normal": face_normal, "face_sky": face_sky, "face_sun": face_sun,
+			"face_share": face_share, "face_solid": face_solid, "face_buried": face_buried,
+			"samples": samples, "rays": rays, "buried_corners": buried_corners, "filled_corners": filled_corners,
+			"last_corners": last_corners}
 
 
 ## Puts back the samples `samples_data` gave, in place of any worked so far, with the counts.
@@ -387,6 +467,29 @@ func take_samples(data: Dictionary) -> bool:
 			or (sun_light as PackedColorArray).size() != count or (share as PackedFloat64Array).size() != count \
 			or (was_buried as PackedByteArray).size() != count:
 		return false
+	var face_point: Variant = data.get("face_point")
+	var face_normal: Variant = data.get("face_normal")
+	var face_sky: Variant = data.get("face_sky")
+	var face_sun: Variant = data.get("face_sun")
+	var face_share: Variant = data.get("face_share")
+	var face_solid: Variant = data.get("face_solid")
+	var face_buried: Variant = data.get("face_buried")
+	if not (face_point is PackedVector3Array and face_normal is PackedVector3Array and face_sky is PackedColorArray
+			and face_sun is PackedColorArray and face_share is PackedFloat64Array and face_solid is PackedFloat64Array
+			and face_buried is PackedByteArray):
+		return false
+	var face_count: int = (face_point as PackedVector3Array).size()
+	if (face_normal as PackedVector3Array).size() != face_count or (face_sky as PackedColorArray).size() != face_count \
+			or (face_sun as PackedColorArray).size() != face_count or (face_share as PackedFloat64Array).size() != face_count \
+			or (face_solid as PackedFloat64Array).size() != face_count or (face_buried as PackedByteArray).size() != face_count:
+		return false
+	_face_cache.clear()
+	for k: int in face_count:
+		var p: Vector3 = face_point[k]
+		if not _face_cache.has(p):
+			_face_cache[p] = []
+		(_face_cache[p] as Array).append([face_normal[k], face_sky[k], face_sun[k], float(face_share[k]), face_buried[k] == 1,
+				float(face_solid[k])])
 	_cache.clear()
 	for k: int in count:
 		var v: int = vertex[k]
@@ -397,6 +500,7 @@ func take_samples(data: Dictionary) -> bool:
 	rays = int(data.get("rays", 0))
 	buried_corners = int(data.get("buried_corners", 0))
 	filled_corners = int(data.get("filled_corners", 0))
+	last_corners = int(data.get("last_corners", 0))
 	return true
 
 
@@ -411,7 +515,8 @@ func vertex_buried(v: int) -> bool:
 
 ## Returns true when a sample started at `origin` is buried (inside closed masonry, or under the
 ## ground): the ray straight up from it hits something solid (a card is not; story 032 ruling 8), and at least `BURIED_BACK_SHARE` of the rays
-## cast from it meet a face from behind (more crossings from behind than from the front). Those are
+## cast from it meet a face from behind (at some face along the ray, more crossed from behind than
+## from the front, whatever it meets after: `_leaves_a_solid`). Those are
 ## the rays of the sample being worked there (its normal's sky, bounce and sun rays); asked about any
 ## other start, or for a sample that casts none, the sky pattern round straight up.
 func is_buried(origin: Vector3) -> bool:
@@ -425,7 +530,7 @@ func is_buried(origin: Vector3) -> bool:
 		directions = _ray_set(Vector3.UP)
 	var back: int = 0
 	for d: Vector3 in directions:
-		if _crossings(origin, d) > 0:
+		if _leaves_a_solid(origin, d):
 			back += 1
 	return float(back) >= BURIED_BACK_SHARE * float(directions.size())
 
@@ -433,7 +538,9 @@ func is_buried(origin: Vector3) -> bool:
 ## Returns one line for each grounded drawn triangle of `mesh` (from `triangles`) whose every corner
 ## is `NEVER_FILLED` (buried, no open neighbour) while its centroid or an edge's midpoint, each lifted
 ## `ray_lift` up its facing, is not buried: a seen face would keep a buried corner's own black (story
-## 087 rulings 37 and 38). Empty unless the corner state is `mesh`'s.
+## 087 rulings 37 and 38). The last round (`last_fill`, story 093 ruling 8) gives such a corner its
+## face's light from one of those same points, so a line here is a face that round did not reach.
+## Empty unless the corner state is `mesh`'s.
 func unfilled_faults(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
 	if not has_state_for(mesh) or fill_round.size() != mesh.corners.size():
@@ -456,6 +563,50 @@ func unfilled_faults(mesh: BakeMesh, triangles: Array[BuilderTriangle]) -> Packe
 						% [tri.call_label(), a, b, c, p])
 				break
 	return lines
+
+
+## Returns the sample the last round gives corner `k` (0 to 2) of a drawn triangle `a`, `b`, `c` of
+## builder triangle `tri`, whose corner no round filled: `[facing, sky, sun, s, false, solid s]`,
+## worked as any sample at the nearest point of the triangle that is not buried (the class notes
+## give the order), each point lifted `ray_lift` up `tri`'s facing as `unfilled_faults` lifts it.
+## Empty when every point is buried, and for a triangle `unfilled_faults` passes over (walked only,
+## a sprite, not grounded). Each point is worked once and kept.
+func last_fill(tri: BuilderTriangle, a: Vector3, b: Vector3, c: Vector3, k: int) -> Array:
+	if tri.walked_only or tri.is_sprite() or not PlaceShaderTable.is_grounded(tri.shader):
+		return []
+	var facing: Vector3 = tri.facing()
+	if facing == Vector3.ZERO:
+		return []
+	var own: Vector3 = [a, b, c][k]
+	# Edge `e` runs from corner `e` to the next: the two at corner `k` are `k` and the one before it.
+	var middles: Array[Vector3] = [(a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5]
+	var first: int = k
+	var second: int = (k + 2) % 3
+	if own.distance_squared_to(middles[second]) < own.distance_squared_to(middles[first]):
+		first = second
+		second = k
+	for p: Vector3 in [middles[first], middles[second], (a + b + c) / 3.0, middles[(k + 1) % 3]]:
+		var sample: Array = _face_sample(p, facing)
+		if not sample[4]:
+			return sample
+	return []
+
+
+# The last round's sample at point `p` of a face turned toward `n`, worked once and kept: the sample
+# `_work` gives there, or one with no light and no light ray cast when the point is buried.
+func _face_sample(p: Vector3, n: Vector3) -> Array:
+	if not _face_cache.has(p):
+		_face_cache[p] = []
+	for sample: Array in _face_cache[p]:
+		if sample[0] == n:
+			return sample
+	var origin: Vector3 = p + n * knobs.ray_lift
+	_cast_from = origin
+	_cast_normal = n
+	var black: Color = Color(0, 0, 0, 1)
+	var sample: Array = [n, black, black, 0.0, true, 0.0] if is_buried(origin) else _work(p, n)
+	(_face_cache[p] as Array).append(sample)
+	return sample
 
 
 # The face of the scene a segment from `from` to `to` first meets: -1 when it meets none, -2 when
@@ -491,30 +642,66 @@ func _ray_set(n: Vector3) -> PackedVector3Array:
 	return out
 
 
-# The solid faces (no card) a ray from `origin` along unit `d` crosses within `light_ray_length`, from behind less
-# from the front, over at most `CROSSINGS_MOST` of them: over 0 where it started inside a solid.
-func _crossings(origin: Vector3, d: Vector3) -> int:
-	var to: Vector3 = origin + d * knobs.light_ray_length
-	var from: Vector3 = origin
+# True when a ray from `origin` along unit `d` comes out of a solid it started in: at some solid
+# face (no card) it crosses within `light_ray_length`, over at most `CROSSINGS_MOST` of them, it has
+# crossed more from behind than from the front. A face from the front is the way into a solid and
+# the next unpaired one from behind the way out of it, so the count goes over 0 only at the side of
+# a solid (or the underside of the ground) the ray never went into. It stops there: nothing the ray
+# meets after it has left that solid is read (story 093 ruling 2). The ray walks the two sides of
+# the solid faces (`_solid_sides`) together, nearest face first, and of two met within
+# `CROSSING_STEP` of each other the one from behind first (out of one solid, then into the next).
+func _leaves_a_solid(origin: Vector3, d: Vector3) -> bool:
+	if _solid_sides.is_empty():
+		rays += 1
+		return false
+	var reach: float = knobs.light_ray_length
+	var to: Vector3 = origin + d * reach
+	# Per side: where along the ray its search starts, how far its next face is (under 0: not yet
+	# looked for; INF: none) and whether that face is met from behind.
+	var start: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+	var met: PackedFloat64Array = PackedFloat64Array([-1.0, -1.0])
+	var behind: PackedByteArray = PackedByteArray([0, 0])
 	var sum: int = 0
 	for i: int in CROSSINGS_MOST:
-		rays += 1
-		if _solid == null:
-			return sum
-		var hit: Dictionary = _solid.intersect_segment(from, to)
-		if hit.is_empty():
-			return sum
-		var face: int = int(hit.get("face_index", -1))
-		if face >= 0 and face < _scene_facing.size():
-			sum += 1 if _scene_facing[face].dot(d) > 0.0 else -1
-		from = (hit["position"] as Vector3) + d * CROSSING_STEP
-		if (to - from).dot(d) <= 0.0:
-			return sum
-	return sum
+		for side: int in 2:
+			if met[side] >= 0.0:
+				continue
+			met[side] = INF
+			if start[side] >= reach or _solid_sides[side] == null:
+				continue
+			rays += 1
+			var hit: Dictionary = _solid_sides[side].intersect_segment(origin + d * start[side], to)
+			if hit.is_empty():
+				continue
+			var face: int = int(hit.get("face_index", -1))
+			met[side] = maxf(((hit["position"] as Vector3) - origin).dot(d), start[side])
+			behind[side] = 1 if face >= 0 and face < _side_facing[side].size() and _side_facing[side][face].dot(d) > 0.0 else 0
+		if met[0] == INF and met[1] == INF:
+			return false
+		var near: int = 0 if met[0] <= met[1] else 1
+		if absf(met[0] - met[1]) <= CROSSING_STEP:
+			near = 0 if behind[0] == 1 else 1
+		sum += 1 if behind[near] == 1 else -1
+		if sum > 0:
+			return true
+		start[near] = met[near] + CROSSING_STEP
+		met[near] = -1.0
+	return false
+
+
+# Which of the two sides of the solid faces a face turned toward `facing` is kept in: 0 or 1, and
+# never the same for two faces turned opposite ways.
+static func _side_of(facing: Vector3) -> int:
+	if facing.y != 0.0:
+		return 0 if facing.y > 0.0 else 1
+	if facing.x != 0.0:
+		return 0 if facing.x > 0.0 else 1
+	return 0 if facing.z > 0.0 else 1
 
 
 # Gives every buried corner (`buried[i]` 1) of a grounded triangle the light and `s` of the darkest
-# open corner next to it, as the class notes say.
+# open corner next to it, and in the last round one no round filled the light of its own face, as
+# the class notes say.
 func _fill_buried(mesh: BakeMesh, triangles: Array[BuilderTriangle], buried: PackedByteArray) -> void:
 	var at_vertex: Dictionary[int, PackedInt32Array] = {}
 	var pending: PackedInt32Array = PackedInt32Array()
@@ -527,6 +714,7 @@ func _fill_buried(mesh: BakeMesh, triangles: Array[BuilderTriangle], buried: Pac
 			pending.append(i)
 	buried_corners = pending.size()
 	filled_corners = 0
+	last_corners = 0
 	fill_round = PackedByteArray()
 	fill_round.resize(mesh.corners.size())
 	for i: int in pending:
@@ -558,7 +746,7 @@ func _fill_buried(mesh: BakeMesh, triangles: Array[BuilderTriangle], buried: Pac
 				continue
 			filled[i] = [mesh.corner_sky[best], mesh.corner_sun[best], mesh.corner_share[best], solid_share[best]]
 		if filled.is_empty():
-			return
+			break
 		for i: int in filled:
 			mesh.corner_sky[i] = filled[i][0]
 			mesh.corner_sun[i] = filled[i][1]
@@ -569,7 +757,21 @@ func _fill_buried(mesh: BakeMesh, triangles: Array[BuilderTriangle], buried: Pac
 		filled_corners += filled.size()
 		pending = left
 		if pending.is_empty():
-			return
+			break
+	for i: int in mesh.corners.size():
+		if fill_round[i] != NEVER_FILLED:
+			continue
+		var t: int = i / 3
+		var sample: Array = last_fill(triangles[mesh.sources[t]], mesh.positions[mesh.corners[t * 3]],
+				mesh.positions[mesh.corners[t * 3 + 1]], mesh.positions[mesh.corners[t * 3 + 2]], i % 3)
+		if sample.is_empty():
+			continue
+		mesh.corner_sky[i] = sample[1]
+		mesh.corner_sun[i] = sample[2]
+		mesh.corner_share[i] = sample[3]
+		solid_share[i] = sample[5]
+		fill_round[i] = LAST_ROUND
+		last_corners += 1
 
 
 ## Returns, for each vertex id of `mesh`, the builder triangles using it, ascending, once each.

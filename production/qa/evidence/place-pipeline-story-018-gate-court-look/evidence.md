@@ -270,3 +270,7 @@ Notes:
 Stills replaced 2026-12-14 on story 087's art director sign-off (ruling 35, creative director ruling 57).
 Stills 03 and 04 replaced 2026-12-14 on story 088's art director sign-off (story 087 ruling 35).
 Still 04 replaced 2026-12-15 on story 054 (lead ruling 9): the walkway's new lever stands in its view. Old and new differ by more than 1 in 255 in 77 pixels, all in the box (615, 213) to (649, 232) around the lever; every other pixel is within 1.
+
+## Re-signed 2026-12-19 (place pipeline story 093, lead ruling 13)
+
+`04-walkway`, `06-figure-caster` and `07-figure-at-shadow-edge` were retaken after the light bake's bury test was fixed. 68, 154 and 46 pixels moved by more than 1 in 255, all along the foot of a wall. The stills they replace are kept in `production/qa/evidence/place-pipeline-story-093-bury-test/before/`.

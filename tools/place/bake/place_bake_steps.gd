@@ -346,9 +346,9 @@ class StepLight:
 			context.report.note("light: worked (%s); inputs hash %s" % ["; ".join(why), inputs])
 			if context.light_cache != null:
 				context.light_cache.keep(&"light", inputs, PlaceLightCache.entry_of(mesh, light, {}))
-		context.report.note("light: sun yaw %s, pitch %s, toward %s; %d samples, %d rays of %s m; %d corners buried, %d took their open neighbours' light"
+		context.report.note("light: sun yaw %s, pitch %s, toward %s; %d samples, %d rays of %s m; %d corners buried, %d took their open neighbours' light, %d took their own face's light in the last round"
 				% [yaw, pitch, sun, light.samples, light.rays, context.light_knobs.light_ray_length,
-				light.buried_corners, light.filled_corners])
+				light.buried_corners, light.filled_corners, light.last_corners])
 		context.write(&"light", light)
 		context.write(&"sun_direction", sun)
 		context.write(&"light_hash", inputs)

@@ -463,14 +463,17 @@ class SplitWork:
 
 
 	# Works the fill again for every buried corner at a vertex of `touched`, and on for every buried
-	# corner that reads one whose light or round changed, until none changes. Returns the slots whose
-	# corners' light changed.
+	# corner that reads one whose light or round changed, until none changes; one no round fills then
+	# takes the last round's light of its own piece (`PlaceLightBake.last_fill`). Returns the slots
+	# whose corners' light changed.
 	func _fill(touched: Dictionary[int, bool]) -> PackedInt32Array:
 		var queue: PackedInt32Array = PackedInt32Array()
 		var queued: Dictionary[int, bool] = {}
 		for v: int in touched:
 			_queue_buried_at(v, queue, queued)
 		var changed: Dictionary[int, bool] = {}
+		# The corners no round filled when they were worked: the last round's, once the rest is settled.
+		var unfilled: Dictionary[int, bool] = {}
 		while not queue.is_empty():
 			var c: int = queue[queue.size() - 1]
 			queue.remove_at(queue.size() - 1)
@@ -484,6 +487,8 @@ class SplitWork:
 			var new_solid: float = raw_share[c] if best < 0 else solid[best]
 			var new_sky: Color = raw_sky[c] if best < 0 else sky[best]
 			var new_sun: Color = raw_sun[c] if best < 0 else sun[best]
+			if best < 0:
+				unfilled[c] = true
 			if r == rounds[c] and new_share == share[c] and new_sky == sky[c] and new_sun == sun[c] \
 					and new_solid == solid[c]:
 				continue
@@ -498,6 +503,22 @@ class SplitWork:
 				var w: int = corners[s * 3 + k]
 				if w != corners[c]:
 					_queue_buried_at(w, queue, queued)
+		for c: int in unfilled:
+			# The last round (story 093 ruling 8): the light of an open point of its own piece. It is
+			# asked only of a corner the settled rounds left unfilled, as a whole bake asks it.
+			var slot: int = c / 3
+			if alive[slot] == 0 or rounds[c] != PlaceLightBake.NEVER_FILLED:
+				continue
+			var last: Array = light.last_fill(triangles[sources[slot]], mesh.positions[corners[slot * 3]],
+					mesh.positions[corners[slot * 3 + 1]], mesh.positions[corners[slot * 3 + 2]], c % 3)
+			if last.is_empty():
+				continue
+			rounds[c] = PlaceLightBake.LAST_ROUND
+			sky[c] = last[1]
+			sun[c] = last[2]
+			share[c] = last[3]
+			solid[c] = last[5]
+			changed[slot] = true
 		return PackedInt32Array(changed.keys())
 
 
@@ -512,7 +533,8 @@ class SplitWork:
 
 
 	# The fill of buried corner `c`: `[round, corner it takes its light from]`, or
-	# `[NEVER_FILLED, -1]` when no round fills it.
+	# `[NEVER_FILLED, -1]` when no round fills it. A corner of the last round (`LAST_ROUND`) is no
+	# open neighbour: it is over `FILL_ROUNDS` and passed by.
 	func _darkest(c: int) -> PackedInt32Array:
 		var v: int = corners[c]
 		var own: Vector3 = facing[sources[c / 3]]

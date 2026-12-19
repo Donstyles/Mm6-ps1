@@ -1,0 +1,27 @@
+Story 080 retake of story 018's stills (check 10 compares them with the signed ones). Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-19T07:30:48.
+haze at 10, 20, 30, 50, 100 m: 0.033, 0.081, 0.136, 0.252, 0.523 (reach 125.0, curve 1.35, most 0.93)
+shadow_keep (0.2627, 0.3176, 0.4353, 1.0), shade_light (0.26, 0.286, 0.3282, 1.0), sun toward (0.612372, 0.5, 0.612372)
+doorway: 4650 drawn triangles within 4 m of the passage; the rooms' haze colours differ by up to 0.0 in 255; the baked haze colour steps by at most 0.00 in 255 across an edge (bound 3.00)
+figure: the ground under its feet has s 1.00 and baked light (0.3451, 0.3451, 0.3451, 0.0) (vertex colour, light / 2)
+figure: ground in its shadow (127, 133, 141), beside it (182, 184, 180), ratio in light (0.451843, 0.492862, 0.586845), the ground's sun_keep there (0.2549, 0.3059, 0.4235, 1.0) (shadow_keep (0.2627, 0.3176, 0.4353, 1.0)); its dark side (97, 105, 123)
+07 figure at the shadow's edge (58.00, -0.02, 41.12): paving in its shadow (97, 103, 112), in the rampart's baked shadow (77, 85, 97), in sun (165, 167, 162); in light, the mover's shadow keeps 0.321 of the sun's, the baked shadow 0.199 (red)
+07 the shade's depth: the rampart's baked shadow (80, 88, 102) (luminance 87.3) against sunlit paving (163, 165, 162) (164.3) at (57.81, 0.05, 39.12): 0.531 of it; per channel 0.492, 0.533, 0.628 (wanted 0.50 to 0.62)
+07 the mover's patch: a full cut over its 65 pixels (0 off any drawn up-facing triangle) would draw (86.7, 95.6, 109.2); drawn (90, 98, 111), so the engine's soft shadow leaves 2.8, 2.5, 2.1 in 255; its nearest sunlit corner's sun_keep (0.2863, 0.3412, 0.4588, 1.0) (noted, not judged)
+07 one shadow language: the mover's full shadow (56.19, -0.05, 39.31) (90, 98, 111), the rampart's baked shadow (57.81, -0.05, 42.38) (80, 88, 102): the mover's lighter by 9.1, 10.3, 9.7 in 255
+07 the band (57.81, -0.05, 42.38): a full cut over its 78 pixels (0 off any drawn up-facing triangle) would draw (80.1, 87.7, 100.9); the band drawn (80, 88, 102); its nearest corner (noted, not judged): s 0.00, baked light (0.1373, 0.1529, 0.1765, 0.0), sun_keep (0.1725, 0.2157, 0.3216, 1.0)
+07 the two full cuts (ruling 44): the mover's patch's (86.7, 95.6, 109.2) less the band's (80.1, 87.7, 100.9) is 6.6, 7.9, 8.3 in 255; the mover-against-band gap less it is 2.5, 2.4, 1.4
+07 the figure's dark side (77, 85, 101) over 49 pixels, 1st-percentile luminance 84 in 255; against the band's drawn shade (80, 88, 102) -3.4, -2.8, -0.6 in 255; against the mover's shadow (90, 98, 111) -12.5, -13.1, -10.3 (noted, not judged)
+01-arrival-eye: luminance 1st 74, 5th 89, median 170, 95th 213 in 255; 1st over still 07's sunlit paving 0.450
+02-gate-from-inside: luminance 1st 48, 5th 125, median 164, 95th 213 in 255; 1st over still 07's sunlit paving 0.292
+03-court-from-stair-top: luminance 1st 59, 5th 74, median 166, 95th 213 in 255; 1st over still 07's sunlit paving 0.359
+04-walkway: luminance 1st 62, 5th 76, median 171, 95th 213 in 255; 1st over still 07's sunlit paving 0.377
+05-doorway-haze: luminance 1st 35, 5th 55, median 157, 95th 213 in 255; 1st over still 07's sunlit paving 0.213
+06-figure-caster: luminance 1st 75, 5th 83, median 177, 95th 213 in 255; 1st over still 07's sunlit paving 0.456
+07-figure-at-shadow-edge: luminance 1st 32, 5th 70, median 157, 95th 213 in 255; 1st over still 07's sunlit paving 0.195
+01-arrival-eye against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+02-gate-from-inside against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+03-court-from-stair-top against the signed still: worst channel 1 in 255 at (123, 327) ((73, 77, 83), signed (72, 76, 83))
+04-walkway against the signed still: worst channel 15 in 255 at (548, 261) ((79, 83, 90), signed (66, 69, 75))
+05-doorway-haze against the signed still: worst channel 0 in 255 at (0, 0) ((212, 215, 201), signed (212, 215, 201))
+06-figure-caster against the signed still: worst channel 16 in 255 at (839, 243) ((77, 81, 88), signed (63, 66, 72))
+07-figure-at-shadow-edge against the signed still: worst channel 23 in 255 at (384, 261) ((68, 72, 78), signed (47, 50, 55))

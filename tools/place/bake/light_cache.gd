@@ -26,8 +26,10 @@
 class_name PlaceLightCache
 extends RefCounted
 
-## The cache's own format; a file of another is not read.
-const FORMAT: int = 6
+## The cache's own format; a file of another is not read. 7: the bury test's rule changed (story
+## 093), and light kept under the rule before it must not be reused. 8: the light's samples hold
+## the last fill round's too (story 093 ruling 8).
+const FORMAT: int = 8
 ## The file's name in the place's baked folder.
 const FILE_NAME: String = "light_cache.bin"
 ## The file's first four bytes.
