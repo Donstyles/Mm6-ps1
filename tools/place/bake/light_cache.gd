@@ -5,7 +5,8 @@
 ## **The hash.** `inputs_hash` covers what the light reads: every builder triangle (its corners in
 ## order, room, shader, ground kind, tile, part, corner offsets, solidity, walked only and smoothing
 ## group; format 3, story 087 ruling 29), each part's style (a mover casts no baked shadow), every
-## light knob, the sun's `sun_yaw` and `sun_pitch`, and the
+## light knob, the sun's `sun_yaw` and `sun_pitch`, the place's own sun figures when its layout names
+## any (story 094, `PlaceSunFigures.named`; a place naming none hashes as it did), and the
 ## welded and cut mesh the light is baked on. Each split's entry is keyed by that hash and the mesh it
 ## starts from (`step_key`), so the haze cuts' change to the mesh before the second split is in its
 ## key too. Same key, same inputs, same output: the reused data is the data a full bake writes.
@@ -166,9 +167,10 @@ func save() -> String:
 	return ""
 
 
-## Returns the SHA-256 hex of the light's inputs (see the class notes).
+## Returns the SHA-256 hex of the light's inputs (see the class notes). `own_figures` is the place's
+## own sun figures as `PlaceSunFigures.named` gives them; empty, the hash is the one before story 094.
 static func inputs_hash(triangles: Array[BuilderTriangle], parts: Array[PlacePart], knobs: PlaceLightKnobs,
-		sun_yaw: float, sun_pitch: float, mesh: BakeMesh) -> String:
+		sun_yaw: float, sun_pitch: float, mesh: BakeMesh, own_figures: Array = []) -> String:
 	var context: HashingContext = HashingContext.new()
 	context.start(HashingContext.HASH_SHA256)
 	_put(context, ("place light cache %d" % FORMAT).to_utf8_buffer())
@@ -177,6 +179,8 @@ static func inputs_hash(triangles: Array[BuilderTriangle], parts: Array[PlacePar
 		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			figures.append([property["name"], knobs.get(property["name"])])
 	figures.append(["sun_yaw", sun_yaw, "sun_pitch", sun_pitch])
+	if not own_figures.is_empty():
+		figures.append(["the place's own sun figures", own_figures])
 	_put(context, var_to_bytes(figures))
 	var corners: PackedVector3Array = PackedVector3Array()
 	var numbers: PackedInt32Array = PackedInt32Array()

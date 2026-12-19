@@ -170,6 +170,12 @@ func knob(knob_name: StringName) -> float:
 	return row.value
 
 
+## Returns true when the layout has a knob named `knob_name`: for a knob a place may leave out
+## (story 094, the place's own sun figures). Asking fails nothing.
+func has_knob(knob_name: StringName) -> bool:
+	return _knobs.has(knob_name)
+
+
 ## Returns the id of the mark named `mark_name`; a missing mark or a mark with no id fails by
 ## name and answers `""`. Every mark asked for is listed by `asked_ids()` (story 005's check).
 func mark_id(mark_name: StringName) -> String:

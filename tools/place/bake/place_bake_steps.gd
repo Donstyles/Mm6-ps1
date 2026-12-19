@@ -310,10 +310,10 @@ class StepLight:
 	func inputs() -> Array[StringName]:
 		return [&"layout", &"builder", &"mesh"] as Array[StringName]
 
-	## Writes the light bake (for the splits), the sun's direction and the hash of the light's inputs
-	## (story 080, for the splits' reuse).
+	## Writes the light bake (for the splits), the sun's direction, the hash of the light's inputs
+	## (story 080, for the splits' reuse) and the sun figures the place bakes with (story 094).
 	func outputs() -> Array[StringName]:
-		return [&"light", &"sun_direction", &"light_hash"] as Array[StringName]
+		return [&"light", &"sun_direction", &"light_hash", &"sun_figures"] as Array[StringName]
 
 	## Bakes.
 	func run(context: BakeContext) -> void:
@@ -325,16 +325,22 @@ class StepLight:
 		var before: int = layout.errors().size()
 		var yaw: float = layout.knob(&"sun_yaw")
 		var pitch: float = layout.knob(&"sun_pitch")
+		var figures: PlaceSunFigures = PlaceSunFigures.of(layout, context.light_knobs)
 		var faults: PackedStringArray = layout.errors()
 		for i: int in range(before, faults.size()):
 			context.report.fail("light: layout: %s" % faults[i])
-		if faults.size() > before:
+		for line: String in figures.problems:
+			context.report.fail("light: %s" % line)
+		if faults.size() > before or not figures.problems.is_empty():
 			return
 		var sun: Vector3 = PlaceLightBake.sun_direction(yaw, pitch)
 		var light: PlaceLightBake = PlaceLightBake.new(sun, context.light_knobs)
+		light.sun_relief_reach = figures.relief_reach
 		light.set_scene(builder.triangles(), builder.parts())
 		var inputs: String = PlaceLightCache.inputs_hash(builder.triangles(), builder.parts(), context.light_knobs,
-				yaw, pitch, mesh)
+				yaw, pitch, mesh, figures.named)
+		if not figures.named.is_empty():
+			context.report.note("light: %s" % figures.line())
 		var why: PackedStringArray = PackedStringArray()
 		var kept: Dictionary = Shared.cached(context, &"light", inputs, why)
 		if not kept.is_empty() and PlaceLightCache.take(kept, mesh, light):
@@ -352,6 +358,7 @@ class StepLight:
 		context.write(&"light", light)
 		context.write(&"sun_direction", sun)
 		context.write(&"light_hash", inputs)
+		context.write(&"sun_figures", figures)
 
 
 ## The cavity term (story 049), after the light and before the splits for `s`: light in the
@@ -400,9 +407,10 @@ class StepSunSplitWalkable:
 	func step_name() -> StringName:
 		return &"sun_split_walkable"
 
-	## Reads the builder, the mesh, the light bake and the light's inputs hash (story 080, its reuse key).
+	## Reads the builder, the mesh, the light bake, the light's inputs hash (story 080, its reuse key)
+	## and the place's sun figures (story 094).
 	func inputs() -> Array[StringName]:
-		return [&"builder", &"mesh", &"light", &"light_hash"] as Array[StringName]
+		return [&"builder", &"mesh", &"light", &"light_hash", &"sun_figures"] as Array[StringName]
 
 	## Splits.
 	func run(context: BakeContext) -> void:
@@ -417,9 +425,10 @@ class StepSunSplitOther:
 	func step_name() -> StringName:
 		return &"sun_split_other"
 
-	## Reads the builder, the mesh, the light bake and the light's inputs hash (story 080, its reuse key).
+	## Reads the builder, the mesh, the light bake, the light's inputs hash (story 080, its reuse key)
+	## and the place's sun figures (story 094).
 	func inputs() -> Array[StringName]:
-		return [&"builder", &"mesh", &"light", &"light_hash"] as Array[StringName]
+		return [&"builder", &"mesh", &"light", &"light_hash", &"sun_figures"] as Array[StringName]
 
 	## Splits, then fails a seen triangle left with its buried corners' own light (story 087
 	## rulings 37 and 38, `PlaceLightBake.unfilled_faults`), when the light's corner state is the mesh's.
@@ -1352,11 +1361,12 @@ class Shared:
 		var mesh: BakeMesh = context.read(&"mesh")
 		var light: PlaceLightBake = context.read(&"light")
 		var inputs: Variant = context.read(&"light_hash")
-		if builder == null or mesh == null or light == null or not inputs is String:
+		var own: PlaceSunFigures = context.read(&"sun_figures")
+		if builder == null or mesh == null or light == null or not inputs is String or own == null:
 			return
-		var edge: float = context.light_knobs.sun_share_edge
-		var step: float = context.light_knobs.sun_share_step
-		var least: float = context.light_knobs.sun_share_least
+		var edge: float = own.edge
+		var step: float = own.step
+		var least: float = own.least
 		var label: String = "walkable" if walkable else "grounded"
 		var step_name: StringName = &"sun_split_walkable" if walkable else &"sun_split_other"
 		var key: String = PlaceLightCache.step_key(inputs, mesh)

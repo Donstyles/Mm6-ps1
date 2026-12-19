@@ -124,6 +124,11 @@ const FRAME_BLEND_LEAST: float = 1e-12
 var sun: Vector3 = Vector3.UP
 ## The figures.
 var knobs: PlaceLightKnobs = null
+## The place's `sun_relief_reach`, in metres (story 094 ruling 3): a sun ray starts this far from the
+## sample toward the sun, so a caster nearer than it casts no baked sun shadow there. The sky and
+## bounce rays, the bury test and the cavity term start where they did. 0, the default: the sun ray
+## starts at the sample, the bake before story 094 exactly. Set before the first sample is worked.
+var sun_relief_reach: float = 0.0
 ## For the report: light samples worked (one per vertex and normal).
 var samples: int = 0
 ## For the report: rays cast.
@@ -867,10 +872,11 @@ func _work(p: Vector3, n: Vector3) -> Array:
 		var solid_lit: int = 0
 		for d: Vector3 in _sun_rays:
 			if n.dot(d) > 0.0:
-				if _first_face(origin, origin + d * reach) == -1:
+				var from: Vector3 = origin if sun_relief_reach <= 0.0 else origin + d * sun_relief_reach
+				if _first_face(from, origin + d * reach) == -1:
 					lit += 1
 					solid_lit += 1
-				elif _solid != _scene and not _hits_solid(origin, origin + d * reach):
+				elif _solid != _scene and not _hits_solid(from, origin + d * reach):
 					solid_lit += 1
 		s = float(lit) / float(knobs.sun_rays)
 		solid_s = float(solid_lit) / float(knobs.sun_rays)
