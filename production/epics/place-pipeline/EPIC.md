@@ -217,6 +217,7 @@ Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". Th
 | 090 | [A small layered proving place, baked by CI, whose table hides pieces, so the culling check proves something](story-090-a-layered-proving-place-the-culler-must-hide.md) | Integration | Done 2026-12-14 (proving_stack: 5 pieces, 4 of 10 pairs hidden, 252 hidden over 501 eyes at 0 pixels; nav seam and clearance edge faults fixed) | 2 | ADR-0001, ADR-0020 |
 | 091 | [A worn flight stands in stacked rooms: under a lintel, past its own head, and against tuck masses, without bake faults](story-091-a-worn-flight-stands-in-stacked-rooms.md) | Logic | Done 2026-12-15 | 2 | ADR-0001 |
 | 092 | [A kit house's door is walked on baked navigation, and its windows are not measured as passages](story-092-a-kit-house-door-is-walked-and-a-window-is-not-a-passage.md) | Integration | Done 2026-12-19 | 2 | ADR-0001 |
+| 093 | [The light bake's bury test reads a face hidden inside a solid as buried, whatever stands opposite it](story-093-the-bury-test-reads-a-face-hidden-in-a-solid-as-buried-on-any-ground.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
 
 
 ### The first playable milestone
