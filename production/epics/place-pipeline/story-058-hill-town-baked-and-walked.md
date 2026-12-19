@@ -83,3 +83,17 @@ A real kept place (working name; the owner or the narrative lead names it): the 
 - Depends on: `production/epics/place-pipeline/story-040-composition-rules-for-place-scripts.md`
 - Depends on: `production/epics/place-pipeline/story-057-town-layout-generator.md`
 - Unlocks: `story-060-high-burg-baked-and-walked.md`, `story-063-look-terrain-rock-ground-water.md`, `story-064-look-vegetation-and-props.md`, `story-066-look-masonry-stairs-arches.md`, `story-067-look-buildings-bridges-gates.md`
+
+## Lead rulings (2026-12-19, at start)
+
+1. **Three passes, each bake-clean and committed on its own.** A: the layout, the hill, the walls, the gates, the streets and the houses. B: the market, the temple terrace, the graveyard, trees and cover, the sky, haze, far layers and a landmark, and the composition asks. C: the game loads it, the scripted walk, the creature path, the mark-move rebake test, the budget check, and the frames.
+2. **The layout is the town generator's output from one fixed seed**, written once by `tools/place/generate/town.gd` and committed. After that the bake never writes it. The seed and the generator's knobs are recorded in the place script's header.
+3. **The hill is real ground from the terrain kit:** the town climbs from the lower gate to the temple on the height, at least 15 m of rise, with the road in and out beyond the walls. Each house lot, the market and the temple terrace are levelled ground (a pad or a terrace with a retaining wall), since terrain may not stand inside a room box. Streets are road lines on the terrain.
+4. **Walls and gates from the kit.** The town wall follows the generator's wall marks in straight runs stepping with the ground. The two gates are kit gates. The full kit tower does not bake on terrain yet (story 038's follow-up): if a tower on a levelled pad still fails, the wall has no towers in this story and the report says which of the four faults remain.
+5. **Houses:** every house is a kit house of the generator's size, fronting its street. At most six are enterable (their doors walked by criterion 2); the rest are shut. "Every house door is reachable" means the navigation reaches the ground in front of every door, and passes the door of each enterable house.
+6. **States:** most houses kept, a few yielding, and one swallowed ruin by the graveyard side.
+7. **Budgets are the law** (story 039): if the town is over, cut detail by distance or house count, never the budget. Say what was cut.
+8. **A proving place stays untouched.** `hill_town` is the ninth place in `bake_all`; no bake-time cap is set for it, and its bake seconds are reported.
+9. **Known gaps are worked around in the place script, not papered over in the kit:** where a kit piece fails on this ground, the builder reports the fault with figures and either fixes the kit with a test seen failing, or leaves the piece out and says so. No check is loosened.
+10. **Evidence** (pass C, with interim frames from A and B read by the builder): 960x540 frames from the main gate looking in, the market, the temple terrace looking back down over the roofs, and the graveyard, in `production/qa/evidence/place-pipeline-story-058-hill-town/`.
+11. **Tests:** `tests/integration/places/hill_town_test.gd` grows with each pass: A asserts the bake is clean, the gates are joined by a `medium` path and every door's forecourt is reached.
