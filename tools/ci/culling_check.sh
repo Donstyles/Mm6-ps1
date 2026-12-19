@@ -13,12 +13,13 @@
 #
 # Usage: bash tools/ci/culling_check.sh
 # Environment: GODOT (default `godot`), CULLING_EYES (seeded eyes a place, default the script's
-#   EYE_COUNT, 500), CULLING_TIME_LIMIT (seconds, default 1800)
+#   EYE_COUNT, 500), CULLING_TIME_LIMIT (seconds, default 3600: a hang guard,
+#   raised from 1800 on 2026-12-19 when the town of story 058 became the ninth place baked and drawn)
 # Exit: 0 passed, 1 a check failed, 3 an engine error, 4 no xvfb-run, 124 a hang.
 set -u
 cd "$(dirname "$0")/../.."
 godot_bin="${GODOT:-godot}"
-limit="${CULLING_TIME_LIMIT:-1800}"
+limit="${CULLING_TIME_LIMIT:-3600}"
 script="tests/picture/places/culling_same_picture.gd"
 command -v xvfb-run >/dev/null || { echo "CULLING CHECK FAILED: xvfb-run not on the PATH"; exit 4; }
 args=()

@@ -15,7 +15,7 @@
 ##   before anything is baked.
 ## - `--out-root <dir>`: write each place to `<dir>/<name>/` in place of `assets/baked/<name>/`.
 ## - `--limit <seconds>`: each bake's limit, above 0; the default is `bake_limit_seconds` in
-##   `tools/place/data/place_run_knobs.json`.
+##   `tools/place/data/place_run_knobs.json`, or the place's own row of that file's `limits`.
 extends SceneTree
 
 ## Where the places' layouts are when no `--places-root` is given.
@@ -32,7 +32,7 @@ func _bake_all() -> int:
 	var problems: PackedStringArray = PackedStringArray()
 	var options: Dictionary[String, String] = _options(problems)
 	var knobs: Dictionary = PlaceBakeRun.read_knobs(PlaceBakeRun.KNOBS_FILE, problems)
-	var limit: float = float(knobs.get("bake_limit_seconds", 0.0))
+	var limit: float = 0.0
 	if options.has("--limit"):
 		var text: String = options["--limit"]
 		limit = text.to_float() if text.is_valid_float() else 0.0
@@ -53,8 +53,9 @@ func _bake_all() -> int:
 	for place: String in names:
 		var sources: String = root + "/" + place if options.has("--places-root") else ""
 		var out: String = options["--out-root"] + "/" + place if options.has("--out-root") else ""
-		var run: PlaceBakeRun = PlaceBakeRun.new(place, sources, out, limit)
-		print("bake_all: baking '%s' (limit %.1f s)" % [place, limit])
+		var place_limit: float = limit if options.has("--limit") else PlaceBakeRun.limit_for(knobs, place)
+		var run: PlaceBakeRun = PlaceBakeRun.new(place, sources, out, place_limit)
+		print("bake_all: baking '%s' (limit %.1f s)" % [place, place_limit])
 		run.start(Time.get_ticks_msec())
 		while run.poll(Time.get_ticks_msec()) == PlaceBakeRun.State.RUNNING:
 			OS.delay_msec(poll_msec)

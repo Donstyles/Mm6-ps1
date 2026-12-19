@@ -49,8 +49,9 @@ extends SceneTree
 
 ## Where the places are baked for this run (the run's own `user://`).
 const BAKE_ROOT: String = "user://culling_check"
-## The whole bake's hang guard, seconds (a ceiling, not a count).
-const BAKE_SECONDS: String = "900"
+## The whole bake's hang guard, seconds (a ceiling, not a count; 900 until story 058's town, whose
+## own bake is some 1,000 s of the nine and has a guard of 2,400 of its own).
+const BAKE_SECONDS: String = "3000"
 const NAV_KNOBS: String = "res://tools/place/data/place_nav_knobs.json"
 const BAKE_KNOBS: String = "res://tools/place/data/place_bake_knobs.json"
 ## The seeded walkable eyes drawn a place (story 077 criterion 1).

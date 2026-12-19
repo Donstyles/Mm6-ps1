@@ -173,7 +173,7 @@ func bake_place() -> void:
 	var limit: float = bake_limit_seconds
 	if limit <= 0.0:
 		var problems: PackedStringArray = PackedStringArray()
-		limit = float(PlaceBakeRun.read_knobs(PlaceBakeRun.KNOBS_FILE, problems).get("bake_limit_seconds", 0.0))
+		limit = PlaceBakeRun.limit_for(PlaceBakeRun.read_knobs(PlaceBakeRun.KNOBS_FILE, problems), String(place_name))
 		if not problems.is_empty():
 			push_warning("PlaceLayoutRoot: %s" % "; ".join(problems))
 			return

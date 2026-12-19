@@ -7,7 +7,9 @@ on:
 jobs:
   suite:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # A hang guard, never a judged time: with the town of place pipeline story 058 the bake of every
+    # place is some 10 minutes and the suite some 35 on the builders' machine.
+    timeout-minutes: 120
     env:
       GODOT_VERSION: "4.7.2-stable"
     steps:

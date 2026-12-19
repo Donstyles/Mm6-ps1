@@ -63,8 +63,10 @@ const DROP_MAX: float = 0.4
 ## How far apart a walk's leg is read for drops, in metres: the steepest walkable face (normal y
 ## 0.5, 1.73 m a metre) rises 0.35 m over it, under `DROP_MAX`.
 const DROP_STEP: float = 0.2
-## The plan index's square for the walkable faces, in metres.
-const GROUND_SQUARE: float = 4.0
+## The plan index's square for the walkable faces, in metres. 4.0 until story 058: over the town's
+## ground, split to half-metre faces by the sun split, a 4 m square held hundreds of faces a query;
+## the square only groups the faces `height_near` reads, so the graphs are the same at any size.
+const GROUND_SQUARE: float = 1.0
 ## Decision 6's walkable ground: a face whose normal's y is above this.
 const WALKABLE_Y: float = 0.5
 ## The party's class's name in the graphs.

@@ -134,7 +134,8 @@ func describe(now_msec: int) -> String:
 	return "'%s' could not start %s" % [place_name, executable]
 
 
-## Reads the run figures at `path`: `{"bake_limit_seconds": float, "poll_msec": int}`, or an empty
+## Reads the run figures at `path`: `{"bake_limit_seconds": float, "poll_msec": int}` and, when the
+## file has a top `limits` object (place name to seconds, story 058), `"limits"`; or an empty
 ## dictionary with a line in `problems` for each fault.
 static func read_knobs(path: String, problems: PackedStringArray) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -151,7 +152,8 @@ static func read_knobs(path: String, problems: PackedStringArray) -> Dictionary:
 
 
 ## The run figures from the file's top object: `schema` 1 and `knobs` holding
-## `bake_limit_seconds` (above 0) and `poll_msec` (a whole number above 0), nothing else. Returns an
+## `bake_limit_seconds` (above 0) and `poll_msec` (a whole number above 0), nothing else; beside
+## them an optional `limits` object, each place's own limit in seconds above 0 (`limit_for`). Returns an
 ## empty dictionary with a line in `problems` for each fault.
 static func knobs_from(top: Dictionary, problems: PackedStringArray) -> Dictionary:
 	var before: int = problems.size()
@@ -176,7 +178,30 @@ static func knobs_from(top: Dictionary, problems: PackedStringArray) -> Dictiona
 	for key: Variant in (row as Dictionary):
 		if not ["bake_limit_seconds", "poll_msec"].has(str(key)):
 			problems.append("place_run_knobs: '%s' is not a knob" % key)
+	if top.has("limits"):
+		var limits: Dictionary[String, float] = {}
+		var table: Variant = top.get("limits")
+		if not table is Dictionary:
+			problems.append("place_run_knobs: 'limits' is not an object of place names")
+		else:
+			for place: Variant in (table as Dictionary):
+				var seconds: Variant = (table as Dictionary)[place]
+				if (typeof(seconds) != TYPE_FLOAT and typeof(seconds) != TYPE_INT) or float(seconds) <= 0.0:
+					problems.append("place_run_knobs: limits '%s' is %s, not a number of seconds above 0" % [place, seconds])
+				else:
+					limits[str(place)] = float(seconds)
+		out["limits"] = limits
 	return out if problems.size() == before else {}
+
+
+## The bake limit of `place` in seconds from `knobs` (as `read_knobs` gives them): the place's own
+## row of the optional `limits` table (a place far larger than the rest, named with its seconds),
+## else the default `bake_limit_seconds`; 0 when `knobs` holds neither.
+static func limit_for(knobs: Dictionary, place: String) -> float:
+	var limits: Variant = knobs.get("limits")
+	if limits is Dictionary and (limits as Dictionary).has(place):
+		return float((limits as Dictionary)[place])
+	return float(knobs.get("bake_limit_seconds", 0.0))
 
 
 func _kill(now_msec: int) -> void:

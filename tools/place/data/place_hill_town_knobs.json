@@ -1,0 +1,83 @@
+{
+	"schema": 1,
+	"generate": {
+		"seed": 5846,
+		"centre": [
+			96.0,
+			128.0
+		],
+		"sun_yaw": 120.0,
+		"sun_pitch": 30.0,
+		"sun_share_edge": 1.5,
+		"sun_share_step": 1.0,
+		"sun_share_least": 1.5,
+		"sun_relief_reach": 0.5
+	},
+	"hill": {
+		"at": [
+			96.0,
+			88.0
+		],
+		"length": 8.0,
+		"width": 340.0,
+		"height": 42.0,
+		"falloff": 1.0
+	},
+	"ground": {
+		"area": [
+			1.0,
+			1.0,
+			190.0,
+			254.0
+		],
+		"air_margin": 2.0,
+		"air_below": 10.0,
+		"air_above": 60.0,
+		"street_ground": "flagstone_path",
+		"lane_ground": "dirt_road",
+		"road_out": 32.0,
+		"gate_join": 2.0,
+		"lane_back": 7.0,
+		"road_out_width": 5.0,
+		"arrival_pad_half": 1.0,
+		"arrival_pad_width": 3.8,
+		"arrival_pad_cut": 0.15
+	},
+	"wall": {
+		"build": true,
+		"height": 6.0,
+		"thick": 1.2,
+		"sink": 0.5,
+		"probe_step": 1.0,
+		"gate_run": 6.0,
+		"gate_span": 2.8,
+		"gate_frame_span": 2.4,
+		"gate_clear": 2.8,
+		"state": "kept",
+		"pier_inset": 0.3,
+		"pier_half": 0.9,
+		"pier_over": 0.4
+	},
+	"houses": {
+		"build_max": 400,
+		"shut_seat": 0.08,
+		"seat": 0.02,
+		"door_out": 0.5,
+		"pad_falloff": 0.2,
+		"pad_under": 0.05,
+		"plinth_out": 0.15,
+		"plinth_sink": 0.3,
+		"plinth_least": 0.1,
+		"probe_step": 0.5,
+		"yielding_share": 0.12,
+		"roof": "",
+		"left_out": [
+			"house_main_b_l19",
+			"house_main_b_l38"
+		],
+		"enterable_back": 0.6,
+		"plinth_rim": 0.4,
+		"door_inset": 0.85,
+		"door_fall_max": 0.2
+	}
+}

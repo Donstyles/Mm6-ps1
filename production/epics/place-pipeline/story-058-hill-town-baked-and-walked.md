@@ -1,13 +1,13 @@
 # Story 058: `hill_town`, a real walled town on a hill, is generated, scripted from the kit, baked within budget and walked from gate to temple
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: L
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-19 (pass A done; passes B and C to come)
 
 ## Context
 
@@ -97,3 +97,12 @@ A real kept place (working name; the owner or the narrative lead names it): the 
 9. **Known gaps are worked around in the place script, not papered over in the kit:** where a kit piece fails on this ground, the builder reports the fault with figures and either fixes the kit with a test seen failing, or leaves the piece out and says so. No check is loosened.
 10. **Evidence** (pass C, with interim frames from A and B read by the builder): 960x540 frames from the main gate looking in, the market, the temple terrace looking back down over the roofs, and the graveyard, in `production/qa/evidence/place-pipeline-story-058-hill-town/`.
 11. **Tests:** `tests/integration/places/hill_town_test.gd` grows with each pass: A asserts the bake is clean, the gates are joined by a `medium` path and every door's forecourt is reached.
+
+## Lead rulings (2026-12-19, pass A closed)
+
+12. **Pass A is closed; the story stays In Progress for passes B and C.** Six builders. The town: seed 5846, 12 cells of 64 m, 42 house marks of which 40 are built (4 entered), a 433 m wall of coursed rubble with block piers on its corners and two ashlar gate runs, 27.9 m of rise from the lower gate to the temple mark, an arrival on a pad 38 m outside the lower gate, sun yaw 120 and pitch 30. The layout was generated three times by `tools/places/hill_town/generate_layout.gd`, then the arrival was added by hand.
+13. **`hill_town_test.gd`** reads `assets/baked/hill_town` (or `HILL_TOWN_BAKED`) and bakes nothing. Its three tests pass: the bake is clean with its seven warnings listed and reasoned; each gate is walked through and the two are joined by a `medium` path; every door's forecourt and each entered house's floor is reached from the arrival on `small`. Each was seen failing (an unlisted warning; forecourts raised; a solid in the upper gate: "through the gate ... not round the wall: 385.2 m").
+14. **Fixed on the way:** gates raised (`gate_clear` 2.8) so `medium` passes; entered houses seated at the ground before their door when it falls more than 0.2 m below the front's middle (the r63 door was a 0.555 m sill over `agent_max_climb`); shut houses on plinths at their highest ground; streets that meet run as one road; lanes begin 7 m back from the street.
+15. **Budget:** worst primitives 154,066 of 300,000 under story 094's per-place sun figures (edge 1.5 m, least 1.5 m, relief reach 0.5 m); draw calls 77 of 1,000; held 16.3 of 512 MB.
+16. **Bake time:** `GROUND_SQUARE` 4.0 to 1.0 in `class_routes.gd` took `route_classes` from 299 s to 86 s, the route graphs of all nine places hashing the same. A cold town bake is about 9 to 14 minutes. `bake_limit_seconds` takes a per-place `limits` table (`hill_town` 2400). Hang guards moved as ceilings only: `tests/run.sh` 3600 s, `culling_check.sh` 3600 s, the culling suite's bake 3000 s, CI 120 minutes.
+17. **Owed:** two houses (`house_main_b_l19`, `house_main_b_l38`) left out for a kit T-junction at the wall top; no tower trial; entered houses black inside (four listed warnings); shut houses' doors up to 1 m over the street with no step; the place is placeholder in look throughout. The owner judged the frames "very placeholder" on 2026-12-19; a look pass comes next (story 095), ahead of passes B and C.

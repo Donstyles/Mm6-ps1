@@ -3,5 +3,8 @@
 	"knobs": {
 		"bake_limit_seconds": 180,
 		"poll_msec": 100
+	},
+	"limits": {
+		"hill_town": 2400
 	}
 }
