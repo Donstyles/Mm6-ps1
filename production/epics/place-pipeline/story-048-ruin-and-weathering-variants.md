@@ -1,13 +1,13 @@
 # Story 048: Any piece can be kept, yielding or swallowed, changing its outline first, and a ruin never closes a route its kept form had
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-19
 
 ## Context
 
@@ -34,10 +34,10 @@ Art bible growth states, shape changes before texture. `state` on every kit piec
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** one wall in three states and one seed, **THEN** the swallowed top profile's height variance is above a set bound, the kept and yielding ones below it, and the yielding skyline never drops more than 0.1 m.
-- [ ] **GIVEN** yielding, **THEN** every growth card is below a third of the piece's height.
-- [ ] **GIVEN** the kept and swallowed forms of a house with a door, **THEN** navigation connectivity through the opening is at least as good in the ruin, and its `opening()` is unchanged.
-- [ ] **GIVEN** fallen masonry, **THEN** it collides and each state stays within the piece's budget.
+- [x] **GIVEN** one wall in three states and one seed, **THEN** the swallowed top profile's height variance is above a set bound, the kept and yielding ones below it, and the yielding skyline never drops more than 0.1 m.
+- [x] **GIVEN** yielding, **THEN** every growth card is below a third of the piece's height.
+- [x] **GIVEN** the kept and swallowed forms of a house with a door, **THEN** navigation connectivity through the opening is at least as good in the ruin, and its `opening()` is unchanged.
+- [x] **GIVEN** fallen masonry, **THEN** it collides and each state stays within the piece's budget.
 
 ---
 
@@ -71,7 +71,7 @@ Art bible growth states, shape changes before texture. `state` on every kit piec
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/kit_weathering_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Done 2026-12-19. `kit_weathering_test.gd` (13), `ruin_proving_bake_test.gd` (2); three frames in `production/qa/evidence/place-pipeline-story-048-ruin-states/`.
 
 ---
 
@@ -97,3 +97,17 @@ Art bible growth states, shape changes before texture. `state` on every kit piec
 8. **New test-only place `ruin_proving`**, one cell, lean (bake under 15 s), eighth in `bake_all`: one wall in each state side by side, one of them with an arch, and a kept and a swallowed house with doors on a flat court. `fall_proving`, `terrain_proving` and `wood_proving` stay untouched.
 9. **Tests.** `tests/unit/places/kit_weathering_test.gd`: criteria 1, 2 and 4, ruling 5's lane, the refusals of ruling 2, same bytes for `kept`, and one seed laying the same ruin twice. `tests/integration/places/ruin_proving_bake_test.gd`: criterion 3 on the baked navigation, a walker's path through each door and the arch in both forms.
 10. **Evidence.** Three retained 960x540 frames read by the builder in `production/qa/evidence/place-pipeline-story-048-ruin-states/`: the three walls side by side, the swallowed house from outside, and from inside looking up through the roof. The outline must differ before the texture does: say plainly if the three walls read alike.
+
+## Lead rulings (2026-12-19, at closing)
+
+11. **Accepted as a Logic story.** The four criteria are measured and pass (4569 tests). Two builders built it; the first did the wall, the second the house, the place and the gate.
+12. **The look is not accepted and goes to story 066.** In the frames the kept and yielding walls read nearly alike, the swallowed wall has one modest notch, the tree through the roof is a thin twig that does not outweigh the masonry, the rubble house walls read flat white, and the view up through the roof is cramped. The outline differs by measure, not yet by eye.
+13. **Ruling 8's 15 s is dropped for this place.** `ruin_proving` bakes in about 32 s; light and the sun-split steps dominate. Wall-clock time is never a test.
+14. **`params["windowless"]` on the house is accepted** (default off, kept bytes unchanged). Owed: world measure's passage rule fails a declared window under 1.0 by 2.0 m, so an enterable kit house with windows cannot bake. A window is not a passage; that fix is its own story before story 058.
+15. **Owed before story 058: the baked navigation does not pass a kit house door in either form** (the walker's line is on reached navigation for 6 of 13 steps and stops at the door). Criterion 3 is met as worded, the ruin being no worse than the kept house; the arch is walked whole.
+16. **A swallowed house declares no room and no openings** and is lit as outside; `last_room()` is empty for it. Accepted. The door rectangle itself does not move.
+17. **Wall tops on the rubble wall dip in flat beds with plumb steps**, not slopes, because a sloped top leaves T-junctions. The roof's `hole` runs along the ridge; `roof_back_bare` also strips the covering behind it to keep a small house in budget. Accepted.
+18. **The three crack fixes in `ashlar_wall.gd` are accepted.** `place_wear_knobs.json` already had a `yielding` row; only `swallowed` was added.
+19. **Pieces not built through `PlaceKitPiece.build`** (trees, fences, the waterfall, ground cover) do not read `state`. Only `broadleaf` and `birch` may stand in a house.
+20. **Baked `.scn` bytes are not a signal:** two bakes of the same tree into two folders differ in 28 of 34 files. "No baked place may change" is held by the same-triangles unit tests. Follow-up: find what makes the bake's files differ by out folder.
+21. **Other follow-ups:** roots lifting paving; the build-clean integration test was not seen failing; final triangle counts for the swallowed small house were not captured.

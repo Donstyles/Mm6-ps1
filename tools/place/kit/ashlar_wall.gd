@@ -62,6 +62,18 @@
 ## stone or a corner stone spans it, a field stone that does being allowed as long as that span and
 ## `stone_min` together, so the abutting wall's end meets stone faces and never a joint.
 ##
+## A growth state (story 048): `params["state"]` is `kept` (the default, the wall above), `yielding`
+## or `swallowed`, laid with the figures of `set_weathering` on the same courses and joints as the
+## kept wall of its name. Yielding: the joints under the top course are opened by `joint_open`, each
+## top corner stone carries a rounded growth cap, and growth cards climb each face from the foot to
+## under a third of the height; the top course is the kept one, so the skyline is unbroken.
+## Swallowed: seeded notches take whole stones from the top down (`PlaceKitWeathering.notches`), the
+## core is cut down to each notch's floor, some of the stones taken lie at the foot within
+## `fall_reach`, solid, and growth cards may reach the top. An opening never changes: no notch
+## touches the ring, its margin or the stones over it, and no fallen stone or card lies in its lane.
+## A wall laid wholly as a pier keeps its stones in every state. Everything a state adds is counted
+## in the wall's budget.
+##
 ## Refused, by a line in `builder.check()`: a wall shorter than `pier_min`, lower than one course,
 ## or too thin for its stones' backs, or abutting one that is; one room named without the other;
 ## an abutted position whose span runs past the wall's ends or into an opening's ring;
@@ -193,6 +205,16 @@ var _batter_tan: float = 0.0
 var _core_cuts: PackedFloat64Array = PackedFloat64Array()
 # The spans along the wall, as laid, where no vertical joint may fall: each abutted position's.
 var _bonds: Array[Vector2] = []
+# The growth states' figures (story 048), and what the last wall's state planned: the stones a
+# notch took, the spans taken course by course, the core's columns under them (x0, x1, top) with
+# the heights they are cut at, the fallen stones and the growth cards.
+var _weather: PlaceKitWeathering = null
+var _gone: Dictionary[Stone, bool] = {}
+var _removed: Array[PackedFloat64Array] = []
+var _columns: Array[Vector3] = []
+var _column_ys: PackedFloat64Array = PackedFloat64Array()
+var _falls: Array[Dictionary] = []
+var _cards: Array[Dictionary] = []
 
 
 ## Makes a wall laid by `knobs` and held to `budgets`; its arched openings by `arch_knobs`.
@@ -232,6 +254,35 @@ func opening_builder() -> PlaceBuilder:
 ## Returns `KIND`.
 func kind() -> StringName:
 	return KIND
+
+
+## Returns true: the wall is built kept, yielding and swallowed (story 048).
+func takes_states() -> bool:
+	return true
+
+
+## Sets the growth states' figures, which a yielding or swallowed wall is laid by.
+func set_weathering(weather: PlaceKitWeathering) -> void:
+	_weather = weather
+
+
+## Returns the growth cards of the wall last built: each `{"x", "side", "width", "height"}` (its
+## middle along the wall, 1 for the front face and -1 for the back, metres) with `"from"` and `"to"`,
+## its triangles' range in the builder. Empty for a kept wall.
+func growth_cards() -> Array[Dictionary]:
+	return _cards.duplicate()
+
+
+## Returns the fallen stones of the wall last built: each `{"x", "z", "half", "yaw", "side",
+## "radius"}` in the wall's own space (`radius` its half-diagonal in plan), with `"from"` and `"to"`,
+## its triangles' range in the builder. Empty unless swallowed.
+func fallen() -> Array[Dictionary]:
+	return _falls.duplicate()
+
+
+## Returns the spans a swallowed wall's notches took, course by course from the foot (x0, x1, ...).
+func notch_spans() -> Array[PackedFloat64Array]:
+	return _removed.duplicate()
 
 
 ## Returns the square metres of the wall's two broad faces: what its budget is counted in. A wall
@@ -339,6 +390,22 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var bend: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(StringName("%s/true" % piece_name)))
 	_layout.lean = bend.between(-k.lean_max, k.lean_max)
 	_layout.bulge = bend.between(k.bulge_min, k.bulge_max) * (1.0 if bend.next() < 0.5 else -1.0)
+	var state: StringName = state_of(params)
+	var opened: PlaceKitWallKnobs = null
+	_gone.clear()
+	_removed = []
+	_columns = []
+	_column_ys = PackedFloat64Array()
+	_falls = []
+	_cards = []
+	if state != KEPT:
+		if _weather == null:
+			builder.add_problem("kit wall '%s': state '%s' and no weathering figures" % [piece_name, state])
+			return 0
+		opened = _opened(k, _weather.figure(state, "joint_open"))
+		_weathered(state, bool(params.get("front_only", false)),
+				PlaceKitDraws.new(builder.seed_for(StringName("%s/weather" % piece_name))))
+	var top_course: int = _layout.courses.size() - 1
 	_builder = builder
 	_frame = frame
 	_shader = StringName(str(params.get("shader", DEFAULT_SHADER)))
@@ -349,6 +416,7 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var t: float = thick * 0.5
 	var made: int = 0
 	_core_cuts = _core_cut_set(_layout)
+	_cut_at_columns()
 	var sides: Array[int] = [1, -1]
 	if front_only:
 		sides = [1]
@@ -357,6 +425,10 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 			builder.room(room_front if side == 1 else room_back)
 		var part: int = side if split else (1 if front_only else 0)
 		for stone: Stone in _layout.stones:
+			if _gone.has(stone):
+				continue
+			if opened != null:
+				_knobs = opened if stone.course < top_course else k
 			if stone.face == side:
 				made += _field(stone)
 			elif stone.face == 0 and (split or side == 1):
@@ -365,8 +437,15 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 			for i: int in _layout.voussoirs.size():
 				var z: float = t + _layout.ring.proud[i]
 				made += stones.prism(_layout.voussoirs[i], -z, z, part)
-		for block: PackedFloat64Array in _layout.cores:
-			made += _core_block(side, block)
+		if opened != null:
+			_knobs = k
+		for b: int in _layout.cores.size():
+			if not _columns.is_empty() and b == _layout.cores.size() - 1:
+				made += _core_columns(side, _layout.cores[b])
+			else:
+				made += _core_block(side, _layout.cores[b])
+		if state != KEPT:
+			made += _weather_side(state, side, part, split, stones)
 	if split and kept != &"":
 		builder.room(kept)
 	_builder = null
@@ -1028,6 +1107,249 @@ func _core_block(side: int, block: PackedFloat64Array) -> int:
 		for j: int in ys.size() - 1:
 			made += _quad(Vector3(x, ys[j], 0.0), Vector3(x, ys[j], zc), Vector3(x, ys[j + 1], zc),
 					Vector3(x, ys[j + 1], 0.0), toward)
+	return made
+
+
+# --- the growth states (story 048) --------------------------------------------------------------
+
+# A copy of `k` with its joints opened `by` times.
+static func _opened(k: PlaceKitWallKnobs, by: float) -> PlaceKitWallKnobs:
+	var out: PlaceKitWallKnobs = PlaceKitWallKnobs.new()
+	for field: StringName in PlaceKitWallKnobs.fields():
+		out.set(field, k.get(field))
+	out.joint_half = k.joint_half * by
+	return out
+
+
+# The lanes kept clear along the wall in `state`: its opening's, with the ring's own margin.
+func _lanes(state: StringName) -> Array[Vector2]:
+	var lanes: Array[Vector2] = []
+	if _layout.ring != null:
+		var lane: Vector2 = _weather.lane(state, _layout.at, 2.0 * _layout.ring.outer())
+		var margin: float = _weather.figure(state, "ring_margin")
+		lanes.append(Vector2(lane.x - margin, lane.y + margin))
+	return lanes
+
+
+# Plans what `state` adds to the wall last laid out, drawing from `draws`: a swallowed wall's
+# notches, core columns and fallen stones, and either state's growth cards.
+func _weathered(state: StringName, front_only: bool, draws: PlaceKitDraws) -> void:
+	var layout: Layout = _layout
+	var w: PlaceKitWeathering = _weather
+	var last: int = layout.courses.size() - 1
+	var lanes: Array[Vector2] = _lanes(state)
+	if state == PlaceKitWeathering.SWALLOWED and not layout.cores.is_empty():
+		var by_course: Array[PackedFloat64Array] = []
+		for c: int in last + 1:
+			by_course.append(PackedFloat64Array())
+		for stone: Stone in layout.stones:
+			if _takeable(stone, last) and stone.face >= 0:
+				by_course[stone.course].append_array(PackedFloat64Array([stone.x0, stone.x1]))
+		var floor_min: int = maxi(1, ceili((last + 1) * (1.0 - w.figure(state, "notch_depth_share")) - EPS))
+		var keep: Array[Vector2] = lanes.duplicate()
+		keep.append_array(layout.bonds)
+		if layout.ring != null:
+			for c: int in last + 1:
+				if layout.bottoms[c] < layout.key_top - EPS:
+					floor_min = maxi(floor_min, c + 1)
+		_removed = w.notches(by_course, layout.length, floor_min, keep, draws)
+		for stone: Stone in layout.stones:
+			if _takeable(stone, last) and PlaceKitWeathering.in_spans(_removed[stone.course], (stone.x0 + stone.x1) * 0.5):
+				_gone[stone] = true
+		_plan_columns(layout.cores[layout.cores.size() - 1])
+		var least: float = w.figure(state, "fall_stone_min")
+		var most: float = w.figure(state, "fall_stone_max")
+		for stone: Stone in layout.stones:
+			if not _gone.has(stone) or draws.next() >= w.figure(state, "fall_share"):
+				continue
+			var side: int = stone.face if stone.face != 0 else (1 if draws.next() < 0.5 else -1)
+			var half: Vector3 = Vector3(clampf(stone.length(), least, most), clampf(stone.y1 - stone.y0, least, most),
+					draws.between(least, most)) * 0.5
+			var radius: float = Vector2(half.x, half.z).length()
+			var out: float = draws.between(1.2 * radius, maxf(1.2 * radius, w.figure(state, "fall_reach") - 1.5 * radius))
+			var x: float = (stone.x0 + stone.x1) * 0.5 + draws.between(-radius, radius)
+			var yaw: float = draws.between(0.0, TAU)
+			if PlaceKitWeathering.in_lane(x, radius, lanes):
+				continue
+			_falls.append({"x": x, "z": (1 if front_only else side) * (layout.thick * 0.5 + out), "half": half, "yaw": yaw,
+					"side": 1 if front_only else side, "radius": radius, "from": 0, "to": 0})
+	for side: int in ([1] if front_only else [1, -1]):
+		for spot: Vector3 in w.cards(state, layout.length, layout.height, lanes, draws):
+			var height: float = minf(spot.z, _floor_at(spot.x))
+			if height > EPS:
+				_cards.append({"x": spot.x, "side": side, "width": spot.y, "height": height, "from": 0, "to": 0})
+
+
+# True for a stone a notch may take: a field stone, or a top-course stone that is no corner.
+static func _takeable(stone: Stone, last: int) -> bool:
+	return not stone.corner and not stone.squared and (stone.face != 0 or stone.course == last)
+
+
+# The masonry's top at `x` along a swallowed wall, above its line: the floor of the deepest notch
+# there, or the wall's height.
+func _floor_at(x: float) -> float:
+	for c: int in _removed.size():
+		if PlaceKitWeathering.in_spans(_removed[c], x):
+			return _layout.bottoms[c]
+	return _layout.height
+
+
+# Cuts the core's top block `block` into `_columns`, one for each stretch between the ends of the
+# spans taken, each topped at its deepest notch's floor (the bed of the lowest course taken there)
+# or at the block's own top; and gathers `_column_ys`, the heights every column is cut at, so two
+# columns side by side share every vertex along the line between them.
+func _plan_columns(block: PackedFloat64Array) -> void:
+	var xs: PackedFloat64Array = PackedFloat64Array([block[0], block[1]])
+	for spans: PackedFloat64Array in _removed:
+		for x: float in spans:
+			if x > block[0] + CORE_CUT_LEAST and x < block[1] - CORE_CUT_LEAST:
+				xs.append(x)
+	xs.sort()
+	var ys: PackedFloat64Array = _steps(block[2], block[3])
+	var from: float = xs[0]
+	for i: int in range(1, xs.size()):
+		if xs[i] - from < CORE_CUT_LEAST and i < xs.size() - 1:
+			continue
+		var top: float = minf(block[3], _floor_at((from + xs[i]) * 0.5))
+		_columns.append(Vector3(from, xs[i], top))
+		if not ys.has(top):
+			ys.append(top)
+		from = xs[i]
+	ys.sort()
+	_column_ys = ys
+
+
+# Where the core has blocks under its top one (a wall with an opening), adds every column's two ends
+# to `_core_cuts`, so the blocks under a swallowed wall's columns are
+# cut where the columns are and each column at the cuts of the blocks under it: no vertex of one
+# lies unshared on an edge of the other (the bake's open-edge check).
+func _cut_at_columns() -> void:
+	if _columns.is_empty() or _layout.cores.size() < 2:
+		return
+	var cuts: PackedFloat64Array = _core_cuts.duplicate()
+	for column: Vector3 in _columns:
+		for x: float in [column.x, column.y]:
+			var found: bool = false
+			for cut: float in cuts:
+				found = found or absf(cut - x) < EPS
+			if not found:
+				cuts.append(x)
+	cuts.sort()
+	_core_cuts = cuts
+
+
+# The core's top block `block` on `side`, laid as `_columns`: each column's face and that side's
+# half of its top, the block's own ends, and at every step between two columns the taller one's end
+# from the lower one's top up.
+func _core_columns(side: int, block: PackedFloat64Array) -> int:
+	var s: float = float(side)
+	var zc: float = s * (_layout.thick * 0.5 - _knobs.face_back)
+	var out: Vector3 = Vector3(0.0, 0.0, s)
+	var made: int = 0
+	for i: int in _columns.size():
+		var column: Vector3 = _columns[i]
+		var ys: PackedFloat64Array = PackedFloat64Array()
+		for y: float in _column_ys:
+			if y <= column.z + EPS:
+				ys.append(y)
+		var xs: PackedFloat64Array = _steps(column.x, column.y)
+		if _layout.cores.size() > 1:
+			xs = PackedFloat64Array()
+			for x: float in _core_cuts:
+				if x >= column.x - EPS and x <= column.y + EPS:
+					xs.append(x)
+		for a: int in xs.size() - 1:
+			for j: int in ys.size() - 1:
+				made += _quad(Vector3(xs[a], ys[j], zc), Vector3(xs[a + 1], ys[j], zc),
+						Vector3(xs[a + 1], ys[j + 1], zc), Vector3(xs[a], ys[j + 1], zc), out)
+			made += _quad(Vector3(xs[a], column.z, 0.0), Vector3(xs[a + 1], column.z, 0.0),
+					Vector3(xs[a + 1], column.z, zc), Vector3(xs[a], column.z, zc), Vector3.UP)
+		for end: int in 2:
+			var at_edge: bool = i == 0 if end == 0 else i == _columns.size() - 1
+			var from: float = block[2]
+			if at_edge and block[5 + end] <= 0.0:
+				continue
+			if not at_edge:
+				from = _columns[i - 1].z if end == 0 else _columns[i + 1].z
+			var x: float = column.x if end == 0 else column.y
+			var toward: Vector3 = Vector3.LEFT if end == 0 else Vector3.RIGHT
+			for j: int in ys.size() - 1:
+				if ys[j] >= from - EPS:
+					made += _quad(Vector3(x, ys[j], 0.0), Vector3(x, ys[j], zc), Vector3(x, ys[j + 1], zc),
+							Vector3(x, ys[j + 1], 0.0), toward)
+	return made
+
+
+# What `state` adds on `side` of the wall, after its stones and core: the growth caps on its top
+# corner stones (whole, or `part`'s half between two rooms), the faces closing each top-course
+# stone's end where a notch took the stone beside it, the fallen stones and the growth cards.
+# Returns the triangles made.
+func _weather_side(state: StringName, side: int, part: int, split: bool, stones: PlaceKitStones) -> int:
+	var k: PlaceKitWallKnobs = _knobs
+	var w: PlaceKitWeathering = _weather
+	var layout: Layout = _layout
+	var last: int = layout.courses.size() - 1
+	var t: float = layout.thick * 0.5
+	var s: float = float(side)
+	var kept_tile: String = _builder.current_tile()
+	var made: int = 0
+	var top_spans: PackedFloat64Array = _removed[last] if _removed.size() > last else PackedFloat64Array()
+	for stone: Stone in layout.stones:
+		if stone.course != last or stone.face != 0 or stone.squared or _gone.has(stone):
+			continue
+		for end: int in 2:
+			var joint: float = stone.x0 if end == 0 else stone.x1
+			if stone.corner and (end == 0) == stone.start_end:
+				continue
+			if not PlaceKitWeathering.at_span_end(top_spans, joint):
+				continue
+			var x: float = joint + (k.joint_half if end == 0 else -k.joint_half)
+			var y1: float = stone.top_at(x) - (k.bevel if stone.corner else k.depth())
+			var zi: float = s * (t - k.depth())
+			# One face through the wall where the stone is whole (the stone's own edges run from face
+			# to face with no vertex on the wall's line), a half between two rooms.
+			if part == 0 and side != 1:
+				continue
+			var zo: float = -zi if part == 0 else 0.0
+			made += _quad(Vector3(x, stone.y0, zo), Vector3(x, stone.y0, zi), Vector3(x, y1, zi), Vector3(x, y1, zo),
+					Vector3.LEFT if end == 0 else Vector3.RIGHT)
+	if split or side == 1:
+		_builder.tile(w.cap_tile)
+		var reach: float = w.figure(state, "cap_reach")
+		for stone: Stone in layout.stones:
+			if stone.course != last or not stone.corner or stone.squared:
+				continue
+			# The cap overhangs the wall's end and stops `reach` short of the stone's other end, clear
+			# of the joint there (an edge beside the next stone's would be a crack to the bake).
+			var xa: float = stone.x0 + (-reach if stone.start_end else reach)
+			var xb: float = stone.x1 + (-reach if stone.start_end else reach)
+			var low: float = minf(stone.top_at(stone.x0), stone.top_at(stone.x1)) - k.bevel
+			var rise: float = maxf(stone.top_at(stone.x0), stone.top_at(stone.x1)) + w.figure(state, "cap_rise") - low
+			var span: float = xb - xa
+			var outline: PackedVector2Array = PackedVector2Array([Vector2(xa, low), Vector2(xb, low),
+					Vector2(xb, low + 0.45 * rise), Vector2(xb - 0.2 * span, low + 0.85 * rise),
+					Vector2((xa + xb) * 0.5, low + rise), Vector2(xa + 0.2 * span, low + 0.85 * rise),
+					Vector2(xa, low + 0.45 * rise)])
+			made += stones.prism(outline, -t - reach, t + reach, part, PackedFloat64Array([low]))
+		_builder.tile(kept_tile)
+	for fall: Dictionary in _falls:
+		if int(fall["side"]) != side:
+			continue
+		var half: Vector3 = fall["half"]
+		fall["from"] = _builder.triangles().size()
+		made += _builder.block(_shader, _frame * Transform3D(Basis(Vector3.UP, float(fall["yaw"])),
+				Vector3(float(fall["x"]), half.y * 0.6, float(fall["z"]))), half, true)
+		fall["to"] = _builder.triangles().size()
+	_builder.tile(w.growth_tile)
+	for card: Dictionary in _cards:
+		if int(card["side"]) != side:
+			continue
+		card["from"] = _builder.triangles().size()
+		made += _builder.card(PlaceShaderTable.CUTOUT, _frame * Vector3(float(card["x"]), 0.0,
+				s * (t + w.figure(state, "card_off"))), _frame.basis.x * (s * float(card["width"]) * 0.5),
+				_frame.basis.y * float(card["height"]))
+		card["to"] = _builder.triangles().size()
+	_builder.tile(kept_tile)
 	return made
 
 

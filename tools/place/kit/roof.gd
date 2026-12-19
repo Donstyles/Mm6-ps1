@@ -15,9 +15,19 @@
 ## thatch tile exists yet). Everything is laid in the room current; the tile current before is current
 ## after.
 ##
+## A swallowed house's roof (story 048 lead ruling 6) is laid with a `hole`: the stretch of the
+## ridge's length (z from `hole.x` to `hole.y`) where the roof is gone. No rafter stands in it, the
+## ridge piece stops at its two sides, and each course of the covering breaks off at its own drawn
+## distance (within `ragged` metres, from `hole_draws`) from each side, so the hole's edges are
+## ragged; with `back_bare` the covering from the hole to the verge at the lesser z (a house's back) is gone as well,
+## and the rafters and the ridge piece there stand bare. Without a hole the roof is the kept one, triangle for triangle.
+##
 ## Example: `roof.build(builder, house_frame, 6.0, 8.0, 3.2, &"slab", draws, &"spatial_env_baked")`.
 class_name PlaceKitRoof
 extends RefCounted
+
+## The shortest stub of a broken board that is still laid, metres: under it a board is a sliver.
+const BROKEN_LEAST: float = 0.1
 
 var _knobs: PlaceKitHouseKnobs = null
 var _boards: Array[Dictionary] = []
@@ -50,7 +60,9 @@ func ridge_top() -> float:
 ## Lays the roof over a house `span` wide and `length` long whose walls stand `eaves_height` high,
 ## under `frame`, covered with `covering`, drawing from `draws`. Returns how many triangles it made.
 func build(builder: PlaceBuilder, frame: Transform3D, span: float, length: float, eaves_height: float,
-		covering: StringName, draws: PlaceKitDraws, shader: StringName) -> int:
+		covering: StringName, draws: PlaceKitDraws, shader: StringName, hole: Vector2 = Vector2.ZERO,
+		ragged: float = 0.0, hole_draws: PlaceKitDraws = null, back_bare: bool = false) -> int:
+	var holed: bool = hole.y > hole.x and hole_draws != null
 	var k: PlaceKitHouseKnobs = _knobs
 	var pitch: float = deg_to_rad(k.figure(covering, &"pitch_deg"))
 	var thick: float = k.figure(covering, &"thick")
@@ -72,6 +84,8 @@ func build(builder: PlaceBuilder, frame: Transform3D, span: float, length: float
 	var rafters: int = maxi(2, ceili((z1 - z0 - rafter_w) / k.figure(&"roof", &"rafter_spacing") - 1e-6) + 1)
 	for i: int in rafters:
 		var zc: float = lerpf(z0 + rafter_w * 0.5, z1 - rafter_w * 0.5, float(i) / (rafters - 1))
+		if holed and zc + rafter_w * 0.5 > hole.x and zc - rafter_w * 0.5 < hole.y:
+			continue
 		for side: float in [-1.0, 1.0]:
 			var outline: PackedVector2Array = PackedVector2Array([Vector2(side * (hw + eave), foot_y),
 					Vector2(0.0, apex_y), Vector2(0.0, apex_y + drop), Vector2(side * (hw + eave), foot_y + drop)])
@@ -94,7 +108,10 @@ func build(builder: PlaceBuilder, frame: Transform3D, span: float, length: float
 				normal = -normal
 			var outline: PackedVector2Array = PackedVector2Array([low, high, high + normal * thick, low + normal * thick])
 			var cuts: PackedFloat64Array = _lengths(z0, z1, covering, draws)
-			for j: int in cuts.size() - 1:
+			if holed:
+				cuts = _broken(cuts, z0 if back_bare else hole.x - hole_draws.between(0.0, ragged),
+						hole.y + hole_draws.between(0.0, ragged))
+			for j: int in range(0, cuts.size() - 1, 2 if holed else 1):
 				var start: int = builder.triangles().size()
 				made += PlaceKitIron.prism(builder, shader, frame, outline, cuts[j], cuts[j + 1])
 				_boards.append({"from": start, "to": builder.triangles().size(),
@@ -106,11 +123,28 @@ func build(builder: PlaceBuilder, frame: Transform3D, span: float, length: float
 	var top_y: float = apex_y + drop + thick
 	var ridge: PackedVector2Array = PackedVector2Array([Vector2(-r, top_y - 0.2 * r), Vector2(0.0, top_y - r),
 			Vector2(r, top_y - 0.2 * r), Vector2(0.0, top_y + 0.6 * r)])
-	made += PlaceKitIron.prism(builder, shader, frame, ridge, z0, z1)
+	if holed:
+		made += PlaceKitIron.prism(builder, shader, frame, ridge, z0, hole.x)
+		made += PlaceKitIron.prism(builder, shader, frame, ridge, hole.y, z1)
+	else:
+		made += PlaceKitIron.prism(builder, shader, frame, ridge, z0, z1)
 	_ridge_top = top_y + 0.6 * r
 	builder.tile(kept_tile)
 	_to = builder.triangles().size()
 	return made
+
+
+# The boards of one course (joints `cuts`) with the stretch from `a` to `b` broken out: pairs
+# (start, end, start, end, ...) of what is left of each board, a stub under `BROKEN_LEAST` dropped.
+func _broken(cuts: PackedFloat64Array, a: float, b: float) -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	for j: int in cuts.size() - 1:
+		for part: Vector2 in [Vector2(cuts[j], minf(cuts[j + 1], a)), Vector2(maxf(cuts[j], b), cuts[j + 1])]:
+			if part.y - part.x >= BROKEN_LEAST:
+				out.append(part.x)
+				out.append(part.y)
+	out.append(0.0)
+	return out
 
 
 # The joints along one course from `z0` to `z1`: pieces drawn from the covering's `length_min` to

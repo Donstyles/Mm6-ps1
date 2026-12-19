@@ -39,6 +39,11 @@
 ##   wall serves every floor of a tower (story 044 ruling 6; `room_back` is one band to `back_top`, and
 ##   the two are not given together); `back_from` and `back_to` bound it along the wall (default the
 ##   whole length), so a corner's share inside the other wall is not laid.
+## - `dips` (story 048, a swallowed house): an array of Vector3 (x0, x1, top), spans along the wall
+##   whose top is broken down to `top` metres, each a flat bed (no `back_rise`) ending in a plumb
+##   step that shares every vertex with the faces beside it. The
+##   caller gives tops that are course joints. Refused on a gable, past the wall's ends, or lower
+##   than the lintel of an opening it passes over.
 ##
 ## Refused, by a line in `builder.check()`: a wall with no length, height or thickness; an opening
 ## wider than a door ("the round arch for every opening wider than a door", Section 6); an opening
@@ -77,6 +82,7 @@ var _lean: float = 0.0
 var _bulge: float = 0.0
 var _joints: PackedFloat64Array = PackedFloat64Array()
 var _jitter: PackedFloat64Array = PackedFloat64Array()
+var _dips: Array[Vector3] = []
 
 
 ## Makes a house wall laid by `knobs` and held to `budgets`.
@@ -168,6 +174,17 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	if refusal != "":
 		builder.add_problem("%s %s" % [head, refusal])
 		return 0
+	_dips = []
+	var dips_given: Variant = params.get("dips", [])
+	for item: Variant in (dips_given if typeof(dips_given) == TYPE_ARRAY else []):
+		if typeof(item) != TYPE_VECTOR3:
+			continue
+		var dip: Vector3 = item
+		var dip_refusal: String = _dip_refusal(dip)
+		if dip_refusal != "":
+			builder.add_problem("%s %s" % [head, dip_refusal])
+			return 0
+		_dips.append(dip)
 	var joints: Variant = params.get("courses")
 	if typeof(joints) == TYPE_PACKED_FLOAT64_ARRAY and (joints as PackedFloat64Array).size() >= 2:
 		_joints = joints
@@ -190,12 +207,24 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 	var foot: float = -_w(&"foot_sink")
 	var zb: float = -_thick * 0.5
 	var out: Vector3 = frame.basis.z
-	var xs: PackedFloat64Array = _cuts([back_from, back_to] as Array[float])
+	var more: Array[float] = [back_from, back_to]
+	for dip: Vector3 in _dips:
+		more.append(dip.x)
+		more.append(dip.y)
+	var xs: PackedFloat64Array = _cuts(more)
+	var whole_rise: float = back_rise
+	var tops: PackedFloat64Array = PackedFloat64Array()
 	for i: int in xs.size() - 1:
 		var x0: float = xs[i]
 		var x1: float = xs[i + 1]
 		var t0: float = _top(x0)
 		var t1: float = _top(x1)
+		var dipped: float = _dip_top((x0 + x1) * 0.5)
+		back_rise = whole_rise if dipped < 0.0 else 0.0
+		if dipped >= 0.0:
+			t0 = dipped
+			t1 = dipped
+		tops.append(t0)
 		var holes: Array[int] = _holes((x0 + x1) * 0.5)
 		var extra: Array[float] = []
 		for hole: int in holes:
@@ -225,6 +254,8 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 				back_extra.append(float(_opens[hole]["head"]))
 		for band: Dictionary in bands:
 			back_extra.append(float(band["top"]))
+		for dip: Vector3 in _dips:
+			back_extra.append(dip.z)
 		var bottom: float = 0.0 if not bands.is_empty() else foot
 		var bys: PackedFloat64Array = _rows(bottom, minf(t0, t1) + back_rise, PackedFloat64Array(), back_extra)
 		for j: int in bys.size():
@@ -238,10 +269,67 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, _deta
 			made += builder.quad(shader, _p(x0, bys[j], zb), _p(x1, bys[j], zb), _p(x1, y1b, zb), _p(x0, y1a, zb), -out)
 		if not bands.is_empty():
 			builder.room(kept)
+	back_rise = whole_rise
+	if not _dips.is_empty():
+		made += _steps_laid(builder, shader, xs, tops, back_rise)
 	if ends:
 		made += _ends(builder, shader, foot, back_rise)
 	made += _openings(builder, shader)
 	made += _quoins(builder, shader, quoin_start, quoin_end)
+	return made
+
+
+# "" when `dip` (x0, x1, top) may be cut from the wall's top, else why not.
+func _dip_refusal(dip: Vector3) -> String:
+	if _rise > 0.0:
+		return "a gable's top is not broken down: 'dips' on a wall with a rise"
+	if dip.x < -EPS or dip.y > _length + EPS or dip.y - dip.x < SPLIT or dip.z <= 0.0 or dip.z > _height - SPLIT:
+		return "the dip from %.2f to %.2f m down to %.2f m does not lie in the wall's top" % [dip.x, dip.y, dip.z]
+	var reach: float = maxf(_w(&"lintel_reach"), _w(&"jamb_long"))
+	for o: Dictionary in _opens:
+		if dip.x < float(o["b"]) + reach and dip.y > float(o["a"]) - reach \
+				and dip.z < float(o["head"]) + _w(&"lintel_height") - EPS:
+			return "the dip from %.2f to %.2f m down to %.2f m cuts into the lintel of the opening at %.2f m" % [
+					dip.x, dip.y, dip.z, (float(o["a"]) + float(o["b"])) * 0.5]
+	return ""
+
+
+# The top the wall is broken down to at `x`, or -1 where no dip lies.
+func _dip_top(x: float) -> float:
+	for dip: Vector3 in _dips:
+		if x > dip.x and x < dip.y:
+			return dip.z
+	return -1.0
+
+
+# The plumb steps of a wall with dips: where two columns side by side (cut at `xs`, topped at
+# `tops`) stand at different heights, the face between them from the lower top to the higher, in
+# a fan from its lower back corner to the front face's vertices at the course joints and its upper
+# back corner (a whole column's `back_rise` over its top), so it shares every vertex with the faces
+# beside it; the back face is cut at every dip's top. Returns the triangles made.
+func _steps_laid(builder: PlaceBuilder, shader: StringName, xs: PackedFloat64Array, tops: PackedFloat64Array,
+		back_rise: float) -> int:
+	var made: int = 0
+	var zb: float = -_thick * 0.5
+	for i: int in range(1, tops.size()):
+		if absf(tops[i] - tops[i - 1]) < SPLIT:
+			continue
+		var x: float = xs[i]
+		var low: float = minf(tops[i], tops[i - 1])
+		var high: float = maxf(tops[i], tops[i - 1])
+		var toward: Vector3 = _frame.basis.x * (1.0 if tops[i] < tops[i - 1] else -1.0)
+		var ys: PackedFloat64Array = PackedFloat64Array([low])
+		for y: float in _joints:
+			if y > low + SPLIT and y < high - SPLIT:
+				ys.append(y)
+		ys.append(high)
+		var back_low: Vector3 = _p(x, low, zb)
+		for j: int in range(1, ys.size() - 1):
+			made += builder.tri(shader, back_low, _front(x, ys[j]), _front(x, ys[j + 1]), toward)
+		var whole: bool = absf(high - _height) < SPLIT
+		made += builder.quad(shader, _front(x, low), back_low, _p(x, high + (back_rise if whole else 0.0), zb),
+				_front(x, ys[1]), toward) if ys.size() == 2 else builder.tri(shader, _front(x, low), back_low, _front(x, ys[1]), toward) \
+				+ builder.tri(shader, back_low, _p(x, high + (back_rise if whole else 0.0), zb), _front(x, high), toward)
 	return made
 
 

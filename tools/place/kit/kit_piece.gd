@@ -35,6 +35,10 @@ const SCALE_GIVERS: Array[StringName] = [&"cart", &"well", &"crate", &"shrine", 
 const SCALE_PARAMS: Array[String] = ["scale", "size", "width", "height", "length"]
 ## What a refusal says of the piece.
 const SCALE_REFUSAL: String = "a scale-giver is built at the kingdom's size"
+## The growth states a piece may be asked for in `params["state"]` (story 048; art bible, growth
+## states), and the one built when none is named.
+const STATES: Array[StringName] = [&"kept", &"yielding", &"swallowed"]
+const KEPT: StringName = &"kept"
 
 var _budgets: PlaceKitBudgets = null
 var _last_count: int = 0
@@ -52,6 +56,11 @@ func build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detail
 	var refusal: String = scale_refusal(scale_giver(), piece_name, params)
 	if refusal != "":
 		builder.add_problem(refusal)
+		_last_count = 0
+		return 0
+	var state_line: String = state_refusal(kind(), piece_name, params, takes_states())
+	if state_line != "":
+		builder.add_problem(state_line)
 		_last_count = 0
 		return 0
 	var made: int = _build(builder, frame, params, detail, piece_name)
@@ -74,6 +83,31 @@ static func scale_refusal(giver: StringName, piece_name: StringName, params: Dic
 		if params.has(key) or params.has(StringName(key)):
 			return "kit %s '%s': it takes no '%s'; %s" % [giver, piece_name, key, SCALE_REFUSAL]
 	return ""
+
+
+## Returns the growth state `params` asks for: its `state`, or `KEPT` when it names none.
+static func state_of(params: Dictionary) -> StringName:
+	return StringName(str(params.get("state", params.get(&"state", KEPT))))
+
+
+## Returns "" when piece `piece_name` of `kind_name` may be built in the state `params` asks for:
+## `kept`, or any of `STATES` for a piece that takes them (`takes`). Otherwise the line that refuses
+## it, naming the piece and the state (story 048 lead ruling 2), and nothing of it is built.
+static func state_refusal(kind_name: StringName, piece_name: StringName, params: Dictionary, takes: bool) -> String:
+	var state: StringName = state_of(params)
+	if state == KEPT:
+		return ""
+	if not STATES.has(state):
+		return "kit %s '%s': state '%s' is not one of %s" % [kind_name, piece_name, state, STATES]
+	if takes:
+		return ""
+	return "kit %s '%s': state '%s' is not built for this piece yet; it is laid kept only" % [kind_name, piece_name, state]
+
+
+## Returns true for a piece built in every one of `STATES`; the base, and every piece that does not
+## say otherwise, is built `kept` only.
+func takes_states() -> bool:
+	return false
 
 
 ## Returns which of `SCALE_GIVERS` the piece is, or `&""` for a piece that is none. Each

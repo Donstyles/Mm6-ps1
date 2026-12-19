@@ -25,6 +25,29 @@
 ## Its budget is its size's row of `place_kit_budgets.json` (`small_house`, `medium_house`,
 ## `large_house`), counting every triangle it lays, walls and roof included.
 ##
+## `params["windowless"]` true (story 048) lays the house with its door and no window. Every opening
+## of an enterable house is declared between two rooms, and the bake's world measure holds every
+## declared opening to a passage's size, which a window is not; a place that bakes an enterable
+## house asks for this until that is settled.
+##
+## A growth state (story 048, lead rulings 5 and 6): `params["state"]` is `kept` (the default, the
+## house above, triangle for triangle), `yielding` or `swallowed`, laid by the figures of
+## `set_weathering` and drawing only from `<piece_name>/weather`. Yielding: growth cards climb the
+## outer faces from the foot to under a third of the walls' height, clear of every opening; walls,
+## roof and skyline are the kept ones. Swallowed: a drawn share of the roof is gone (a `hole` along
+## the ridge, kept clear of both gables, `PlaceKitRoof`; with `roof_back_bare` the covering between
+## the hole and the back gable is gone too, its rafters bare), there is no ceiling under it, the two side
+## walls are broken down under it in beds at the course joints (`dips`, never into a window's
+## lintel), stones lie fallen outside those walls within `fall_reach`, solid, growth cards may reach
+## the walls' tops, and every wall lays its inner face, so the house shows no back of a face through
+## the hole. A swallowed house is open to the sky, so it declares no room and no openings even
+## when enterable: its door and windows go through, its floor is laid, and every face is laid in the
+## room current (`last_room()` is ""). With `params["tree"]` naming a kit tree (`broadleaf` or `birch`) a swallowed house has
+## that tree, plant `<piece_name>/tree`, standing on its floor under the hole and rising
+## `tree_over` past the ridge; the tree is a plant held to its own budget, not the house's. The
+## door, the windows and `opening_rects()` are the same in all three states, nothing fallen lies
+## in the door's lane, and the tree stands clear of it.
+##
 ## Example:
 ## ```
 ## var house := PlaceKitHouse.new(house_knobs, budgets)
@@ -35,6 +58,8 @@ extends PlaceKitPiece
 
 ## How far off a place axis an enterable house's front may face.
 const AXIS_TOLERANCE: float = 1e-4
+## The kit trees a swallowed house may hold.
+const TREES: Array[StringName] = [&"broadleaf", &"birch"]
 
 var _knobs: PlaceKitHouseKnobs = null
 var _wall: PlaceKitRubbleWall = null
@@ -46,6 +71,12 @@ var _door: OpeningRect = null
 var _front: Array[OpeningRect] = []
 var _all: Array[OpeningRect] = []
 var _chimneys: PackedVector3Array = PackedVector3Array()
+var _weather: PlaceKitWeathering = null
+var _hole: Vector2 = Vector2.ZERO
+var _cards: Array[Dictionary] = []
+var _falls: Array[Dictionary] = []
+var _tree: PlaceTreeParts.Shape = null
+var _frame: Transform3D = Transform3D.IDENTITY
 
 
 ## Makes a house laid by `knobs` and held to `budgets`.
@@ -65,14 +96,58 @@ func kind() -> StringName:
 ## enterable or not, covered with `covering` (`slab`, `thatch`, or "" to draw one). Returns how many
 ## triangles it made; 0 when refused.
 func house(builder: PlaceBuilder, at: Vector3, size: StringName, frontage_dir: Vector3, enterable: bool = false,
-		piece_name: StringName = &"house", covering: StringName = &"") -> int:
+		piece_name: StringName = &"house", covering: StringName = &"", state: StringName = KEPT,
+		tree: StringName = &"") -> int:
 	var flat: Vector3 = Vector3(frontage_dir.x, 0.0, frontage_dir.z)
 	if flat.length() < AXIS_TOLERANCE:
 		builder.add_problem("kit house '%s': its frontage %s is not a direction on the ground" % [piece_name, frontage_dir])
 		return 0
 	var z: Vector3 = flat.normalized()
 	var frame: Transform3D = Transform3D(Basis(Vector3.UP.cross(z), Vector3.UP, z), at)
-	return build(builder, frame, {"size": size, "enterable": enterable, "roof": covering}, Detail.NEAR, piece_name)
+	var params: Dictionary = {"size": size, "enterable": enterable, "roof": covering}
+	if state != KEPT:
+		params["state"] = state
+	if tree != &"":
+		params["tree"] = tree
+	return build(builder, frame, params, Detail.NEAR, piece_name)
+
+
+## Returns true: the house is built kept, yielding and swallowed (story 048).
+func takes_states() -> bool:
+	return true
+
+
+## Sets the growth states' figures, which a yielding or swallowed house is laid by.
+func set_weathering(weather: PlaceKitWeathering) -> void:
+	_weather = weather
+
+
+## Returns the stretch of the ridge's length, z in the house's frame from x to y, where the roof of
+## the house last built is gone; zero for a kept or yielding house.
+func roof_hole() -> Vector2:
+	return _hole
+
+
+## Returns the frame of the house last built: x across its front, y up, z out of its front.
+func last_frame() -> Transform3D:
+	return _frame
+
+
+## Returns the growth cards of the house last built: each `{"wall", "x", "height", "from", "to"}`
+## (the wall's name, the card's middle along it and its height in metres, its triangles' range).
+func growth_cards() -> Array[Dictionary]:
+	return _cards.duplicate()
+
+
+## Returns the fallen stones of the house last built: each `{"at", "radius", "from", "to"}` (its
+## middle in the house's frame, its half-diagonal in plan, its triangles' range).
+func fallen() -> Array[Dictionary]:
+	return _falls.duplicate()
+
+
+## Returns the shape of the tree standing in the house last built, or null when it has none.
+func tree_shape() -> PlaceTreeParts.Shape:
+	return _tree
 
 
 ## Returns the room the house last built declared, or "" when it was not enterable.
@@ -118,6 +193,11 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 	_front.clear()
 	_all.clear()
 	_chimneys = PackedVector3Array()
+	_hole = Vector2.ZERO
+	_cards = []
+	_falls = []
+	_tree = null
+	_frame = frame
 	var head: String = "kit house '%s':" % piece_name
 	var size: StringName = StringName(str(params.get("size", "")))
 	if not _knobs.has_size(size):
@@ -142,6 +222,18 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 	if covering_asked != &"" and not PlaceKitHouseKnobs.COVERINGS.has(covering_asked):
 		builder.add_problem("%s covering '%s' is not one of %s" % [head, covering_asked, PlaceKitHouseKnobs.COVERINGS])
 		return 0
+	var state: StringName = state_of(params)
+	var tree_kind: StringName = StringName(str(params.get("tree", "")))
+	if state != KEPT and _weather == null:
+		builder.add_problem("%s state '%s' and no weathering figures" % [head, state])
+		return 0
+	if tree_kind != &"" and (state != PlaceKitWeathering.SWALLOWED or not TREES.has(tree_kind)):
+		builder.add_problem("%s tree '%s': only a swallowed house holds a tree, one of %s" % [head, tree_kind, TREES])
+		return 0
+	var swallowed: bool = state == PlaceKitWeathering.SWALLOWED
+	var weather_draws: PlaceKitDraws = null
+	if state != KEPT:
+		weather_draws = PlaceKitDraws.new(builder.seed_for(StringName("%s/weather" % piece_name)))
 	_size = size
 	_covering = covering_asked if covering_asked != &"" else drawn_covering
 	var row: Dictionary = _knobs.size_row(size)
@@ -155,16 +247,21 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 	var ceiling: float = _knobs.figure(&"roof", &"ceiling_thick")
 	var joints: PackedFloat64Array = PlaceKitRubbleWall.courses(height, _knobs.figure(&"wall", &"course_min"),
 			_knobs.figure(&"wall", &"course_max"), draws)
-	if enterable:
+	var roomed: bool = enterable and not swallowed
+	if roomed:
 		_room = piece_name
 		builder.room(_room, [_box(frame, Vector3(-hw + t, 0.0, -hd + t), Vector3(hw - t, height - ceiling, hd - t))]
 				as Array[AABB])
 		builder.room(outside)
 
+	var side_dips: Array[Vector3] = []
+	if swallowed:
+		_hole = _hole_drawn(depth, t, weather_draws)
+		side_dips = _dips_drawn(joints, int(row["side_windows"]) > 0, weather_draws)
 	var made: int = 0
-	var base: Dictionary = {"height": height, "thick": t, "courses": joints, "shader": shader, "back": enterable,
-			"back_top": height - ceiling}
-	if enterable:
+	var base: Dictionary = {"height": height, "thick": t, "courses": joints, "shader": shader,
+			"back": enterable or swallowed, "back_top": height - ceiling}
+	if roomed:
 		base["room_back"] = _room
 	var walls: Array[Dictionary] = [
 		{"name": "front", "local": Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3.BACK), Vector3(-hw, 0.0, hd - t * 0.5)),
@@ -176,6 +273,9 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 		{"name": "left", "local": Transform3D(Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT), Vector3(-hw + t * 0.5, 0.0, -hd + t)),
 				"length": depth - 2.0 * t, "windows": int(row["side_windows"]), "door": false},
 	]
+	if bool(params.get("windowless", false)):
+		for wall: Dictionary in walls:
+			wall["windows"] = 0
 	for wall: Dictionary in walls:
 		var gable: bool = wall["name"] == "front" or wall["name"] == "back"
 		var plan: Array[Dictionary] = _plan(wall, enterable, draws)
@@ -194,6 +294,15 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 		else:
 			params_wall["back_rise"] = t * tan(pitch)
 			params_wall["ends"] = false
+			if not side_dips.is_empty():
+				# The hole's z along this wall: the right wall runs toward the back, the left toward the front.
+				var dips: Array[Vector3] = []
+				for dip: Vector3 in side_dips:
+					if wall["name"] == "right":
+						dips.append(Vector3(hd - t - dip.y, hd - t - dip.x, dip.z))
+					else:
+						dips.append(Vector3(dip.x + hd - t, dip.y + hd - t, dip.z))
+				params_wall["dips"] = dips
 		var wall_frame: Transform3D = frame * (wall["local"] as Transform3D)
 		var laid: int = _wall.build(builder, wall_frame, params_wall, detail, StringName("%s/%s" % [piece_name, wall["name"]]))
 		if laid == 0:
@@ -205,6 +314,8 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 			if is_door:
 				_door = rects[i]
 			made += _leaf(builder, shader, wall_frame, plan[i], t, enterable, is_door, outside)
+		if state != KEPT:
+			made += _growth(builder, state, wall_frame, wall, plan, params_wall, weather_draws)
 		if wall["name"] == "front":
 			_front = rects
 		for i: int in rects.size():
@@ -212,12 +323,108 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 				_all.push_front(rects[i])
 			else:
 				_all.append(rects[i])
-	if enterable:
+	if roomed:
 		for rect: OpeningRect in _all:
 			builder.opening(outside, _room, rect)
+	if enterable:
 		made += _floor_and_ceiling(builder, shader, frame, hw - t, hd - t, height, ceiling, outside)
-	made += _roof.build(builder, frame, front_w, depth, height, _covering, draws, shader)
+	if swallowed:
+		made += _roof.build(builder, frame, front_w, depth, height, _covering, draws, shader, _hole,
+				_weather.n("roof_ragged"), weather_draws, _weather.n("roof_back_bare") > 0.0)
+	else:
+		made += _roof.build(builder, frame, front_w, depth, height, _covering, draws, shader)
 	made += _chimneys_laid(builder, shader, frame, int(row["chimneys"]), hw, hd, t, height, draws)
+	if tree_kind != &"":
+		var spec: PlacePlantSpec = PlacePlantSpec.new(tree_kind, StringName("%s/tree" % piece_name),
+				{"height": _roof.ridge_top() + _weather.n("tree_over"), "spread": front_w * _weather.n("tree_spread_share"),
+				"density": _weather.n("tree_density")})
+		_tree = PlacePlantSpec.tree(builder, frame * Transform3D(Basis.IDENTITY,
+				Vector3(0.0, _knobs.figure(&"roof", &"floor_lift") if enterable else 0.0, (_hole.x + _hole.y) * 0.5)), spec)
+	return made
+
+
+# The stretch of the ridge's length where a swallowed roof is gone, for a house `depth` long with
+# walls `t` thick: a drawn share of it, `roof_keep_end` kept at each gable, its middle far enough
+# behind the door's lane that a tree standing in it is clear of the lane.
+func _hole_drawn(depth: float, t: float, draws: PlaceKitDraws) -> Vector2:
+	var w: PlaceKitWeathering = _weather
+	var hd: float = depth * 0.5
+	var keep: float = w.n("roof_keep_end")
+	var gone: float = minf(draws.between(w.n("roof_gone_min"), w.n("roof_gone_max")) * depth, depth - 2.0 * keep)
+	var least: float = -hd + keep + gone * 0.5
+	var most: float = minf(hd - keep - gone * 0.5, hd - t - w.figure(PlaceKitWeathering.SWALLOWED, "door_clear_depth")
+			- w.n("tree_door_clear"))
+	var middle: float = draws.between(least, maxf(least, most))
+	return Vector2(middle - gone * 0.5, middle + gone * 0.5)
+
+
+# The beds a swallowed house's side walls are broken down to under the hole: Vector3 (z0, z1, top)
+# along the ridge in the house's frame, each at least `wall_dip_min` long and topped at a drawn
+# course joint of `joints`, none lower than `wall_dip_share` of the height down nor, where the side
+# walls have windows (`windowed`), than a window's lintel.
+func _dips_drawn(joints: PackedFloat64Array, windowed: bool, draws: PlaceKitDraws) -> Array[Vector3]:
+	var w: PlaceKitWeathering = _weather
+	var height: float = joints[joints.size() - 1]
+	var floor_y: float = height * (1.0 - w.n("wall_dip_share"))
+	if windowed:
+		floor_y = maxf(floor_y, _knobs.figure(&"window", &"head") + _knobs.figure(&"wall", &"lintel_height"))
+	var allowed: Array[int] = []
+	for j: int in range(1, joints.size() - 1):
+		if joints[j] >= floor_y - 1e-6:
+			allowed.append(j)
+	var out: Array[Vector3] = []
+	var beds: int = maxi(1, floori((_hole.y - _hole.x) / maxf(w.n("wall_dip_min"), 1e-3)))
+	if allowed.is_empty() or _hole.y <= _hole.x:
+		return out
+	for b: int in beds:
+		var top: float = joints[allowed[mini(int(draws.next() * allowed.size()), allowed.size() - 1)]]
+		out.append(Vector3(lerpf(_hole.x, _hole.y, float(b) / beds), lerpf(_hole.x, _hole.y, float(b + 1) / beds), top))
+	return out
+
+
+# What a state adds to one wall (`wall`, laid under `wall_frame` by `params_wall` with openings
+# `plan`): growth cards on its outer face, clear of every opening, none taller than the wall's top
+# where it stands; and for a wall with dips the stones fallen outside it. Returns the triangles made.
+func _growth(builder: PlaceBuilder, state: StringName, wall_frame: Transform3D, wall: Dictionary,
+		plan: Array[Dictionary], params_wall: Dictionary, draws: PlaceKitDraws) -> int:
+	var w: PlaceKitWeathering = _weather
+	var length: float = wall["length"]
+	var height: float = params_wall["height"]
+	var t: float = params_wall["thick"]
+	var lanes: Array[Vector2] = []
+	for opening: Dictionary in plan:
+		lanes.append(w.lane(state, float(opening["at"]), float(opening["width"])))
+	var dips: Array = params_wall.get("dips", [])
+	var kept_tile: String = builder.current_tile()
+	var made: int = 0
+	builder.tile(w.growth_tile)
+	for spot: Vector3 in w.cards(state, length, height, lanes, draws):
+		var tall: float = spot.z
+		for dip: Vector3 in dips:
+			if spot.x + spot.y * 0.5 > dip.x and spot.x - spot.y * 0.5 < dip.y:
+				tall = minf(tall, dip.z)
+		var off: float = t * 0.5 + _knobs.figure(&"wall", &"dressed_proud") + w.figure(state, "card_off")
+		for y: float in [0.0, tall * 0.5, tall]:
+			off = maxf(off, t * 0.5 + _wall.push(spot.x, y) + _knobs.figure(&"wall", &"dressed_proud") + w.figure(state, "card_off"))
+		var from: int = builder.triangles().size()
+		made += builder.card(PlaceShaderTable.CUTOUT, wall_frame * Vector3(spot.x, 0.0, off),
+				wall_frame.basis.x * (spot.y * 0.5), wall_frame.basis.y * tall)
+		_cards.append({"wall": wall["name"], "x": spot.x, "height": tall, "from": from, "to": builder.triangles().size()})
+	builder.tile(kept_tile)
+	var least: float = w.figure(state, "fall_stone_min")
+	var most: float = w.figure(state, "fall_stone_max")
+	var into: Transform3D = _frame.affine_inverse()
+	for dip: Vector3 in dips:
+		var count: int = roundi((dip.y - dip.x) * w.figure(state, "fall_share") / maxf(most, 1e-3))
+		for i: int in count:
+			var half: Vector3 = Vector3(draws.between(least, most), draws.between(least, most), draws.between(least, most)) * 0.5
+			var radius: float = Vector2(half.x, half.z).length()
+			var out: float = draws.between(1.2 * radius, maxf(1.2 * radius, w.figure(state, "fall_reach") - 1.5 * radius))
+			var at: Transform3D = wall_frame * Transform3D(Basis(Vector3.UP, draws.between(0.0, TAU)),
+					Vector3(draws.between(dip.x, dip.y), half.y * 0.6, t * 0.5 + out))
+			var from: int = builder.triangles().size()
+			made += builder.block(StringName(str(params_wall["shader"])), at, half, true)
+			_falls.append({"at": into * at.origin, "radius": radius, "from": from, "to": builder.triangles().size()})
 	return made
 
 
@@ -278,7 +485,8 @@ func _leaf(builder: PlaceBuilder, shader: StringName, wall_frame: Transform3D, o
 	if enterable:
 		var clear: float = _knobs.figure(&"door", &"clear")
 		var inner: float = -t * 0.5 - clear
-		builder.room(_room)
+		if _room != &"":
+			builder.room(_room)
 		made = PlaceKitIron.block(builder, shader, wall_frame,
 				Vector3(a + gap, _knobs.figure(&"roof", &"floor_lift") + clear, inner - (b - a - 2.0 * gap)),
 				Vector3(a + gap + leaf, top - gap, inner), PlaceKitRubbleWall.WHOLE)
@@ -297,27 +505,41 @@ func _floor_and_ceiling(builder: PlaceBuilder, shader: StringName, frame: Transf
 		height: float, ceiling: float, outside: StringName) -> int:
 	var step: float = _knobs.figure(&"wall", &"face_step")
 	var made: int = 0
-	builder.room(_room)
-	made += _grid(builder, shader, frame, ix, iz, _knobs.figure(&"roof", &"floor_lift"), 1.0, step)
-	made += _grid(builder, shader, frame, ix, iz, height - ceiling, -1.0, step)
+	if _room != &"":
+		builder.room(_room)
+	made += _grid(builder, shader, frame, ix, -iz, iz, _knobs.figure(&"roof", &"floor_lift"), 1.0, step)
+	if _hole.y <= _hole.x:
+		made += _grid(builder, shader, frame, ix, -iz, iz, height - ceiling, -1.0, step)
+		builder.room(outside)
+		made += _grid(builder, shader, frame, ix, -iz, iz, height, 1.0, PlaceKitRubbleWall.WHOLE)
+		return made
+	# A swallowed house: no ceiling under the hole; each part's broken side is closed by a face.
+	for part: Vector2 in [Vector2(-iz, maxf(-iz, _hole.x)), Vector2(minf(iz, _hole.y), iz)]:
+		if part.y - part.x < PlaceKitRubbleWall.SPLIT:
+			continue
+		made += _grid(builder, shader, frame, ix, part.x, part.y, height - ceiling, -1.0, step)
+		builder.room(outside)
+		made += _grid(builder, shader, frame, ix, part.x, part.y, height, 1.0, PlaceKitRubbleWall.WHOLE)
+		var z: float = part.y if part.x <= -iz else part.x
+		made += builder.quad(shader, frame * Vector3(-ix, height - ceiling, z), frame * Vector3(ix, height - ceiling, z),
+				frame * Vector3(ix, height, z), frame * Vector3(-ix, height, z), frame.basis.z * (1.0 if part.x <= -iz else -1.0))
 	builder.room(outside)
-	made += _grid(builder, shader, frame, ix, iz, height, 1.0, PlaceKitRubbleWall.WHOLE)
 	return made
 
 
-# A level face from -`ix` to `ix` and -`iz` to `iz` at `y`, facing up (`up` 1) or down (-1), cut
+# A level face from -`ix` to `ix` and `za` to `zb` at `y`, facing up (`up` 1) or down (-1), cut
 # in squares of at most `step`.
-func _grid(builder: PlaceBuilder, shader: StringName, frame: Transform3D, ix: float, iz: float, y: float,
+func _grid(builder: PlaceBuilder, shader: StringName, frame: Transform3D, ix: float, za: float, zb: float, y: float,
 		up: float, step: float) -> int:
 	var nx: int = maxi(1, ceili(2.0 * ix / step - 1e-6))
-	var nz: int = maxi(1, ceili(2.0 * iz / step - 1e-6))
+	var nz: int = maxi(1, ceili((zb - za) / step - 1e-6))
 	var made: int = 0
 	for i: int in nx:
 		for j: int in nz:
 			var x0: float = lerpf(-ix, ix, float(i) / nx)
 			var x1: float = lerpf(-ix, ix, float(i + 1) / nx)
-			var z0: float = lerpf(-iz, iz, float(j) / nz)
-			var z1: float = lerpf(-iz, iz, float(j + 1) / nz)
+			var z0: float = lerpf(za, zb, float(j) / nz)
+			var z1: float = lerpf(za, zb, float(j + 1) / nz)
 			made += builder.quad(shader, frame * Vector3(x0, y, z0), frame * Vector3(x1, y, z0),
 					frame * Vector3(x1, y, z1), frame * Vector3(x0, y, z1), frame.basis.y * up)
 	return made

@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/place/layout/place_layout_root.gd" id="1_proot"]
+[ext_resource type="Script" path="res://tools/place/layout/place_knob.gd" id="2_pknob"]
+[ext_resource type="Script" path="res://tools/place/layout/place_mark.gd" id="3_pmark"]
+
+[sub_resource type="Resource" id="Resource_sunyaw"]
+script = ExtResource("2_pknob")
+name = &"sun_yaw"
+value = 150.0
+max_value = 360.0
+
+[sub_resource type="Resource" id="Resource_sunpitch"]
+script = ExtResource("2_pknob")
+name = &"sun_pitch"
+value = 40.0
+min_value = 5.0
+max_value = 90.0
+
+[node name="layout" type="Node3D"]
+script = ExtResource("1_proot")
+place_name = &"ruin_proving"
+place_seed = 4848
+knobs = Array[ExtResource("2_pknob")]([SubResource("Resource_sunyaw"), SubResource("Resource_sunpitch")])
+
+[node name="arrival" type="Marker3D" parent="."]
+editor_description = "Where a test arrives: on the court between the three walls to the north and the two houses to the south."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 30)
+script = ExtResource("3_pmark")
+id = "ruin_proving/arrival/start"
+kind = &"arrival"
+
+[node name="wall_kept" type="Marker3D" parent="."]
+editor_description = "The kept wall, west. 7 m long from here toward the east, 5 m high."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 24)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/wall = "kept"
+metadata/length = 7.0
+metadata/height = 5.0
+metadata/thick = 0.7
+
+[node name="wall_yielding" type="Marker3D" parent="."]
+editor_description = "The yielding wall, in the middle. 7 m long from here toward the east, 5 m high."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 24)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/wall = "yielding"
+metadata/length = 7.0
+metadata/height = 5.0
+metadata/thick = 0.7
+
+[node name="wall_swallowed" type="Marker3D" parent="."]
+editor_description = "The swallowed wall, east, with an arch near its west end. 11 m long from here toward the east, 5 m high."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 0, 24)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/wall = "swallowed"
+metadata/length = 11.0
+metadata/height = 5.0
+metadata/thick = 0.7
+metadata/arch_at = 2.6
+metadata/arch_span = 1.6
+
+[node name="house_kept" type="Marker3D" parent="."]
+editor_description = "The kept house, south-west: a small enterable house, its front (the mark's z axis) facing north onto the court."
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 25, 0, 37.5)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/house = "kept"
+metadata/size = "small"
+
+[node name="house_swallowed" type="Marker3D" parent="."]
+editor_description = "The swallowed house, south-east: the same small enterable house with its roof broken open and a birch standing through it."
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 39, 0, 37.5)
+script = ExtResource("3_pmark")
+role = 0
+snap = false
+metadata/house = "swallowed"
+metadata/size = "small"
+metadata/tree = "birch"
