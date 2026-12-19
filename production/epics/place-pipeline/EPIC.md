@@ -218,6 +218,7 @@ Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". Th
 | 091 | [A worn flight stands in stacked rooms: under a lintel, past its own head, and against tuck masses, without bake faults](story-091-a-worn-flight-stands-in-stacked-rooms.md) | Logic | Done 2026-12-15 | 2 | ADR-0001 |
 | 092 | [A kit house's door is walked on baked navigation, and its windows are not measured as passages](story-092-a-kit-house-door-is-walked-and-a-window-is-not-a-passage.md) | Integration | Done 2026-12-19 | 2 | ADR-0001 |
 | 093 | [The light bake's bury test reads a face hidden inside a solid as buried, whatever stands opposite it](story-093-the-bury-test-reads-a-face-hidden-in-a-solid-as-buried-on-any-ground.md) | Logic | Done 2026-12-19 | 2 | ADR-0001, ADR-0002 |
+| 094 | [A place sets how finely the sun split cuts it, and near relief casts no baked sun shadow where the place says so](story-094-a-place-sets-how-finely-the-sun-split-cuts-it.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0013 |
 
 
 ### The first playable milestone
