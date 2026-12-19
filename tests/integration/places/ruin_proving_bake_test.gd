@@ -6,9 +6,11 @@
 ## line through the ruin's door is on reached navigation for at least as many steps as the line
 ## through the kept house's (criterion 3: the ruin's connectivity is at least as good).
 ##
-## Found when this was written (2026-12-18): the small class's baked navigation stops at the door of
-## the kept kit house too (its 1.0 m door against the class's radius), so neither form's line is
-## walked whole and the test holds the ruin to the kept form, not to a whole crossing.
+## Story 092 (lead ruling 5): the kept house has its window back, declared a window, and the bake
+## lists no break of world measure; on the small class's baked navigation the walker's line through
+## the kept house's door is on reached navigation for every step, and the middle of the house's
+## floor is reached from the arrival on the court. (Until then the class's navigation stopped at
+## the kit house's door, 2.1 m high with its leaf standing in it, in both forms.)
 ##
 ## The bake runs once a run, to its own `user://` folder (a second engine process).
 extends "res://tests/support/test_case.gd"
@@ -29,6 +31,8 @@ const WALK_REACH: float = 1.2
 const WALK_STEP: float = 0.2
 ## Navigation a walker stands on at an opening lies within this of the ground, metres.
 const FLOOR_BAND: float = 0.6
+## The line world measure writes when it lists nothing.
+const NO_BREAKS: String = "world measure: 0 breaks of rule 25"
 
 
 func test_the_place_builds_clean_with_a_wall_in_each_state_and_a_kept_and_a_swallowed_house() -> void:
@@ -56,6 +60,56 @@ func test_the_place_builds_clean_with_a_wall_in_each_state_and_a_kept_and_a_swal
 			assert_not_null((houses[house_name] as PlaceKitHouse).door_rect(), "'%s' has a door" % house_name)
 
 
+func test_the_kept_house_has_its_window_declared_a_window_and_its_door_a_passage() -> void:
+	# Arrange, Act
+	var built: Dictionary = _built()
+	var builder: PlaceBuilder = built["builder"]
+	var kept: PlaceKitHouse = (built["place"].get(&"houses") as Dictionary)[HOUSES[0]]
+	# Assert
+	var rects: Array[OpeningRect] = kept.opening_rects()
+	assert_true(rects.size() > 1, "the kept house has a window beside its door: %d openings" % rects.size())
+	var windows: int = 0
+	var passages: int = 0
+	var openings: Array[OpeningInfo] = builder.openings()
+	for o: int in openings.size():
+		for rect: OpeningRect in rects:
+			if openings[o].centre.distance_to(rect.centre) < 1e-4:
+				var window: bool = builder.opening_kind(o) == PlaceBuilder.OPENING_WINDOW
+				windows += 1 if window else 0
+				passages += 0 if window else 1
+				assert_eq(window, rect != kept.door_rect(), "opening %d: only the door is a passage" % o)
+	assert_eq(passages, 1, "the door is declared, a passage")
+	assert_eq(windows, rects.size() - 1, "each window is declared, a window")
+
+
+func test_the_kept_houses_door_is_walked_whole_and_the_court_has_a_path_to_its_floor() -> void:
+	# Arrange
+	var kept: PlaceKitHouse = (_built()["place"].get(&"houses") as Dictionary)[HOUSES[0]]
+	var door: OpeningRect = kept.door_rect()
+	var line: PackedVector3Array = _line(door.centre, door.normal)
+	var inside: Vector3 = kept.last_frame().origin
+	# Act
+	var dir: String = _bake()
+	if dir.is_empty():
+		return
+	var report: String = FileAccess.get_file_as_string(dir + "/report.txt")
+	var mesh: NavigationMesh = _small_mesh(dir)
+	# Assert
+	assert_true(report.contains(NO_BREAKS), "the bake, the house's window in it, lists no break of world measure")
+	assert_false(report.contains("Error:"), "the bake's report has no error")
+	if not assert_not_null(mesh, "the cell has the small class's navigation"):
+		return
+	var corners: PackedVector3Array = mesh.get_vertices()
+	var reached: Dictionary[int, bool] = _flood(_links(mesh), _start(mesh, corners))
+	var stood: int = 0
+	for point: Vector3 in line:
+		if _on_reached(mesh, corners, reached, point):
+			stood += 1
+	assert_eq(stood, line.size(), "every step through the kept house's door is on navigation reached from the arrival")
+	assert_true(_on_reached(mesh, corners, reached, inside),
+			"the middle of the kept house's floor, %s, is reached from the arrival on the court" % inside)
+
+
 func test_a_walker_from_the_arrival_passes_the_arch_and_the_ruins_door_at_least_as_well_as_the_kept_one() -> void:
 	# Arrange
 	var built: Dictionary = _built()
@@ -78,18 +132,7 @@ func test_a_walker_from_the_arrival_passes_the_arch_and_the_ruins_door_at_least_
 	if not assert_not_null(mesh, "the cell has the small class's navigation"):
 		return
 	var corners: PackedVector3Array = mesh.get_vertices()
-	var middles: PackedVector3Array = PackedVector3Array()
-	for k: int in mesh.get_polygon_count():
-		var middle: Vector3 = Vector3.ZERO
-		for i: int in mesh.get_polygon(k):
-			middle += corners[i]
-		middles.append(middle / mesh.get_polygon(k).size())
-	var start: int = -1
-	for k: int in middles.size():
-		if absf(middles[k].y) < FLOOR_BAND and (start < 0 or Vector2(middles[k].x, middles[k].z).distance_to(ARRIVAL)
-				< Vector2(middles[start].x, middles[start].z).distance_to(ARRIVAL)):
-			start = k
-	var reached: Dictionary[int, bool] = _flood(_links(mesh), start)
+	var reached: Dictionary[int, bool] = _flood(_links(mesh), _start(mesh, corners))
 	assert_true(reached.size() > 1, "the walker has ground to walk from the arrival: %d polygons" % reached.size())
 	var stood: Dictionary[String, int] = {}
 	for what: String in lines:
@@ -102,6 +145,23 @@ func test_a_walker_from_the_arrival_passes_the_arch_and_the_ruins_door_at_least_
 	assert_eq(stood[arch_line], lines[arch_line].size(), "every step through %s is on navigation reached from the arrival" % arch_line)
 	assert_true(stood["the door of %s" % HOUSES[1]] >= stood["the door of %s" % HOUSES[0]],
 			"the ruin's door is walked at least as well as the kept house's")
+
+
+# The polygon of `mesh` a walker at the arrival stands on: the one near the ground whose middle is
+# nearest the arrival; -1 when there is none.
+func _start(mesh: NavigationMesh, corners: PackedVector3Array) -> int:
+	var middles: PackedVector3Array = PackedVector3Array()
+	for k: int in mesh.get_polygon_count():
+		var middle: Vector3 = Vector3.ZERO
+		for i: int in mesh.get_polygon(k):
+			middle += corners[i]
+		middles.append(middle / mesh.get_polygon(k).size())
+	var start: int = -1
+	for k: int in middles.size():
+		if absf(middles[k].y) < FLOOR_BAND and (start < 0 or Vector2(middles[k].x, middles[k].z).distance_to(ARRIVAL)
+				< Vector2(middles[start].x, middles[start].z).distance_to(ARRIVAL)):
+			start = k
+	return start
 
 
 # The steps of a walker's straight line through an opening at `centre` facing `normal`, on the ground.

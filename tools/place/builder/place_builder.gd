@@ -39,6 +39,12 @@ const UNDRAWN_ABOVE: float = 1000.0
 ## The tolerance on an opening's unit normal and axes, and on their right angles (ADR-0001
 ## Decision 12).
 const AXIS_TOLERANCE: float = 1e-4
+## The kinds of opening (story 092, lead ruling 3): a passage is walked (a door, an arch, a gate),
+## a window is not. Sight and light pass both alike; only world measure's passage rule tells them
+## apart, and holds a passage alone to the passage's size.
+const OPENING_PASSAGE: StringName = &"passage"
+const OPENING_WINDOW: StringName = &"window"
+const OPENING_KINDS: Array[StringName] = [OPENING_PASSAGE, OPENING_WINDOW]
 ## The warp noise's fractal layers (the look test's unsteady hand, ported as it was signed off).
 ## The composition checks a script can ask for (story 040), as `compositions()` names them, and what
 ## the name of a twin that fails the bake starts with.
@@ -60,6 +66,7 @@ var _knobs: PlaceBuilderKnobs
 var _triangles: Array[BuilderTriangle] = []
 var _rooms: Array[RoomInfo] = []
 var _openings: Array[OpeningInfo] = []
+var _opening_kinds: Array[StringName] = []
 var _parts: Array[PlacePart] = []
 # Each part's poses as builder.pose recorded them: part id to pose name to the move in the place's
 # space (story 050).
@@ -193,10 +200,19 @@ func room(room_name: StringName, boxes: Array[AABB] = [], haze_colour: Color = C
 
 ## Declares an opening between rooms `room_a` and `room_b` (or a room and the open air), the
 ## rectangle `rect` with its normal into `room_a`; `door` is the placement id of the part that
-## closes it, or "". Refused: an undeclared room, or a normal and axes not unit and at right
-## angles within `AXIS_TOLERANCE`.
-func opening(room_a: StringName, room_b: StringName, rect: OpeningRect, door: String = "") -> void:
+## closes it, or ""; `kind` is `OPENING_PASSAGE` (the default: a door, an arch, a gate, walked) or
+## `OPENING_WINDOW` (sight and light pass, nobody walks it, so world measure does not hold it to
+## the passage's size; story 092). Refused: an undeclared room, a normal and axes not unit and at
+## right angles within `AXIS_TOLERANCE`, a kind not in `OPENING_KINDS`, or a window with a door.
+func opening(room_a: StringName, room_b: StringName, rect: OpeningRect, door: String = "",
+		kind: StringName = OPENING_PASSAGE) -> void:
 	_begin(&"opening")
+	if not OPENING_KINDS.has(kind):
+		_refuse("kind '%s' is not one of %s" % [kind, OPENING_KINDS])
+		return
+	if kind == OPENING_WINDOW and not door.is_empty():
+		_refuse("a window takes no door, and '%s' is given" % door)
+		return
 	var index_a: int = _room_index(room_a)
 	var index_b: int = _room_index(room_b)
 	if index_a < 0 or index_b < 0:
@@ -231,6 +247,7 @@ func opening(room_a: StringName, room_b: StringName, rect: OpeningRect, door: St
 	info.half_v = rect.half_v
 	info.door = door
 	_openings.append(info)
+	_opening_kinds.append(kind)
 
 
 ## Makes `kind` the ground kind of every triangle built after it. Refused: a kind not in the
@@ -1713,6 +1730,12 @@ func rooms() -> Array[RoomInfo]:
 ## Returns the declared openings.
 func openings() -> Array[OpeningInfo]:
 	return _openings
+
+
+## Returns the kind of declared opening `index` (its place in `openings()`): `OPENING_PASSAGE` or
+## `OPENING_WINDOW`; `OPENING_PASSAGE` for an index that is no opening's.
+func opening_kind(index: int) -> StringName:
+	return _opening_kinds[index] if index >= 0 and index < _opening_kinds.size() else OPENING_PASSAGE
 
 
 ## Returns the declared parts; a triangle's `part` indexes this list.

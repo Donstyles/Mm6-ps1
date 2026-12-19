@@ -31,7 +31,7 @@
 		"sill_reach": 0.1,
 		"pier_min": 0.6
 	},
-	"door": {"width": 1.0, "height": 2.1, "thick": 0.07, "recess": 0.18, "gap": 0.02, "clear": 0.08},
+	"door": {"width": 1.0, "height": 2.3, "thick": 0.07, "recess": 0.18, "gap": 0.02, "clear": 0.08},
 	"window": {"width": 0.6, "sill": 1.0, "head": 1.7, "thick": 0.05, "recess": 0.15},
 	"roof": {
 		"rafter_width": 0.12,

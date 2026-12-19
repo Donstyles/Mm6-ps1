@@ -1,13 +1,13 @@
 # Story 092: A kit house's door is walked on baked navigation, and its windows are not measured as passages
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation (`tools/place/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started
+> **Last Updated**: 2026-12-19
 
 ## Context
 
@@ -19,10 +19,10 @@ Found by story 048 (closing rulings 14 and 15). In `ruin_proving`, a walker's li
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the kept enterable house of `ruin_proving` baked, **THEN** the `small` navigation class has a path from the court to a point inside the house, and the walker's line through the door is on reached navigation for every step.
-- [ ] **GIVEN** an enterable kit house with windows, **THEN** it bakes: a window is declared so that sight and light pass and world measure does not hold it to the passage size.
-- [ ] **GIVEN** a declared passage (a door or an arch) narrower or lower than the passage rule, **THEN** world measure still fails it by name.
-- [ ] **GIVEN** every existing place, **THEN** it bakes as before and every existing test passes unchanged.
+- [x] **GIVEN** the kept enterable house of `ruin_proving` baked, **THEN** the `small` navigation class has a path from the court to a point inside the house, and the walker's line through the door is on reached navigation for every step.
+- [x] **GIVEN** an enterable kit house with windows, **THEN** it bakes: a window is declared so that sight and light pass and world measure does not hold it to the passage size.
+- [x] **GIVEN** a declared passage (a door or an arch) narrower or lower than the passage rule, **THEN** world measure still fails it by name.
+- [x] **GIVEN** every existing place, **THEN** it bakes as before and every existing test passes unchanged.
 
 ---
 
@@ -34,3 +34,15 @@ Found by story 048 (closing rulings 14 and 15). In `ruin_proving`, a walker's li
 4. **`ruin_proving`'s kept house gets its windows back** (`windowless` off) once ruling 3 lands; the `windowless` param stays for ruins.
 5. **Tests:** `ruin_proving_bake_test.gd` gains the whole door crossing and the path inside; a unit test for ruling 3 and for criterion 3. Each seen failing once.
 6. **Evidence:** one retained 960x540 frame from inside the kept house looking out through the door and a window, in `production/qa/evidence/place-pipeline-story-092-house-door/`.
+
+## Lead rulings (2026-12-19, at closing)
+
+7. **Accepted.** The cause was two things: the 2.1 m door left 1.875 m clear after navigation's cells, under the small class's 2.0 m; and the open leaf stood in the opening, cutting 1.0 m to 0.91 m. The head is now 2.3 m (the scale-giver table's) and the open leaf stands beside the opening on the inner face. The door is walked 13 of 13 across 63 builds. 4579 tests pass.
+8. **Criterion 4 is amended:** every kit house and tower door lays different bytes, 0.2 m taller, as ruling 2 allowed. One existing check moved: the roof-hole band in `kit_weathering_test.gd` now starts at the higher of `wall_height - 0.5` and the door's height, since the taller leaf's top fell inside it. Ceilings, rafters and boards are still caught.
+9. **The width stays 1.0 m and the corridor is one navigation cell wide.** That is thin. Owed before a place leans on creatures entering houses: the table's 1.2 m door, which needs a 4.1 m small front, which in turn trips a false "open edges" crack between two seeded birch bark marks (0.0113 m apart). Settle the birch marks first.
+10. **Windows are their own kind of opening** in the builder only; the manifest is unchanged. Tower loopholes are still declared as passages: a follow-up, and one of the four reasons the full tower fails `terrain_proving`.
+11. **Look follow-ups for story 066:** the house interior is flat dark grey with a black floor and no stonework; the frame shows the leaf only edge-on.
+
+## Test Evidence
+
+**Status**: [x] Done 2026-12-19. `place_opening_kind_test.gd` (8), `ruin_proving_bake_test.gd` (4); one frame in `production/qa/evidence/place-pipeline-story-092-house-door/`.

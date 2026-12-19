@@ -11,6 +11,13 @@
 ## `<piece_name>/house` and its walls' names, so two houses of one size share a footprint and differ
 ## in detail. Every figure is `place_kit_house_knobs.json`'s (`PlaceKitHouseKnobs`).
 ##
+## The door's head is the scale-giver table's (`place_scale_givers.json`, 2.3 m; story 092), and an
+## enterable house's open leaf stands beside its opening, on the wall's inner face, so the smallest
+## navigation class walks the door: at the 2.1 m head it had, the room under the lintel, snapped to
+## navigation's cells, fell under the class's height, and the leaf standing in the opening left the
+## 1.0 m between the jambs no width for the class's radius. The width stays 1.0 m, not the table's
+## 1.2 m: the small house's 4.0 m front cannot hold a 1.2 m door, a pier and its window.
+##
 ## Not enterable (the default; which houses are enterable is a design call, story 047): no room;
 ## every face is laid in the room current (the open air); the walls lay their outer faces only, and
 ## the door and windows are blind recesses closed by a door leaf and shutters.
@@ -20,15 +27,16 @@
 ## faces in it up to the ceiling; the floor, the ceiling's underside and the door leaf (open, standing
 ## into the room) are laid in it; everything else is laid in the room current. The door and windows
 ## go through, and each is declared as an opening from the room current (in front) to the house,
-## the door's first. Its room is a box on the place's axes, so an enterable house faces along x or z.
+## the door's first and a passage, the windows' as windows. Its room is a box on the place's axes,
+## so an enterable house faces along x or z.
 ##
 ## Its budget is its size's row of `place_kit_budgets.json` (`small_house`, `medium_house`,
 ## `large_house`), counting every triangle it lays, walls and roof included.
 ##
-## `params["windowless"]` true (story 048) lays the house with its door and no window. Every opening
-## of an enterable house is declared between two rooms, and the bake's world measure holds every
-## declared opening to a passage's size, which a window is not; a place that bakes an enterable
-## house asks for this until that is settled.
+## `params["windowless"]` true (story 048) lays the house with its door and no window, for a ruin
+## that wants none. An enterable house bakes with its windows (story 092): the door is declared a
+## passage and each window a window (`PlaceBuilder.OPENING_WINDOW`), so sight and light pass
+## both and the bake's world measure holds the door alone to a passage's size.
 ##
 ## A growth state (story 048, lead rulings 5 and 6): `params["state"]` is `kept` (the default, the
 ## house above, triangle for triangle), `yielding` or `swallowed`, laid by the figures of
@@ -325,7 +333,8 @@ func _build(builder: PlaceBuilder, frame: Transform3D, params: Dictionary, detai
 				_all.append(rects[i])
 	if roomed:
 		for rect: OpeningRect in _all:
-			builder.opening(outside, _room, rect)
+			builder.opening(outside, _room, rect, "",
+					PlaceBuilder.OPENING_PASSAGE if rect == _door else PlaceBuilder.OPENING_WINDOW)
 	if enterable:
 		made += _floor_and_ceiling(builder, shader, frame, hw - t, hd - t, height, ceiling, outside)
 	if swallowed:
@@ -466,8 +475,8 @@ func _plan(wall: Dictionary, enterable: bool, draws: PlaceKitDraws) -> Array[Dic
 
 
 # The door leaf or shutter of `opening` in the wall framed by `wall_frame`: shut at the back of a
-# blind recess; for an enterable house, the door leaf stands open into the room, and windows have
-# none.
+# blind recess; for an enterable house, the door leaf stands open into the room beside the opening
+# (on its low-x side, clear of the way through), and windows have none.
 func _leaf(builder: PlaceBuilder, shader: StringName, wall_frame: Transform3D, opening: Dictionary, t: float,
 		enterable: bool, is_door: bool, outside: StringName) -> int:
 	if enterable and not is_door:
@@ -487,9 +496,11 @@ func _leaf(builder: PlaceBuilder, shader: StringName, wall_frame: Transform3D, o
 		var inner: float = -t * 0.5 - clear
 		if _room != &"":
 			builder.room(_room)
+		# Hung on the wall's inner face, the open leaf stands beside the opening, not in it: the whole
+		# width between the jambs is the walker's (story 092).
 		made = PlaceKitIron.block(builder, shader, wall_frame,
-				Vector3(a + gap, _knobs.figure(&"roof", &"floor_lift") + clear, inner - (b - a - 2.0 * gap)),
-				Vector3(a + gap + leaf, top - gap, inner), PlaceKitRubbleWall.WHOLE)
+				Vector3(a - gap - leaf, _knobs.figure(&"roof", &"floor_lift") + clear, inner - (b - a - 2.0 * gap)),
+				Vector3(a - gap, top - gap, inner), PlaceKitRubbleWall.WHOLE)
 		builder.room(outside)
 	else:
 		var back: float = t * 0.5 - float(opening["recess"]) + 0.005

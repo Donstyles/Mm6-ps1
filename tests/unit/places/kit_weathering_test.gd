@@ -317,7 +317,7 @@ func test_a_swallowed_house_keeps_its_openings_breaks_its_roof_and_side_walls_an
 					continue
 				var middle: Vector3 = (tri.a + tri.b + tri.c) / 3.0
 				if middle.z > hole.x + 0.1 and middle.z < hole.y - 0.1 and absf(middle.x) < hw - float(row["thick"]) - 0.1 \
-						and middle.y > float(row["wall_height"]) - 0.5:
+						and middle.y > maxf(float(row["wall_height"]) - 0.5, _house_knobs().figure(&"door", &"height")):
 					over_hole = maxf(over_hole, maxf(tri.a.y, maxf(tri.b.y, tri.c.y)))
 				if middle.z > hole.x + 0.1 and middle.z < hole.y - 0.1 and absf(middle.x) > hw - float(row["thick"]) and absf(middle.x) < hw + 0.2:
 					side_top_in_hole = maxf(side_top_in_hole, maxf(tri.a.y, maxf(tri.b.y, tri.c.y)))

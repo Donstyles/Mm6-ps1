@@ -30,6 +30,8 @@
 ## - **Passages.** Until the layout's marks say which passages are the party's (place pipeline story
 ##   019), every opening between rooms: the clear width at three heights and the clear height
 ##   above the ground under its middle, in its own plane, against `passage_width` by `passage_height`.
+##   An opening declared a window (`PlaceBuilder.OPENING_WINDOW`, place pipeline story 092) is no
+##   passage and is not measured; a door, an arch or a gate is, whatever stands beside it.
 ## - **Risers.** Standing ground the party does not reach, higher than ground it does reach by
 ##   more than `step_height` and at most `riser_top`, within two body radii and one sample step
 ##   across, the way between clear, where that ground holds a disc `riser_hold_widths` body widths
@@ -441,6 +443,8 @@ func _passages(builder: PlaceBuilder, state: PhysicsDirectSpaceState3D, mask: in
 	var rooms: Array[RoomInfo] = builder.rooms()
 	for o: int in openings.size():
 		var opening: OpeningInfo = openings[o]
+		if builder.opening_kind(o) == PlaceBuilder.OPENING_WINDOW:
+			continue
 		var up_u: bool = absf(opening.axis_u.y) >= absf(opening.axis_v.y)
 		var half_up: float = opening.half_u if up_u else opening.half_v
 		var across: Vector3 = opening.axis_v if up_u else opening.axis_u

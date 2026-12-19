@@ -2,7 +2,8 @@
 ## with no lore. It exists so the kit's growth states are proved on real bake output: 32 by 26 m of
 ## flat ground in one cell; side by side along its north, one ashlar wall in each state (kept,
 ## yielding, swallowed), the swallowed one with an arch; and to its south a kept and a swallowed
-## small house, each enterable by its door, the swallowed one with a birch through its roof. Its
+## small house, each enterable by its door, the kept one with its window (story 092), the swallowed
+## one windowless with a birch through its roof. Its
 ## look is judged only as evidence of the kit. It declares itself `test_only`, so the player-facing catalogue never offers it.
 ##
 ## Its walls are marks in `assets/places/ruin_proving/layout.tscn` with their settings as metadata:
@@ -92,11 +93,12 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 		var house: PlaceKitHouse = PlaceKitHouse.new(house_knobs, budgets)
 		house.set_weathering(weather)
 		var front: Vector3 = row.transform.basis.z.normalized()
+		# The kept house has its windows (story 092: a window is declared a window, so world measure
+		# holds the door alone to a passage's size); the ruin stays windowless, as story 048 laid it.
 		var params: Dictionary = {"size": str(row.meta.get("size", "")), "enterable": true, "roof": "slab",
-				"state": str(row.meta[HOUSE]), "windowless": true}
+				"state": str(row.meta[HOUSE]), "windowless": str(row.meta[HOUSE]) != String(PlaceKitPiece.KEPT)}
 		if row.meta.has("tree"):
 			params["tree"] = str(row.meta["tree"])
-		# Windowless: the bake's world measure holds every declared opening to a passage's size.
 		if house.build(builder, Transform3D(Basis(Vector3.UP.cross(front), Vector3.UP, front), at), params,
 				PlaceKitPiece.Detail.NEAR, row.name) > 0:
 			houses[row.name] = house

@@ -8,7 +8,7 @@
 	"crate": {"edge": 0.8},
 	"shrine": {"niche_width": 0.9, "niche_height": 1.4},
 	"notes": {
-		"door": "The table's door, 1.2 by 2.3 m, is the kingdom's figure for new work. The house kit's wall opening is 1.0 by 2.1 m and the mechanism door's is about 1.24 by 2.15 m outside; neither is the table's. The house and mechanism kits predate the table, and moving them to it is a follow-up that will change gate_court's signed stills (story 036 lead ruling 11).",
+		"door": "The table's door, 1.2 by 2.3 m, is the kingdom's figure for new work. The house kit's wall opening is 1.0 by 2.3 m: its head is the table's since place pipeline story 092 (it was 2.1 m, under which the small navigation class, 2.0 m high on 0.125 m cells, could not pass), and a test holds the two heights equal; its width is not the table's, because the small house's 4.0 m front cannot hold a 1.2 m door, a pier and a window, and widening that house is a follow-up. The mechanism door's is about 1.24 by 2.15 m outside and is not the table's: the mechanism kit predates the table, and moving it is a follow-up that will change gate_court's signed stills (story 036 lead ruling 11).",
 		"stair": "The table's 0.32 m tread is the indoor stair. The stair kit's 0.5 m going is the walked going of a broad outdoor stair (place_kit_stair_knobs.json); the difference is deliberate (story 036 lead ruling 2)."
 	}
 }
