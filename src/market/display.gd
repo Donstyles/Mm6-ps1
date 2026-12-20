@@ -142,7 +142,10 @@ func _draw() -> void:
 	elif target!=game.MERCHANT:
 		goal = "Light the three watchfires"
 	var district: String = "The Last Watch"
-	if game.on_mill_road():
+	if game.player.position.z<9.:
+		district = "Amber Glen"
+		goal = "Blessing of the birches" if game.rite.company.blessed else "Follow the lamps to shelter"
+	elif game.on_mill_road():
 		district = "Rillbank"
 		goal = ["Cross the wall and open the sluice","Turn the winch beside the mill","North gate open"][game.rite.mill]
 	_ink(Vector2(33,38),district,21,GOLD,FACE,0.)
@@ -152,7 +155,8 @@ func _draw() -> void:
 			var p: Vector2 = Vector2(41+i*24,84)
 			_diamond(p,9.,EDGE,false)
 			_diamond(p,6.,GOLD if game.rite.lit(i) else INK)
-	_compass(target)
+	if game.player.position.z>=9.:
+		_compass(target)
 	if not game.touch:
 		_ink(Vector2(width-31,39),"Menu   "+("START" if game.pad else "Esc"),15,DIM,body,1.)
 	_purse()
@@ -202,7 +206,9 @@ func _compass(target: int) -> void:
 func _aim() -> void:
 	var action: String = ""
 	var target: int = game.current
-	if target>=game.SLUICE:
+	if target==game.SHRINE:
+		action = "Rest at the spring"
+	elif target>=game.SLUICE:
 		action = ["Open sluice" if game.rite.mill==0 else "Inspect sluice","Turn winch" if game.rite.mill<2 else "Inspect winch","Read sign","Inspect gate"][target-game.SLUICE]
 	elif target>=game.CHEST:
 		action = "Open chest"
@@ -503,7 +509,7 @@ func _formation() -> void:
 		_crest(r.position+Vector2(29,40),job,color)
 		_ink(r.position+Vector2(58,46),job.capitalize(),15,IVORY,body,0.)
 	var entry: Dictionary = party.catalogue[pick]
-	_ink(centre+Vector2(-92,107),"%d health    ·    %d mana" % [entry.hp,entry.mp],18,GOLD,body,0.)
+	_ink(centre+Vector2(-92,107),"%d health    ·    %d mana" % [entry.hp,party.max_mana[game.editing]],18,GOLD,body,0.)
 	_ink(centre+Vector2(-92,135),entry.role,16,IVORY,body,0.)
 	var cost: String = "   (%d mana)" % entry.skill.cost if entry.skill.cost>0 else ""
 	_ink(centre+Vector2(-92,164),"Attack   "+entry.attack.act+"       Skill   "+entry.skill.act+cost,16,ICE,body,0.)

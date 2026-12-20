@@ -63,6 +63,7 @@ func _initialize() -> void:
 		await _walk(point)
 	await _gate_approach()
 	await _walk(Vector2(100.4,51))
+	await _glen_route()
 	game._pause()
 	game._reset_request()
 	_expect(game.rite.dawn,"restart asks first")
@@ -70,6 +71,7 @@ func _initialize() -> void:
 	_expect(not game.rite.entrusted and game.rite.fires==0,"reset clears quest")
 	_expect(game.rite.company.bag.coins==0,"reset clears coins")
 	_expect(game.rite.mill==0 and game.mill.gate.position.y<38. and not game.mill.fall.visible,"reset shuts the north gate")
+	_expect(not game.rite.company.blessed and not game.glen.flame.visible,"restart clears blessing")
 	await _walk(Vector2(95.2,113.8))
 	_face(game.ward.chests[0].latch)
 	game._use()
@@ -282,6 +284,14 @@ func _check_saves() -> void:
 	data.save(path)
 	_expect(old.restore(path) and old.mill==1,"running mill before winch survives reload")
 	data.erase_section_key("ward","mill")
+	data.set_value("ward","at_shrine",true)
+	data.save(path)
+	_expect(not old.restore(path),"unknown shrine cannot be a spawn")
+	data.set_value("ward","blessed","yes")
+	data.save(path)
+	_expect(not old.restore(path),"invalid blessing type rejected")
+	data.erase_section_key("ward","at_shrine")
+	data.erase_section_key("ward","blessed")
 	data.set_value("ward","fires",7)
 	data.set_value("ward","dawn",true)
 	data.set_value("ward","underground",true)
@@ -375,3 +385,36 @@ func _mill_route() -> void:
 	_expect(game.rite.mill==2 and game.rite.company.bag.coins==purse+14 and game.rite.company.bag.counts.brooch==1,"winch pays once")
 	for point: Vector2 in [Vector2(100,39),Vector2(100,46),Vector2(100,51),Vector2(100,58)]:
 		await _walk(point)
+
+func _glen_route() -> void:
+	for point: Vector2 in [Vector2(100,43),Vector2(100,36),Vector2(98,29),Vector2(94,25),Vector2(93,20)]:
+		await _walk(point)
+	for z: int in [12,6,-3,-12,-21,-29,-38,-42]:
+		await _walk(Vector2(93,z))
+	var company: RefCounted = game.rite.company
+	var base: int = company.max_mana[0]
+	company.health[1] = 0
+	company.mana[2] = 0
+	game.rite.health = 1
+	_face(game.glen.focus)
+	game._use()
+	game._use()
+	_expect(company.blessed and company.max_mana[0]==base+8 and game.glen.flame.visible,"spring blessing applies once")
+	_expect(company.health==company.maximum and company.mana==company.max_mana and game.rite.health==3,"rest revives and replenishes")
+	await _drop()
+	await _load()
+	_expect(game.player.position.distance_to(game.glen.focus)<3. and game.rite.company.max_mana[0]==base+8,"reload at spring with blessing")
+	for z: int in [-35,-27,-18,-9,0,9,18]:
+		await _walk(Vector2(93,z))
+	game._recover()
+	_expect(game.player.position.distance_to(game.glen.focus)<3.,"surface defeat returns to last shrine")
+	game._pause()
+	game._return_request()
+	await _drop()
+	await _load()
+	_expect(game.player.position.z>90 and game.rite.company.blessed,"return to town preserves blessing and changes spawn")
+	game._descend()
+	_expect(game.draft.max_mana[0]==base+8,"formation inherits blessing")
+	game._use()
+	_expect(game.below() and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
+	game._surface()

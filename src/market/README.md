@@ -1,6 +1,6 @@
 # The Folded Kingdom • Lantern Ward
 
-It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. You return to the market on launch.
+It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring or Cistern lift.
 
 ## Play
 
@@ -58,3 +58,9 @@ Each hero can wear one accessory after the party forms. A mantle absorbs damage,
 Follow the uphill street beyond the bell. You can make this detour in darkness or after dawn. At the signpost, take the timber walk on your left. Pull the blue lever on the wall to send water down the flume. Descend to the valley and turn right at the foot of the ramp. Work the second lever beside the wheel to raise the north gate and collect a sapphire pin and fourteen coins.
 
 The gate stays open in both directions. Return uphill through the arch to reach the temple. The sluice and gate each save independently. Restart watch closes both.
+
+## Amber Glen
+
+From the foot of the timber walk, head downhill between the trees. Cross the ravine under two rows of brass bells. The birches on the far bank shelter a spring beneath a tiled roof.
+
+Use the spring to restore the party and save there. The first rest grants eight extra maximum mana to each hero, including heroes you choose later. A surface defeat returns you to the spring. Going back to market and saving moves your next load back to town. The Cistern keeps its own lift checkpoint.

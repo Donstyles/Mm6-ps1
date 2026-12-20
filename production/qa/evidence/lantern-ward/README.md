@@ -39,3 +39,19 @@ Open the sluice at the crest and follow the flume downhill. At the foot of the w
 ![Working waterwheel and the second lever](wheel.jpg)
 
 Pull the lever twice. The gate rises and the party receives one pin and fourteen coins in total. Walk uphill through the gate, reload and walk back down through it. Restart watch should close it and empty the satchel.
+
+## Amber Glen
+
+![Bell bridge seen from the lower road](span.jpg)
+
+At the bottom of the mill ramp, keep walking downhill. Listen for the bell theme on the approach. Check for an unobstructed view along the bridge and a waterfall on your left.
+
+![Crossing from the ravine to the grove](cross.jpg)
+
+Rest at the spring twice and check that all four heroes still receive only eight additional mana apiece. Close and reopen the game. The watch should resume beside the lit spring. The pause menu can still return the party to the market.
+
+![Resting at the spring](rest.jpg)
+
+Create a party after resting and check the increased mana in formation and in the Cistern. Restarting the watch clears the blessing.
+
+![The lit shrine after dawn](autumn.jpg)

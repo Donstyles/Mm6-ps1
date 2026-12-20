@@ -63,3 +63,14 @@ if __name__ == "__main__":
     save("chain", lift * (.26*noise(t, 89) + np.exp(-chain*7) *
          (.49*noise(t, 4) + np.sin(3311*t) + .5*np.sin(5168*t))) +
          (thud>0)*np.exp(-thud*14)*(2*noise(t, 23)+2*np.sin(396*t)))
+
+    # The seven bells on a crossing share a pentatonic tuning.
+    rng = np.random.default_rng(744)
+    t = np.arange(24 * RATE) / RATE
+    glen = noise(t, 19) * .075 + noise(t, 188) * .15
+    for start, pitch in [(0, 587), (.7, 880), (2, 988), (4.6, 1175), (9, 784),
+                         (10, 659), (10.4, 587), (16, 440), (18, 587), (19, 784)]:
+        note = bell(t, pitch) * (1 - np.exp(-t * 74))
+        glen += np.roll(note, round(start * RATE)) * .34
+        glen += np.roll(note, round((start+.32) * RATE)) * .11
+    save("glen", glen)

@@ -9,6 +9,9 @@ const SLUICE: int = 8
 const WINCH: int = 9
 const SIGN: int = 10
 const GATE: int = 11
+const SHRINE: int = 12
+const Glen = preload("res://src/market/birch.gd")
+var glen: Glen
 const Mill = preload("res://src/market/mill.gd")
 var mill: Mill
 const Vault = preload("res://src/market/vault.gd")
@@ -54,6 +57,7 @@ var pad: bool = false
 var held: Array[bool] = [false,false]
 var active: bool = false
 var race: AudioStreamPlayer
+var bells: AudioStreamPlayer
 var hearth: AudioStreamPlayer
 var sounds: Dictionary = {}
 var muted: bool = false
@@ -90,6 +94,7 @@ func _ready() -> void:
 	ward = Ward.new(self)
 	ward.build(town,eye)
 	mill = Mill.new(self,ward)
+	glen = Glen.new(self,ward)
 	lantern = Lantern.new(eye,ward._material)
 	shade = Shade.new(self,ward.goals[2],ward._material)
 	hud = Display.new()
@@ -98,13 +103,14 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.restore()
+	glen.flame.visible = rite.company.blessed
 	mill.apply(rite.mill,true)
 	ward.sync_chests(rite.company.bag.claimed,true)
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -119,9 +125,12 @@ func _start() -> void:
 	_show(Mode.PLAY)
 	_sound("night",-19.,true)
 	race = _sound("race",-80.,true)
+	bells = _sound("glen",-80.,true)
 	hearth = _sound("hearth",-26.,true)
 	if rite.underground:
 		_descend()
+	elif rite.at_shrine:
+		_recover()
 	elif rite.entrusted:
 		_tell("Dawn over the Fold" if rite.dawn else "The watch resumes")
 
@@ -145,6 +154,30 @@ func _home() -> void:
 	eye.position.y = 1.61
 	eye.rotation = Vector3(.087,0,0)
 
+func _recover() -> void:
+	_home()
+	if rite.company.blessed:
+		player.position = glen.shrine+Vector3(0,.27,2.)
+		rite.at_shrine = true
+		rite.company.rest()
+		rite.health = 3
+		_tell("You wake beneath the birches.")
+	else:
+		_tell("Sable pulled you from the dark. Your fires still burn.")
+
+func _rest() -> void:
+	var first: bool = not rite.company.blessed
+	rite.company.blessed = true
+	rite.company.rebuild()
+	rite.health = 3
+	rite.at_shrine = true
+	glen.flame.visible = true
+	cooldown = 0.
+	shade.reset()
+	_sound("matins" if first else "chime",-11.)
+	_tell("Blessing of the birches   ·   +8 maximum mana for each hero" if first else "Rested   ·   Health and mana restored",4.)
+	_save()
+
 func _sound(key: String, volume: float, loop: bool = false) -> AudioStreamPlayer:
 	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
 	var clip: AudioStreamOggVorbis = sounds[key]
@@ -167,6 +200,8 @@ func below() -> bool:
 func _descend() -> void:
 	if not rite.formed:
 		draft = Rite.Company.new()
+		draft.blessed = rite.company.blessed
+		draft.rebuild()
 		editing = 0
 		_show(Mode.FORM)
 		hud.prepare_name()
@@ -190,6 +225,8 @@ func _surface() -> void:
 func _save() -> bool:
 	ward.sync_chests(rite.company.bag.claimed)
 	rite.underground = below()
+	if below() or player.position.z>8.:
+		rite.at_shrine = false
 	if below():
 		rite.seals = vault.seals
 		rite.completed = vault.finished
@@ -433,6 +470,7 @@ func _return_request() -> void:
 		_surface()
 	elif panel==Mode.PAUSED:
 		_home()
+		_save()
 		_show(Mode.PLAY)
 
 func _reset_request() -> void:
@@ -487,6 +525,7 @@ func _use() -> void:
 				vault.entered = false
 			rite = Rite.new()
 			mill.apply(0,true)
+			glen.flame.visible = false
 			day = 0.
 			cooldown = 0.
 			time = 0.
@@ -512,7 +551,9 @@ func _use() -> void:
 			_act()
 		return
 	current = _target()
-	if current>=SLUICE:
+	if current==SHRINE:
+		_rest()
+	elif current>=SLUICE:
 		_work_mill()
 	elif current>=CHEST:
 		var chest: RefCounted = ward.chests[current-CHEST]
@@ -568,6 +609,7 @@ func _target() -> int:
 	for chest: RefCounted in ward.chests:
 		points.append(chest.latch)
 	points.append_array(mill.goals)
+	points.append(glen.focus)
 	var best: float = .46
 	var result: int = TARGET_NONE
 	for i: int in points.size():
@@ -688,10 +730,12 @@ func _physics_process(delta: float) -> void:
 			vault.tick(self,delta)
 			lantern.holder.visible = false
 			race.volume_db = -80.
+			bells.volume_db = -80.
 			hearth.volume_db = -48.
 			hud.queue_redraw()
 			return
 		mill.tick(delta)
+		bells.volume_db = lerpf(-80.,-14.,1.-smoothstep(4.,27.,player.position.z))
 		var distance: float = eye.global_position.distance_to(mill.wheel.global_position)
 		var gain: float = mill.speed * clampf(1.-distance/32.,0.,1.)
 		race.volume_db = linear_to_db(maxf(.0001,gain*gain*.49))
@@ -703,8 +747,8 @@ func _physics_process(delta: float) -> void:
 			_sound("wail",-8.)
 			if rite.wounded():
 				shade.reset()
-				_home()
-				_tell("Sable pulled you from the dark. Your fires still burn.")
+				_recover()
+				_save()
 			else:
 				_tell("A shade strikes!  Repel it with your light.",1.5)
 	if below():
@@ -730,8 +774,9 @@ func _walk(move: Vector2, delta: float) -> void:
 	player.move_and_slide()
 	if below() and player.position.y<6.:
 		vault.arrive(self)
-	elif player.position.y < -2.:
-		_home()
+	elif not below() and (player.position.y < -2. or (player.position.z<2. and player.position.y<11.)):
+		_recover()
+		_save()
 	var moved: float = player.get_position_delta().length() if player.is_on_floor() and move.length()>.01 else 0.
 	steps += moved
 	bob += moved*3.1

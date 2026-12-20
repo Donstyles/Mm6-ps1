@@ -28,6 +28,8 @@ func _initialize() -> void:
 			var arrays: Array = child.mesh.surface_get_arrays(0)
 			for index: int in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3, Mesh.ARRAY_TANGENT]:
 				arrays[index] = null
+			if child.get_aabb().position.z<1. and child.transform==Transform3D.IDENTITY:
+				arrays[Mesh.ARRAY_VERTEX] = open_crossing(arrays[Mesh.ARRAY_VERTEX])
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			instance.mesh = mesh
 			body.add_child(instance)
@@ -35,7 +37,9 @@ func _initialize() -> void:
 		for chunk: CellChunk in cell.chunks:
 			var shape: CollisionShape3D = CollisionShape3D.new()
 			var source: ConcavePolygonShape3D = load(folder.path_join(chunk.path.get_file()))
-			shape.shape = source.duplicate()
+			var surface: ConcavePolygonShape3D = source.duplicate()
+			surface.set_faces(open_crossing(source.get_faces()))
+			shape.shape = surface
 			body.add_child(shape)
 			shape.owner = town
 		src.free()
@@ -46,3 +50,12 @@ func _initialize() -> void:
 	print("Market scene: ", error_string(result), " (", manifest.cells.size(), " cells)")
 	town.free()
 	quit(0 if result == OK else 1)
+
+# Hill Town has a six-metre perimeter fence on the north edge. Sink its
+# crest under the bridge, identically in the rendered mesh and collision.
+func open_crossing(points: PackedVector3Array) -> PackedVector3Array:
+	for i: int in points.size():
+		var p: Vector3 = points[i]
+		if is_equal_approx(p.z,.95) and absf(p.x-93.)<=4. and p.y>25.:
+			points[i].y = 20.25
+	return points

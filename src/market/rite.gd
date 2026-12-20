@@ -10,6 +10,7 @@ const NAMES: Array[String] = ["Market Cross", "Temple Steps", "Old Burial Ground
 const ALL: int = 7
 var entrusted: bool = false
 var fires: int = 0
+var at_shrine: bool = false
 var mill: int = 0
 var seals: int = 0
 var completed: bool = false
@@ -76,6 +77,8 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","silver",silver)
 	data.set_value("ward","seals",seals)
 	data.set_value("ward","mill",mill)
+	data.set_value("ward","blessed",company.blessed)
+	data.set_value("ward","at_shrine",at_shrine)
 	data.set_value("ward","completed",completed)
 	data.set_value("ward","underground",underground)
 	if formed:
@@ -114,7 +117,13 @@ func restore(path: String = SAVE) -> bool:
 	var north: Variant = data.get_value("ward","mill",0)
 	if not north is int or north<0 or north>2:
 		return false
+	var blessed: Variant = data.get_value("ward","blessed",false)
+	var glen: Variant = data.get_value("ward","at_shrine",false)
+	if not (blessed is bool and glen is bool) or (glen and (not blessed or below)):
+		return false
 	var restored: Company = Company.new()
+	restored.blessed = blessed
+	restored.rebuild()
 	var chosen: bool = data.has_section("party")
 	if chosen:
 		if not done or not restored.configure(data.get_value("party","names",[]),data.get_value("party","jobs",[])):
@@ -132,6 +141,7 @@ func restore(path: String = SAVE) -> bool:
 				restored.bag.grant(Goods.KEEPERS[i])
 	if (north==2)!=("mill" in restored.bag.claimed):
 		return false
+	at_shrine = glen
 	mill = north
 	company = restored
 	formed = chosen or below or marks!=0

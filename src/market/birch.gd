@@ -1,0 +1,221 @@
+## Amber Glen. The south approach meets Hill Town at the mill's lower road.
+extends "res://src/market/craft.gd"
+
+const Ward = preload("res://src/market/ward.gd")
+const GOLD: Color = Ward.GOLD
+const BARK: Color = Color("efe6ce")
+const EMBER: Color = Color("ffb657")
+const LAYOUT = preload("res://src/market/birch.tscn")
+var plan: Node3D
+var ward: Ward
+var shrine: Vector3
+var focus: Vector3
+var flame: Node3D
+var stream: ShaderMaterial = ShaderMaterial.new()
+
+func _init(parent: Node3D, town: Ward) -> void:
+	super(parent)
+	ward = town
+	plan = LAYOUT.instantiate()
+	parent.add_child(plan)
+	shrine = plan.get_node("Shrine").position
+	focus = shrine+Vector3.UP*1.52
+	var south: Vector3 = plan.get_node("Bridge").position
+	var north: Vector3 = plan.get_node("Landing").position
+	_ravine(south,north)
+	_crossing(south,north)
+	_grove(north)
+	_sanctum()
+	_undergrowth(north)
+	finish(plan,ward._material)
+	ward.finish(plan,ward._material)
+
+func _sheet(at: Vector3, size: Vector2, axis: Basis) -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var sheet: QuadMesh = QuadMesh.new()
+	sheet.size = size
+	mi.mesh = sheet
+	mi.material_override = stream
+	mi.transform = Transform3D(axis,at)
+	plan.add_child(mi)
+
+func _ravine(south: Vector3, north: Vector3) -> void:
+	stream.shader = preload("res://src/market/current.gdshader")
+	stream.set_shader_parameter("pattern",preload("res://src/market/art/earth.png"))
+	stream.set_shader_parameter("running",.68)
+	var falls: Vector3 = plan.get_node("Falls").position
+	var river: Vector3 = (south+north)*.5
+	river.y -= 12.
+	_sheet(river,Vector2(29,132),Basis(Vector3.UP,-PI/2)*Basis(Vector3.RIGHT,-PI/2))
+	for s: int in [-1,1]:
+		for i: int in range(-8,9):
+			var p: Vector3 = river+Vector3(i*5.,-12.,s*15.3)
+			place(p,rng.randf_range(-.3,.3))
+			var h: float = rng.randf_range(20.,22.) if absi(i)<2 else rng.randf_range(22.,32.)
+			turn(Vector3.ZERO,[0,6.,h*.7,4.7,h,3.8,h+.1,.01],"rock",Color("807b73"),7)
+			if absi(i)>=2:
+				ward._tree(p+Vector3.UP*h,rng.randf_range(6.,12.))
+	var height: float = falls.y-river.y
+	for i: int in range(-3,4):
+		place(Vector3(falls.x-4.,0,falls.z+i*3.2))
+		var h: float = falls.y+(rng.randf_range(1.,8.) if absi(i)>1 else -.4)
+		turn(Vector3.ZERO,[0,6.,h*.7,4.,h,3.6,h+.1,.01],"rock",Color("898381"),7)
+	for i: int in 5:
+		var p: Vector3 = falls+Vector3(.95+sin(i*1.7)*.22,-height*.5,(i-2)*1.21)
+		_sheet(p,Vector2(1.34,height),Basis(Vector3.UP,PI/2))
+
+	var state: int = rng.state
+	# Exposed rock covers the cut ends of the old hill boundary.
+	for side: int in [-1,1]:
+		for i: int in 8:
+			var p: Vector3 = Vector3(south.x+side*(5.6+i*3.1),0,.76)
+			place(p)
+			var h: float = rng.randf_range(26.9,30.2)
+			turn(Vector3.ZERO,[0.,4.,h-6.,3.2,h,2.,h+.18,.01],"rock",Color("8c7c75"),7)
+	rng.state = state
+
+func _lantern(p: Vector3) -> void:
+	ward.place(p)
+	ward._lamp(Vector3.ZERO)
+
+func _crossing(a: Vector3,b: Vector3) -> void:
+	var length: float = a.distance_to(b)
+	place((a+b)*.5)
+	box(Vector3.DOWN*.71,Vector3(4.6,1.36,length),"rubble_kept")
+	box(Vector3.DOWN*.08,Vector3(4.24,.16,length),"paving")
+	wall(Vector3.DOWN*.5,Vector3(4.6,1.,length))
+	for s: int in [-1,1]:
+		var edge: Vector3 = Vector3.RIGHT*s*2.08
+		wall(edge+Vector3.UP*.49,Vector3(.51,1.14,length))
+		box(edge+Vector3.UP*.32,Vector3(.46,.79,length),"rubble_kept")
+		box(edge+Vector3.UP*.76,Vector3(.54,.13,length),"dressed")
+		for i: int in 7:
+			var p: Vector3 = edge+Vector3.BACK*(i/6.-.5)*length
+			box(p+Vector3.UP*.4,Vector3(.73,1.6,.72),"dressed")
+			box(p+Vector3.UP*1.19,Vector3(.81,.14,.81),"timber")
+			_lantern(frame*(p+Vector3.UP*1.55))
+			if i%2==1:
+				box(p+Vector3.DOWN*7.,Vector3(1.42,14.,1.56),"rubble_kept")
+				for k: int in [-1,1]:
+					beam(p-Vector3.UP*4.,p+Vector3(0,-1.,k*3.),.88,"dressed")
+	for z: float in [-length*.5,length*.5]:
+		for s: int in [-1,1]:
+			var p: Vector3 = Vector3(s*2.06,0,z)
+			turn(p,[1.2,.37,4.65,.23,4.9,.45,5.08,.45,5.09,.01],"dressed",BARK,8)
+			for h: float in [1.4,4.44,4.78]:
+				turn(p,[h,.39,h+.1,.39],"flat",GOLD,8)
+			beam(p+Vector3.UP*4.32,Vector3(s*.86,5.,z),.19)
+		box(Vector3(0,5.21,z),Vector3(5.95,.36,.63),"timber")
+		for i: int in range(-3,4):
+			var p: Vector3 = Vector3(i*.43,5.,z)
+			var tip: Vector3 = p-Vector3.UP*(.88-absf(i)*.15)
+			beam(p,tip,.027,"flat",GOLD)
+			turn(tip,[-.14,.11,.08,.063,.12,.02],"flat",GOLD,8)
+			turn(tip,[-.18,.041,-.12,.041],"emit",EMBER,6)
+
+func _birch(p: Vector3,h: float) -> void:
+	place(p,rng.randf_range(0.,TAU))
+	var pale: Color = BARK*rng.randf_range(.85,1.12)
+	turn(Vector3.ZERO,[-.8,.4,.32,.27,h*.67,.15,h,.045],"flat",pale,7)
+	wall(Vector3.UP*1.5,Vector3(.39,4.,.39))
+	for i: int in 14:
+		var y: float = rng.randf_range(.4,h*.73)
+		var r: float = .29-y/h*.19
+		var point: Vector3 = Vector3(sin(i)*r,y,cos(i)*r)
+		box(point,Vector3(r*.94,.063,.045),"bark",Color("5b493d"),Basis(Vector3.UP,i))
+	for i: int in 11:
+		var angle: float = i*2.4
+		var arm: Vector3 = Vector3(sin(angle),0,cos(angle))
+		var root: Vector3 = Vector3.UP*h*(.3+i*.052)
+		var tip: Vector3 = root+arm*(2.5-i*.17)+Vector3.UP*1.96
+		beam(root,tip,.105,"flat",pale)
+		var dye: Color = Color(4.,rng.randf_range(.54,1.55),.18)
+		for j: int in 4:
+			var axis: Vector3 = Vector3(sin(angle+j),0,cos(angle+j))*1.41
+			var edge: Vector3 = axis.cross(Vector3.UP)*.96+Vector3.UP*(.35+j*.21)
+			quad(tip-axis-edge,tip+axis-edge,tip+axis+edge,tip-axis+edge,"leafmass",dye)
+
+func _grove(north: Vector3) -> void:
+	place(north)
+	box(Vector3(0,-2.,-22),Vector3(48,4,44),"grassground")
+	wall(Vector3(0,-2.,-22),Vector3(48,4,44))
+	for i: int in 17:
+		place(north+Vector3(.36*sin(i*.36),.008,-.53-i*1.01),.1*sin(i))
+		box(Vector3.ZERO,Vector3(rng.randf_range(2.4,3.1),.024,.94),"paving",Color("aa9583"))
+	for i: int in 42:
+		var s: int = -1 if i%2==0 else 1
+		var p: Vector3 = north+Vector3(s*rng.randf_range(4.5,21.),0,-1.7-i*.94)
+		_birch(p,rng.randf_range(7.,13.))
+		ward.place(Vector3.ZERO)
+		ward._grass(p,14)
+		if i%4<2:
+			_lantern(p+Vector3(-s*.5,1.9,0))
+	for i: int in 35:
+		var angle: float = TAU*i/35.
+		var dir: Vector3 = Vector3(sin(angle),0,cos(angle))
+		if dir.z>.74: continue
+		var p: Vector3 = north+Vector3(0,-6.,-22)+dir*24.
+		place(p)
+		var h: float = rng.randf_range(9.,17.)
+		turn(Vector3.ZERO,[-5.,7.,6.,5.,h,3.,h+.1,.01],"rock",Color("79716c"),7)
+		wall(Vector3.UP*5.,Vector3(7.5,12.,7.5))
+		_birch(p+Vector3.UP*h,rng.randf_range(8.,13.))
+
+func _sanctum() -> void:
+	place(shrine)
+	turn(Vector3.ZERO,[-.5,4.,.08,4.,.12,3.72,.13,.01],"dressed",BARK,16)
+	wall(Vector3.DOWN*.04,Vector3(5.6,.31,5.6))
+	for i: int in 8:
+		var angle: float = TAU*(i+.5)/8.
+		var p: Vector3 = Vector3(sin(angle),0,cos(angle))*3.22
+		turn(p,[0.,.42,.51,.42,.71,.24,4.25,.18,4.66,.47,4.8,.47],"timber",Color("bf6446"),8)
+		wall(p+Vector3.UP*2.,Vector3(.5,4.,.5))
+		for y: float in [.62,3.86,4.25]:
+			turn(p,[y,.295,y+.1,.295],"flat",GOLD,8)
+		beam(p+Vector3.UP*4.13,p*.33+Vector3.UP*5.6,.22)
+		_lantern(p*.81+Vector3.UP*3.84)
+	turn(Vector3.ZERO,[4.6,.01,4.74,4.61,4.92,4.61,5.52,2.38,7.23,.48],"roof_slab",BARK,8)
+	turn(Vector3.ZERO,[4.72,4.68,4.82,4.68],"flat",GOLD,8)
+	turn(Vector3.ZERO,[7.,.45,7.5,.62,8.,.23,9.,.01],"flat",GOLD,8)
+	turn(Vector3.ZERO,[.1,1.,.34,1.,.48,.61,1.,.41,1.2,.91,1.42,.96,1.43,.01],"dressed",BARK,12)
+	turn(Vector3.ZERO,[1.32,.975,1.39,.975],"flat",GOLD,12)
+	turn(Vector3.ZERO,[1.43,.84,1.46,.84,1.47,.01],"emit",Color("58d4c9"),12)
+	wall(Vector3.UP*.82,Vector3(1.66,1.5,1.66))
+	ward._light(shrine+Vector3.UP*2.5,19.)
+	flame = ward._effect(focus,.92,true)
+	flame.visible = false
+
+func _undergrowth(north: Vector3) -> void:
+	ward.place(Vector3.ZERO)
+	for i: int in 110:
+		var s: int = -1 if i%2==0 else 1
+		var p: Vector3 = north+Vector3(s*rng.randf_range(2.,11.),0,-rng.randf_range(1.,33.))
+		if p.distance_to(shrine)<4.3: continue
+		ward._grass(p,9)
+		place(p,rng.randf_range(0.,TAU))
+		if i%3==0:
+			var r: float = rng.randf_range(.27,.75)
+			turn(Vector3.ZERO,[-.3,r,.26*r,r,.74*r,.59*r,.85*r,.01],"rock",Color("ac987b"),7)
+		for j: int in 11:
+			var at: Vector3 = Vector3(rng.randf_range(-1.,1.),.026,rng.randf_range(-1.,1.))
+			var v: Vector3 = Vector3(sin(j),0,cos(j))*.116
+			var w: Vector3 = v.cross(Vector3.UP)*.53
+			quad(at-v,at-w,at+v,at+w,"flat",Color(.94,rng.randf_range(.14,.55),.042))
+	var drift: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	var leaves: MultiMesh = MultiMesh.new()
+	var leaf: QuadMesh = QuadMesh.new()
+	leaf.size = Vector2(.135,.21)
+	leaves.mesh = leaf
+	leaves.transform_format = MultiMesh.TRANSFORM_3D
+	leaves.use_custom_data = true
+	leaves.instance_count = 310
+	for i: int in leaves.instance_count:
+		var p: Vector3 = north+Vector3(rng.randf_range(-15.,15.),0,-rng.randf_range(.5,37.))
+		leaves.set_instance_transform(i,Transform3D(Basis.IDENTITY,p))
+		leaves.set_instance_custom_data(i,Color(rng.randf(),0,0))
+	drift.multimesh = leaves
+	drift.extra_cull_margin = 9.
+	var shader: ShaderMaterial = ShaderMaterial.new()
+	shader.shader = preload("res://src/market/leaves.gdshader")
+	drift.material_override = shader
+	plan.add_child(drift)

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[node name="AmberGlen" type="Node3D"]
+
+[node name="Bridge" type="Marker3D" parent="."]
+position = Vector3(93, 22.95, 8)
+
+[node name="Landing" type="Marker3D" parent="."]
+position = Vector3(93, 22.95, -26)
+
+[node name="Shrine" type="Marker3D" parent="."]
+position = Vector3(93, 22.95, -44)
+
+[node name="Falls" type="Marker3D" parent="."]
+position = Vector3(77, 36, -10)

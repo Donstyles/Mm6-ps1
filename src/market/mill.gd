@@ -127,7 +127,7 @@ func _landmarks() -> void:
 	# Mountain silhouettes beyond the edge of the baked hillside.
 	for i: int in 17:
 		var h: float = rng.randf_range(22.,54.)
-		place(Vector3(-35.+i*17.,2.,rng.randf_range(-60.,-30.)))
+		place(Vector3(-35.+i*17.,2.,rng.randf_range(-161.,-144.)))
 		turn(Vector3.ZERO,[0,49.,h*.46,28.,h*.8,10.,h,.1],"rock",Color("514955"),7)
 
 func _portcullis() -> void:

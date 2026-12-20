@@ -110,6 +110,15 @@ script_export_mode=2
                         archive.write(file, file.name)
 
 
+def walk(pack=None):
+    # Load the shipping PCK from outside the source tree to catch missing assets.
+    folder = pack.parent if pack else ROOT
+    options = ["--main-pack", str(pack)] if pack else []
+    with tempfile.TemporaryDirectory() as tmp:
+        godot(folder, *options, "--fixed-fps", "60", "-s", str(ROOT / "tests/market/walk.gd"),
+              env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bake", action="store_true", help="Force a fresh hill town bake")
@@ -125,11 +134,11 @@ def main():
     if args.test:
         godot(ROOT, "-s", "tests/market/company.gd")
         godot(ROOT, "-s", "tests/market/goods.gd")
-        with tempfile.TemporaryDirectory() as tmp:
-            godot(ROOT, "--fixed-fps", "60", "-s", "tests/market/walk.gd",
-                  env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
+        walk()
     if args.export:
         export(args.out.resolve(), args.export)
+        if args.test and "web" in args.export:
+            walk(args.out.resolve() / "web/index.pck")
     if args.play:
         subprocess.run([GODOT, "--path", str(ROOT), SCENE], check=True)
 
