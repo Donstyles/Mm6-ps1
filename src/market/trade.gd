@@ -69,13 +69,13 @@ func _choose(game: Node, action: int) -> void:
 				note = "Sell this to Sable."
 			elif bag.free_count(id)==0:
 				note = "None left."
-			elif not game.below():
-				note = "Use supplies in the Cistern."
+			elif not game.fighting():
+				note = "Use supplies in combat areas."
 			else:
 				success = bag.drink(id,party,hero)
 				note = "Used "+item.title if success else "No effect. Kept in satchel."
 				if success:
-					game.vault.healing[hero] = .86
+					game.encounter().healing[hero] = .86
 	if success:
 		game._sound("chime",-17.).pitch_scale = 1.24 if action==0 else .92
 		if not game._save():
@@ -219,7 +219,7 @@ func draw(h: Control, game: Node) -> void:
 	var labels: Array = ["Buy   %d" % chosen.buy,"Sell   %d" % chosen.sell,use,"Leave" if counter else "Close"]
 	var buttons: Array = ["A","X","Y" if counter else "A","B"] if game.pad else ["E","F","Space","Esc"]
 	for i: int in 4:
-		if (i<2 and not counter) or (i==0 and chosen.buy==0) or (i==2 and (not game.rite.formed or chosen.type=="loot" or (not bag.gear(key) and not game.below()))):
+		if (i<2 and not counter) or (i==0 and chosen.buy==0) or (i==2 and (not game.rite.formed or chosen.type=="loot" or (not bag.gear(key) and not game.fighting()))):
 			continue
 		var r: Rect2 = _button(c,i)
 		h._panel(r)

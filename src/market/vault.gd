@@ -1,25 +1,12 @@
 ## The cistern under the bell. One continuous crossing with two side courts.
-extends "res://src/market/ward.gd"
+extends "res://src/market/encounter.gd"
 
-const Impact = preload("res://src/market/impact.gd")
-var traces: Array[Impact] = []
-var healing: Array[float] = [0.,0.,0.,0.]
-const Keeper = preload("res://src/market/keeper.gd")
-const Company = preload("res://src/market/company.gd")
 const BASE: Vector3 = Vector3(400,10,0)
 const LIFT: Vector3 = BASE+Vector3(0,0,9)
 const HEART: Vector3 = BASE+Vector3(0,0,-12)
-var company: Company
-var sunder: float = 0.
-var bonus: int = 0
-var keepers: Array[Keeper] = []
-var rival: int = -1
-var entered: bool = false
 var seals: int = 0
 var finished: bool = false
 var crystal: Node3D
-var message: String = ""
-var duration: float = 0.
 
 func assemble() -> void:
 	place(BASE)
@@ -130,12 +117,6 @@ func _column(p: Vector3) -> void:
 		turn(p,[h,.426,h+.114,.426],"flat",BRASS,8)
 	wall(p+Vector3.UP*3.7,Vector3(1.,7.4,1.))
 
-func clear_effects() -> void:
-	for trace: Impact in traces:
-		trace.node.queue_free()
-	traces.clear()
-	healing.fill(0.)
-
 func arrive(game: Node) -> void:
 	clear_effects()
 	entered = true
@@ -151,57 +132,16 @@ func arrive(game: Node) -> void:
 		keepers[i].reset((seals & (1<<i))!=0)
 	say("The Cistern   ·   Copper lies west. Glass lies east.",4.)
 
-func say(words: String, seconds: float = 1.65) -> void:
-	message = words
-	duration = seconds
+func victory(_game: Node, foe: Keeper) -> void:
+	seals |= 1<<rival
+	company.bag.grant(Company.Goods.KEEPERS[rival])
+	say(foe.stats.reward+" and amber. "+("The Heart is unbound." if seals==3 else "Rest at the south lift."),4.)
 
-func release(game: Node, slot: int) -> void:
-	var act: Dictionary = company.actions[slot]
-	if act.effect=="guard":
-		company.guard = act.power
-		game._sound("ward",-14.)
-	elif act.effect=="heal":
-		var target: int = company.mend(int(act.power))
-		if target>=0:
-			healing[target] = .86
-			say(company.names[target]+"   ·   Mended")
-			game._sound("chime",-15.)
-	elif rival>=0:
-		var foe: Keeper = keepers[rival]
-		var ray: Vector3 = foe.root.position+Vector3.UP*1.4-game.eye.global_position
-		if ray.length()>act.reach or ray.normalized().dot(-game.eye.global_basis.z)<.83:
-			say("Out of reach" if ray.length()>act.reach else "Missed",.6)
-			return
-		var amount: int = int(act.power)+company.bag.bonus(slot,"attack")+(4 if game.rite.reconciled() else 0)
-		if sunder>0.:
-			amount += bonus
-		if act.effect=="sunder":
-			sunder = act.duration
-			bonus = int(act.bonus)
-		elif act.effect=="drain":
-			healing[slot] = .72
-			company.health[slot] = mini(company.maximum[slot],company.health[slot]+mini(foe.hp,amount))
-		var dye: Color = Color(company.catalogue[company.callings[slot]].color)
-		traces.append(Impact.new(scene,game.eye,game.eye.global_position+ray,dye,act.reach<=5.4))
-		foe.hurt(amount)
-		game._sound("strike" if act.reach<=5.4 else "bolt",-11.)
-		say(act.act+"   ·   %d" % amount,.62)
-		if foe.hp==0:
-			seals |= 1<<rival
-			company.bag.grant(Company.Goods.KEEPERS[rival])
-			rival = -1
-			say(foe.stats.reward+" and amber. "+("The Heart is unbound." if seals==3 else "Rest at the south lift."),4.)
-			game._sound("matins",-13.)
-			game._save()
+func defeat(game: Node) -> void:
+	arrive(game)
+	say("The lift bears you back. Your seals are safe.",4.)
 
 func tick(game: Node, dt: float) -> void:
-	for i: int in 4:
-		healing[i] = maxf(0.,healing[i]-dt)
-	for i: int in range(traces.size()-1,-1,-1):
-		if not traces[i].tick(dt):
-			traces.remove_at(i)
-	duration = maxf(0.,duration-dt)
-	sunder = maxf(0.,sunder-dt)
 	var pos: Vector3 = game.player.position
 	var local: Vector3 = pos-BASE
 	var court: int = (0 if local.x<0 else 1) if absf(local.x)>12. else -1
@@ -213,21 +153,7 @@ func tick(game: Node, dt: float) -> void:
 	if pos.distance_to(LIFT)<2.5 and (company.health!=company.maximum or company.mana!=company.max_mana):
 		company.rest()
 		say("The party rests at the lift.")
-	for slot: int in company.advance(dt):
-		release(game,slot)
-	if rival>=0:
-		var damage: int = keepers[rival].tick(dt,pos,game.time)
-		if damage>0:
-			if company.guard>0.:
-				say("Blocked")
-				game._sound("ward",-10.)
-			else:
-				company.strike(damage)
-				game.hit = .58
-				game._sound("wail",-10.)
-				if company.health.max()==0:
-					arrive(game)
-					say("The lift bears you back. Your seals are safe.",4.)
+	combat(game,dt)
 	crystal.rotation.y += dt*.68
 	crystal.position.y = 3.+HEART.y+.17*sin(game.time*1.7)
 	update(game.eye.global_position,true,0.,Vector4(HEART.x,HEART.y+2.,HEART.z,7.))

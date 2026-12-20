@@ -126,7 +126,7 @@ func restore(path: String = SAVE) -> bool:
 	restored.rebuild()
 	var chosen: bool = data.has_section("party")
 	if chosen:
-		if not done or not restored.configure(data.get_value("party","names",[]),data.get_value("party","jobs",[])):
+		if not restored.configure(data.get_value("party","names",[]),data.get_value("party","jobs",[])):
 			return false
 	if data.has_section("goods"):
 		if not restored.bag.read(data):

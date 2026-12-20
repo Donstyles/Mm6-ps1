@@ -55,3 +55,17 @@ Rest at the spring twice and check that all four heroes still receive only eight
 Create a party after resting and check the increased mana in formation and in the Cistern. Restarting the watch clears the blessing.
 
 ![The lit shrine after dawn](autumn.jpg)
+
+## Cinder Ring
+
+![The hart at the start of its charge warning](challenge.jpg)
+
+Walk around the spring and continue north. Before forming the party, try backing out of the roster and walking back in. Confirm a party with a Warden. The next time you visit the Cistern the same party should be present.
+
+![Stepping away from the locked course](profile.jpg)
+
+Step sideways during the warning. Check that the warning stays fixed and the charge misses. Try a second charge with Guard. Retreat south, return, then allow the party to fall and check the return to the spring if you rested there.
+
+![The lowered antlers and the locked lane](charge.jpg)
+
+Defeat the hart, check the bracer and thirty coins in the satchel and reload. The clearing should stay quiet. A new watch restores the hart.

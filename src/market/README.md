@@ -28,7 +28,7 @@ Install matching export templates and add `--export windows linux web` to produc
 
 ## Beneath the bell
 
-After the bell rings, choose four callings at the lift. Use 1–4 or Up and Down to select a hero, Left and Right to change calling, and N to rename. On controller use the D-pad and A. You can also tap the name and calling fields. Each hero can have any calling. The first living hero takes the next hit. Confirming the descent locks the party for this expedition.
+Choose four callings at the lift or at the entrance to the Cinder Ring, whichever you reach first. Use 1–4 or Up and Down to select a hero, Left and Right to change calling, and N to rename. On controller use the D-pad and A. You can also tap the name and calling fields. Each hero can have any calling. The first living hero takes the next hit. Confirming formation locks the party for this expedition.
 
 | Calling | Attack | Skill |
 |---|---|---|
@@ -51,7 +51,7 @@ After accepting the coal, speak to Sable again to shop. Each restored watchfire 
 
 Open the satchel with **I**, **Tab**, controller **Y**, or the Bag button on touch. Up and Down select goods. Left and Right select a hero. At the counter, E buys and F sells one spare. On controller use A to buy and X to sell. Select Equip or Remove to change the hero’s accessory. In the satchel use Enter or controller A for the selected item. You can also click or tap the item, hero and action.
 
-Each hero can wear one accessory after the party forms. A mantle absorbs damage, a bracer improves damage dealt, and a sapphire pin reduces spell costs. In the Cistern, tea restores health and cordial restores mana. Neither works on fallen heroes. The satchel pauses combat while open.
+Each hero can wear one accessory after the party forms. A mantle absorbs damage, a bracer improves damage dealt, and a sapphire pin reduces spell costs. In the Cistern and Cinder Ring, tea restores health and cordial restores mana. Neither works on fallen heroes. The satchel pauses combat while open.
 
 ## Rillbank and the north gate
 
@@ -64,3 +64,9 @@ The gate stays open in both directions. Return uphill through the arch to reach 
 From the foot of the timber walk, head downhill between the trees. Cross the ravine under two rows of brass bells. The birches on the far bank shelter a spring beneath a tiled roof.
 
 Use the spring to restore the party and save there. The first rest grants eight extra maximum mana to each hero, including heroes you choose later. A surface defeat returns you to the spring. Going back to market and saving moves your next load back to town. The Cistern keeps its own lift checkpoint.
+
+## The Cinder Ring
+
+Go north past the spring and follow the paired lanterns through the rocks. You can form the party here before dawn. The same heroes will travel with you to the Cistern.
+
+When the Cinder Hart bows its antlers, the red lane marks its charge. Step to one side or use Guard before impact. Attack as it recovers. Retreat south to break off the fight, then rest at the spring to restore the party. A defeated hart stays down and awards thirty coins and an archer’s bracer.

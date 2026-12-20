@@ -20,6 +20,20 @@ func _init(parent: Node3D, at: Vector3, data: Dictionary, material: Callable, ch
 	root = Node3D.new()
 	parent.add_child(root)
 	super(root)
+	_model(material,choir)
+	ring = MeshInstance3D.new()
+	var shape: TorusMesh = TorusMesh.new()
+	shape.outer_radius = 1.
+	shape.inner_radius = .95
+	ring.mesh = shape
+	var warning: StandardMaterial3D = StandardMaterial3D.new()
+	warning.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	warning.albedo_color = Color("ff6b36")
+	ring.material_override = warning
+	parent.add_child(ring)
+	reset(false)
+
+func _model(material: Callable, choir: bool) -> void:
 	var steel: Color = Color("657480") if choir else Color("905439")
 	var trim: Color = Color("d9b675")
 	turn(Vector3.ZERO,[.14,.55,.44,.62,1.19,.33,1.65,.53,1.82,.29,1.94,.18],"flat",steel,10,.77)
@@ -56,17 +70,6 @@ func _init(parent: Node3D, at: Vector3, data: Dictionary, material: Callable, ch
 		for x: float in [-.39,.39]:
 			box(Vector3(x,1.14,0),Vector3(.095,.58,.52),"emit",tint)
 	finish(weapon,material)
-	ring = MeshInstance3D.new()
-	var shape: TorusMesh = TorusMesh.new()
-	shape.outer_radius = 1.
-	shape.inner_radius = .95
-	ring.mesh = shape
-	var warning: StandardMaterial3D = StandardMaterial3D.new()
-	warning.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	warning.albedo_color = Color("ff6b36")
-	ring.material_override = warning
-	parent.add_child(ring)
-	reset(false)
 
 func reset(defeated: bool) -> void:
 	root.position = home

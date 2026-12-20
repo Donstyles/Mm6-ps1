@@ -16,6 +16,10 @@ const Mill = preload("res://src/market/mill.gd")
 var mill: Mill
 const Vault = preload("res://src/market/vault.gd")
 var vault: Vault
+const Hunt = preload("res://src/market/hunt.gd")
+const Encounter = preload("res://src/market/encounter.gd")
+var hunt: Hunt
+var field_draft: bool = false
 const Lantern = preload("res://src/market/lantern.gd")
 var lantern: Lantern
 const Ward = preload("res://src/market/ward.gd")
@@ -103,6 +107,8 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.restore()
+	hunt = Hunt.new(self)
+	hunt.prepare(self)
 	glen.flame.visible = rite.company.blessed
 	mill.apply(rite.mill,true)
 	ward.sync_chests(rite.company.bag.claimed,true)
@@ -110,7 +116,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -148,6 +154,8 @@ func _capture() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _home() -> void:
+	if hunt!=null and hunt.entered:
+		hunt.leave(self)
 	player.position = SPAWN
 	player.velocity = Vector3.ZERO
 	player.rotation = Vector3.ZERO
@@ -197,14 +205,24 @@ func _tell(words: String, duration: float = 3.) -> void:
 func below() -> bool:
 	return vault!=null and vault.entered
 
+func fighting() -> bool:
+	return below() or hunt.entered
+
+func encounter() -> Encounter:
+	return vault if below() else hunt
+
+func _form(field: bool) -> void:
+	field_draft = field
+	draft = Rite.Company.new()
+	draft.blessed = rite.company.blessed
+	draft.rebuild()
+	editing = 0
+	_show(Mode.FORM)
+	hud.prepare_name()
+
 func _descend() -> void:
 	if not rite.formed:
-		draft = Rite.Company.new()
-		draft.blessed = rite.company.blessed
-		draft.rebuild()
-		editing = 0
-		_show(Mode.FORM)
-		hud.prepare_name()
+		_form(false)
 		return
 	if vault==null:
 		vault = Vault.new(self)
@@ -233,8 +251,8 @@ func _save() -> bool:
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	if rite.save_progress() != OK:
-		if below():
-			vault.say("Unable to save. Changes last until you quit.",5.)
+		if fighting():
+			encounter().say("Unable to save. Changes last until you quit.",5.)
 		else:
 			_tell("Unable to save. Changes last until you quit.",5.)
 		return false
@@ -254,7 +272,11 @@ func _show(mode: Mode) -> void:
 func _pause() -> void:
 	if panel==Mode.TITLE:
 		return
-	if panel==Mode.RESET:
+	if panel==Mode.FORM and field_draft:
+		player.position.z = hunt.border+.65
+		player.velocity = Vector3.ZERO
+		_show(Mode.PLAY)
+	elif panel==Mode.RESET:
 		_show(Mode.PAUSED)
 	elif panel==Mode.PLAY:
 		_show(Mode.PAUSED)
@@ -289,7 +311,7 @@ func _input(event: InputEvent) -> void:
 			_panel_click(point)
 		elif point.distance_to(hud.bag_at())<34.:
 			trade.open(self,false)
-		elif below() and hud.hero_at(point)>=0:
+		elif fighting() and hud.hero_at(point)>=0:
 			_act(hud.hero_at(point),point.y>hud._card(hud.hero_at(point)).get_center().y)
 		elif point.distance_to(hud.menu_at())<36.:
 			_pause()
@@ -317,8 +339,8 @@ func _input(event: InputEvent) -> void:
 				_panel_click(hud.local_point(click.position))
 		elif Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 			_capture()
-		elif below() and click.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			vault.company.step(-1 if click.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
+		elif fighting() and click.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			encounter().company.step(-1 if click.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
 		elif click.button_index==MOUSE_BUTTON_LEFT:
 			_use()
 		elif click.button_index==MOUSE_BUTTON_RIGHT:
@@ -327,7 +349,7 @@ func _input(event: InputEvent) -> void:
 		pad = false
 		match (event as InputEventKey).physical_keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4:
-				if below() and panel==Mode.PLAY:
+				if fighting() and panel==Mode.PLAY:
 					_act((event as InputEventKey).physical_keycode-KEY_1,(event as InputEventKey).shift_pressed)
 			KEY_I, KEY_TAB:
 				if panel==Mode.PLAY:
@@ -345,15 +367,15 @@ func _input(event: InputEvent) -> void:
 			held[hand] = false
 		elif event.axis_value>.65 and not held[hand]:
 			held[hand] = true
-			if below() and panel==Mode.PLAY:
+			if fighting() and panel==Mode.PLAY:
 				pad = true
 				_act(-1,hand==1)
 	elif event is InputEventJoypadButton and event.is_pressed():
 		pad = true
 		match (event as InputEventJoypadButton).button_index:
 			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
-				if below() and panel==Mode.PLAY:
-					vault.company.step(-1 if event.button_index==JOY_BUTTON_LEFT_SHOULDER else 1)
+				if fighting() and panel==Mode.PLAY:
+					encounter().company.step(-1 if event.button_index==JOY_BUTTON_LEFT_SHOULDER else 1)
 			JOY_BUTTON_A: _use()
 			JOY_BUTTON_X: _pulse()
 			JOY_BUTTON_B, JOY_BUTTON_START: _pause()
@@ -367,12 +389,12 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_BACK: _reset_request()
 
 func _act(slot: int = -1, skill: bool = false) -> void:
-	var party: Rite.Company = vault.company
+	var party: Rite.Company = encounter().company
 	var who: int = party.ready_slot() if slot==-1 else slot
 	if who<0:
 		return
 	if not party.begin(who,skill) and party.health[who]>0 and party.delay[who]<=0.:
-		vault.say(party.names[who]+" needs mana. Rest at the lift.",1.4)
+		encounter().say(party.names[who]+" needs mana. Rest at the "+("lift." if below() else "spring."),1.4)
 
 func _commit_name() -> void:
 	var label: String = hud.edit.text.strip_escapes().strip_edges()
@@ -508,7 +530,11 @@ func _use() -> void:
 			draft.bag = rite.company.bag
 			rite.company = draft
 			rite.formed = true
-			_descend()
+			if field_draft:
+				_show(Mode.PLAY)
+				_save()
+			else:
+				_descend()
 			return
 		Mode.EPILOGUE:
 			_descend()
@@ -524,6 +550,7 @@ func _use() -> void:
 				vault.clear_effects()
 				vault.entered = false
 			rite = Rite.new()
+			hunt.leave(self)
 			mill.apply(0,true)
 			glen.flame.visible = false
 			day = 0.
@@ -549,6 +576,9 @@ func _use() -> void:
 				vault.say("The Heart waits for copper and glass.")
 		else:
 			_act()
+		return
+	if hunt.entered:
+		_act()
 		return
 	current = _target()
 	if current==SHRINE:
@@ -689,7 +719,7 @@ func destination(index: int) -> Vector3:
 	return ward.goals[index]
 
 func _pulse() -> void:
-	if below() and panel==Mode.PLAY:
+	if fighting() and panel==Mode.PLAY:
 		_act(-1,true)
 		return
 	if panel!=Mode.PLAY or not rite.entrusted or cooldown>0. or rite.dawn:
@@ -734,8 +764,15 @@ func _physics_process(delta: float) -> void:
 			hearth.volume_db = -48.
 			hud.queue_redraw()
 			return
+		if player.position.z<hunt.border:
+			if not rite.formed:
+				_form(true)
+				return
+			hunt.tick(self,delta)
+		elif hunt.entered:
+			hunt.leave(self)
 		mill.tick(delta)
-		bells.volume_db = lerpf(-80.,-14.,1.-smoothstep(4.,27.,player.position.z))
+		bells.volume_db = lerpf(-80.,-32. if hunt.rival>=0 else -14.,1.-smoothstep(4.,27.,player.position.z))
 		var distance: float = eye.global_position.distance_to(mill.wheel.global_position)
 		var gain: float = mill.speed * clampf(1.-distance/32.,0.,1.)
 		race.volume_db = linear_to_db(maxf(.0001,gain*gain*.49))
@@ -756,7 +793,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if rite.dawn:
 		day = move_toward(day,1.,delta*.18)
-	lantern.swing(rite.entrusted and not rite.dawn and not touch,time,bob,cooldown)
+	lantern.swing(rite.entrusted and not rite.dawn and not touch and not hunt.entered,time,bob,cooldown)
 	ward.sable.follow(eye.global_position,time)
 	var ghost: Vector3 = shade.puppet.position
 	var radiance: float = 0. if rite.lit(2) else 4.+2.*shade.winding
@@ -766,7 +803,7 @@ func _physics_process(delta: float) -> void:
 
 func _walk(move: Vector2, delta: float) -> void:
 	var direction: Vector3 = player.basis * Vector3(move.x,0,move.y)
-	var run: bool = Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_STICK if below() else JOY_BUTTON_LEFT_SHOULDER)
+	var run: bool = Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_STICK if fighting() else JOY_BUTTON_LEFT_SHOULDER)
 	var speed: float = 6. if run else 3.7
 	player.velocity.x = direction.x*speed
 	player.velocity.z = direction.z*speed

@@ -27,6 +27,7 @@ func _init(parent: Node3D, town: Ward) -> void:
 	_grove(north)
 	_sanctum()
 	_undergrowth(north)
+	_clearing(plan.get_node("Hart").position)
 	finish(plan,ward._material)
 	ward.finish(plan,ward._material)
 
@@ -153,7 +154,7 @@ func _grove(north: Vector3) -> void:
 	for i: int in 35:
 		var angle: float = TAU*i/35.
 		var dir: Vector3 = Vector3(sin(angle),0,cos(angle))
-		if dir.z>.74: continue
+		if dir.z>.74 or (dir.z<0. and absf(dir.x)<.22): continue
 		var p: Vector3 = north+Vector3(0,-6.,-22)+dir*24.
 		place(p)
 		var h: float = rng.randf_range(9.,17.)
@@ -219,3 +220,62 @@ func _undergrowth(north: Vector3) -> void:
 	shader.shader = preload("res://src/market/leaves.gdshader")
 	drift.material_override = shader
 	plan.add_child(drift)
+
+func _clearing(at: Vector3) -> void:
+	place(at)
+	box(Vector3.DOWN*2.,Vector3(36.,4.,34.),"earth")
+	wall(Vector3.DOWN*2.,Vector3(36.,4.,34.))
+	wall(Vector3(0,1.5,-15.),Vector3(37.,5.,1.))
+	for s: int in [-1,1]:
+		wall(Vector3(14.5*s,1.5,0),Vector3(1.,5.,35.))
+		wall(Vector3(10*s,1.5,16.9),Vector3(13.,5.,1.))
+		for z: float in [13.,18.,24.,30.,35.]:
+			var p: Vector3 = Vector3(s*3.23,0,z)
+			turn(p,[-.3,.52,.33,.52,1.3,.28,1.45,.42,1.58,.42,1.6,.01],"dressed",BARK,6)
+			wall(p+Vector3.UP*.75,Vector3(.65,1.65,.65))
+			_lantern(at+p+Vector3.UP*1.93)
+	for i: int in 36:
+		var dir: Vector3 = Vector3(sin(i*TAU/36.),0,cos(i*TAU/36.))
+		var p: Vector3 = dir*11.
+		box(p,Vector3(1.65,.05,.29),"dressed",BARK,Basis(Vector3.UP,i*TAU/36.))
+		if i%6==0:
+			ward._light(at+p+Vector3.UP*3.6,18.)
+			turn(p,[0.,.39,.24,.31,.32,.49,.39,.48,.42,.001],"dressed",BARK,8)
+			ward._effect(at+p+Vector3.UP*.49,.78,true)
+			ward._light(at+p+Vector3.UP*.79,6.)
+		if dir.z>.94: continue
+		var b: Vector3 = dir*(18./maxf(absf(dir.x),absf(dir.z)))
+		var h: float = rng.randf_range(3.,9.)
+		turn(b,[-4.,4.,.2,3.8,h,2.,h+.2,.01],"rock",Color("826c66"),7)
+		ward._tree(at+b+Vector3.UP*h,rng.randf_range(7.,14.))
+	ward._light(at+Vector3.UP*4.,40.)
+	# Paired votive stones mark the old hunters’ seats. Keep the centre open.
+	for s: int in [-1,1]:
+		for i: int in range(-2,3):
+			var p: Vector3 = at+Vector3(s*14.64,0,i*5.8)
+			place(p,-s*PI*.5)
+			_stone(4.2+.63*cos(i*2.))
+		for i: int in 2:
+			var p: Vector3 = at+Vector3(s*(4.4+i*6.),0,-14.85)
+			place(p)
+			_stone(6.7-i*1.72)
+	ward.place(Vector3.ZERO)
+	for i: int in 84:
+		var theta: float = i*TAU/84.
+		var p: Vector3 = Vector3(sin(theta),0,cos(theta))*rng.randf_range(12.6,14.)
+		if p.z<12.:
+			ward._grass(p+at,9)
+
+func _stone(h: float) -> void:
+	var stone: Color = Color("ac9b85")
+	box(Vector3.UP*h*.46,Vector3(1.34,h,.88),"rubble_kept",stone)
+	for y: float in [.42,h-.52]:
+		box(Vector3.UP*y,Vector3(1.65,.32,1.24),"dressed",stone)
+		box(Vector3.UP*(y+.17),Vector3(1.68,.046,1.26),"flat",GOLD)
+	turn(Vector3.UP*h,[-.4,.74,.58,.02],"dressed",BARK,4)
+	var center: Vector3 = Vector3(0,h*.56,.46)
+	for s: int in [-1,1]:
+		for k: int in [-1,1]:
+			beam(center+Vector3.UP*s*.85,center+Vector3.RIGHT*k*.36,.052,"emit",EMBER)
+	box(center,Vector3(.16,.16,.041),"emit",EMBER,Basis(Vector3.BACK,PI/4))
+	ward._light(frame*(center+Vector3.BACK*.9),8.)

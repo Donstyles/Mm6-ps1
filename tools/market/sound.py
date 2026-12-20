@@ -74,3 +74,21 @@ if __name__ == "__main__":
         glen += np.roll(note, round(start * RATE)) * .34
         glen += np.roll(note, round((start+.32) * RATE)) * .11
     save("glen", glen)
+
+    # Eight bars of 6/8 for the hunt. A skin drum marks the two main beats.
+    rng = np.random.default_rng(311)
+    t = np.arange(12 * RATE) / RATE
+    drum = np.sin(2*np.pi*(57*t + 1.65*(1-np.exp(-53*t))))*np.exp(-8*t)
+    drum += noise(t, 11) * .28 * np.exp(-45*t)
+    score = np.zeros_like(t)
+    for bar, root in enumerate([73.416, 73.416, 87.307, 65.406, 73.416, 110, 97.999, 82.407]):
+        for beat in [0, 2, 3, 5]:
+            level = .79 if beat in [0, 3] else .28
+            score += np.roll(drum, round((bar*1.5+beat*.25)*RATE)) * level
+        for beat, interval in enumerate([1, 2, 1.5, 1, 3, 2]):
+            f = root * interval
+            string = sum(np.sin(t*2*np.pi*f*h)*np.exp(-t*(6+h))/h for h in range(1,7))
+            score += np.roll(string, round((bar*1.5+beat*.25)*RATE))*.54
+        horn = np.sin(t*2*np.pi*root*4+.26*np.sin(29*t))
+        score += np.roll(horn*(1-np.exp(-t*7))*np.exp(-t*1.8),round(bar*1.5*RATE))*.28
+    save("hunt", score)

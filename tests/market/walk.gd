@@ -258,6 +258,12 @@ func _check_controls() -> void:
 
 func _check_saves() -> void:
 	var path: String = "user://invalid.cfg"
+	var early: RefCounted = game.Rite.new()
+	early.formed = true
+	early.company.names[0] = "Garth"
+	early.save_progress(path)
+	var restored: RefCounted = game.Rite.new()
+	_expect(restored.restore(path) and restored.formed and not restored.dawn and restored.company.names[0]=="Garth","roster formed before dawn survives reload")
 	var data: ConfigFile = ConfigFile.new()
 	data.set_value("ward","version",1)
 	data.save(path)
@@ -404,6 +410,7 @@ func _glen_route() -> void:
 	await _drop()
 	await _load()
 	_expect(game.player.position.distance_to(game.glen.focus)<3. and game.rite.company.max_mana[0]==base+8,"reload at spring with blessing")
+	await _hunt(base)
 	for z: int in [-35,-27,-18,-9,0,9,18]:
 		await _walk(Vector2(93,z))
 	game._recover()
@@ -414,7 +421,54 @@ func _glen_route() -> void:
 	await _load()
 	_expect(game.player.position.z>90 and game.rite.company.blessed,"return to town preserves blessing and changes spawn")
 	game._descend()
-	_expect(game.draft.max_mana[0]==base+8,"formation inherits blessing")
-	game._use()
 	_expect(game.below() and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
 	game._surface()
+
+func _trail() -> void:
+	for point: Vector2 in [Vector2(95,-42),Vector2(95,-46),Vector2(93,-46),Vector2(93,-54),Vector2(93,-63),Vector2(93,-71)]:
+		await _walk(point)
+
+func _hunt(base: int) -> void:
+	await _trail()
+	await _walk(Vector2(93,-72.25))
+	_expect(game.panel==game.Mode.FORM and game.field_draft,"choose party at hunting ground")
+	game._pause()
+	_expect(not game.rite.formed and game.panel==game.Mode.PLAY,"cancel hunt")
+	await _walk(Vector2(93,-72.25))
+	_expect(game.draft.max_mana[0]==base+8,"formation inherits blessing")
+	game._use()
+	await _walk(Vector2(93,-76))
+	var foe: RefCounted = game.hunt.stag
+	var party: RefCounted = game.rite.company
+	var coins: int = party.bag.coins
+	_expect(game.hunt.rival==0 and foe.winding>0. and foe.lane.visible,"hart marks charge lane")
+	await _walk(Vector2(96,-76))
+	for i: int in 85:
+		await physics_frame
+	_expect(party.health==party.maximum and not foe.lane.visible,"sidestep charge")
+	await _walk(Vector2(93,-71))
+	_expect(not game.fighting() and foe.hp==foe.stats.health,"retreat south")
+	await _walk(Vector2(93,-78))
+	game._act(0,true)
+	for i: int in 97:
+		await physics_frame
+	_expect(party.health==party.maximum and foe.struck,"guard absorbs a charge")
+	for i: int in 2000:
+		if not game.hunt.entered: break
+		await physics_frame
+	_expect(not game.fighting() and game.player.position.distance_to(game.glen.focus)<3. and party.health==party.maximum,"hart defeat restores party at spring")
+	await _trail()
+	await _walk(Vector2(93,-78))
+	for i: int in 1800:
+		if foe.hp==0 or not game.hunt.entered: break
+		_face(foe.root.position+Vector3.UP*1.4)
+		if i%10==0:
+			if party.ready_slot() in [0,3]:
+				game._pulse()
+			else:
+				game._use()
+		await physics_frame
+	_expect(foe.hp==0 and party.bag.counts.glove==1 and party.bag.coins==coins+30,"hart drops bracer and coins")
+	await _drop()
+	await _load()
+	_expect(not game.hunt.stag.root.visible and game.rite.company.bag.coins==coins+30 and game.rite.formed,"slain hart and field roster persist")

@@ -121,8 +121,8 @@ func _draw() -> void:
 	if game.panel!=game.Mode.PLAY:
 		_modal()
 		return
-	if game.below():
-		_cistern()
+	if game.fighting():
+		_battle()
 		return
 	# Feather the edges behind the compass and health pips.
 	for i: int in 24:
@@ -145,6 +145,8 @@ func _draw() -> void:
 	if game.player.position.z<9.:
 		district = "Amber Glen"
 		goal = "Blessing of the birches" if game.rite.company.blessed else "Follow the lamps to shelter"
+		if game.player.position.z<-49.:
+			goal = "Cinder Ring   ·   North" if not "hart" in game.rite.company.bag.claimed else "The hart is slain"
 	elif game.on_mill_road():
 		district = "Rillbank"
 		goal = ["Cross the wall and open the sluice","Turn the winch beside the mill","North gate open"][game.rite.mill]
@@ -245,7 +247,7 @@ func _status(at: Vector2) -> void:
 		_ink(at+Vector2(76,6),text,16,ICE,body,0.)
 
 func _touch_controls() -> void:
-	if not game.below():
+	if not game.fighting():
 		_status(Vector2(44,125))
 	for at: Vector2 in [menu_at(),stick_at(),action_at(),pulse_at()]:
 		var radius: float = 53. if at==stick_at() else (29. if at==menu_at() else 42.)
@@ -254,7 +256,7 @@ func _touch_controls() -> void:
 	draw_circle(stick_at()+game.joystick*39.,19.,Color(.94,.81,.56,.52))
 	_ink(menu_at()+Vector2(0,6),"II",20,GOLD)
 	_ink(action_at()+Vector2(0,5),"Use",18,IVORY)
-	_ink(pulse_at()+Vector2(0,5),("Act" if game.below() else "Ward") if game.cooldown<=0. else "%.1f" % game.cooldown,15,ICE)
+	_ink(pulse_at()+Vector2(0,5),("Act" if game.fighting() else "Ward") if game.cooldown<=0. else "%.1f" % game.cooldown,15,ICE)
 
 func _title() -> void:
 	var anchor: Vector2 = Vector2(centre.x,height*.74)
@@ -269,7 +271,9 @@ func _title() -> void:
 	_ink(anchor+Vector2(0,11),"Lantern Ward",64,IVORY)
 	_rule(anchor+Vector2(0,36),217.)
 	var verb: String = "Continue watch" if game.rite.entrusted else "Begin watch"
-	if game.rite.dawn:
+	if game.rite.at_shrine:
+		verb = "Wake at the spring"
+	elif game.rite.dawn:
 		verb = "Continue below" if game.rite.underground else "Return at dawn"
 	var button: Rect2 = Rect2(anchor+Vector2(-144,64),Vector2(288,55))
 	_panel(button)
@@ -290,11 +294,15 @@ func _modal() -> void:
 	elif game.pad:
 		lines[1] = "Left stick moves. Right stick turns."
 		lines[2] = "A to interact    ·    X to repel    ·    LB to run"
-	if game.below() and game.panel==game.Mode.PAUSED:
+	if game.fighting() and game.panel==game.Mode.PAUSED:
 		title = "The Cistern"
 		lines = ["Copper in the west. Glass in the east. Heart to the north.","Step outside the red ring or guard before impact.","Use attacks. Act uses the next skill."]
 		if not game.touch:
-			lines[2] = "A attacks. X uses the next skill." if game.pad else "1–4 attack. Shift + 1–4 use skills. Space cycles skills."
+			lines[2] = "A attacks. X uses the next skill." if game.pad else "1–4 attack. Shift + 1–4 use skills. Space uses the next skill."
+	if game.hunt.entered and game.panel==game.Mode.PAUSED:
+		title = "Cinder Ring"
+		lines[0] = "Retreat south to the spring to rest."
+		lines[1] = "Sidestep the red lane or guard against the charge."
 	if game.panel==game.Mode.OFFER:
 		title = "Sable, the clothier"
 		lines = ["“Take this coal. Light all three fires to wake the bell.","The shade at the graves is my brother, Iven. Ward him off,","or bring him his ring from the well down south.”"]
@@ -305,7 +313,7 @@ func _modal() -> void:
 		if game.rite.reconciled():
 			title = "Two bells"
 			lines = ["The tower rings once. A softer note rises from the graves.","Sable cups a hand to her ear.","“He always did have to have the last word.”"]
-		choices = ["Form your party"]
+		choices = ["Take the lift" if game.rite.formed else "Form your party"]
 	elif game.panel==game.Mode.VICTORY:
 		title = "The Heart answers"
 		lines = ["Copper melts into glass. The mountain draws breath.","In the high town, every bell sounds at once.","Iven sings the last note." if game.rite.reconciled() else "One voice is missing from the choir."]
@@ -344,12 +352,16 @@ func hero_at(point: Vector2) -> int:
 			return i
 	return -1
 
-func _cistern() -> void:
-	var vault: RefCounted = game.vault
+func _battle() -> void:
+	var vault: RefCounted = game.encounter()
 	var party: RefCounted = vault.company
 	_purse()
-	_ink(Vector2(29,38),"The Cistern",24,GOLD,FACE,0.)
-	_ink(Vector2(30,65),("Copper   " if vault.seals&1 else "West   ·   ")+("Glass" if vault.seals&2 else "East"),16,IVORY,body,0.)
+	if game.hunt.entered:
+		_ink(Vector2(29,38),"Cinder Ring",24,GOLD,FACE,0.)
+		_ink(Vector2(30,65),"South   ·   Spring",16,IVORY,body,0.)
+	else:
+		_ink(Vector2(29,38),"The Cistern",24,GOLD,FACE,0.)
+		_ink(Vector2(30,65),("Copper   " if vault.seals&1 else "West   ·   ")+("Glass" if vault.seals&2 else "East"),16,IVORY,body,0.)
 	var top: Vector2 = Vector2(centre.x,40)
 	if vault.rival>=0:
 		var foe: RefCounted = vault.keepers[vault.rival]
@@ -370,9 +382,9 @@ func _cistern() -> void:
 		_ink(Vector2(centre.x,137),vault.message,18,IVORY,body)
 	_diamond(centre,4.,GOLD)
 	var hint: String = "A   Attack      ·      X   Skill"
-	if game.player.position.distance_to(vault.LIFT)<2.8:
+	if game.below() and game.player.position.distance_to(vault.LIFT)<2.8:
 		hint = "Use   ·   Ride back to town"
-	elif game.player.position.distance_to(vault.HEART)<3.5:
+	elif game.below() and game.player.position.distance_to(vault.HEART)<3.5:
 		hint = "Use   ·   Touch the Heart"
 	elif party.guard>0.:
 		hint = "Guard raised   %.1f" % party.guard
@@ -474,7 +486,7 @@ func _formation() -> void:
 	var party: RefCounted = game.draft
 	draw_rect(Rect2(0,0,width,height),Color(.02,.015,.04,.62))
 	_panel(Rect2(centre-Vector2(420,293),Vector2(840,586)))
-	_ink(centre-Vector2(0,241),"The Four at the Bell",32,GOLD)
+	_ink(centre-Vector2(0,241),"The Hunt" if game.field_draft else "The Four at the Bell",32,GOLD)
 	_rule(centre-Vector2(0,222),258.)
 	var hint: String = "Choose a hero and a calling. The front hero takes the first blow."
 	if game.pad:
@@ -519,4 +531,4 @@ func _formation() -> void:
 	var confirm: String = "" if game.touch else ("   [A]" if game.pad else "   [Enter]")
 	var cancel: String = "" if game.touch else ("   [B]" if game.pad else "   [Esc]")
 	_ink(back_rect().get_center()+Vector2(0,6),"Back to town"+cancel,16,DIM)
-	_ink(confirm_rect().get_center()+Vector2(0,7),"Descend"+confirm,19,GOLD)
+	_ink(confirm_rect().get_center()+Vector2(0,7),("Enter" if game.field_draft else "Descend")+confirm,19,GOLD)
