@@ -84,6 +84,7 @@ func save_progress(path: String = SAVE) -> Error:
 	if formed:
 		data.set_value("party","names",company.names)
 		data.set_value("party","jobs",company.callings)
+		data.set_value("party","lessons",company.lessons)
 	company.bag.write(data)
 	return data.save(path)
 
@@ -126,6 +127,8 @@ func restore(path: String = SAVE) -> bool:
 	restored.rebuild()
 	var chosen: bool = data.has_section("party")
 	if chosen:
+		if not restored.restore_lessons(data.get_value("party","lessons",[0,0,0,0])):
+			return false
 		if not restored.configure(data.get_value("party","names",[]),data.get_value("party","jobs",[])):
 			return false
 	if data.has_section("goods"):

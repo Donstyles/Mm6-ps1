@@ -59,7 +59,7 @@ func _choose(game: Node, action: int) -> void:
 			note = "Sold "+item.title if success else "No spare to sell."
 		2:
 			if not game.rite.formed:
-				note = "Form your party at the bell."
+				note = "Form your party first."
 			elif bag.gear(id):
 				success = bag.wear(id,hero)
 				note = "Equipped" if bag.worn[hero]==id else "Removed"
@@ -214,7 +214,7 @@ func draw(h: Control, game: Node) -> void:
 			h._ink(r.end-Vector2(11,15),equipped,15,h.DIM,h.body,1.)
 	else:
 		h._ink(c+Vector2(-20,49),"Gear travels with you.",18,h.IVORY,h.body,0.)
-		h._ink(c+Vector2(-20,79),"Equip it after forming your party at the bell.",16,h.DIM,h.body,0.)
+		h._ink(c+Vector2(-20,79),"Equip it after forming your party.",16,h.DIM,h.body,0.)
 	var use: String = ("Remove" if bag.worn[hero]==key else "Equip") if bag.gear(key) else "Drink"
 	var labels: Array = ["Buy   %d" % chosen.buy,"Sell   %d" % chosen.sell,use,"Leave" if counter else "Close"]
 	var buttons: Array = ["A","X","Y" if counter else "A","B"] if game.pad else ["E","F","Space","Esc"]

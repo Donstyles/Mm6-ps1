@@ -101,7 +101,7 @@ func begin(slot: int = -1, skill: bool = false) -> bool:
 	mana[who] -= cost
 	actions[who] = chosen
 	wind[who] = chosen.wind
-	delay[who] = wind[who]+chosen.recover
+	delay[who] = wind[who]+chosen.recover*(.75 if lessons[who]==1 else 1.)
 	next = (who+1)%SIZE
 	return true
 
@@ -124,7 +124,7 @@ func strike(damage: int) -> void:
 		return
 	for i: int in 4:
 		if health[i]>0:
-			health[i] = maxi(0,health[i]-maxi(0,damage-bag.bonus(i,"armor")))
+			health[i] = maxi(0,health[i]-maxi(0,damage-bag.bonus(i,"armor")-(7 if lessons[i]==2 else 0)))
 			if health[i]==0:
 				wind[i] = 0.
 			return
@@ -145,3 +145,26 @@ func mend(amount: int) -> int:
 	if target>=0:
 		health[target] += mini(lost,amount)
 	return target
+
+const FEE: int = 12
+const STYLES: Array[String] = ["Untrained","Fleet hand","Oak stance"]
+var lessons: Array[int] = [0,0,0,0]
+
+func learn(slot: int, style: int) -> bool:
+	if slot<0 or slot>=SIZE or style<1 or style>=STYLES.size() or lessons[slot]==style:
+		return false
+	if lessons[slot]==0:
+		if bag.coins<FEE:
+			return false
+		bag.coins -= FEE
+	lessons[slot] = style
+	return true
+
+func restore_lessons(values: Variant) -> bool:
+	if not values is Array or values.size()!=SIZE:
+		return false
+	for value: Variant in values:
+		if not value is int or value<0 or value>=STYLES.size():
+			return false
+	lessons.assign(values)
+	return true

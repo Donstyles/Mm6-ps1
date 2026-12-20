@@ -16,3 +16,7 @@ position = Vector3(77, 36, -10)
 
 [node name="Hart" type="Marker3D" parent="."]
 position = Vector3(93, 22.95, -87)
+
+[node name="Rowan" type="Marker3D" parent="."]
+position = Vector3(105, 22.95, -51)
+rotation = Vector3(0, -1.570796, 0)

@@ -69,3 +69,13 @@ Step sideways during the warning. Check that the warning stays fixed and the cha
 ![The lowered antlers and the locked lane](charge.jpg)
 
 Defeat the hart, check the bracer and thirty coins in the satchel and reload. The clearing should stay quiet. A new watch restores the hart.
+
+## Rowan of the Ash
+
+![Rowan beside the east trail](rowan.jpg)
+
+Walk around the spring, then turn east before the Cinder Ring. The candles lead to Rowan. Approach before choosing a party to open formation. Backing out should leave you beside the teacher. With an existing roster the lessons open directly.
+
+![Training menu with individual pupils](lessons.jpg)
+
+Train the first hero in Fleet Hand. Check the recovery time after release. Switch to Oak Stance and check incoming damage and the unchanged purse. Select a different pupil and check that the twelve-coin price returns. Reload to verify individual styles.

@@ -9,6 +9,9 @@ const SLUICE: int = 8
 const WINCH: int = 9
 const SIGN: int = 10
 const GATE: int = 11
+const ROWAN: int = 13
+var school: RefCounted = preload("res://src/market/school.gd").new()
+var pupil: bool = false
 const SHRINE: int = 12
 const Glen = preload("res://src/market/birch.gd")
 var glen: Glen
@@ -33,7 +36,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL }
 
 var draft: Rite.Company
 var editing: int = 0
@@ -211,7 +214,8 @@ func fighting() -> bool:
 func encounter() -> Encounter:
 	return vault if below() else hunt
 
-func _form(field: bool) -> void:
+func _form(field: bool, lesson: bool = false) -> void:
+	pupil = lesson
 	field_draft = field
 	draft = Rite.Company.new()
 	draft.blessed = rite.company.blessed
@@ -272,7 +276,7 @@ func _show(mode: Mode) -> void:
 func _pause() -> void:
 	if panel==Mode.TITLE:
 		return
-	if panel==Mode.FORM and field_draft:
+	if panel==Mode.FORM and field_draft and not pupil:
 		player.position.z = hunt.border+.65
 		player.velocity = Vector3.ZERO
 		_show(Mode.PLAY)
@@ -289,6 +293,9 @@ func _notification(what: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not active:
+		return
+	if panel==Mode.SCHOOL:
+		school.handle(self,event)
 		return
 	if panel==Mode.GOODS:
 		trade.handle(self,event)
@@ -531,7 +538,10 @@ func _use() -> void:
 			rite.company = draft
 			rite.formed = true
 			if field_draft:
-				_show(Mode.PLAY)
+				if pupil:
+					school.open(self)
+				else:
+					_show(Mode.PLAY)
 				_save()
 			else:
 				_descend()
@@ -581,7 +591,12 @@ func _use() -> void:
 		_act()
 		return
 	current = _target()
-	if current==SHRINE:
+	if current==ROWAN:
+		if rite.formed:
+			school.open(self)
+		else:
+			_form(true,true)
+	elif current==SHRINE:
 		_rest()
 	elif current>=SLUICE:
 		_work_mill()
@@ -640,6 +655,7 @@ func _target() -> int:
 		points.append(chest.latch)
 	points.append_array(mill.goals)
 	points.append(glen.focus)
+	points.append(glen.teacher)
 	var best: float = .46
 	var result: int = TARGET_NONE
 	for i: int in points.size():

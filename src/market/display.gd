@@ -112,6 +112,9 @@ func _draw() -> void:
 	if game.panel==game.Mode.TITLE:
 		_title()
 		return
+	if game.panel==game.Mode.SCHOOL:
+		game.school.draw(self,game)
+		return
 	if game.panel==game.Mode.GOODS:
 		game.trade.draw(self,game)
 		return
@@ -208,7 +211,9 @@ func _compass(target: int) -> void:
 func _aim() -> void:
 	var action: String = ""
 	var target: int = game.current
-	if target==game.SHRINE:
+	if target==game.ROWAN:
+		action = "Speak to Rowan"
+	elif target==game.SHRINE:
 		action = "Rest at the spring"
 	elif target>=game.SLUICE:
 		action = ["Open sluice" if game.rite.mill==0 else "Inspect sluice","Turn winch" if game.rite.mill<2 else "Inspect winch","Read sign","Inspect gate"][target-game.SLUICE]
@@ -486,7 +491,7 @@ func _formation() -> void:
 	var party: RefCounted = game.draft
 	draw_rect(Rect2(0,0,width,height),Color(.02,.015,.04,.62))
 	_panel(Rect2(centre-Vector2(420,293),Vector2(840,586)))
-	_ink(centre-Vector2(0,241),"The Hunt" if game.field_draft else "The Four at the Bell",32,GOLD)
+	_ink(centre-Vector2(0,241),"Rowan’s pupils" if game.pupil else "The Hunt" if game.field_draft else "The Four at the Bell",32,GOLD)
 	_rule(centre-Vector2(0,222),258.)
 	var hint: String = "Choose a hero and a calling. The front hero takes the first blow."
 	if game.pad:

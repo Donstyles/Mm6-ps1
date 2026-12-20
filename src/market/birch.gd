@@ -10,6 +10,7 @@ var plan: Node3D
 var ward: Ward
 var shrine: Vector3
 var focus: Vector3
+var teacher: Vector3
 var flame: Node3D
 var stream: ShaderMaterial = ShaderMaterial.new()
 
@@ -28,6 +29,7 @@ func _init(parent: Node3D, town: Ward) -> void:
 	_sanctum()
 	_undergrowth(north)
 	_clearing(plan.get_node("Hart").position)
+	_teacher(plan.get_node("Rowan").transform)
 	finish(plan,ward._material)
 	ward.finish(plan,ward._material)
 
@@ -146,6 +148,7 @@ func _grove(north: Vector3) -> void:
 	for i: int in 42:
 		var s: int = -1 if i%2==0 else 1
 		var p: Vector3 = north+Vector3(s*rng.randf_range(4.5,21.),0,-1.7-i*.94)
+		if p.distance_to(plan.get_node("Rowan").position)<3.: p.z -= 4.
 		_birch(p,rng.randf_range(7.,13.))
 		ward.place(Vector3.ZERO)
 		ward._grass(p,14)
@@ -279,3 +282,43 @@ func _stone(h: float) -> void:
 			beam(center+Vector3.UP*s*.85,center+Vector3.RIGHT*k*.36,.052,"emit",EMBER)
 	box(center,Vector3(.16,.16,.041),"emit",EMBER,Basis(Vector3.BACK,PI/4))
 	ward._light(frame*(center+Vector3.BACK*.9),8.)
+
+func _teacher(at: Transform3D) -> void:
+	frame = at
+	teacher = at*(Vector3.UP*1.52)
+	var cloak: Color = Color("316566")
+	var dusk: Color = Color("21202b")
+	var p: Vector3 = Vector3.ZERO
+	wall(Vector3.UP*.87,Vector3(.66,1.8,.66))
+	turn(p,[0.,.39,.14,.42,1.,.24,1.29,.37,1.46,.22],"flat",cloak,12,.81)
+	turn(p,[.1,.425,.145,.425],"flat",GOLD,12,.81)
+	turn(p,[.86,.31,.98,.305],"timber",Color.WHITE,10,.81)
+	turn(p,[1.34,.22,1.55,.29,1.82,.22,1.98,.04],"flat",cloak,10)
+	turn(Vector3(0,1.57,.14),[-.19,.13,0,.196,.146,.11,.17,.01],"flat",dusk,10)
+	for s: int in [-1,1]:
+		var shoulder: Vector3 = Vector3(.3*s,1.32,0)
+		var elbow: Vector3 = Vector3(.38*s,1.02,.08)
+		var hand: Vector3 = Vector3(.25*s,1.13,.37)
+		beam(shoulder,elbow,.2,"flat",cloak)
+		beam(elbow,hand,.17,"flat",cloak)
+		beam(elbow.lerp(hand,.75),hand,.18,"flat",GOLD)
+		beam(shoulder,Vector3(0,1.12,.28),.033,"flat",GOLD)
+		box(Vector3(.073*s,1.6,.309),Vector3(.061,.019,.018),"emit",EMBER)
+		beam(Vector3(.17*s,1.7,.1),Vector3(.42*s,1.97,-.08),.048,"flat",GOLD)
+		beam(Vector3(.33*s,1.88,0),Vector3(.32*s,2.1,0),.029,"flat",GOLD)
+		box(Vector3(.15*s,1.13,.41),Vector3(.315,.069,.29),"timber",Color.WHITE,Basis(Vector3.BACK,s*.26))
+		box(Vector3(.15*s,1.166,.41),Vector3(.309,.023,.278),"flat",BARK,Basis(Vector3.BACK,s*.26))
+		var post: Vector3 = Vector3(1.42*s,0,-.48)
+		beam(post,post+Vector3.UP*3.1,.16)
+		wall(post+Vector3.UP*1.52,Vector3(.16,3.1,.16))
+		_lantern(frame*(post+Vector3(0,2.2,.26)))
+		box(post+Vector3(0,1.8,-.08),Vector3(.81,2.24,.05),"cloth_woad")
+		for height: float in [1.32,2.69]:
+			box(post+Vector3(0,height,-.04),Vector3(.81,.057,.044),"flat",GOLD)
+	beam(Vector3(-2,3,-.48),Vector3(2,3,-.48),.17)
+	ward._light(frame*Vector3(0,1.98,1.25),8.)
+	for i: int in 6:
+		var step: Vector3 = Vector3(.28*sin(i),.013,1.6+i*1.52)
+		box(step,Vector3(1.1,.02,.56),"dressed",Color("b19c77"))
+		if i%2==0:
+			turn(step+Vector3.RIGHT*.8,[0,.15,.41,.098,.5,.01],"emit",EMBER,6)

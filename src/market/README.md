@@ -28,7 +28,7 @@ Install matching export templates and add `--export windows linux web` to produc
 
 ## Beneath the bell
 
-Choose four callings at the lift or at the entrance to the Cinder Ring, whichever you reach first. Use 1–4 or Up and Down to select a hero, Left and Right to change calling, and N to rename. On controller use the D-pad and A. You can also tap the name and calling fields. Each hero can have any calling. The first living hero takes the next hit. Confirming formation locks the party for this expedition.
+Choose four callings at the lift, at the entrance to the Cinder Ring or with Rowan, whichever you reach first. Use 1–4 or Up and Down to select a hero, Left and Right to change calling, and N to rename. On controller use the D-pad and A. You can also tap the name and calling fields. Each hero can have any calling. The first living hero takes the next hit. Confirming formation locks the party for this expedition.
 
 | Calling | Attack | Skill |
 |---|---|---|
@@ -70,3 +70,9 @@ Use the spring to restore the party and save there. The first rest grants eight 
 Go north past the spring and follow the paired lanterns through the rocks. You can form the party here before dawn. The same heroes will travel with you to the Cistern.
 
 When the Cinder Hart bows its antlers, the red lane marks its charge. Step to one side or use Guard before impact. Attack as it recovers. Retreat south to break off the fight, then rest at the spring to restore the party. A defeated hart stays down and awards thirty coins and an archer’s bracer.
+
+## Rowan of the Ash
+
+Off the northern trail in Amber Glen, look for candles leading east between the birches. Rowan teaches one fighting style to each hero for twelve coins. Return to switch that hero’s style at no cost.
+
+Fleet Hand shortens the recovery after every action by a quarter. Oak Stance absorbs seven damage on each hit, in addition to armor. Use Up and Down to select a pupil and Left and Right to select a style. Confirm with E or controller A. On touch, select a pupil and a lesson, then tap Train.

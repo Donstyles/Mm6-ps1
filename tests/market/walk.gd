@@ -411,6 +411,7 @@ func _glen_route() -> void:
 	await _load()
 	_expect(game.player.position.distance_to(game.glen.focus)<3. and game.rite.company.max_mana[0]==base+8,"reload at spring with blessing")
 	await _hunt(base)
+	await _lessons()
 	for z: int in [-35,-27,-18,-9,0,9,18]:
 		await _walk(Vector2(93,z))
 	game._recover()
@@ -472,3 +473,31 @@ func _hunt(base: int) -> void:
 	await _drop()
 	await _load()
 	_expect(not game.hunt.stag.root.visible and game.rite.company.bag.coins==coins+30 and game.rite.formed,"slain hart and field roster persist")
+
+func _lessons() -> void:
+	for point: Vector2 in [Vector2(95,-42),Vector2(95,-46),Vector2(93,-46),Vector2(93,-51),Vector2(98,-51),Vector2(103,-51)]:
+		await _walk(point)
+	_face(game.glen.teacher)
+	game._use()
+	_expect(game.panel==game.Mode.SCHOOL,"find Rowan off the shrine trail")
+	var party: RefCounted = game.rite.company
+	var coins: int = party.bag.coins
+	_trade_key(KEY_E)
+	_trade_key(KEY_E)
+	_expect(party.lessons[0]==1 and party.bag.coins==coins-12,"one tuition per hero")
+	party.begin(0)
+	var act: Dictionary = party.actions[0]
+	_expect(is_equal_approx(party.delay[0],act.wind+act.recover*.75),"fleet hand shortens recovery")
+	party.rest()
+	_trade_key(KEY_RIGHT)
+	_trade_key(KEY_E)
+	party.strike(20)
+	_expect(party.health[0]==party.maximum[0]-13 and party.bag.coins==coins-12,"free switch to oak stance")
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_LEFT)
+	_trade_key(KEY_E)
+	_trade_key(KEY_ESCAPE)
+	await _drop()
+	await _load()
+	_expect(game.rite.company.lessons==[2,1,0,0] and game.rite.company.bag.coins==coins-24,"lessons saved independently")
+	_expect(not game.rite.company.restore_lessons([0,-1,2,1]) and game.rite.company.lessons[0]==2,"invalid training leaves roster intact")

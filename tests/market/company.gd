@@ -43,4 +43,10 @@ func _initialize() -> void:
 		assert(party.configure(party.names,[job,job,job,job]))
 		assert(party.begin() and party.actions[0].effect=="hit")
 	print("PASS formation validation, all six callings, skill commitment, mana and revival")
+	assert(not party.learn(0,1) and party.lessons[0]==0)
+	party.bag.coins = 12
+	assert(not party.learn(4,1) and not party.learn(0,3) and party.bag.coins==12)
+	assert(party.learn(0,1) and party.bag.coins==0 and party.learn(0,2))
+	assert(not party.learn(1,1) and party.lessons==[2,0,0,0])
+	print("PASS tuition, insufficient funds, invalid lessons and free retraining")
 	quit()
