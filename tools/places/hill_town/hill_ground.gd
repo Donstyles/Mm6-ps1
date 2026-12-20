@@ -13,7 +13,7 @@ const GENERATOR_FILE: String = "res://tools/place/data/place_hill_town_generator
 ## The base height the hill stands on, metres.
 const BASE: float = 0.0
 ## The groups the figures file must hold.
-const GROUPS: Array[String] = ["generate", "hill", "ground", "wall", "houses", "look", "growth"]
+const GROUPS: Array[String] = ["generate", "hill", "ground", "wall", "houses", "look", "market", "growth"]
 
 
 ## Returns the figures in `FILE` as a dictionary of groups, or an empty one with a line in

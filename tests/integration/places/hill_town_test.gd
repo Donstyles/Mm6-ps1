@@ -1,9 +1,10 @@
-## Place pipeline story 058, pass A (lead ruling 11): the walled town `hill_town` on real bake
+## Place pipeline story 058, passes A and B: the walled town `hill_town` on real bake
 ## output. The bake is clean (no error, no warning but the listed ones, no break of world measure, ground reached from its
 ## arrival); on the baked `medium` navigation each gate is walked through and the two gates are
 ## joined inside the wall; on the `small` navigation a walker from the arrival outside the lower
 ## gate reaches the ground in front of every house door, and the middle of the floor of each house
-## that is entered (a shut wall all round but for its door, so its door is passed).
+## that is entered (a shut wall all round but for its door, so its door is passed). The market
+## counters are reached from the arrival and the lane beyond leads up to the temple mark.
 ##
 ## The town is read from `assets/baked/hill_town`, which `bake_all` writes before the tests run; this
 ## suite bakes nothing, and fails with one line saying so when the folder or its report is missing.
@@ -144,6 +145,56 @@ func test_a_walker_from_the_arrival_reaches_every_doors_forecourt_and_each_enter
 		var into: PackedVector3Array = NavigationServer3D.map_get_path(map, from, floor_middle, true)
 		assert_true(_ends_at(into, floor_middle, FLOOR_REACH), "the floor of '%s', %s, is reached from the arrival through its door: the path ends at %s" % [house_name, floor_middle, _end(into)])
 	assert_true(entered > 0, "at least one house is entered")
+
+
+func test_the_market_counters_and_the_lane_up_to_the_temple_are_reachable() -> void:
+	var built: Dictionary = _built()
+	var fronts: PackedVector3Array = built["place"].get(&"market_fronts")
+	var field: PlaceHeightField = built["place"].get(&"field")
+	var marks: Dictionary[StringName, Vector3] = {}
+	for row: PlaceLayout.MarkRow in (built["layout"] as PlaceLayout).marks():
+		if row.kind in [ARRIVAL_KIND, &"market", &"temple"]:
+			var at: Vector3 = row.transform.origin
+			marks[row.kind] = Vector3(at.x, field.height(at.x, at.z), at.z)
+	if not assert_eq(fronts.size(), 3, "three market counters") \
+			or not assert_eq(marks.size(), 3, "arrival, market and temple marks"):
+		return
+	var dir: String = _bake()
+	if dir.is_empty():
+		return
+	var map: RID = await _map(dir, DOOR_CLASS)
+	var centre: Vector3 = marks[&"market"]
+	var approach: PackedVector3Array = NavigationServer3D.map_get_path(map, marks[ARRIVAL_KIND], centre, true)
+	if not assert_true(_ends_at(approach, centre, FLOOR_REACH), "the market is reached from the arrival"):
+		return
+	var triangles: Array[BuilderTriangle] = (built["builder"] as PlaceBuilder).triangles()
+	for front: Vector3 in fronts:
+		assert_true(_at_stall(triangles, centre, front), "a timber counter under canvas at %s" % front)
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, centre, front, true)
+		assert_true(_ends_at(path, front, FLOOR_REACH), "the customer can stand at %s, path ends at %s" % [front, _end(path)])
+		assert_true(_length(path) <= centre.distance_to(front) * 1.5, "direct approach to the counter at %s" % front)
+	var uphill: PackedVector3Array = NavigationServer3D.map_get_path(map, centre, marks[&"temple"], true)
+	assert_true(_ends_at(uphill, marks[&"temple"], REACH), "the lane from the square reaches the temple site")
+	assert_true(_length(uphill) <= centre.distance_to(marks[&"temple"]) * 1.25, "no long detour around the lane mouth")
+
+
+# A path to an empty field would pass too. Check for a solid timber counter within
+# reach beyond the customer, then for an awning above it.
+func _at_stall(triangles: Array[BuilderTriangle], centre: Vector3, front: Vector3) -> bool:
+	var out: Vector3 = Vector3(front.x - centre.x, 0, front.z - centre.z).normalized()
+	var hand: Vector3 = front + Vector3.UP * 0.8
+	var over: Vector3 = hand + out
+	var counter: bool = false
+	var cloth: bool = false
+	for t: BuilderTriangle in triangles:
+		if t.solid and t.ground_kind == &"wood":
+			counter = counter or Geometry3D.segment_intersects_triangle(hand, hand + out * 1.3, t.a, t.b, t.c) != null
+		elif t.tile.contains("/cloth_"):
+			cloth = cloth or Geometry3D.segment_intersects_triangle(over + Vector3.UP * 1.2,
+					over + Vector3.UP * 3.0, t.a, t.b, t.c) != null
+		if counter and cloth:
+			return true
+	return false
 
 
 # True when `path` ends within `reach` of `point` across the ground and `FLOOR_BAND` in height.

@@ -1,6 +1,6 @@
 ## `hill_town` (place pipeline story 058; working name, the owner's or the narrative lead's to
-## change): a walled town on a hill, the first kept place built of the town kit at scale. Pass A of
-## three (lead ruling 1): the hill, the streets, the wall with its two gates, and the houses.
+## change): a walled town on a hill, the first kept place built of the town kit at scale. Pass A built
+## the hill, streets, walls, gates and houses. Pass B adds the market at the fork of the streets.
 ##
 ## **The layout** (ruling 2) is the town generator's output, written once by
 ## `tools/places/hill_town/generate_layout.gd` and committed; the bake never writes it. Seed
@@ -53,6 +53,7 @@ const LANE: String = "lane_"
 const GATE_KIND: StringName = &"gate"
 const HOUSE_KIND: StringName = &"house"
 const ARRIVAL_KIND: StringName = &"arrival"
+const MARKET: StringName = &"market"
 const TEMPLE: StringName = &"temple"
 
 ## The field the script laid, kept for tests.
@@ -65,6 +66,9 @@ var gates: Dictionary[StringName, Vector3] = {}
 ## How many wall runs were laid, and the swallowed house's name, kept for tests.
 var wall_runs: int = 0
 var swallowed: StringName = &""
+
+## Customer positions on the ground, one for each counter.
+var market_fronts: PackedVector3Array = PackedVector3Array()
 
 var _figures: Dictionary = {}
 var _temple: Vector3 = Vector3.ZERO
@@ -108,6 +112,17 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 			with_pads.append(pad)
 	var landings: Array[PlaceTerrainShape] = []
 	for row: PlaceLayout.MarkRow in layout.marks():
+		if row.kind == MARKET:
+			var m: Dictionary = _figures["market"]
+			var centre: Vector3 = row.transform.origin
+			var across: Vector3 = row.transform.basis.x * float(m["pad_half_line"])
+			var pad: PlaceTerrainShape = PlaceTerrainShape.from_settings(&"pad_market",
+					PackedVector3Array([centre - across, centre + across]), {"shape": "pass",
+					"width": float(row.settings["size"]), "falloff": float(m["pad_falloff"]),
+					"height": rough.height(centre.x, centre.z) - float(m["pad_cut"]) - HillGround.BASE},
+					knobs, builder.seed_for, problems)
+			if pad != null:
+				with_pads.append(pad)
 		if row.kind != ARRIVAL_KIND:
 			continue
 		# A traveller is set down on level ground past the road's foot: the bake's arrival check stands
@@ -132,6 +147,8 @@ func build(builder: PlaceBuilder, layout: PlaceLayout) -> void:
 	for row: PlaceLayout.MarkRow in layout.marks():
 		if row.name == TEMPLE:
 			_temple = row.transform.origin
+		if row.kind == MARKET:
+			_market(builder, row.transform)
 	_wall(builder, layout, house_knobs, budgets, problems)
 	_houses(builder, lots, house_knobs, budgets, problems)
 	_growth(builder, layout, lots, budgets, problems)
@@ -160,7 +177,7 @@ func _growth(builder: PlaceBuilder, layout: PlaceLayout, lots: Array[Dictionary]
 			var out: Vector3 = row.transform.basis.z.normalized() * float(_figures["ground"]["road_out"])
 			roads.append(PackedVector3Array([row.transform.origin - out, row.transform.origin + out]))
 			spots.append(row.transform.origin)
-		elif row.kind == ARRIVAL_KIND:
+		elif row.kind == ARRIVAL_KIND or row.kind == MARKET:
 			spots.append(row.transform.origin)
 	var area: Array = g["area"]
 	var draws: PlaceKitDraws = PlaceKitDraws.new(builder.seed_for(&"hill_town/growth"))
@@ -296,7 +313,13 @@ func _roads(layout: PlaceLayout, knobs: PlaceTerrainKnobs, seed_for: Callable, s
 		if not main:
 			# A lane runs level along the hill; begun on the street's own line it cut a bank of 58
 			# degrees into the street's side. It begins `lane_back` from the street instead.
-			points = _stood_back(_stood_back(points, street_points, ground), street_points, ground)
+			var setback: Dictionary = ground
+			if line_name == &"lane_temple":
+				# Keep the start of the lane above the cut for the market. The pad's falloff
+				# grades the first part of the climb, then the lane shoulder takes over.
+				setback = ground.duplicate()
+				setback["lane_back"] = _figures["market"]["temple_back"]
+			points = _stood_back(_stood_back(points, street_points, setback), street_points, setback)
 		for row: PlaceLayout.MarkRow in layout.marks():
 			if row.kind != GATE_KIND or joined.has(row.name) or points.size() < 2:
 				continue
@@ -314,9 +337,12 @@ func _roads(layout: PlaceLayout, knobs: PlaceTerrainKnobs, seed_for: Callable, s
 				var on: Vector3 = last - points[points.size() - 2]
 				points.append(last + Vector3(on.x, 0.0, on.z).normalized() * float(ground["road_out"]))
 				joined.append(row.name)
-		var road: PlaceTerrainShape = PlaceTerrainShape.from_settings(line_name, points, {"shape": "road",
-				"width": town.street_width if main else town.lane_width,
-				"ground": str(ground["street_ground"] if main else ground["lane_ground"])}, knobs, seed_for, problems)
+		var settings: Dictionary = {"shape": "road", "width": town.street_width if main else town.lane_width,
+				"ground": str(ground["street_ground"] if main else ground["lane_ground"])}
+		# Ease the lane's end into the lowered square instead of leaving a bank across its mouth.
+		if line_name == &"lane_temple":
+			settings["shoulder"] = float(_figures["market"]["temple_shoulder"])
+		var road: PlaceTerrainShape = PlaceTerrainShape.from_settings(line_name, points, settings, knobs, seed_for, problems)
 		if road != null:
 			shapes.append(road)
 	for row: PlaceLayout.MarkRow in layout.marks():
@@ -627,3 +653,75 @@ func _plinth(builder: PlaceBuilder, frame: Transform3D, half: Vector2, low: floa
 	for i: int in ring.size():
 		var j: int = (i + 1) % ring.size()
 		builder.quad(SHADER, ring[i] + up * top, ring[j] + up * top, inner[j] + up * top, inner[i] + up * top, up)
+
+
+# The mark looks uphill. Face the stalls into the street, leaving the uphill east corner
+# empty for the upper gate road. The lower pair sell cloth, the third backs onto the hill.
+func _market(builder: PlaceBuilder, frame: Transform3D) -> void:
+	var m: Dictionary = _figures["market"]
+	var side: float = float(m["stall_offset"])
+	var row: float = float(m["row_offset"])
+	var kept_tile: String = builder.current_tile()
+	var kept_ground: StringName = builder.current_ground()
+	builder.ground(&"wood")
+	for spot: Vector2 in [Vector2(side, -row), Vector2(-side, -row), Vector2(side, row)]:
+		var foot: Vector3 = frame * Vector3(spot.x, 0, spot.y)
+		foot.y = field.height(foot.x, foot.z)
+		var facing: Basis = frame.basis * Basis(Vector3.UP, -signf(spot.x) * PI * 0.5)
+		var stall: Transform3D = Transform3D(facing, foot)
+		_stall(builder, stall, m, "madder" if spot.x * spot.y < 0 else "woad")
+		var front: Vector3 = foot + facing.z * (float(m["counter_depth"]) + float(m["customer_clear"]))
+		front.y = field.height(front.x, front.z)
+		market_fronts.append(front)
+	builder.tile(kept_tile)
+	builder.ground(kept_ground)
+
+
+# Local +z faces the customer. Only the timber is solid. The canvas strips extend past the
+# posts, folded down over the front edge with a slightly longer hem on the dyed panels.
+func _stall(builder: PlaceBuilder, frame: Transform3D, m: Dictionary, dye: String) -> void:
+	var half: float = float(m["awning_width"]) * 0.5
+	var depth: float = float(m["awning_depth"]) * 0.5
+	var high: float = float(m["awning_height"])
+	var pitch: float = deg_to_rad(float(m["pitch_deg"]))
+	var post: float = float(m["post_half"])
+	var sink: float = float(m["sink"])
+	var width: float = half - 3.0 * post
+	builder.tile(str(m["timber"]))
+	for x: float in [-width, width]:
+		for z: float in [-depth + 3.0 * post, depth - 3.0 * post]:
+			PlaceKitPropShapes.box(builder, SHADER, frame, Vector3(x - post, -sink, z - post),
+					Vector3(x + post, high - z * tan(pitch), z + post))
+	var top: float = float(m["counter_height"])
+	var board: float = float(m["counter_depth"])
+	PlaceKitPropShapes.box(builder, SHADER, frame, Vector3(-width, -sink, 0), Vector3(width, top, board))
+	PlaceKitPropShapes.box(builder, SHADER, frame, Vector3(-width - post, top, -post),
+			Vector3(width + post, top + post, board + post))
+	# Folded bolts and a sample hanging over the lip, clear of the customer's feet.
+	var fold: float = float(m["fold_height"])
+	var bolt: float = float(m["fold_width"])
+	var lip: float = board + post
+	var surface: float = top + post
+	builder.tile(str(m[dye]))
+	PlaceKitPropShapes.box(builder, SHADER, frame, Vector3(-bolt * 1.5, surface, 0),
+			Vector3(-bolt * 0.5, surface + fold, lip + fold), false)
+	PlaceKitPropShapes.box(builder, SHADER, frame, Vector3(-bolt * 1.5, surface - float(m["drape"]), lip),
+			Vector3(-bolt * 0.5, surface, lip + fold), false)
+	for layer: int in 3:
+		builder.tile(str(m["linen" if layer % 2 == 0 else dye]))
+		var base: float = surface + layer * fold
+		PlaceKitPropShapes.box(builder, SHADER, frame, Vector3(bolt * 0.5, base, 0),
+				Vector3(bolt * 1.5, base + fold, board), false)
+	var roof: Transform3D = frame * Transform3D(Basis(Vector3.RIGHT, pitch), Vector3.UP * high)
+	var panels: int = int(m["panels"])
+	var length: float = depth / cos(pitch)
+	var thick: float = float(m["cloth_thick"])
+	for i: int in panels:
+		var left: float = lerpf(-half, half, float(i) / panels)
+		var right: float = lerpf(-half, half, float(i + 1) / panels)
+		builder.tile(str(m[dye if i % 2 == 0 else "linen"]))
+		PlaceKitPropShapes.box(builder, SHADER, roof, Vector3(left, 0, -length), Vector3(right, thick, length), false)
+		var edge: float = high - depth * tan(pitch)
+		var drop: float = float(m["hem_drop"]) * (1.0 if i % 2 == 0 else 0.75)
+		PlaceKitPropShapes.box(builder, SHADER, frame, Vector3(left, edge - drop, depth - thick),
+				Vector3(right, edge, depth), false)

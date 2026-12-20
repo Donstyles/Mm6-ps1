@@ -7,7 +7,7 @@
 > **Estimate**: L
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: 2026-12-19 (pass A done; passes B and C to come)
+> **Last Updated**: 2026-12-20 (pass A done, market built in pass B)
 
 ## Context
 
@@ -72,7 +72,7 @@ A real kept place (working name; the owner or the narrative lead names it): the 
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/hill_town_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: In progress. The hill town suite covers the gates, house doors, market and the walk to the temple site. The temple door and mark-move checks remain open.
 
 ---
 
@@ -106,3 +106,13 @@ A real kept place (working name; the owner or the narrative lead names it): the 
 15. **Budget:** worst primitives 154,066 of 300,000 under story 094's per-place sun figures (edge 1.5 m, least 1.5 m, relief reach 0.5 m); draw calls 77 of 1,000; held 16.3 of 512 MB.
 16. **Bake time:** `GROUND_SQUARE` 4.0 to 1.0 in `class_routes.gd` took `route_classes` from 299 s to 86 s, the route graphs of all nine places hashing the same. A cold town bake is about 9 to 14 minutes. `bake_limit_seconds` takes a per-place `limits` table (`hill_town` 2400). Hang guards moved as ceilings only: `tests/run.sh` 3600 s, `culling_check.sh` 3600 s, the culling suite's bake 3000 s, CI 120 minutes.
 17. **Owed:** two houses (`house_main_b_l19`, `house_main_b_l38`) left out for a kit T-junction at the wall top; no tower trial; entered houses black inside (four listed warnings); shut houses' doors up to 1 m over the street with no step; the place is placeholder in look throughout. The owner judged the frames "very placeholder" on 2026-12-19; a look pass comes next (story 095), ahead of passes B and C.
+
+## Pass B progress, market
+
+The existing 16 m market mark places three timber counters around the fork. The upper gate road takes the fourth corner. Each counter has a pitched awning, a hanging sample and folded cloth. Run `python3 tools/art/market_tiles.py` from the project root to regenerate the linen, madder and woad tiles. Trading and merchants belong to other stories.
+
+The square is cut 0.4 m below the street height at the mark. The temple lane starts 12 m back with a 3.8 m shoulder. This leaves a 25.8 m small-class path uphill to the temple site. A shorter setback sent walkers behind the stalls on a 33 m detour. The first crate stacks produced unsupported navigation polygons, so the counters carry cloth instead.
+
+The Godot 4.7.2 bake took 472.6 s with zero world-measure breaks and seven listed warnings. The three `interim-b` frames in `production/qa/evidence/place-pipeline-story-058-hill-town/` show the approach, the west counters and the view back down the hill. The temple terrace, graveyard, landmark and composition checks remain open in pass B.
+
+All four hill town tests passed. Running the picture check against this bake alone gave identical frames with culling on and off at the arrival and 500 seeded positions. The worst view drew 184,220 primitives and 158 draw calls. The town held 20.9 MB including 1.9 MB of textures.
