@@ -42,3 +42,8 @@ if __name__ == "__main__":
     chirp = np.sin(t * np.pi * 6300) * np.maximum(0, np.sin(42*t))**4
     save("night", wind + drone + .28 * chirp * np.maximum(0, np.sin(1.3*t))**6)
     save("hearth", noise(t, 58) + 2.5 * noise(t, 5) * np.maximum(0, noise(t, 300) - 1.9))
+    t = np.arange(RATE) / RATE
+    contact = noise(t, 6) * np.exp(-t * 44)
+    blade = sum(np.sin(t * np.pi * 2 * f) for f in [823, 1167, 1764, 3114])
+    save("strike", contact * 2 + blade * np.exp(-t * 9) * .32 + np.sin(500*t) * np.exp(-t*18))
+    save("bolt", (np.sin(3510*t-1630*t*t) + noise(t, 7) * .48) * np.exp(-t*10) + contact)

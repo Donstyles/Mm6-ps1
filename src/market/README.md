@@ -28,8 +28,19 @@ Install matching export templates and add `--export windows linux web` to produc
 
 ## Beneath the bell
 
-Confirm the dawn scene to descend, or return to the bell later. The lift brings Aldith, Corm, Wenna and Tobin into the Cistern. Defeat the keepers in either order. The west court holds copper and the east court holds glass. Bring both seals to the Heart in the north. Returning Iven’s ring adds four damage to each hit and changes the closing scene.
+After the bell rings, choose four callings at the lift. Use 1–4 or Up and Down to select a hero, Left and Right to change calling, and N to rename. On controller use the D-pad and A. You can also tap the name and calling fields. Each hero can have any calling. The first living hero takes the next hit. Confirming the descent locks the party for this expedition.
 
-Press **1** to guard, **2** to cleave, **3** to shoot or **4** to mend. Aim when the attack lands. Use or Space cycles through the ready heroes. Controller A or X cycles and touch players can tap a hero. Step outside the warning ring or guard before impact. Stepping back into the crossing resets an undefeated keeper. Returning to the south lift restores the party. Use at the lift returns you to town.
+| Calling | Attack | Skill |
+|---|---|---|
+| Warden | Bash | Guard protects the party for 1.55 seconds |
+| Hewer | Cleave | Sunder adds 7 damage to follow-up hits for 3.8 seconds |
+| Outrider | Arrow | Longshot reaches 23 metres |
+| Wayfarer | Thrust | Drain restores health equal to damage dealt |
+| Tender | Sling | Mercy raises the first fallen hero or mends the worst wound |
+| Scrivener | Spark | Sunfire deals 52 damage |
 
-Seals and completed expeditions persist. Reloading underground starts you at the lift with the party rested. Restart watch resets both the market and the Cistern.
+E or left click attacks with the next ready hero. Space or right click uses that hero’s skill. Scroll to change the ready hero. Press 1–4 to attack with a specific hero, or hold Shift with the number for their skill. Controller triggers fire attacks on the right and skills on the left. Bumpers change the ready hero. On touch, tap the upper half of a hero card to attack or the lower half for a skill. Aim at release. Step outside the warning ring or guard before impact.
+
+Defeat the keepers in either order. The west court holds copper and the east court holds glass. Bring both seals to the Heart in the north. Returning Iven’s ring adds four damage to each hit and changes the closing scene. Stepping back into the crossing resets an undefeated keeper. Returning to the south lift restores health and mana. Use at the lift returns you to town.
+
+Party choices, seals and completed expeditions persist. Reloading underground starts you at the lift rested. Restart watch resets both the market and the Cistern.

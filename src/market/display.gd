@@ -16,10 +16,24 @@ var height: float = 648.
 var factor: float = 1.
 var centre: Vector2
 var body: Font
+var edit: LineEdit = LineEdit.new()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body = ThemeDB.fallback_font
+	edit.hide()
+	edit.max_length = RITE.Company.MAX_NAME
+	edit.select_all_on_focus = true
+	edit.add_theme_font_size_override("font_size",19)
+	edit.add_theme_color_override("font_color",IVORY)
+	edit.add_theme_color_override("caret_color",GOLD)
+	var field: StyleBoxFlat = StyleBoxFlat.new()
+	field.bg_color = Color("222330")
+	field.border_width_bottom = 1
+	field.border_color = GOLD
+	field.content_margin_left = 10
+	edit.add_theme_stylebox_override("normal",field)
+	add_child(edit)
 
 func local_point(point: Vector2) -> Vector2:
 	return point/factor
@@ -84,6 +98,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*factor)
 	if game.panel==game.Mode.TITLE:
 		_title()
+		return
+	if game.panel==game.Mode.FORM:
+		_formation()
 		return
 	if game.panel!=game.Mode.PLAY:
 		_modal()
@@ -243,7 +260,9 @@ func _modal() -> void:
 		lines[2] = "A to interact    ·    X to repel    ·    LB to run"
 	if game.below() and game.panel==game.Mode.PAUSED:
 		title = "The Cistern"
-		lines = ["Copper in the west. Glass in the east. Heart to the north.","Step outside the red ring or guard before impact.","Tap a hero or use 1–4. Use cycles ready heroes."]
+		lines = ["Copper in the west. Glass in the east. Heart to the north.","Step outside the red ring or guard before impact.","Use attacks. Act uses the next skill."]
+		if not game.touch:
+			lines[2] = "A attacks. X uses the next skill." if game.pad else "1–4 attack. Shift + 1–4 use skills. Space cycles skills."
 	if game.panel==game.Mode.OFFER:
 		title = "Sable, the clothier"
 		lines = ["“Take this coal. Light all three fires to wake the bell.","The shade at the graves is my brother, Iven. Ward him off,","or bring him his ring from the well down south.”"]
@@ -254,7 +273,7 @@ func _modal() -> void:
 		if game.rite.reconciled():
 			title = "Two bells"
 			lines = ["The tower rings once. A softer note rises from the graves.","Sable cups a hand to her ear.","“He always did have to have the last word.”"]
-		choices = ["Descend with the four"]
+		choices = ["Form your party"]
 	elif game.panel==game.Mode.VICTORY:
 		title = "The Heart answers"
 		lines = ["Copper melts into glass. The mountain draws breath.","In the high town, every bell sounds at once.","Iven sings the last note." if game.rite.reconciled() else "One voice is missing from the choir."]
@@ -285,7 +304,7 @@ func _modal() -> void:
 
 func _card(slot: int) -> Rect2:
 	var span: float = minf(160.,(width-(450. if game.touch else 60.))/4.)
-	return Rect2(centre.x+(slot-2)*span+4,height-107,span-8,84)
+	return Rect2(centre.x+(slot-2)*span+4,height-122,span-8,100)
 
 func hero_at(point: Vector2) -> int:
 	for i: int in 4:
@@ -304,6 +323,8 @@ func _cistern() -> void:
 		_ink(top,foe.stats.name,23,IVORY)
 		draw_rect(Rect2(top.x-155,53,310,9),INK)
 		draw_rect(Rect2(top.x-155,53,310.*foe.hp/foe.stats.health,9),foe.tint)
+		if vault.sunder>0.:
+			_ink(Vector2(width-32,72),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
 		if foe.winding>0.:
 			_ink(top+Vector2(0,58),"Move or guard   %.1f" % foe.winding,21,Color("ffb890"),body)
 	else:
@@ -315,7 +336,7 @@ func _cistern() -> void:
 	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7):
 		_ink(Vector2(centre.x,137),vault.message,18,IVORY,body)
 	_diamond(centre,4.,GOLD)
-	var hint: String = "Use   ·   Next ready hero"
+	var hint: String = "A   Attack      ·      X   Skill"
 	if game.player.position.distance_to(vault.LIFT)<2.8:
 		hint = "Use   ·   Ride back to town"
 	elif game.player.position.distance_to(vault.HEART)<3.5:
@@ -323,29 +344,146 @@ func _cistern() -> void:
 	elif party.guard>0.:
 		hint = "Guard raised   %.1f" % party.guard
 	elif not game.touch and not game.pad:
-		hint = "1 – 4   Choose hero     ·     Space   Next ready hero"
+		hint = "E   Attack     ·     Space   Skill     ·     1–4   Attack by hero     ·     Shift + 1–4   Skill"
 	if game.touch:
-		hint = hint.replace("Use   ·   Next ready hero","Tap a hero to act")
-	_ink(Vector2(centre.x,height-128),hint,16,IVORY,body)
+		hint = hint.replace("A   Attack      ·      X   Skill","Use   Attack    ·    Act   Skill")
+	_ink(Vector2(centre.x,height-142),hint,16,IVORY,body)
 	for i: int in 4:
 		var rect: Rect2 = _card(i)
 		var middle: Vector2 = rect.get_center()
 		_panel(rect)
-		var color: Color = GOLD if party.delay[i]<=0. else DIM
-		_ink(middle-Vector2(0,16),str(i+1)+"  "+party.names[i],16,color)
-		var bar: Rect2 = Rect2(rect.position+Vector2(11,35),Vector2(rect.size.x-22,8))
+		var job: Dictionary = party.catalogue[party.callings[i]]
+		var ready: bool = party.ready_slot()==i
+		if ready:
+			draw_rect(rect.grow(-6),Color(job.color,.26))
+			_diamond(middle-Vector2(0,51),7.,GOLD)
+		if vault.healing[i]>0.:
+			draw_rect(rect.grow(-6),Color(.14,.72,.44,vault.healing[i]*.55))
+			for j: int in 5:
+				_diamond(rect.position+Vector2(12+j*(rect.size.x-24.)/4.,-25.+vault.healing[i]*40.+8.*sin(j*3.)),5.,Color(ICE,vault.healing[i]))
+		var label: String = str(i+1)+"  "+party.names[i]
+		var px: int = 16
+		while px>9 and body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>rect.size.x-14:
+			px -= 1
+		_ink(middle-Vector2(0,24),label,px,GOLD if ready else IVORY,body)
+		var bar: Rect2 = Rect2(rect.position+Vector2(11,32),Vector2(rect.size.x-22,7))
 		draw_rect(bar,Color("3c2829"))
+		var full: float = bar.size.x
 		bar.size.x *= float(party.health[i])/party.maximum[i]
 		draw_rect(bar,Color("b94b38"))
-		var action: String = party.actions[i].act
+		if party.max_mana[i]>0:
+			bar.position.y += 10
+			bar.size = Vector2(full,4)
+			draw_rect(bar,Color("1a3043"))
+			bar.size.x *= float(party.mana[i])/party.max_mana[i]
+			draw_rect(bar,Color("55bcd2"))
 		if party.health[i]<=0:
-			action = "Fallen"
-		elif party.wind[i]>0.:
-			action += "…"
+			_ink(middle+Vector2(0,24),"Fallen",16,DIM,body)
 		elif party.delay[i]>0.:
-			action = "%.1f" % party.delay[i]
-		_ink(middle+Vector2(0,23),action,16,ICE,body)
+			var status: String = party.actions[i].act+"…" if party.wind[i]>0. else "%.1f" % party.delay[i]
+			_ink(middle+Vector2(0,24),status,16,ICE,body)
+		else:
+			_ink(middle+Vector2(0,15),job.attack.act,14,IVORY,body)
+			_ink(middle+Vector2(0,34),job.skill.act,14,ICE if party.mana[i]>=job.skill.cost else DIM,body)
 	if game.touch:
 		_touch_controls()
 	if game.hit>0.:
 		draw_rect(Rect2(0,0,width,height),Color(.66,.035,.01,game.hit*.45))
+
+func member_rect(i: int) -> Rect2:
+	return Rect2(centre+Vector2(-395,-156+92*i),Vector2(255,81))
+
+func job_rect(i: int) -> Rect2:
+	return Rect2(centre+Vector2(-94+166*(i%3),-98+92*floori(i/3.)),Vector2(154,81))
+
+func confirm_rect() -> Rect2:
+	return Rect2(centre+Vector2(122,221),Vector2(272,50))
+
+func back_rect() -> Rect2:
+	return Rect2(centre+Vector2(-394,221),Vector2(255,50))
+
+func prepare_name() -> void:
+	edit.text = game.draft.names[game.editing]
+	edit.show()
+
+## A separate seal for each trade, drawn at the same scale as the text.
+func _crest(p: Vector2, calling: String, color: Color) -> void:
+	var shape: PackedVector2Array = PackedVector2Array()
+	for v: Vector2 in [Vector2(-20,-20),Vector2(0,-24),Vector2(20,-20),Vector2(18,9),Vector2(0,24),Vector2(-18,9),Vector2(-20,-20)]:
+		shape.append(v+p)
+	draw_colored_polygon(shape,color.darkened(.36))
+	draw_polyline(shape,GOLD,1.3,true)
+	match calling:
+		"warden":
+			_diamond(p,15.,IVORY,false)
+			_diamond(p,8.,GOLD)
+		"hewer":
+			draw_line(p+Vector2(-8,10),p+Vector2(7,-13),GOLD,3.,true)
+			draw_colored_polygon(PackedVector2Array([p+Vector2(-7,-12),p+Vector2(7,-10),p+Vector2(13,1),p+Vector2(5,-3),p+Vector2(-10,-5)]),IVORY)
+		"outrider":
+			draw_arc(p+Vector2(-8,-2),15.,-1.3,1.3,18,IVORY,2.,true)
+			draw_line(p+Vector2(-4,-16),p+Vector2(-4,12),GOLD,1.,true)
+			draw_line(p+Vector2(-12,-2),p+Vector2(13,-2),GOLD,2.,true)
+		"wayfarer":
+			draw_circle(p,12.,IVORY,false,1.6,true)
+			draw_line(p+Vector2(-6,11),p+Vector2(7,-14),GOLD,3.,true)
+			_diamond(p,6.,IVORY)
+		"tender":
+			for i: int in 6:
+				_diamond(p+Vector2.UP.rotated(i*TAU/6)*9,5.,IVORY)
+			_diamond(p,6.,GOLD)
+		"scrivener":
+			for i: int in 8:
+				draw_line(p+Vector2.UP.rotated(i*PI/4)*6,p+Vector2.UP.rotated(i*PI/4)*14,IVORY,1.5,true)
+			draw_circle(p,4.,GOLD)
+
+func _formation() -> void:
+	var party: RefCounted = game.draft
+	draw_rect(Rect2(0,0,width,height),Color(.02,.015,.04,.62))
+	_panel(Rect2(centre-Vector2(420,293),Vector2(840,586)))
+	_ink(centre-Vector2(0,241),"The Four at the Bell",32,GOLD)
+	_rule(centre-Vector2(0,222),258.)
+	var hint: String = "Choose a hero and a calling. The front hero takes the first blow."
+	if game.pad:
+		hint = "D-pad up or down selects a hero. Left or right changes the calling."
+	elif not game.touch:
+		hint = "1–4   Select hero      ·      Left / Right   Calling      ·      N   Rename"
+	_ink(centre-Vector2(0,188),hint,16,IVORY,body)
+	for i: int in 4:
+		var r: Rect2 = member_rect(i)
+		var job: String = party.callings[i]
+		var color: Color = Color(party.catalogue[job].color)
+		draw_rect(r,Color(color,.32) if game.editing==i else Color("1b1b25"))
+		draw_rect(r,GOLD if game.editing==i else EDGE,false,1.)
+		_crest(r.position+Vector2(35,40),job,color)
+		var label: String = str(i+1)+"   "+party.names[i]
+		var px: int = 18
+		while px>10 and body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>176:
+			px -= 1
+		_ink(r.position+Vector2(69,34),label,px,IVORY,body,0.)
+		_ink(r.position+Vector2(69,59),job.capitalize(),16,GOLD,FACE,0.)
+	_ink(centre+Vector2(-92,-128),"Name",18,GOLD,FACE,0.)
+	edit.position = (centre+Vector2(-13,-158))*factor
+	edit.scale = Vector2.ONE*factor
+	edit.size = Vector2(405,40)
+	var pick: String = party.callings[game.editing]
+	for i: int in party.order.size():
+		var job: String = party.order[i]
+		var r: Rect2 = job_rect(i)
+		var color: Color = Color(party.catalogue[job].color)
+		draw_rect(r,Color(color,.37 if job==pick else .095))
+		draw_rect(r,GOLD if job==pick else EDGE,false,2. if job==pick else 1.)
+		_crest(r.position+Vector2(29,40),job,color)
+		_ink(r.position+Vector2(58,46),job.capitalize(),15,IVORY,body,0.)
+	var entry: Dictionary = party.catalogue[pick]
+	_ink(centre+Vector2(-92,107),"%d health    ·    %d mana" % [entry.hp,entry.mp],18,GOLD,body,0.)
+	_ink(centre+Vector2(-92,135),entry.role,16,IVORY,body,0.)
+	var cost: String = "   (%d mana)" % entry.skill.cost if entry.skill.cost>0 else ""
+	_ink(centre+Vector2(-92,164),"Attack   "+entry.attack.act+"       Skill   "+entry.skill.act+cost,16,ICE,body,0.)
+	_ink(centre+Vector2(-92,194),"The front hero takes damage first. Callings lock on descent.",15,DIM,body,0.)
+	_panel(back_rect())
+	_panel(confirm_rect())
+	var confirm: String = "" if game.touch else ("   [A]" if game.pad else "   [Enter]")
+	var cancel: String = "" if game.touch else ("   [B]" if game.pad else "   [Esc]")
+	_ink(back_rect().get_center()+Vector2(0,6),"Back to town"+cancel,16,DIM)
+	_ink(confirm_rect().get_center()+Vector2(0,7),"Descend"+confirm,19,GOLD)

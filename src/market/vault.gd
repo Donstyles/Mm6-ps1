@@ -1,12 +1,17 @@
 ## The cistern under the bell. One continuous crossing with two side courts.
 extends "res://src/market/ward.gd"
 
+const Impact = preload("res://src/market/impact.gd")
+var traces: Array[Impact] = []
+var healing: Array[float] = [0.,0.,0.,0.]
 const Keeper = preload("res://src/market/keeper.gd")
 const Company = preload("res://src/market/company.gd")
 const BASE: Vector3 = Vector3(400,10,0)
 const LIFT: Vector3 = BASE+Vector3(0,0,9)
 const HEART: Vector3 = BASE+Vector3(0,0,-12)
-var company: Company = Company.new()
+var company: Company
+var sunder: float = 0.
+var bonus: int = 0
 var keepers: Array[Keeper] = []
 var rival: int = -1
 var entered: bool = false
@@ -125,10 +130,19 @@ func _column(p: Vector3) -> void:
 		turn(p,[h,.426,h+.114,.426],"flat",BRASS,8)
 	wall(p+Vector3.UP*3.7,Vector3(1.,7.4,1.))
 
+func clear_effects() -> void:
+	for trace: Impact in traces:
+		trace.node.queue_free()
+	traces.clear()
+	healing.fill(0.)
+
 func arrive(game: Node) -> void:
+	clear_effects()
 	entered = true
 	rival = -1
+	company = game.rite.company
 	company.rest()
+	sunder = 0.
 	game.player.position = LIFT
 	game.player.rotation = Vector3.ZERO
 	game.eye.rotation = Vector3.ZERO
@@ -143,12 +157,13 @@ func say(words: String, seconds: float = 1.65) -> void:
 
 func release(game: Node, slot: int) -> void:
 	var act: Dictionary = company.actions[slot]
-	if slot==0:
+	if act.effect=="guard":
 		company.guard = act.power
 		game._sound("ward",-14.)
-	elif slot==3:
+	elif act.effect=="heal":
 		var target: int = company.mend(int(act.power))
 		if target>=0:
+			healing[target] = .86
 			say(company.names[target]+"   ·   Mended")
 			game._sound("chime",-15.)
 	elif rival>=0:
@@ -158,8 +173,18 @@ func release(game: Node, slot: int) -> void:
 			say("Out of reach" if ray.length()>act.reach else "Missed",.6)
 			return
 		var amount: int = int(act.power)+(4 if game.rite.reconciled() else 0)
+		if sunder>0.:
+			amount += bonus
+		if act.effect=="sunder":
+			sunder = act.duration
+			bonus = int(act.bonus)
+		elif act.effect=="drain":
+			healing[slot] = .72
+			company.health[slot] = mini(company.maximum[slot],company.health[slot]+mini(foe.hp,amount))
+		var dye: Color = Color(company.catalogue[company.callings[slot]].color)
+		traces.append(Impact.new(scene,game.eye,game.eye.global_position+ray,dye,act.reach<=5.4))
 		foe.hurt(amount)
-		game._sound("ignite",-12.)
+		game._sound("strike" if act.reach<=5.4 else "bolt",-11.)
 		say(act.act+"   ·   %d" % amount,.62)
 		if foe.hp==0:
 			seals |= 1<<rival
@@ -169,15 +194,22 @@ func release(game: Node, slot: int) -> void:
 			game._save()
 
 func tick(game: Node, dt: float) -> void:
+	for i: int in 4:
+		healing[i] = maxf(0.,healing[i]-dt)
+	for i: int in range(traces.size()-1,-1,-1):
+		if not traces[i].tick(dt):
+			traces.remove_at(i)
 	duration = maxf(0.,duration-dt)
+	sunder = maxf(0.,sunder-dt)
 	var pos: Vector3 = game.player.position
 	var local: Vector3 = pos-BASE
 	var court: int = (0 if local.x<0 else 1) if absf(local.x)>12. else -1
 	if court!=rival:
+		sunder = 0.
 		if rival>=0:
 			keepers[rival].reset(false)
 		rival = court if court>=0 and keepers[court].hp>0 else -1
-	if pos.distance_to(LIFT)<2.5 and company.health!=company.maximum:
+	if pos.distance_to(LIFT)<2.5 and (company.health!=company.maximum or company.mana!=company.max_mana):
 		company.rest()
 		say("The party rests at the lift.")
 	for slot: int in company.advance(dt):

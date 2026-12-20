@@ -1,6 +1,9 @@
 ## Progress belongs to this chapter only. The main campaign's saves are untouched.
 extends RefCounted
 
+const Company = preload("res://src/market/company.gd")
+var company: Company = Company.new()
+var formed: bool = false
 const SAVE: String = "user://lantern_ward.cfg"
 const NAMES: Array[String] = ["Market Cross", "Temple Steps", "Old Burial Ground"]
 const ALL: int = 7
@@ -71,6 +74,9 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","seals",seals)
 	data.set_value("ward","completed",completed)
 	data.set_value("ward","underground",underground)
+	if formed:
+		data.set_value("party","names",company.names)
+		data.set_value("party","jobs",company.callings)
 	return data.save(path)
 
 func restore(path: String = SAVE) -> bool:
@@ -100,6 +106,13 @@ func restore(path: String = SAVE) -> bool:
 		return false
 	if marks<0 or marks>3 or (ending and marks!=3) or ((below or marks!=0) and not done):
 		return false
+	var restored: Company = Company.new()
+	var chosen: bool = data.has_section("party")
+	if chosen:
+		if not done or not restored.configure(data.get_value("party","names",[]),data.get_value("party","jobs",[])):
+			return false
+	company = restored
+	formed = chosen or below or marks!=0
 	seals = marks
 	completed = ending
 	underground = below

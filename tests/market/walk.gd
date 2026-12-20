@@ -97,7 +97,45 @@ func _initialize() -> void:
 	game._use()
 	_expect(game.rite.dawn and game.rite.reconciled(),"peaceful ending")
 	game._use()
+	_expect(game.panel==game.Mode.FORM and not game.rite.formed,"first descent opens formation")
+	game.hud.edit.text = "Not saved"
+	game._pause()
+	_expect(not game.rite.formed and game.rite.company.names[0]=="Aldith","back discards draft")
+	game._use()
+	game.hud.edit.text = "Mara"
+	var button: InputEventJoypadButton = InputEventJoypadButton.new()
+	button.pressed = true
+	button.button_index = JOY_BUTTON_DPAD_DOWN
+	game._input(button)
+	_expect(game.editing==1 and game.draft.names[0]=="Mara","controller changes formation slot")
+	var tap: InputEventScreenTouch = InputEventScreenTouch.new()
+	tap.pressed = true
+	tap.position = game.hud.job_rect(3).get_center()*game.hud.factor
+	game._input(tap)
+	_expect(game.draft.callings[1]=="wayfarer","touch selects wayfarer")
+	var key: InputEventKey = InputEventKey.new()
+	key.pressed = true
+	key.physical_keycode = KEY_4
+	game._input(key)
+	key.physical_keycode = KEY_LEFT
+	game._input(key)
+	_expect(game.draft.callings[3]=="tender","keyboard selects tender")
+	key.physical_keycode = KEY_ENTER
+	game._input(key)
 	_expect(game.below(),"bell descends to cistern")
+	_expect(game.vault.company.max_mana==[0,19,0,44],"correct class mana")
+	game.touch = false
+	var trigger: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	trigger.axis_value = .95
+	game._input(trigger)
+	game._input(trigger)
+	_expect(game.vault.company.next==1,"held trigger only commits one hero")
+	trigger.axis_value = .01
+	game._input(trigger)
+	button.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	game._input(button)
+	_expect(game.vault.company.ready_slot()==2,"shoulder skips to next ready hero")
 	await _walk(Vector2(400.,0.))
 	await _walk(Vector2(390.,0.))
 	await _walk(Vector2(384.,0.))
@@ -106,6 +144,7 @@ func _initialize() -> void:
 	await _load()
 	_expect(game.below() and game.vault.seals==1 and game.vault.keepers[0].hp==0,"restore seal at lift")
 	await _walk(Vector2(400.,0.))
+	_expect(game.vault.company.names[0]=="Mara" and game.vault.company.callings[3]=="tender","formation restored")
 	await _walk(Vector2(410.,0.))
 	await _walk(Vector2(416.,0.))
 	await _fight(1)
@@ -131,7 +170,10 @@ func _fight(index: int) -> void:
 			break
 		_face(foe.root.position+Vector3.UP*1.4)
 		if i%10==0:
-			game._pulse()
+			if game.vault.company.ready_slot() in [0,3]:
+				game._pulse()
+			else:
+				game._use()
 		await physics_frame
 	_expect(foe.hp==0 and game.vault.seals & (1<<index),"earned seal in combat")
 
@@ -179,6 +221,16 @@ func _check_saves() -> void:
 	data.save(path)
 	var old: RefCounted = game.Rite.new()
 	_expect(old.restore(path) and old.lit(0) and not old.silver,"original save remains playable")
+
+	data.set_value("ward","fires",7)
+	data.set_value("ward","dawn",true)
+	data.set_value("ward","underground",true)
+	data.save(path)
+	_expect(old.restore(path) and old.formed and old.company.names[0]=="Aldith","pre-formation lift save keeps original roster")
+	data.set_value("party","names",["One","Two","Three","Four"])
+	data.set_value("party","jobs",["hewer","tender","hewer","unknown"])
+	data.save(path)
+	_expect(not old.restore(path) and old.company.names[0]=="Aldith","unknown calling rejected without changing party")
 
 func _load() -> void:
 	game = load("res://src/market/market.tscn").instantiate()

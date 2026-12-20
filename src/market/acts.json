@@ -1,6 +1,32 @@
 {
-  "warden":    {"act":"Guard", "wind":0.16, "recover":2.3, "power":1.55, "reach":0},
-  "hewer":     {"act":"Cleave","wind":0.42, "recover":1.2, "power":36, "reach":3.75},
-  "outrider":  {"act":"Arrow", "wind":0.28, "recover":1.45,"power":19, "reach":18},
-  "scrivener": {"act":"Mend",  "wind":0.62, "recover":4.3, "power":26, "reach":0}
+  "warden": {
+    "color":"5683a6", "role":"Shield the whole party against incoming blows.",
+    "attack":{"act":"Bash","effect":"hit","wind":0.22,"recover":1.02,"power":18,"reach":3.8},
+    "skill":{"act":"Guard","effect":"guard","wind":0.16,"recover":2.3,"power":1.55,"cost":0}
+  },
+  "hewer": {
+    "color":"bb5944", "role":"Trade speed for a crushing close-range blow.",
+    "attack":{"act":"Cleave","effect":"hit","wind":0.42,"recover":1.2,"power":36,"reach":3.75},
+    "skill":{"act":"Sunder","effect":"sunder","wind":0.58,"recover":3.6,"power":16,"reach":4.1,"duration":3.8,"bonus":7,"cost":0}
+  },
+  "outrider": {
+    "color":"599276", "role":"Fight from afar or commit to a slower aimed shot.",
+    "attack":{"act":"Arrow","effect":"hit","wind":0.28,"recover":0.81,"power":19,"reach":18},
+    "skill":{"act":"Longshot","effect":"hit","wind":0.86,"recover":1.65,"power":39,"reach":23,"cost":0}
+  },
+  "wayfarer": {
+    "color":"bd8d45", "role":"Use a long spear and sap the keeper’s strength.",
+    "attack":{"act":"Thrust","effect":"hit","wind":0.31,"recover":1.06,"power":23,"reach":5.3},
+    "skill":{"act":"Drain","effect":"drain","wind":0.42,"recover":2.2,"power":20,"reach":12,"cost":5}
+  },
+  "tender": {
+    "color":"73989a", "role":"Mend the worst wound or raise a fallen companion.",
+    "attack":{"act":"Sling","effect":"hit","wind":0.32,"recover":1.12,"power":15,"reach":15},
+    "skill":{"act":"Mercy","effect":"heal","wind":0.54,"recover":2.6,"power":32,"cost":8}
+  },
+  "scrivener": {
+    "color":"9373a7", "role":"Send a bolt of fire or invoke a powerful rune.",
+    "attack":{"act":"Spark","effect":"hit","wind":0.36,"recover":1.16,"power":21,"reach":15},
+    "skill":{"act":"Sunfire","effect":"hit","wind":0.65,"recover":2.32,"power":52,"reach":17,"cost":11}
+  }
 }

@@ -1,46 +1,106 @@
 ## Runtime clocks for the four committed actions in the Inner Fold.
 extends RefCounted
 
+const SIZE: int = 4
+const MAX_NAME: int = 12
 var names: Array[String] = []
+var callings: Array[String] = []
 var maximum: Array[int] = []
+var max_mana: Array[int] = []
+var mana: Array[int] = []
 var health: Array[int] = []
 var actions: Array[Dictionary] = []
 var wind: Array[float] = [0.,0.,0.,0.]
 var delay: Array[float] = [0.,0.,0.,0.]
 var guard: float = 0.
 var next: int = 0
+var catalogue: Dictionary
+var order: Array[String] = []
 
 func _init() -> void:
 	var roster: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/party/party_first_party.json"))
 	var classes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/party/party_callings.json"))
-	var acts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/acts.json"))
+	catalogue = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/acts.json"))
+	for job: Dictionary in classes.rows:
+		order.append(job.id)
+		var entry: Dictionary = catalogue[job.id]
+		entry.hp = int(job.base_health+job.health_per_grit*job.spread.grit)
+		entry.mp = int(job.base_mana+job.mana_per_point*job.spread.get(job.casting,0))
 	for row: Dictionary in roster.rows:
-		for job: Dictionary in classes.rows:
-			if job.id==row.calling:
-				names.append(row.name_text)
-				maximum.append(int(job.base_health+job.health_per_grit*job.spread.grit))
-				actions.append(acts[job.id])
+		names.append(row.name_text)
+		callings.append(row.calling)
+	rebuild()
+
+## Validate a complete formation before changing any member.
+func configure(labels: Variant, jobs: Variant) -> bool:
+	if not (labels is Array and jobs is Array) or labels.size()!=SIZE or jobs.size()!=SIZE:
+		return false
+	for i: int in SIZE:
+		if not (labels[i] is String and jobs[i] is String) or not catalogue.has(jobs[i]):
+			return false
+		var label: String = labels[i]
+		if label.is_empty() or label.length()>MAX_NAME or label!=label.strip_edges() or label!=label.strip_escapes():
+			return false
+	names.assign(labels.duplicate())
+	callings.assign(jobs.duplicate())
+	rebuild()
+	return true
+
+## Called during formation only. Any mix of callings has a free damage action.
+func rebuild() -> void:
+	maximum.clear()
+	max_mana.clear()
+	actions.clear()
+	for job: String in callings:
+		maximum.append(catalogue[job].hp)
+		max_mana.append(catalogue[job].mp)
+		actions.append(catalogue[job].attack)
 	rest()
 
 ## Rest at the lift restores the entire party, including fallen companions.
 func rest() -> void:
 	health.assign(maximum)
+	mana.assign(max_mana)
 	wind.fill(0.)
 	delay.fill(0.)
 	guard = 0.
 	next = 0
 
-## An explicit pick never falls through to a different hero.
-func begin(slot: int = -1) -> bool:
-	for i: int in (4 if slot<0 else 1):
-		var who: int = (next+i)%4 if slot<0 else slot
-		if who>=4 or health[who]<=0 or delay[who]>0.:
-			continue
-		wind[who] = actions[who].wind
-		delay[who] = wind[who]+actions[who].recover
-		next = (who+1)%4
-		return true
-	return false
+## Return the first available hand in formation order.
+func ready_slot() -> int:
+	for i: int in SIZE:
+		var who: int = (next+i)%SIZE
+		if health[who]>0 and delay[who]<=0.:
+			return who
+	return -1
+
+## Rotate among heroes able to act without spending a turn.
+func step(direction: int) -> void:
+	var start: int = ready_slot()
+	if start<0:
+		return
+	for i: int in range(1,SIZE+1):
+		var who: int = posmod(start+direction*i,SIZE)
+		if health[who]>0 and delay[who]<=0.:
+			next = who
+			return
+
+## Commit the chosen hand and spend mana once. No other hero pays for a failed pick.
+func begin(slot: int = -1, skill: bool = false) -> bool:
+	var who: int = ready_slot() if slot==-1 else slot
+	if who<0 or who>=SIZE or health[who]<=0 or delay[who]>0.:
+		return false
+	var job: Dictionary = catalogue[callings[who]]
+	var chosen: Dictionary = job.skill if skill else job.attack
+	var cost: int = int(chosen.get("cost",0))
+	if mana[who]<cost:
+		return false
+	mana[who] -= cost
+	actions[who] = chosen
+	wind[who] = chosen.wind
+	delay[who] = wind[who]+chosen.recover
+	next = (who+1)%SIZE
+	return true
 
 ## Return each release exactly once, including when a long frame spans a wind-up.
 func advance(delta: float) -> Array[int]:
@@ -66,12 +126,17 @@ func strike(damage: int) -> void:
 				wind[i] = 0.
 			return
 
-## Mend the living hero missing the most health.
+## Raise the first fallen hero, otherwise mend the worst wound.
 func mend(amount: int) -> int:
 	var target: int = -1
 	var lost: int = 0
 	for i: int in 4:
-		if health[i]>0 and maximum[i]-health[i]>lost:
+		if health[i]==0:
+			delay[i] = 1.5
+			target = i
+			lost = maximum[i]
+			break
+		if maximum[i]-health[i]>lost:
 			target = i
 			lost = maximum[i]-health[i]
 	if target>=0:

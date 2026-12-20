@@ -17,8 +17,10 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM }
 
+var draft: Rite.Company
+var editing: int = 0
 var ward: Ward
 var shade: Shade
 var rite: Rite = Rite.new()
@@ -40,6 +42,7 @@ var touch: bool = false
 var left_finger: int = -1
 var right_finger: int = -1
 var pad: bool = false
+var held: Array[bool] = [false,false]
 var active: bool = false
 var hearth: AudioStreamPlayer
 var sounds: Dictionary = {}
@@ -88,7 +91,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -148,6 +151,12 @@ func below() -> bool:
 	return vault!=null and vault.entered
 
 func _descend() -> void:
+	if not rite.formed:
+		draft = Rite.Company.new()
+		editing = 0
+		_show(Mode.FORM)
+		hud.prepare_name()
+		return
 	if vault==null:
 		vault = Vault.new(self)
 		vault.assemble()
@@ -158,6 +167,7 @@ func _descend() -> void:
 	_save()
 
 func _surface() -> void:
+	vault.clear_effects()
 	vault.entered = false
 	_home()
 	_show(Mode.PLAY)
@@ -174,6 +184,9 @@ func _save() -> void:
 		_tell("Unable to save. This watch lasts until you quit.",5.)
 
 func _show(mode: Mode) -> void:
+	if panel==Mode.FORM:
+		hud.edit.hide()
+		hud.edit.release_focus()
 	panel = mode
 	joystick = Vector2.ZERO
 	left_finger = -1
@@ -198,6 +211,9 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not active:
 		return
+	if panel==Mode.FORM:
+		_formation_input(event)
+		return
 	if event is InputEventScreenTouch:
 		var finger: InputEventScreenTouch = event
 		touch = true
@@ -212,7 +228,7 @@ func _input(event: InputEvent) -> void:
 		if panel!=Mode.PLAY:
 			_panel_click(point)
 		elif below() and hud.hero_at(point)>=0:
-			vault.company.begin(hud.hero_at(point))
+			_act(hud.hero_at(point),point.y>hud._card(hud.hero_at(point)).get_center().y)
 		elif point.distance_to(hud.menu_at())<36.:
 			_pause()
 		elif point.distance_to(hud.action_at())<49.:
@@ -239,6 +255,8 @@ func _input(event: InputEvent) -> void:
 				_panel_click(hud.local_point(click.position))
 		elif Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 			_capture()
+		elif below() and click.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			vault.company.step(-1 if click.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
 		elif click.button_index==MOUSE_BUTTON_LEFT:
 			_use()
 		elif click.button_index==MOUSE_BUTTON_RIGHT:
@@ -248,7 +266,7 @@ func _input(event: InputEvent) -> void:
 		match (event as InputEventKey).physical_keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				if below() and panel==Mode.PLAY:
-					vault.company.begin((event as InputEventKey).physical_keycode-KEY_1)
+					_act((event as InputEventKey).physical_keycode-KEY_1,(event as InputEventKey).shift_pressed)
 			KEY_ESCAPE, KEY_P: _pause()
 			KEY_E, KEY_ENTER: _use()
 			KEY_SPACE: _pulse()
@@ -256,9 +274,21 @@ func _input(event: InputEvent) -> void:
 			KEY_H: _return_request()
 			KEY_F: _seek_ring()
 			KEY_M: _toggle_sound()
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+		var hand: int = 0 if event.axis==JOY_AXIS_TRIGGER_RIGHT else 1
+		if event.axis_value<.25:
+			held[hand] = false
+		elif event.axis_value>.65 and not held[hand]:
+			held[hand] = true
+			if below() and panel==Mode.PLAY:
+				pad = true
+				_act(-1,hand==1)
 	elif event is InputEventJoypadButton and event.is_pressed():
 		pad = true
 		match (event as InputEventJoypadButton).button_index:
+			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
+				if below() and panel==Mode.PLAY:
+					vault.company.step(-1 if event.button_index==JOY_BUTTON_LEFT_SHOULDER else 1)
 			JOY_BUTTON_A: _use()
 			JOY_BUTTON_X: _pulse()
 			JOY_BUTTON_B, JOY_BUTTON_START: _pause()
@@ -268,6 +298,83 @@ func _input(event: InputEvent) -> void:
 				else:
 					_return_request()
 			JOY_BUTTON_BACK: _reset_request()
+
+func _act(slot: int = -1, skill: bool = false) -> void:
+	var party: Rite.Company = vault.company
+	var who: int = party.ready_slot() if slot==-1 else slot
+	if who<0:
+		return
+	if not party.begin(who,skill) and party.health[who]>0 and party.delay[who]<=0.:
+		vault.say(party.names[who]+" needs mana. Rest at the lift.",1.4)
+
+func _commit_name() -> void:
+	var label: String = hud.edit.text.strip_escapes().strip_edges()
+	if not label.is_empty():
+		draft.names[editing] = label
+	hud.edit.release_focus()
+
+func _select_hero(slot: int) -> void:
+	_commit_name()
+	editing = posmod(slot,4)
+	hud.prepare_name()
+
+func _pick_job(index: int) -> void:
+	draft.callings[editing] = draft.order[posmod(index,draft.order.size())]
+	draft.rebuild()
+	_sound("chime",-25.).pitch_scale = .8+.1*draft.order.find(draft.callings[editing])
+
+func _formation_input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		return
+	var current_job: int = draft.order.find(draft.callings[editing])
+	if event is InputEventKey:
+		pad = false
+		var key: Key = (event as InputEventKey).physical_keycode
+		if hud.edit.has_focus():
+			if key in [KEY_ESCAPE,KEY_ENTER,KEY_TAB]:
+				_commit_name()
+				hud.prepare_name()
+				get_viewport().set_input_as_handled()
+			return
+		match key:
+			KEY_UP, KEY_W: _select_hero(editing-1)
+			KEY_DOWN, KEY_S: _select_hero(editing+1)
+			KEY_LEFT, KEY_A: _pick_job(current_job-1)
+			KEY_RIGHT, KEY_D: _pick_job(current_job+1)
+			KEY_1, KEY_2, KEY_3, KEY_4: _select_hero(key-KEY_1)
+			KEY_ENTER, KEY_E: _use()
+			KEY_ESCAPE: _pause()
+			KEY_N:
+				hud.edit.grab_focus()
+				hud.edit.select_all()
+				get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton:
+		pad = true
+		match (event as InputEventJoypadButton).button_index:
+			JOY_BUTTON_DPAD_UP: _select_hero(editing-1)
+			JOY_BUTTON_DPAD_DOWN: _select_hero(editing+1)
+			JOY_BUTTON_DPAD_LEFT: _pick_job(current_job-1)
+			JOY_BUTTON_DPAD_RIGHT: _pick_job(current_job+1)
+			JOY_BUTTON_A: _use()
+			JOY_BUTTON_B: _pause()
+	elif event is InputEventScreenTouch or event is InputEventMouseButton:
+		if event is InputEventMouseButton and (event.device==InputEvent.DEVICE_ID_EMULATION or event.button_index!=MOUSE_BUTTON_LEFT):
+			return
+		if event is InputEventScreenTouch:
+			touch = true
+		var point: Vector2 = hud.local_point(event.position)
+		for i: int in 4:
+			if hud.member_rect(i).has_point(point):
+				_select_hero(i)
+				return
+		for i: int in draft.order.size():
+			if hud.job_rect(i).has_point(point):
+				_pick_job(i)
+				return
+		if hud.confirm_rect().has_point(point):
+			_use()
+		elif hud.back_rect().has_point(point):
+			_pause()
 
 func _panel_click(point: Vector2) -> void:
 	if panel==Mode.TITLE or hud.choice(0).has_point(point):
@@ -328,6 +435,12 @@ func _use() -> void:
 			_sound("chime",-14.)
 			_show(Mode.PLAY)
 			return
+		Mode.FORM:
+			_commit_name()
+			rite.company = draft
+			rite.formed = true
+			_descend()
+			return
 		Mode.EPILOGUE:
 			_descend()
 			return
@@ -339,6 +452,7 @@ func _use() -> void:
 			return
 		Mode.RESET:
 			if below():
+				vault.clear_effects()
 				vault.entered = false
 			rite = Rite.new()
 			day = 0.
@@ -363,7 +477,7 @@ func _use() -> void:
 			else:
 				vault.say("The Heart waits for copper and glass.")
 		else:
-			vault.company.begin()
+			_act()
 		return
 	current = _target()
 	if current==MERCHANT:
@@ -453,7 +567,7 @@ func destination(index: int) -> Vector3:
 
 func _pulse() -> void:
 	if below() and panel==Mode.PLAY:
-		vault.company.begin()
+		_act(-1,true)
 		return
 	if panel!=Mode.PLAY or not rite.entrusted or cooldown>0. or rite.dawn:
 		return
@@ -520,7 +634,7 @@ func _physics_process(delta: float) -> void:
 
 func _walk(move: Vector2, delta: float) -> void:
 	var direction: Vector3 = player.basis * Vector3(move.x,0,move.y)
-	var run: bool = Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_SHOULDER)
+	var run: bool = Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_STICK if below() else JOY_BUTTON_LEFT_SHOULDER)
 	var speed: float = 6. if run else 3.7
 	player.velocity.x = direction.x*speed
 	player.velocity.z = direction.z*speed
