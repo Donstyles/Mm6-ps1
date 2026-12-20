@@ -14,6 +14,7 @@ func _initialize() -> void:
 	await process_frame
 	await _load()
 	_check_saves()
+	_check_controls()
 	_expect(not game.rite.dawn and game.rite.fires==0,"fresh save")
 	_expect(not game.rite.ring() and not game.rite.kindle(0),"no skipping the introduction")
 	await _walk(Vector2(94.4,112.0))
@@ -98,6 +99,31 @@ func _initialize() -> void:
 	await _drop()
 	print("Lantern Ward failures: ",failures)
 	quit(0 if failures==0 else 1)
+
+func _check_controls() -> void:
+	var tap: InputEventScreenTouch = InputEventScreenTouch.new()
+	tap.index = 3
+	tap.pressed = true
+	tap.position = (game.hud.stick_at()+Vector2.UP*55.)*game.hud.factor
+	game._input(tap)
+	_expect(game.joystick.y<-.95,"touch stick moves forward")
+	tap.index = 4
+	tap.position = game.hud.menu_at()*game.hud.factor
+	game._input(tap)
+	_expect(game.joystick==Vector2.ZERO and game.panel==game.Mode.PAUSED,"touch pause clears movement")
+	tap.position = game.hud.choice(0).get_center()*game.hud.factor
+	game._input(tap)
+	_expect(game.panel==game.Mode.PLAY,"touch resume")
+	game.touch = false
+	var button: InputEventJoypadButton = InputEventJoypadButton.new()
+	button.pressed = true
+	button.button_index = JOY_BUTTON_START
+	game._input(button)
+	_expect(game.panel==game.Mode.PAUSED,"controller pause")
+	button.button_index = JOY_BUTTON_A
+	game._input(button)
+	_expect(game.panel==game.Mode.PLAY,"controller resume")
+	game.pad = false
 
 func _check_saves() -> void:
 	var path: String = "user://invalid.cfg"

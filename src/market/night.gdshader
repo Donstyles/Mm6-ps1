@@ -14,6 +14,7 @@ uniform vec3 tint = vec3(1.);
 uniform vec4 lamps[20];
 uniform float dawn = 0.0;
 uniform vec3 player;
+uniform vec4 spirit;
 uniform float carried = 0.0;
 varying vec3 pos;
 varying vec3 normal_world;
@@ -62,6 +63,9 @@ void fragment() {
 			vec3 l = diff * inversesqrt(ds+.001);
 			heat += radiance * (.16+.84*max(0.,dot(n,l)));
 		}
+		vec3 blue = spirit.xyz - pos;
+		float dist_sq = dot(blue,blue);
+		light += vec3(.042,.56,.81)*spirit.w*max(0.,1.-dist_sq*.038)/(1.+dist_sq);
 		vec3 rel = player - pos;
 		heat += carried / (1.8 + dot(rel,rel));
 	}

@@ -2,6 +2,8 @@
 ## ownership and save slots intact. It uses the town bake prepared by tools/market.
 extends Node3D
 
+const Lantern = preload("res://src/market/lantern.gd")
+var lantern: Lantern
 const Ward = preload("res://src/market/ward.gd")
 const Rite = preload("res://src/market/rite.gd")
 const Shade = preload("res://src/market/shade.gd")
@@ -72,6 +74,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	ward = Ward.new(self)
 	ward.build(town,eye)
+	lantern = Lantern.new(eye,ward._material)
 	shade = Shade.new(self,ward.goals[2],ward._material)
 	hud = Display.new()
 	hud.game = self
@@ -203,7 +206,8 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.is_pressed() and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		var click: InputEventMouseButton = event
 		if panel!=Mode.PLAY:
-			_panel_click(hud.local_point(click.position))
+			if click.button_index==MOUSE_BUTTON_LEFT:
+				_panel_click(hud.local_point(click.position))
 		elif Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 			_capture()
 		elif click.button_index==MOUSE_BUTTON_LEFT:
@@ -297,6 +301,8 @@ func _use() -> void:
 			rite = Rite.new()
 			day = 0.
 			cooldown = 0.
+			time = 0.
+			hit = 0.
 			shade.reset()
 			notice_left = 0.
 			_home()
@@ -434,8 +440,11 @@ func _physics_process(delta: float) -> void:
 				_tell("A shade strikes!  Repel it with your light.",1.5)
 	if rite.dawn:
 		day = move_toward(day,1.,delta*.18)
+	lantern.swing(rite.entrusted and not rite.dawn and not touch,time,bob,cooldown)
 	ward.sable.follow(eye.global_position,time)
-	ward.update(eye.global_position,rite.entrusted,day)
+	var ghost: Vector3 = shade.puppet.position
+	var radiance: float = 0. if rite.lit(2) else 4.+2.*shade.winding
+	ward.update(eye.global_position,rite.entrusted,day,Vector4(ghost.x,ghost.y,ghost.z,radiance))
 	hearth.volume_db = clampf(-10.-eye.global_position.distance_to(ward.merchant)*1.45,-51.,-13.)
 	hud.queue_redraw()
 

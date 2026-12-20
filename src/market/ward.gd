@@ -97,9 +97,10 @@ func build(town: Node3D, camera: Camera3D) -> void:
 	finish(scene,_material)
 	set_beacons(0)
 
-func update(eye: Vector3, carried: bool, day: float) -> void:
+func update(eye: Vector3, carried: bool, day: float, spirit: Vector4 = Vector4.ZERO) -> void:
 	for m: ShaderMaterial in mats.values():
 		m.set_shader_parameter("player",eye)
+		m.set_shader_parameter("spirit",spirit)
 		m.set_shader_parameter("carried",3.2 if carried else 0.)
 		m.set_shader_parameter("dawn",day)
 	sky_mat.set_shader_parameter("dawn",day)
