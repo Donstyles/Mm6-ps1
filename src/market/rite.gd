@@ -10,6 +10,7 @@ const NAMES: Array[String] = ["Market Cross", "Temple Steps", "Old Burial Ground
 const ALL: int = 7
 var entrusted: bool = false
 var fires: int = 0
+var mill: int = 0
 var seals: int = 0
 var completed: bool = false
 var underground: bool = false
@@ -74,6 +75,7 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","seeking",seeking)
 	data.set_value("ward","silver",silver)
 	data.set_value("ward","seals",seals)
+	data.set_value("ward","mill",mill)
 	data.set_value("ward","completed",completed)
 	data.set_value("ward","underground",underground)
 	if formed:
@@ -109,6 +111,9 @@ func restore(path: String = SAVE) -> bool:
 		return false
 	if marks<0 or marks>3 or (ending and marks!=3) or ((below or marks!=0) and not done):
 		return false
+	var north: Variant = data.get_value("ward","mill",0)
+	if not north is int or north<0 or north>2:
+		return false
 	var restored: Company = Company.new()
 	var chosen: bool = data.has_section("party")
 	if chosen:
@@ -125,6 +130,9 @@ func restore(path: String = SAVE) -> bool:
 		for i: int in Goods.KEEPERS.size():
 			if marks & (1<<i):
 				restored.bag.grant(Goods.KEEPERS[i])
+	if (north==2)!=("mill" in restored.bag.claimed):
+		return false
+	mill = north
 	company = restored
 	formed = chosen or below or marks!=0
 	seals = marks

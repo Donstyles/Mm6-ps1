@@ -47,3 +47,19 @@ if __name__ == "__main__":
     blade = sum(np.sin(t * np.pi * 2 * f) for f in [823, 1167, 1764, 3114])
     save("strike", contact * 2 + blade * np.exp(-t * 9) * .32 + np.sin(500*t) * np.exp(-t*18))
     save("bolt", (np.sin(3510*t-1630*t*t) + noise(t, 7) * .48) * np.exp(-t*10) + contact)
+
+    # One paddle hits the water every 0.43 seconds at full speed.
+    rng = np.random.default_rng(952)
+    t = np.arange(round(RATE * 2 * np.pi / .61)) / RATE
+    beat = (t * 24 / (len(t) / RATE)) % 1
+    splash = noise(t, 3) * (.31 + .48 * np.sin(np.pi * beat)**4)
+    axle = np.sin(522*t + 1.8*np.sin(12*t)) * np.sin(t*1.83)**8
+    save("race", splash + noise(t, 41) * .63 + axle * .68 +
+         np.exp(-beat*13) * (noise(t, 17) + .64*np.sin(915*t)))
+    t = np.arange(round(RATE * 3.2)) / RATE
+    chain = (t * 6.3) % 1
+    lift = np.minimum(1, np.maximum(0, (2.86-t)*8))
+    thud = np.maximum(0, t-2.85)
+    save("chain", lift * (.26*noise(t, 89) + np.exp(-chain*7) *
+         (.49*noise(t, 4) + np.sin(3311*t) + .5*np.sin(5168*t))) +
+         (thud>0)*np.exp(-thud*14)*(2*noise(t, 23)+2*np.sin(396*t)))

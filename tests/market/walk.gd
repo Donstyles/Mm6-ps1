@@ -53,15 +53,23 @@ func _initialize() -> void:
 	_face(game.ward.bell)
 	game._use()
 	_expect(game.rite.dawn and game.panel==game.Mode.EPILOGUE,"ring bell")
+	game._pause()
+	await _mill_route()
 	await _drop()
 	await _load()
 	_expect(game.rite.dawn and game.rite.fires==7 and game.day==1.,"restore dawn")
+	_expect(game.rite.mill==2 and game.mill.gate.position.y>41. and game.mill.fall.visible,"restore running mill and raised gate")
+	for point: Vector2 in [Vector2(94.4,112),Vector2(93.7,108),Vector2(93.6,102),Vector2(92.6,93),Vector2(92.25,87.6)]:
+		await _walk(point)
+	await _gate_approach()
+	await _walk(Vector2(100.4,51))
 	game._pause()
 	game._reset_request()
 	_expect(game.rite.dawn,"restart asks first")
 	game._use()
 	_expect(not game.rite.entrusted and game.rite.fires==0,"reset clears quest")
 	_expect(game.rite.company.bag.coins==0,"reset clears coins")
+	_expect(game.rite.mill==0 and game.mill.gate.position.y<38. and not game.mill.fall.visible,"reset shuts the north gate")
 	await _walk(Vector2(95.2,113.8))
 	_face(game.ward.chests[0].latch)
 	game._use()
@@ -266,6 +274,14 @@ func _check_saves() -> void:
 	var old: RefCounted = game.Rite.new()
 	_expect(old.restore(path) and old.lit(0) and not old.silver,"original save remains playable")
 
+	for value: Variant in [3,-1,"raised",2]:
+		data.set_value("ward","mill",value)
+		data.save(path)
+		_expect(not old.restore(path) and old.mill==0,"invalid or unearned gate state rejected %s" % value)
+	data.set_value("ward","mill",1)
+	data.save(path)
+	_expect(old.restore(path) and old.mill==1,"running mill before winch survives reload")
+	data.erase_section_key("ward","mill")
 	data.set_value("ward","fires",7)
 	data.set_value("ward","dawn",true)
 	data.set_value("ward","underground",true)
@@ -327,3 +343,35 @@ func _light(index: int) -> void:
 	_face(game.ward.goals[index])
 	game._use()
 	_expect(game.rite.lit(index) and game.ward.goals_fx[index].visible,"fire %d" % index)
+
+func _gate_approach() -> void:
+	for point: Vector2 in [Vector2(91.4,87.6),Vector2(91.4,79),Vector2(93,72),Vector2(94,63),Vector2(96,59),Vector2(100,58)]:
+		await _walk(point)
+
+func _mill_route() -> void:
+	await _gate_approach()
+	_face(Vector3(100.4,game.eye.global_position.y,51.))
+	game.joystick = Vector2.UP
+	for i: int in 115:
+		await physics_frame
+	game.joystick = Vector2.ZERO
+	_expect(game.player.position.z>54.4 and game.player.position.z<55.,"closed gate stops shortcut")
+	game.current = game.WINCH
+	game._work_mill()
+	_expect(game.rite.mill==0,"dry wheel cannot lift the gate")
+	for point: Vector2 in [Vector2(100,58),Vector2(96,59),Vector2(94,63),Vector2(93,72),Vector2(91.4,79),
+			Vector2(89,77),Vector2(89,70),Vector2(89,60),Vector2(89,52)]:
+		await _walk(point)
+	_face(game.mill.goals[0])
+	game._use()
+	_expect(game.rite.mill==1,"sluice releases water")
+	for point: Vector2 in [Vector2(89,46),Vector2(89,38),Vector2(89,28),Vector2(89,20),Vector2(93,20),Vector2(94,25),Vector2(98,29)]:
+		await _walk(point)
+	_expect(game.mill.speed==1. and game.mill.fall.visible,"wheel running")
+	var purse: int = game.rite.company.bag.coins
+	_face(game.mill.goals[1])
+	game._use()
+	game._use()
+	_expect(game.rite.mill==2 and game.rite.company.bag.coins==purse+14 and game.rite.company.bag.counts.brooch==1,"winch pays once")
+	for point: Vector2 in [Vector2(100,39),Vector2(100,46),Vector2(100,51),Vector2(100,58)]:
+		await _walk(point)

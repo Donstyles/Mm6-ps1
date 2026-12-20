@@ -8,6 +8,7 @@
     "amber":{"title":"Temple amber","type":"loot","power":0,"buy":0,"sell":16,"color":"f0a534","hint":"Sable buys amber to dye her cloth."}
   },
   "rewards":{
+    "mill":{"coins":14,"item":"brooch"},
     "cross":{"coins":8},"stairs":{"coins":8},"graves":{"coins":8},
     "west":{"coins":12,"item":"amber"},"east":{"coins":12,"item":"amber"},
     "font":{"coins":10,"item":"amber"},"loom":{"coins":7,"item":"tea"}

@@ -141,7 +141,11 @@ func _draw() -> void:
 		goal = "Ring the temple bell"
 	elif target!=game.MERCHANT:
 		goal = "Light the three watchfires"
-	_ink(Vector2(33,38),"The Last Watch",21,GOLD,FACE,0.)
+	var district: String = "The Last Watch"
+	if game.on_mill_road():
+		district = "Rillbank"
+		goal = ["Cross the wall and open the sluice","Turn the winch beside the mill","North gate open"][game.rite.mill]
+	_ink(Vector2(33,38),district,21,GOLD,FACE,0.)
 	_ink(Vector2(34,63),goal,16,IVORY,body,0.)
 	if game.rite.entrusted:
 		for i: int in 3:
@@ -189,7 +193,8 @@ func _compass(target: int) -> void:
 	var at: Vector2 = anchor+Vector2(clampf(heading*110.,-146.,146.),0)
 	_diamond(at,12.,INK)
 	_diamond(at,9.,ICE)
-	var name_text: String = "Sable" if target==game.MERCHANT else ("Bell" if target==game.BELL else ("South Well" if target==game.WELL else RITE.NAMES[target]))
+	var names: Array[String] = ["Sable","Bell","South Well","","","Sluice","Mill winch","Sign","North gate"]
+	var name_text: String = names[target-game.MERCHANT] if target>=game.MERCHANT else RITE.NAMES[target]
 	_ink(anchor+Vector2(0,27),"%s   ·   %d m" % [name_text,ceili(diff.length())],15,IVORY,body)
 	if absf(heading)>1.33:
 		_ink(at+Vector2(signf(heading)*18.,6.),"‹" if heading<0 else "›",23,ICE,body)
@@ -197,7 +202,9 @@ func _compass(target: int) -> void:
 func _aim() -> void:
 	var action: String = ""
 	var target: int = game.current
-	if target>=game.CHEST:
+	if target>=game.SLUICE:
+		action = ["Open sluice" if game.rite.mill==0 else "Inspect sluice","Turn winch" if game.rite.mill<2 else "Inspect winch","Read sign","Inspect gate"][target-game.SLUICE]
+	elif target>=game.CHEST:
 		action = "Open chest"
 	elif target==game.MERCHANT:
 		action = "Trade with Sable" if game.rite.entrusted else "Speak to Sable"

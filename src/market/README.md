@@ -52,3 +52,9 @@ After accepting the coal, speak to Sable again to shop. Each restored watchfire 
 Open the satchel with **I**, **Tab**, controller **Y**, or the Bag button on touch. Up and Down select goods. Left and Right select a hero. At the counter, E buys and F sells one spare. On controller use A to buy and X to sell. Select Equip or Remove to change the hero’s accessory. In the satchel use Enter or controller A for the selected item. You can also click or tap the item, hero and action.
 
 Each hero can wear one accessory after the party forms. A mantle absorbs damage, a bracer improves damage dealt, and a sapphire pin reduces spell costs. In the Cistern, tea restores health and cordial restores mana. Neither works on fallen heroes. The satchel pauses combat while open.
+
+## Rillbank and the north gate
+
+Follow the uphill street beyond the bell. You can make this detour in darkness or after dawn. At the signpost, take the timber walk on your left. Pull the blue lever on the wall to send water down the flume. Descend to the valley and turn right at the foot of the ramp. Work the second lever beside the wheel to raise the north gate and collect a sapphire pin and fourteen coins.
+
+The gate stays open in both directions. Return uphill through the arch to reach the temple. The sluice and gate each save independently. Restart watch closes both.

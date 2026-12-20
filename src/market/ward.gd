@@ -29,6 +29,8 @@ var goals: Array[Vector3] = []
 var goals_fx: Array[Node3D] = []
 var torch_slots: Array[int] = []
 var light_count: int = 0
+var light_origin: Vector3 = Vector3.INF
+var active_lights: PackedVector4Array = PackedVector4Array()
 var merchant: Vector3
 var bell: Vector3
 var well: Vector3
@@ -102,6 +104,8 @@ func build(town: Node3D, camera: Camera3D) -> void:
 	set_beacons(0)
 
 func update(eye: Vector3, carried: bool, day: float, spirit: Vector4 = Vector4.ZERO) -> void:
+	if light_count>20 and light_origin.distance_squared_to(eye)>4.:
+		_choose_lights(eye)
 	for m: ShaderMaterial in mats.values():
 		m.set_shader_parameter("player",eye)
 		m.set_shader_parameter("spirit",spirit)
@@ -110,7 +114,8 @@ func update(eye: Vector3, carried: bool, day: float, spirit: Vector4 = Vector4.Z
 	sky_mat.set_shader_parameter("dawn",day)
 
 func _light(p: Vector3, power: float) -> int:
-	assert(light_count < lights.size())
+	if light_count==lights.size():
+		lights.append(Vector4.ZERO)
 	lights[light_count] = Vector4(p.x,p.y,p.z,power)
 	light_count += 1
 	return light_count-1
@@ -120,8 +125,26 @@ func set_beacons(mask: int) -> void:
 		var on: bool = (mask & (1<<i)) != 0
 		goals_fx[i].visible = on
 		lights[torch_slots[i]].w = 16. if on else 0.
+	light_origin = Vector3.INF
+	if light_count<=20:
+		for m: ShaderMaterial in mats.values():
+			m.set_shader_parameter("lamps",lights)
+
+# Keep the closest lamps within the fixed shader budget as roads are added.
+func _choose_lights(eye: Vector3) -> void:
+	light_origin = eye
+	var nearby: Array[Vector4] = []
+	for lamp: Vector4 in lights:
+		if lamp.w>0.:
+			nearby.append(lamp)
+	nearby.sort_custom(func(a: Vector4,b: Vector4) -> bool:
+		return Vector3(a.x,a.y,a.z).distance_squared_to(eye)<Vector3(b.x,b.y,b.z).distance_squared_to(eye))
+	active_lights.resize(20)
+	active_lights.fill(Vector4.ZERO)
+	for i: int in mini(20,nearby.size()):
+		active_lights[i] = nearby[i]
 	for m: ShaderMaterial in mats.values():
-		m.set_shader_parameter("lamps",lights)
+		m.set_shader_parameter("lamps",active_lights)
 
 func _effect(p: Vector3, size: float, fire: bool = true) -> Node3D:
 	var pivot: Node3D = Node3D.new()

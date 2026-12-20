@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[node name="MillRoad" type="Node3D"]
+
+[node name="Gate" type="Marker3D" parent="."]
+position = Vector3(100.37245,37.703285,54.129295)
+rotation = Vector3(0,-0.05912,0)
+
+[node name="Trail" type="Marker3D" parent="."]
+position = Vector3(92.6,41.73,78.6)
+
+[node name="Foot" type="Marker3D" parent="."]
+position = Vector3(89,41.03,76)
+
+[node name="SouthLanding" type="Marker3D" parent="."]
+position = Vector3(89,45.55,59)
+
+[node name="NorthLanding" type="Marker3D" parent="."]
+position = Vector3(89,45.55,48)
+
+[node name="Valley" type="Marker3D" parent="."]
+position = Vector3(89,27.86,22)
+
+[node name="Sluice" type="Marker3D" parent="."]
+position = Vector3(90.07,45.55,51.25)
+
+[node name="Winch" type="Marker3D" parent="."]
+position = Vector3(99.25,30.23,29.8)
+
+[node name="Wheel" type="Marker3D" parent="."]
+position = Vector3(104,33.85,27.7)

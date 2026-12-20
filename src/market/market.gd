@@ -5,6 +5,12 @@ extends Node3D
 const Trade = preload("res://src/market/trade.gd")
 var trade: Trade = Trade.new()
 const CHEST: int = 6
+const SLUICE: int = 8
+const WINCH: int = 9
+const SIGN: int = 10
+const GATE: int = 11
+const Mill = preload("res://src/market/mill.gd")
+var mill: Mill
 const Vault = preload("res://src/market/vault.gd")
 var vault: Vault
 const Lantern = preload("res://src/market/lantern.gd")
@@ -47,6 +53,7 @@ var right_finger: int = -1
 var pad: bool = false
 var held: Array[bool] = [false,false]
 var active: bool = false
+var race: AudioStreamPlayer
 var hearth: AudioStreamPlayer
 var sounds: Dictionary = {}
 var muted: bool = false
@@ -82,6 +89,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	ward = Ward.new(self)
 	ward.build(town,eye)
+	mill = Mill.new(self,ward)
 	lantern = Lantern.new(eye,ward._material)
 	shade = Shade.new(self,ward.goals[2],ward._material)
 	hud = Display.new()
@@ -90,12 +98,13 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.restore()
+	mill.apply(rite.mill,true)
 	ward.sync_chests(rite.company.bag.claimed,true)
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -109,6 +118,7 @@ func _resize() -> void:
 func _start() -> void:
 	_show(Mode.PLAY)
 	_sound("night",-19.,true)
+	race = _sound("race",-80.,true)
 	hearth = _sound("hearth",-26.,true)
 	if rite.underground:
 		_descend()
@@ -476,6 +486,7 @@ func _use() -> void:
 				vault.clear_effects()
 				vault.entered = false
 			rite = Rite.new()
+			mill.apply(0,true)
 			day = 0.
 			cooldown = 0.
 			time = 0.
@@ -501,7 +512,9 @@ func _use() -> void:
 			_act()
 		return
 	current = _target()
-	if current>=CHEST:
+	if current>=SLUICE:
+		_work_mill()
+	elif current>=CHEST:
 		var chest: RefCounted = ward.chests[current-CHEST]
 		var bag: RefCounted = rite.company.bag
 		if bag.grant(chest.source):
@@ -554,10 +567,11 @@ func _target() -> int:
 	points.append(ward.well)
 	for chest: RefCounted in ward.chests:
 		points.append(chest.latch)
+	points.append_array(mill.goals)
 	var best: float = .46
 	var result: int = TARGET_NONE
 	for i: int in points.size():
-		if (i==WELL and not ward.jewel.visible) or (i>=CHEST and ward.chests[i-CHEST].opened):
+		if (i==WELL and not ward.jewel.visible) or (i>=CHEST and i<SLUICE and ward.chests[i-CHEST].opened) or (i==GATE and rite.mill==2):
 			continue
 		var ray: Vector3 = points[i]-eye.global_position
 		if ray.length()>(3.15 if i==MERCHANT else 2.45):
@@ -568,7 +582,40 @@ func _target() -> int:
 			result = i
 	return result
 
+func _work_mill() -> void:
+	match current:
+		SLUICE:
+			if rite.mill==0:
+				rite.mill = 1
+				mill.apply(1)
+				_sound("ward",-11.)
+				_tell("Water rushes down the flume. Find the mill winch.",4.)
+				_save()
+			else:
+				_tell("The sluice is open.")
+		WINCH:
+			if rite.mill==0:
+				_tell("Dry wheel. Open the sluice on the wall walk.")
+			elif rite.mill==1:
+				rite.mill = 2
+				mill.apply(2)
+				rite.company.bag.grant("mill")
+				_sound("chain",-9.)
+				_tell("North gate raised   ·   Sapphire pin and 14 coins",5.)
+				_save()
+			else:
+				_tell("The north gate stands open.")
+		GATE:
+			_tell("Barred from the valley. Cross the timber walk west of here.",4.)
+		SIGN:
+			_tell("West   ·   Timber walk       East   ·   North gate",4.)
+
+func on_mill_road() -> bool:
+	return not below() and player.position.z<(56. if rite.mill==2 else 81.) and absf(player.position.x-97.)<31.
+
 func objective() -> int:
+	if on_mill_road():
+		return [SLUICE,WINCH,GATE][rite.mill]
 	if not rite.entrusted:
 		return MERCHANT
 	if rite.dawn:
@@ -589,6 +636,8 @@ func objective() -> int:
 	return choice
 
 func destination(index: int) -> Vector3:
+	if index>=SLUICE:
+		return mill.goals[index-SLUICE]
 	if index==MERCHANT:
 		return ward.merchant
 	if index==WELL:
@@ -638,9 +687,14 @@ func _physics_process(delta: float) -> void:
 		if below():
 			vault.tick(self,delta)
 			lantern.holder.visible = false
+			race.volume_db = -80.
 			hearth.volume_db = -48.
 			hud.queue_redraw()
 			return
+		mill.tick(delta)
+		var distance: float = eye.global_position.distance_to(mill.wheel.global_position)
+		var gain: float = mill.speed * clampf(1.-distance/32.,0.,1.)
+		race.volume_db = linear_to_db(maxf(.0001,gain*gain*.49))
 		for chest: RefCounted in ward.chests:
 			chest.tick(delta)
 		current = _target()

@@ -25,3 +25,17 @@ The headless tests exercise the market routes, first-party and customized format
 Open the oak chest beside the blue awning and confirm that it stays open after reloading. Each new watchfire adds eight coins. Speak to Sable again and buy an accessory. Confirm that you can sell a spare but cannot sell the only copy while a hero wears it. Defeat a keeper, return to market and sell the amber. The other chest stands east of the temple near its front pillars.
 
 ![Satchel with the mantle on Aldith](bag.jpg)
+
+## Rillbank
+
+![The closed north gate from inside the ward](port.jpg)
+
+Try the gate before climbing the timber walk. Walk up the middle of the arch to check collision. Backtrack to the fork and take the ramp.
+
+![The wall walk under the moon](walkway.jpg)
+
+Open the sluice at the crest and follow the flume downhill. At the foot of the walk, turn toward the illuminated windows. Check that the wheel is turning and the water grows louder as you approach.
+
+![Working waterwheel and the second lever](wheel.jpg)
+
+Pull the lever twice. The gate rises and the party receives one pin and fourteen coins in total. Walk uphill through the gate, reload and walk back down through it. Restart watch should close it and empty the satchel.
