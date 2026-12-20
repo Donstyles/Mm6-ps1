@@ -1,0 +1,96 @@
+## Progress belongs to this chapter only. The main campaign's saves are untouched.
+extends RefCounted
+
+const SAVE: String = "user://lantern_ward.cfg"
+const NAMES: Array[String] = ["Market Cross", "Temple Steps", "Old Burial Ground"]
+const ALL: int = 7
+var entrusted: bool = false
+var fires: int = 0
+var dawn: bool = false
+var health: int = 3
+var seeking: bool = false
+var silver: bool = false
+
+## Only one ring exists. Once the grave fire burns the shade is gone.
+func recover_ring() -> bool:
+	if not entrusted or silver or lit(2):
+		return false
+	seeking = false
+	silver = true
+	return true
+
+## Once offered at the grave, the ring changes the bell scene.
+func reconciled() -> bool:
+	return silver and lit(2)
+
+
+func accept() -> bool:
+	if entrusted:
+		return false
+	entrusted = true
+	return true
+
+func kindle(index: int) -> bool:
+	if not entrusted or index < 0 or index >= NAMES.size() or lit(index):
+		return false
+	fires |= 1 << index
+	if index==2:
+		seeking = false
+	health = 3
+	return true
+
+func lit(index: int) -> bool:
+	return (fires & (1 << index)) != 0
+
+func ring() -> bool:
+	if fires != ALL or dawn:
+		return false
+	dawn = true
+	return true
+
+func wounded() -> bool:
+	if dawn or lit(2):
+		return false
+	health -= 1
+	if health > 0:
+		return false
+	health = 3
+	return true
+
+func save_progress(path: String = SAVE) -> Error:
+	var data: ConfigFile = ConfigFile.new()
+	data.set_value("ward","version",1)
+	data.set_value("ward","entrusted",entrusted)
+	data.set_value("ward","fires",fires)
+	data.set_value("ward","dawn",dawn)
+	data.set_value("ward","seeking",seeking)
+	data.set_value("ward","silver",silver)
+	return data.save(path)
+
+func restore(path: String = SAVE) -> bool:
+	var data: ConfigFile = ConfigFile.new()
+	if data.load(path) != OK or data.get_value("ward","version",0) != 1:
+		return false
+	for key: String in ["entrusted","fires","dawn"]:
+		if not data.has_section_key("ward",key):
+			return false
+	var given: Variant = data.get_value("ward","entrusted")
+	var mask: Variant = data.get_value("ward","fires")
+	var done: Variant = data.get_value("ward","dawn")
+	if not (given is bool and mask is int and done is bool):
+		return false
+	if mask<0 or mask>ALL or (mask!=0 and not given) or (done and mask!=ALL):
+		return false
+	var quest: Variant = data.get_value("ward","seeking",false)
+	var found: Variant = data.get_value("ward","silver",false)
+	if not (quest is bool and found is bool):
+		return false
+	if ((quest or found) and not given) or (quest and (found or mask & 4)):
+		return false
+	seeking = quest
+	silver = found
+	entrusted = given
+	fires = mask
+	dawn = done
+	health = 3
+	return true

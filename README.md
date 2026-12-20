@@ -1,3 +1,13 @@
+# The Folded Kingdom • Lantern Ward
+
+![The steps up to the lantern tower](production/qa/evidence/lantern-ward/hud.jpg)
+
+Play a self-contained night watch in Hill Town. Meet Sable, decide how to face her brother’s shade and ring the dawn bell. The chapter uses a separate save and leaves the campaign boot scene intact.
+
+With Godot 4.7.2 on Linux, run `python3 tools/market/build.py --test --play`. The first run bakes the town and can take several minutes. [Controls and exports](src/market/README.md) · [In-game captures](production/qa/evidence/lantern-ward)
+
+---
+
 <p align="center">
   <h1 align="center">Claude Code Game Studios</h1>
   <p align="center">

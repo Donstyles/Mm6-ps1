@@ -1,0 +1,458 @@
+## Playable hill-town chapter. A separate scene keeps the campaign's boot, input
+## ownership and save slots intact. It uses the town bake prepared by tools/market.
+extends Node3D
+
+const Ward = preload("res://src/market/ward.gd")
+const Rite = preload("res://src/market/rite.gd")
+const Shade = preload("res://src/market/shade.gd")
+const Display = preload("res://src/market/display.gd")
+const SPAWN: Vector3 = Vector3(94.45,38.14,119.54)
+const TOWN: String = "res://assets/baked/night_market.scn"
+const TARGET_NONE: int = -1
+const MERCHANT: int = 3
+const BELL: int = 4
+const WELL: int = 5
+const PULSE: float = 4.5
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE }
+
+var ward: Ward
+var shade: Shade
+var rite: Rite = Rite.new()
+var hud: Display
+var player: CharacterBody3D = CharacterBody3D.new()
+var eye: Camera3D = Camera3D.new()
+var panel: Mode = Mode.TITLE
+var current: int = TARGET_NONE
+var notice: String = ""
+var notice_left: float = 0.
+var day: float = 0.
+var cooldown: float = 0.
+var hit: float = 0.
+var time: float = 0.
+var steps: float = 0.
+var bob: float = 0.
+var joystick: Vector2 = Vector2.ZERO
+var touch: bool = false
+var left_finger: int = -1
+var right_finger: int = -1
+var pad: bool = false
+var active: bool = false
+var hearth: AudioStreamPlayer
+var sounds: Dictionary = {}
+var muted: bool = false
+var previous_mouse: Input.MouseMode
+
+func _ready() -> void:
+	previous_mouse = Input.mouse_mode
+	if not ResourceLoader.exists(TOWN):
+		var error: Label = Label.new()
+		error.text = "Hill town needs a bake. Run tools/market/build.py from the repository root."
+		add_child(error)
+		return
+	var town: Node3D = load(TOWN).instantiate()
+	add_child(town)
+	add_child(player)
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
+	capsule.height = 1.8
+	capsule.radius = .36
+	var collider: CollisionShape3D = CollisionShape3D.new()
+	collider.shape = capsule
+	collider.position.y = .91
+	player.add_child(collider)
+	player.floor_max_angle = deg_to_rad(46.)
+	player.floor_snap_length = .38
+	player.floor_constant_speed = true
+	player.add_child(eye)
+	eye.current = true
+	eye.near = .054
+	eye.far = 180.
+	eye.fov = 68.
+	_home()
+	# Wait for the baked collision to enter the physics space before planting props.
+	await get_tree().physics_frame
+	ward = Ward.new(self)
+	ward.build(town,eye)
+	shade = Shade.new(self,ward.goals[2],ward._material)
+	hud = Display.new()
+	hud.game = self
+	add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	touch = DisplayServer.is_touchscreen_available()
+	rite.restore()
+	ward.set_beacons(rite.fires)
+	ward.jewel.visible = not rite.silver and not rite.lit(2)
+	day = 1. if rite.dawn else 0.
+	ward.update(eye.global_position,rite.entrusted,day)
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail"]:
+		sounds[key] = load("res://src/market/audio/"+key+".ogg")
+	get_viewport().size_changed.connect(_resize)
+	_resize()
+	active = true
+	_capture()
+
+func _resize() -> void:
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	get_viewport().scaling_3d_scale = clampf(minf(1280./size.x,720./size.y),.25,1.)
+
+func _start() -> void:
+	_show(Mode.PLAY)
+	_sound("night",-19.,true)
+	hearth = _sound("hearth",-26.,true)
+	if rite.entrusted:
+		_tell("Dawn over the Fold" if rite.dawn else "The watch resumes")
+
+func _exit_tree() -> void:
+	for child: Node in get_children():
+		if child is AudioStreamPlayer:
+			child.stop()
+			child.stream = null
+	Input.mouse_mode = previous_mouse
+
+func _capture() -> void:
+	if not touch and panel==Mode.PLAY:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _home() -> void:
+	player.position = SPAWN
+	player.velocity = Vector3.ZERO
+	player.rotation = Vector3.ZERO
+	eye.position.y = 1.61
+	eye.rotation = Vector3(.087,0,0)
+
+func _sound(key: String, volume: float, loop: bool = false) -> AudioStreamPlayer:
+	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
+	var clip: AudioStreamOggVorbis = sounds[key]
+	clip.loop = loop
+	sound.stream = clip
+	sound.volume_db = volume
+	if not loop:
+		sound.finished.connect(sound.queue_free)
+	add_child(sound)
+	sound.play()
+	return sound
+
+func _tell(words: String, duration: float = 3.) -> void:
+	notice = words
+	notice_left = duration
+
+func _save() -> void:
+	ward.set_beacons(rite.fires)
+	ward.jewel.visible = not rite.silver and not rite.lit(2)
+	if rite.save_progress() != OK:
+		_tell("Unable to save. This watch lasts until you quit.",5.)
+
+func _show(mode: Mode) -> void:
+	panel = mode
+	joystick = Vector2.ZERO
+	left_finger = -1
+	right_finger = -1
+	_capture()
+	hud.queue_redraw()
+
+func _pause() -> void:
+	if panel==Mode.TITLE:
+		return
+	if panel==Mode.RESET:
+		_show(Mode.PAUSED)
+	elif panel==Mode.PLAY:
+		_show(Mode.PAUSED)
+	else:
+		_show(Mode.PLAY)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and active and panel==Mode.PLAY:
+		_show(Mode.PAUSED)
+
+func _input(event: InputEvent) -> void:
+	if not active:
+		return
+	if event is InputEventScreenTouch:
+		var finger: InputEventScreenTouch = event
+		touch = true
+		if not finger.pressed:
+			if finger.index==left_finger:
+				left_finger = -1
+				joystick = Vector2.ZERO
+			if finger.index==right_finger:
+				right_finger = -1
+			return
+		var point: Vector2 = hud.local_point(finger.position)
+		if panel!=Mode.PLAY:
+			_panel_click(point)
+		elif point.distance_to(hud.menu_at())<36.:
+			_pause()
+		elif point.distance_to(hud.action_at())<49.:
+			_use()
+		elif point.distance_to(hud.pulse_at())<45.:
+			_pulse()
+		elif point.x<hud.width*.45:
+			left_finger = finger.index
+			joystick = ((point-hud.stick_at())/55.).limit_length()
+		else:
+			right_finger = finger.index
+	elif event is InputEventScreenDrag:
+		var drag: InputEventScreenDrag = event
+		if drag.index==left_finger:
+			joystick = ((hud.local_point(drag.position)-hud.stick_at())/55.).limit_length()
+		elif drag.index==right_finger:
+			_look(drag.relative*-.004)
+	elif event is InputEventMouseMotion and panel==Mode.PLAY and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		_look((event as InputEventMouseMotion).relative*-.0028)
+	elif event is InputEventMouseButton and event.is_pressed() and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		var click: InputEventMouseButton = event
+		if panel!=Mode.PLAY:
+			_panel_click(hud.local_point(click.position))
+		elif Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+			_capture()
+		elif click.button_index==MOUSE_BUTTON_LEFT:
+			_use()
+		elif click.button_index==MOUSE_BUTTON_RIGHT:
+			_pulse()
+	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
+		pad = false
+		match (event as InputEventKey).physical_keycode:
+			KEY_ESCAPE, KEY_P: _pause()
+			KEY_E, KEY_ENTER: _use()
+			KEY_SPACE: _pulse()
+			KEY_R: _reset_request()
+			KEY_H: _return_request()
+			KEY_F: _seek_ring()
+			KEY_M: _toggle_sound()
+	elif event is InputEventJoypadButton and event.is_pressed():
+		pad = true
+		match (event as InputEventJoypadButton).button_index:
+			JOY_BUTTON_A: _use()
+			JOY_BUTTON_X: _pulse()
+			JOY_BUTTON_B, JOY_BUTTON_START: _pause()
+			JOY_BUTTON_Y:
+				if panel==Mode.OFFER:
+					_seek_ring()
+				else:
+					_return_request()
+			JOY_BUTTON_BACK: _reset_request()
+
+func _panel_click(point: Vector2) -> void:
+	if panel==Mode.TITLE or hud.choice(0).has_point(point):
+		_use()
+	elif hud.choice(1).has_point(point):
+		if panel==Mode.OFFER:
+			_seek_ring()
+		elif panel==Mode.PAUSED:
+			_return_request()
+		else:
+			_pause()
+	elif panel==Mode.OFFER and hud.choice(2).has_point(point):
+		_pause()
+	elif panel==Mode.PAUSED and hud.choice(2).has_point(point):
+		_reset_request()
+	elif panel==Mode.PAUSED and hud.choice(3).has_point(point):
+		_toggle_sound()
+
+func _toggle_sound() -> void:
+	muted = not muted
+	AudioServer.set_bus_mute(0,muted)
+	hud.queue_redraw()
+
+func _return_request() -> void:
+	if panel==Mode.PAUSED:
+		_home()
+		_show(Mode.PLAY)
+
+func _reset_request() -> void:
+	if panel==Mode.PAUSED:
+		_show(Mode.RESET)
+
+func _look(turn: Vector2) -> void:
+	player.rotate_y(turn.x)
+	eye.rotation.x = clampf(eye.rotation.x+turn.y,-1.23,1.28)
+
+func _seek_ring() -> void:
+	if panel!=Mode.OFFER:
+		return
+	rite.accept()
+	rite.seeking = true
+	_tell("Follow the south road down to the well.")
+	_save()
+	_sound("chime",-14.)
+	_show(Mode.PLAY)
+
+func _use() -> void:
+	match panel:
+		Mode.TITLE:
+			_start()
+			return
+		Mode.OFFER:
+			rite.accept()
+			_tell("The watchfire is yours.  Light the three bowls.")
+			_save()
+			_sound("chime",-14.)
+			_show(Mode.PLAY)
+			return
+		Mode.PAUSED, Mode.EPILOGUE:
+			_show(Mode.PLAY)
+			return
+		Mode.RESET:
+			rite = Rite.new()
+			day = 0.
+			cooldown = 0.
+			shade.reset()
+			notice_left = 0.
+			_home()
+			_save()
+			_show(Mode.PLAY)
+			return
+	current = _target()
+	if current==MERCHANT:
+		if not rite.entrusted:
+			_show(Mode.OFFER)
+		else:
+			rite.health = 3
+			_tell("Sable  ·  You have my thanks, bell keeper." if rite.dawn else "Sable  ·  Warm your hands. Your strength is restored.")
+	elif current==WELL:
+		if rite.recover_ring():
+			_sound("chime",-10.)
+			_tell("Iven’s silver ring. Take it to the burial fire.",4.)
+			_save()
+		else:
+			_tell("The silver bears a name. Ask Sable about it.")
+	elif current==BELL:
+		if rite.ring():
+			_save()
+			_sound("matins",-6.)
+			_show(Mode.EPILOGUE)
+		else:
+			_tell("The valley has heard you." if rite.dawn else "The bell waits for all three flames.")
+	elif current>=0:
+		if not rite.entrusted:
+			_tell("Ask Sable for a coal at the red awning.")
+		elif current==2 and not rite.silver and not rite.lit(2) and shade.stagger<=0.:
+			_tell("Repel the shade to break its hold on the fire.",1.6)
+		elif rite.kindle(current):
+			_sound("ignite",-5.)
+			if current==2 and rite.reconciled():
+				_tell("Iven takes his ring. The cold leaves the hill.",4.)
+				_sound("chime",-10.)
+			else:
+				_tell(Rite.NAMES[current]+"  ·  Flame restored")
+			_save()
+		else:
+			_tell("This flame is safe.")
+
+func _target() -> int:
+	var points: Array[Vector3] = ward.goals.duplicate()
+	points.append(ward.merchant)
+	points.append(ward.bell)
+	if ward.jewel.visible:
+		points.append(ward.well)
+	var best: float = .46
+	var result: int = TARGET_NONE
+	for i: int in points.size():
+		var ray: Vector3 = points[i]-eye.global_position
+		if ray.length()>(3.15 if i==MERCHANT else 2.45):
+			continue
+		var score: float = ray.normalized().dot(-eye.global_basis.z)
+		if score>best:
+			best = score
+			result = i
+	return result
+
+func objective() -> int:
+	if not rite.entrusted:
+		return MERCHANT
+	if rite.dawn:
+		return TARGET_NONE
+	if rite.seeking:
+		return WELL
+	if rite.silver and not rite.lit(2):
+		return 2
+	var nearest: float = INF
+	var choice: int = BELL
+	for i: int in ward.goals.size():
+		if rite.lit(i):
+			continue
+		var d: float = ward.goals[i].distance_to(eye.global_position)
+		if d<nearest:
+			nearest = d
+			choice = i
+	return choice
+
+func destination(index: int) -> Vector3:
+	if index==MERCHANT:
+		return ward.merchant
+	if index==WELL:
+		return ward.well
+	if index==BELL:
+		return ward.bell
+	return ward.goals[index]
+
+func _pulse() -> void:
+	if panel!=Mode.PLAY or not rite.entrusted or cooldown>0. or rite.dawn:
+		return
+	cooldown = PULSE
+	_sound("ward",-11.)
+	if shade.repel(eye.global_position):
+		_tell("The shade recoils. Light the burial fire!",1.6)
+	elif shade.awake:
+		_tell("Too far away. Let the shade approach.",1.5)
+
+func _axis(x: JoyAxis, y: JoyAxis) -> Vector2:
+	var raw: Vector2 = Vector2(Input.get_joy_axis(0,x),Input.get_joy_axis(0,y))
+	if raw.length()<.2:
+		return Vector2.ZERO
+	pad = true
+	return raw.limit_length()
+
+func _physics_process(delta: float) -> void:
+	if not active:
+		return
+	if panel==Mode.TITLE:
+		return
+	if panel==Mode.PLAY:
+		time += delta
+		notice_left = maxf(0.,notice_left-delta)
+		hit = maxf(0.,hit-delta)
+		cooldown = maxf(0.,cooldown-delta)
+		var look: Vector2 = _axis(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)
+		look += Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
+				int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
+		_look(-look*delta*2.15)
+		var move: Vector2 = Vector2(int(Input.is_physical_key_pressed(KEY_D))-int(Input.is_physical_key_pressed(KEY_A)),
+				int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
+		move += joystick+_axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
+		_walk(move.limit_length(),delta)
+		current = _target()
+		if shade.tick(delta,eye.global_position,rite.lit(2),time,rite.silver):
+			hit = .58
+			_sound("wail",-8.)
+			if rite.wounded():
+				shade.reset()
+				_home()
+				_tell("Sable pulled you from the dark. Your fires still burn.")
+			else:
+				_tell("A shade strikes!  Repel it with your light.",1.5)
+	if rite.dawn:
+		day = move_toward(day,1.,delta*.18)
+	ward.sable.follow(eye.global_position,time)
+	ward.update(eye.global_position,rite.entrusted,day)
+	hearth.volume_db = clampf(-10.-eye.global_position.distance_to(ward.merchant)*1.45,-51.,-13.)
+	hud.queue_redraw()
+
+func _walk(move: Vector2, delta: float) -> void:
+	var direction: Vector3 = player.basis * Vector3(move.x,0,move.y)
+	var run: bool = Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_SHOULDER)
+	var speed: float = 6. if run else 3.7
+	player.velocity.x = direction.x*speed
+	player.velocity.z = direction.z*speed
+	player.velocity.y = -1. if player.is_on_floor() else player.velocity.y-19.*delta
+	player.move_and_slide()
+	if player.position.y < -2.:
+		_home()
+	var moved: float = player.get_position_delta().length() if player.is_on_floor() and move.length()>.01 else 0.
+	steps += moved
+	bob += moved*3.1
+	eye.position.y = 1.61+.031*sin(bob)
+	if steps>1.8:
+		steps = 0.
+		_sound("step",-18.).pitch_scale = randf_range(.88,1.1)

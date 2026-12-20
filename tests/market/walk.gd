@@ -1,0 +1,172 @@
+## Run via tools/market/build.py --test, with XDG_DATA_HOME set to an empty folder.
+## No teleporting between objectives. Movement runs on the shipped town collision.
+extends SceneTree
+
+var game: Node
+var failures: int = 0
+
+func _initialize() -> void:
+	if OS.get_environment("WARD_TEST_DIR")=="" or OS.get_environment("WARD_TEST_DIR")!=OS.get_environment("XDG_DATA_HOME") \
+			or not OS.get_user_data_dir().begins_with(OS.get_environment("WARD_TEST_DIR")+"/"):
+		push_error("Use the temporary save directory created by tools/market/build.py --test")
+		quit(1)
+		return
+	await process_frame
+	await _load()
+	_check_saves()
+	_expect(not game.rite.dawn and game.rite.fires==0,"fresh save")
+	_expect(not game.rite.ring() and not game.rite.kindle(0),"no skipping the introduction")
+	await _walk(Vector2(94.4,112.0))
+	await _walk(Vector2(91.,111.8))
+	_face(game.ward.merchant)
+	game._use()
+	_expect(game.panel==game.Mode.OFFER,"Sable offers the coal")
+	game._use()
+	_expect(game.rite.entrusted,"coal received")
+	await _walk(Vector2(94.3,111.))
+	await _walk(Vector2(97.55,107.3))
+	_light(0)
+	_expect(not game.rite.kindle(0) and not game.rite.ring(),"cannot duplicate a flame or ring early")
+	_expect(game.rite.wounded()==false and game.rite.wounded()==false and game.rite.wounded(),"third hit knocks the keeper out")
+	_expect(game.rite.health==3 and game.rite.fires==1,"recovery preserves fire")
+	await _walk(Vector2(93.7,108.))
+	await _walk(Vector2(93.6,102.))
+	await _walk(Vector2(93.5,92.6))
+	_light(1)
+	await _walk(Vector2(93.6,102.))
+	await _walk(Vector2(93.7,110.))
+	await _walk(Vector2(91.,109.7))
+	await _walk(Vector2(85.,109.))
+	await _walk(Vector2(82.5,109.))
+	game._pulse()
+	_expect(game.shade.stagger>0.,"ward repels the shade")
+	await _walk(Vector2(79.4,109.))
+	_light(2)
+	_expect(game.rite.fires==7,"all three fires")
+	await _walk(Vector2(86.,109.))
+	await _walk(Vector2(91.,109.7))
+	await _walk(Vector2(93.8,109.))
+	await _walk(Vector2(93.6,102.))
+	await _walk(Vector2(92.6,93.))
+	await _walk(Vector2(92.25,87.6))
+	_face(game.ward.bell)
+	game._use()
+	_expect(game.rite.dawn and game.panel==game.Mode.EPILOGUE,"ring bell")
+	await _drop()
+	await _load()
+	_expect(game.rite.dawn and game.rite.fires==7 and game.day==1.,"restore dawn")
+	game._pause()
+	game._reset_request()
+	_expect(game.rite.dawn,"restart asks first")
+	game._use()
+	_expect(not game.rite.entrusted and game.rite.fires==0,"reset clears quest")
+	await _walk(Vector2(94.4,112.0))
+	await _walk(Vector2(91.,111.8))
+	_face(game.ward.merchant)
+	game._use()
+	game._seek_ring()
+	_expect(game.objective()==game.WELL and game.rite.seeking,"track the well")
+	await _walk(Vector2(94.35,112.))
+	await _walk(Vector2(94.5,120.))
+	await _walk(Vector2(94.5,128.6))
+	_face(game.ward.well)
+	game._use()
+	_expect(game.rite.silver and not game.ward.jewel.visible,"take the ring from the well")
+	await _drop()
+	await _load()
+	_expect(game.rite.silver and game.objective()==2 and not game.ward.jewel.visible,"ring and compass persist on load")
+	await _walk(Vector2(94.35,110.))
+	await _walk(Vector2(91.,109.7))
+	await _walk(Vector2(85.,109.))
+	await _walk(Vector2(79.4,109.))
+	_expect(not game.shade.awake and game.rite.health==3,"Iven recognises the ring")
+	_light(2)
+	_expect(game.rite.reconciled(),"return the ring without a fight")
+	await _walk(Vector2(86.,109.))
+	await _walk(Vector2(91.,109.7))
+	await _walk(Vector2(97.55,107.3))
+	_light(0)
+	await _walk(Vector2(93.7,108.))
+	await _walk(Vector2(93.6,102.))
+	await _walk(Vector2(93.5,92.6))
+	_light(1)
+	await _walk(Vector2(92.6,93.))
+	await _walk(Vector2(92.25,87.6))
+	_face(game.ward.bell)
+	game._use()
+	_expect(game.rite.dawn and game.rite.reconciled(),"peaceful ending")
+	await _drop()
+	print("Lantern Ward failures: ",failures)
+	quit(0 if failures==0 else 1)
+
+func _check_saves() -> void:
+	var path: String = "user://invalid.cfg"
+	var data: ConfigFile = ConfigFile.new()
+	data.set_value("ward","version",1)
+	data.save(path)
+	_expect(not game.rite.restore(path),"missing save fields rejected")
+	data.set_value("ward","entrusted",true)
+	data.set_value("ward","fires",1)
+	data.set_value("ward","dawn",true)
+	data.save(path)
+	_expect(not game.rite.restore(path),"invalid ending rejected")
+	data.set_value("ward","dawn",false)
+	data.set_value("ward","fires","seven")
+	data.save(path)
+	_expect(not game.rite.restore(path),"invalid types rejected")
+	data.set_value("ward","fires",1)
+	data.save(path)
+	var old: RefCounted = game.Rite.new()
+	_expect(old.restore(path) and old.lit(0) and not old.silver,"original save remains playable")
+
+func _load() -> void:
+	game = load("res://src/market/market.tscn").instantiate()
+	root.add_child(game)
+	for i: int in 35:
+		await physics_frame
+
+	_expect(game.panel==game.Mode.TITLE,"title waits for a player gesture")
+	game._use()
+	for i: int in 20:
+		await physics_frame
+
+func _drop() -> void:
+	# The dummy audio mixer runs on wall time even with fixed physics frames.
+	for child: Node in game.get_children():
+		if child is AudioStreamPlayer:
+			child.stop()
+	OS.delay_msec(100)
+	game.queue_free()
+	for i: int in 6:
+		await process_frame
+
+func _expect(condition: bool, label: String) -> void:
+	if not condition:
+		print("FAIL ",label)
+		failures += 1
+	else:
+		print("PASS ",label)
+
+func _face(point: Vector3) -> void:
+	var dir: Vector3 = point-game.eye.global_position
+	game.player.rotation.y = atan2(-dir.x,-dir.z)
+	game.eye.rotation.x = asin(dir.normalized().y)
+
+func _walk(at: Vector2) -> void:
+	for i: int in 240:
+		var pos: Vector3 = game.player.position
+		var distance: Vector2 = at-Vector2(pos.x,pos.z)
+		if distance.length()<.22:
+			break
+		_face(Vector3(at.x,game.eye.global_position.y,at.y))
+		game.joystick = Vector2.UP
+		await physics_frame
+	game.joystick = Vector2.ZERO
+	await physics_frame
+	var end: Vector3 = game.player.position
+	_expect(at.distance_to(Vector2(end.x,end.z))<.32,"walk to %s, ended at %s" % [at,end])
+
+func _light(index: int) -> void:
+	_face(game.ward.goals[index])
+	game._use()
+	_expect(game.rite.lit(index) and game.ward.goals_fx[index].visible,"fire %d" % index)

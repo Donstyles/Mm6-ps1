@@ -1,0 +1,44 @@
+"""Generate the ward's original bell, footsteps, ghost and repeating night ambience."""
+from pathlib import Path
+import subprocess
+import numpy as np
+
+OUT = Path("src/market/audio")
+RATE = 22050
+rng = np.random.default_rng(5846)
+
+
+def save(name, signal):
+    raw = (signal / np.max(np.abs(signal)) * 30000).astype("<i2").tobytes()
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE),
+                    "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "4",
+                    str(OUT / (name + ".ogg"))], input=raw, check=True)
+
+
+def bell(t, f):
+    return sum(a * np.sin(t * np.pi * 2 * f * h) * np.exp(-t * d)
+               for a, h, d in [(1, 1, .84), (.59, 2.003, .71), (.77, 2.39, .99),
+                               (.26, 3.01, 2.4), (.32, 4.1, 3.2), (.15, 5.29, 4)])
+
+
+def noise(t, width):
+    return np.convolve(rng.normal(size=len(t)), np.ones(width) / np.sqrt(width), "same")
+
+
+if __name__ == "__main__":
+    t = np.arange(10 * RATE) / RATE
+    save("matins", sum(np.roll(bell(t, f), int(start * RATE)) for f, start in
+                       [(146.83, 0), (220, 1.5), (293.66, 3), (440, 3.6), (146.83, 4.2)]))
+    t = np.arange(2 * RATE) / RATE
+    save("chime", bell(t * 3, 587.33))
+    save("ward", (noise(t, 11) + np.sin(1850 * t + 875 * t**2)) * t * np.exp(-t * 6))
+    save("wail", (noise(t, 31) + np.sin(2100 * t - 620 * t**2 + np.sin(40*t))) * t * np.exp(-t * 4))
+    save("ignite", (noise(t, 35) + .27 * noise(t, 2)) * np.sin(np.pi*t/2) * np.exp(-t * 3))
+    save("step", (noise(t, 62) + .32 * noise(t, 6)) * np.exp(-t * 24))
+    t = np.arange(24 * RATE) / RATE
+    wind = noise(t, 166) * (.4 + .25 * np.sin(t * np.pi / 4))
+    drone = sum(np.sin(t * 2 * np.pi * f) * (.31 + .21 * np.sin(t * np.pi / 6 + f))
+                for f in [73.4167, 110, 146.8333, 147, 220])
+    chirp = np.sin(t * np.pi * 6300) * np.maximum(0, np.sin(42*t))**4
+    save("night", wind + drone + .28 * chirp * np.maximum(0, np.sin(1.3*t))**6)
+    save("hearth", noise(t, 58) + 2.5 * noise(t, 5) * np.maximum(0, noise(t, 300) - 1.9))

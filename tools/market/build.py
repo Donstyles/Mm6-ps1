@@ -1,0 +1,125 @@
+"""Bake, exercise and export Lantern Ward without changing campaign settings."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+GODOT = os.environ.get("GODOT", "godot")
+SCENE = "src/market/market.tscn"
+BAKE = "assets/baked/night_market.scn"
+PLATFORMS = {
+    "linux": ("Linux", "LanternWard.x86_64", "binary_format/embed_pck=true"),
+    "windows": ("Windows Desktop", "LanternWard.exe",
+                "binary_format/embed_pck=true\napplication/modify_resources=false"),
+    "web": ("Web", "index.html",
+            "variant/thread_support=false\nhtml/canvas_resize_policy=2\nhtml/focus_canvas_on_start=true"),
+}
+
+
+def godot(folder, *args, env=None):
+    command = [GODOT, "--headless", "--path", str(folder), *args]
+    subprocess.run(command, cwd=folder, check=True, env=env)
+
+
+def style_loader(page):
+    # Keep the engine's compatibility messages and loading progress intact.
+    css = """
+#status { background:radial-gradient(ellipse at 50% 40%, #242939, #090c15) }
+#status-splash { display:none }
+#status::before {
+    content:"Lantern Ward";
+    color:#f6dfa9;
+    font:small-caps clamp(28px,6vw,72px) Georgia,serif;
+    letter-spacing:.06em;
+    margin-bottom:2rem;
+}
+#status-progress { position:static; width:min(340px,70vw); height:4px; accent-color:#dbab62 }
+#status-progress::-webkit-progress-bar { background:#433d37 }
+#status-progress::-webkit-progress-value { background:#dbab62 }
+"""
+    page.write_text(page.read_text().replace("</style>", css + "</style>", 1))
+
+
+def export(destination, targets):
+    # Stage only the self-contained chapter and its flattened world. No absolute
+    # paths, caches, fixture directories or other prototypes in the release.
+    with tempfile.TemporaryDirectory() as tmp:
+        stage = Path(tmp)
+        shutil.copytree(ROOT / "src/market", stage / "src/market")
+        (stage / BAKE).parent.mkdir(parents=True)
+        shutil.copy2(ROOT / BAKE, stage / BAKE)
+        settings = (ROOT / "project.godot").read_text()
+        settings = settings.replace("src/app/app.tscn", SCENE)
+        settings = settings.replace('config/name="The Folded Kingdom"',
+                                    'config/name="The Folded Kingdom - Lantern Ward"')
+        settings = settings.replace("[application]", """[application]
+config/icon="res://src/market/art/lantern.svg"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.04, 0.05, 0.08, 1)""")
+        settings = settings.replace("[display]", """[display]
+window/size/viewport_width=1152
+window/size/viewport_height=648
+window/handheld/orientation=0""")
+        (stage / "project.godot").write_text(settings)
+        presets = []
+        for i, key in enumerate(targets):
+            platform, _, options = PLATFORMS[key]
+            presets.append(f'''[preset.{i}]
+name="{key}"
+platform="{platform}"
+runnable=true
+export_filter="all_resources"
+include_filter="*.txt"
+exclude_filter=""
+script_export_mode=2
+[preset.{i}.options]
+{options}
+''')
+        (stage / "export_presets.cfg").write_text("\n".join(presets))
+        godot(stage, "--import")
+        for key in targets:
+            _, binary, _ = PLATFORMS[key]
+            folder = destination / key
+            folder.mkdir(parents=True, exist_ok=True)
+            godot(stage, "--export-release", key, str(folder / binary))
+            if not (folder / binary).is_file():
+                raise RuntimeError(f"Godot failed to produce {binary}")
+            if key == "web":
+                style_loader(folder / binary)
+            for doc in ["README.md", "CREDITS.md", "art/OFL.txt"]:
+                shutil.copy2(ROOT / "src/market" / doc, folder / Path(doc).name)
+            with zipfile.ZipFile(destination / f"LanternWard-{key}.zip", "w",
+                                 compression=zipfile.ZIP_DEFLATED) as archive:
+                for file in sorted(folder.iterdir()):
+                    if file.is_file():
+                        archive.write(file, file.name)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bake", action="store_true", help="Force a fresh hill town bake")
+    parser.add_argument("--test", action="store_true", help="Walk the chapter using throwaway saves")
+    parser.add_argument("--export", nargs="+", choices=PLATFORMS)
+    parser.add_argument("--play", action="store_true", help="Run the chapter after building")
+    parser.add_argument("--out", type=Path, default=ROOT.parent / "lantern-builds")
+    args = parser.parse_args()
+    godot(ROOT, "--import")
+    if args.bake or not (ROOT / "assets/baked/hill_town/manifest.res").exists():
+        godot(ROOT, "--fixed-fps", "60", "-s", "tools/bake_place.gd", "--", "--place", "hill_town")
+    godot(ROOT, "-s", "tools/market/prepare.gd")
+    if args.test:
+        with tempfile.TemporaryDirectory() as tmp:
+            godot(ROOT, "--fixed-fps", "60", "-s", "tests/market/walk.gd",
+                  env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
+    if args.export:
+        export(args.out.resolve(), args.export)
+    if args.play:
+        subprocess.run([GODOT, "--path", str(ROOT), SCENE], check=True)
+
+
+if __name__ == "__main__":
+    main()
