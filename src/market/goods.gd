@@ -1,0 +1,128 @@
+## One shared purse, stacking trade goods and a single accessory per formation slot.
+extends RefCounted
+
+const CAPACITY: int = 16
+const FIRES: Array[String] = ["cross","stairs","graves"]
+const KEEPERS: Array[String] = ["west","east"]
+const CHESTS: Array[String] = ["loom","font"]
+var items: Dictionary
+var rewards: Dictionary
+var order: Array[String] = []
+var coins: int = 0
+var counts: Dictionary = {}
+var worn: Array[String] = ["","","",""]
+var claimed: Array[String] = []
+
+func _init() -> void:
+	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/goods.json"))
+	items = table.items
+	rewards = table.rewards
+	order.assign(items.keys())
+	for id: String in order:
+		counts[id] = 0
+
+func carried() -> int:
+	var total: int = 0
+	for id: String in order:
+		total += counts[id]
+	return total
+
+## Only purchases use the carrying limit. Unique rewards are never discarded.
+func grant(source: String) -> bool:
+	if not rewards.has(source) or source in claimed:
+		return false
+	var reward: Dictionary = rewards[source]
+	claimed.append(source)
+	coins += int(reward.coins)
+	if reward.has("item"):
+		counts[reward.item] += 1
+	return true
+
+func free_count(id: String) -> int:
+	return int(counts.get(id,0))-worn.count(id)
+
+func buy(id: String) -> bool:
+	if not items.has(id) or carried()>=CAPACITY:
+		return false
+	var price: int = int(items[id].buy)
+	if price<=0 or price>coins:
+		return false
+	coins -= price
+	counts[id] += 1
+	return true
+
+func sell(id: String) -> bool:
+	if free_count(id)<=0:
+		return false
+	coins += int(items[id].sell)
+	counts[id] -= 1
+	return true
+
+func gear(id: String) -> bool:
+	return items.has(id) and items[id].type in ["armor","attack","focus"]
+
+func wear(id: String, slot: int) -> bool:
+	if slot<0 or slot>=worn.size() or not gear(id):
+		return false
+	if worn[slot]==id:
+		worn[slot] = ""
+	elif free_count(id)>0:
+		worn[slot] = id
+	else:
+		return false
+	return true
+
+func bonus(slot: int, kind: String) -> int:
+	var id: String = worn[slot]
+	if id!="" and items[id].type==kind:
+		return int(items[id].power)
+	return 0
+
+func drink(id: String, party: RefCounted, slot: int) -> bool:
+	if slot<0 or slot>=worn.size() or free_count(id)<=0 or party.health[slot]<=0:
+		return false
+	var amount: int = int(items[id].power)
+	if items[id].type=="health" and party.health[slot]<party.maximum[slot]:
+		party.health[slot] = mini(party.maximum[slot],party.health[slot]+amount)
+	elif items[id].type=="mana" and party.mana[slot]<party.max_mana[slot]:
+		party.mana[slot] = mini(party.max_mana[slot],party.mana[slot]+amount)
+	else:
+		return false
+	counts[id] -= 1
+	return true
+
+func write(file: ConfigFile) -> void:
+	file.set_value("goods","coins",coins)
+	file.set_value("goods","counts",counts)
+	file.set_value("goods","worn",worn)
+	file.set_value("goods","claimed",claimed)
+
+func read(file: ConfigFile) -> bool:
+	var balance: Variant = file.get_value("goods","coins",-1)
+	var stock: Variant = file.get_value("goods","counts",{})
+	var gear_ids: Variant = file.get_value("goods","worn",[])
+	var flags: Variant = file.get_value("goods","claimed",[])
+	if not (balance is int and stock is Dictionary and gear_ids is Array and flags is Array):
+		return false
+	if balance<0 or balance>1000000 or gear_ids.size()!=4 or flags.size()>rewards.size():
+		return false
+	for id: Variant in flags:
+		if not (id is String and rewards.has(id)) or flags.count(id)!=1:
+			return false
+	for id: Variant in gear_ids:
+		if not id is String or (id!="" and not gear(id)):
+			return false
+	for id: Variant in stock:
+		if not items.has(id) or not stock[id] is int:
+			return false
+		if stock[id]<0 or stock[id]>CAPACITY+rewards.size():
+			return false
+	for id: String in order:
+		if gear_ids.count(id)>stock.get(id,0):
+			return false
+	coins = balance
+	for id: String in order:
+		counts[id] = stock.get(id,0)
+	worn.assign(gear_ids)
+	claimed.assign(flags)
+	return true

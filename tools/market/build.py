@@ -124,6 +124,7 @@ def main():
     godot(ROOT, "-s", "tools/market/prepare.gd")
     if args.test:
         godot(ROOT, "-s", "tests/market/company.gd")
+        godot(ROOT, "-s", "tests/market/goods.gd")
         with tempfile.TemporaryDirectory() as tmp:
             godot(ROOT, "--fixed-fps", "60", "-s", "tests/market/walk.gd",
                   env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))

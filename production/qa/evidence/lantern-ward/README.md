@@ -17,3 +17,11 @@ Use Godot 4.7.2 on Linux and run `python3 tools/market/build.py --test --play`. 
 ## Coverage
 
 The headless tests exercise the market routes, first-party and customized formation data, malformed and legacy saves, controller and touch events, real movement over the town and court collision, and completion after reloading between keepers. The screenshots are from Godot running under Xvfb. Hardware controller, phone and native Windows behavior still need direct testing.
+
+## Trade and equipment
+
+![Sable’s counter](shop.jpg)
+
+Open the oak chest beside the blue awning and confirm that it stays open after reloading. Each new watchfire adds eight coins. Speak to Sable again and buy an accessory. Confirm that you can sell a spare but cannot sell the only copy while a hero wears it. Defeat a keeper, return to market and sell the amber. The other chest stands east of the temple near its front pillars.
+
+![Satchel with the mantle on Aldith](bag.jpg)

@@ -1,0 +1,51 @@
+extends SceneTree
+
+const Goods = preload("res://src/market/goods.gd")
+const Party = preload("res://src/market/company.gd")
+
+func _initialize() -> void:
+	var bag: Goods = Goods.new()
+	var party: Party = Party.new()
+	assert(not bag.buy("mantle"))
+	assert(bag.grant("west") and not bag.grant("west"))
+	assert(not bag.grant("unknown"))
+	var balance: int = bag.coins
+	assert(bag.sell("amber") and not bag.sell("amber"))
+	assert(bag.coins==balance+bag.items.amber.sell)
+	assert(bag.buy("mantle"))
+	assert(bag.wear("mantle",0) and bag.bonus(0,"armor")==6)
+	assert(not bag.sell("mantle") and not bag.wear("mantle",1))
+	assert(bag.wear("mantle",0) and bag.sell("mantle"))
+	assert(bag.coins<balance+bag.items.amber.sell)
+	assert(not bag.wear("tea",0))
+	assert(bag.grant("east") and bag.buy("tea"))
+	assert(not bag.drink("tea",party,0))
+	party.strike(50)
+	assert(bag.drink("tea",party,0) and party.health[0]==98)
+	assert(not bag.drink("tea",party,0))
+	assert(bag.grant("font") and bag.buy("ink"))
+	party.mana[3] = 0
+	assert(bag.drink("ink",party,3) and party.mana[3]==24)
+	var file: ConfigFile = ConfigFile.new()
+	bag.write(file)
+	var copy: Goods = Goods.new()
+	assert(copy.read(file) and copy.coins==bag.coins and not copy.grant("west"))
+	file.set_value("goods","worn",["mantle","","",""])
+	assert(not copy.read(file))
+	file.set_value("goods","coins",-1)
+	assert(not copy.read(file))
+	party.bag = Goods.new()
+	party.rest()
+	for source: String in ["font","loom","west","east","cross"]:
+		assert(party.bag.grant(source))
+	assert(party.bag.buy("brooch") and party.bag.wear("brooch",3))
+	assert(party.begin(3,true) and party.mana[3]==57)
+	assert(party.bag.buy("glove") and party.bag.wear("glove",3))
+	assert(party.bag.free_count("brooch")==1 and party.bag.bonus(3,"attack")==5)
+	party.bag.coins = 1000
+	while party.bag.carried()<party.bag.CAPACITY:
+		assert(party.bag.buy("tea"))
+	assert(not party.bag.buy("tea"))
+	print("PASS mana discounts, accessory swap and carrying capacity")
+	print("PASS trade, unique rewards, equipment, consumables, saves and bad data")
+	quit()

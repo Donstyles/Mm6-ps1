@@ -1,6 +1,7 @@
 ## Progress belongs to this chapter only. The main campaign's saves are untouched.
 extends RefCounted
 
+const Goods = preload("res://src/market/goods.gd")
 const Company = preload("res://src/market/company.gd")
 var company: Company = Company.new()
 var formed: bool = false
@@ -40,6 +41,7 @@ func kindle(index: int) -> bool:
 	if not entrusted or index < 0 or index >= NAMES.size() or lit(index):
 		return false
 	fires |= 1 << index
+	company.bag.grant(Goods.FIRES[index])
 	if index==2:
 		seeking = false
 	health = 3
@@ -77,6 +79,7 @@ func save_progress(path: String = SAVE) -> Error:
 	if formed:
 		data.set_value("party","names",company.names)
 		data.set_value("party","jobs",company.callings)
+	company.bag.write(data)
 	return data.save(path)
 
 func restore(path: String = SAVE) -> bool:
@@ -111,6 +114,17 @@ func restore(path: String = SAVE) -> bool:
 	if chosen:
 		if not done or not restored.configure(data.get_value("party","names",[]),data.get_value("party","jobs",[])):
 			return false
+	if data.has_section("goods"):
+		if not restored.bag.read(data):
+			return false
+	else:
+		# Grant pre-trade saves their existing rewards exactly once.
+		for i: int in Goods.FIRES.size():
+			if mask & (1<<i):
+				restored.bag.grant(Goods.FIRES[i])
+		for i: int in Goods.KEEPERS.size():
+			if marks & (1<<i):
+				restored.bag.grant(Goods.KEEPERS[i])
 	company = restored
 	formed = chosen or below or marks!=0
 	seals = marks

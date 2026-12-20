@@ -1,6 +1,8 @@
 ## Runtime clocks for the four committed actions in the Inner Fold.
 extends RefCounted
 
+const Goods = preload("res://src/market/goods.gd")
+var bag: Goods = Goods.new()
 const SIZE: int = 4
 const MAX_NAME: int = 12
 var names: Array[String] = []
@@ -92,7 +94,7 @@ func begin(slot: int = -1, skill: bool = false) -> bool:
 		return false
 	var job: Dictionary = catalogue[callings[who]]
 	var chosen: Dictionary = job.skill if skill else job.attack
-	var cost: int = int(chosen.get("cost",0))
+	var cost: int = maxi(0,int(chosen.get("cost",0))-bag.bonus(who,"focus"))
 	if mana[who]<cost:
 		return false
 	mana[who] -= cost
@@ -121,7 +123,7 @@ func strike(damage: int) -> void:
 		return
 	for i: int in 4:
 		if health[i]>0:
-			health[i] = maxi(0,health[i]-damage)
+			health[i] = maxi(0,health[i]-maxi(0,damage-bag.bonus(i,"armor")))
 			if health[i]==0:
 				wind[i] = 0.
 			return

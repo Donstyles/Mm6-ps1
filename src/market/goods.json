@@ -1,0 +1,15 @@
+{
+  "items":{
+    "mantle":{"title":"Quilted mantle","type":"armor","power":6,"buy":22,"sell":12,"color":"9c3943","hint":"Absorbs 6 damage from each blow."},
+    "glove":{"title":"Archer’s bracer","type":"attack","power":5,"buy":26,"sell":14,"color":"aa7337","hint":"Adds 5 damage to attacks and spells."},
+    "brooch":{"title":"Sapphire pin","type":"focus","power":2,"buy":18,"sell":10,"color":"3d8eaf","hint":"Spells cost 2 less mana."},
+    "tea":{"title":"Thorn tea","type":"health","power":40,"buy":6,"sell":3,"color":"c04444","hint":"Restores 40 health to a living hero."},
+    "ink":{"title":"Moon cordial","type":"mana","power":24,"buy":7,"sell":4,"color":"5792dc","hint":"Restores 24 mana to a living hero."},
+    "amber":{"title":"Temple amber","type":"loot","power":0,"buy":0,"sell":16,"color":"f0a534","hint":"Sable buys amber to dye her cloth."}
+  },
+  "rewards":{
+    "cross":{"coins":8},"stairs":{"coins":8},"graves":{"coins":8},
+    "west":{"coins":12,"item":"amber"},"east":{"coins":12,"item":"amber"},
+    "font":{"coins":10,"item":"amber"},"loom":{"coins":7,"item":"tea"}
+  }
+}

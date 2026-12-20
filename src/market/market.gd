@@ -2,6 +2,9 @@
 ## ownership and save slots intact. It uses the town bake prepared by tools/market.
 extends Node3D
 
+const Trade = preload("res://src/market/trade.gd")
+var trade: Trade = Trade.new()
+const CHEST: int = 6
 const Vault = preload("res://src/market/vault.gd")
 var vault: Vault
 const Lantern = preload("res://src/market/lantern.gd")
@@ -17,7 +20,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS }
 
 var draft: Rite.Company
 var editing: int = 0
@@ -87,6 +90,7 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.restore()
+	ward.sync_chests(rite.company.bag.claimed,true)
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
@@ -173,7 +177,8 @@ func _surface() -> void:
 	_show(Mode.PLAY)
 	_save()
 
-func _save() -> void:
+func _save() -> bool:
+	ward.sync_chests(rite.company.bag.claimed)
 	rite.underground = below()
 	if below():
 		rite.seals = vault.seals
@@ -181,7 +186,12 @@ func _save() -> void:
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	if rite.save_progress() != OK:
-		_tell("Unable to save. This watch lasts until you quit.",5.)
+		if below():
+			vault.say("Unable to save. Changes last until you quit.",5.)
+		else:
+			_tell("Unable to save. Changes last until you quit.",5.)
+		return false
+	return true
 
 func _show(mode: Mode) -> void:
 	if panel==Mode.FORM:
@@ -211,6 +221,9 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not active:
 		return
+	if panel==Mode.GOODS:
+		trade.handle(self,event)
+		return
 	if panel==Mode.FORM:
 		_formation_input(event)
 		return
@@ -227,6 +240,8 @@ func _input(event: InputEvent) -> void:
 		var point: Vector2 = hud.local_point(finger.position)
 		if panel!=Mode.PLAY:
 			_panel_click(point)
+		elif point.distance_to(hud.bag_at())<34.:
+			trade.open(self,false)
 		elif below() and hud.hero_at(point)>=0:
 			_act(hud.hero_at(point),point.y>hud._card(hud.hero_at(point)).get_center().y)
 		elif point.distance_to(hud.menu_at())<36.:
@@ -267,6 +282,9 @@ func _input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				if below() and panel==Mode.PLAY:
 					_act((event as InputEventKey).physical_keycode-KEY_1,(event as InputEventKey).shift_pressed)
+			KEY_I, KEY_TAB:
+				if panel==Mode.PLAY:
+					trade.open(self,false)
 			KEY_ESCAPE, KEY_P: _pause()
 			KEY_E, KEY_ENTER: _use()
 			KEY_SPACE: _pulse()
@@ -293,7 +311,9 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_X: _pulse()
 			JOY_BUTTON_B, JOY_BUTTON_START: _pause()
 			JOY_BUTTON_Y:
-				if panel==Mode.OFFER:
+				if panel==Mode.PLAY:
+					trade.open(self,false)
+				elif panel==Mode.OFFER:
 					_seek_ring()
 				else:
 					_return_request()
@@ -430,13 +450,14 @@ func _use() -> void:
 			return
 		Mode.OFFER:
 			rite.accept()
-			_tell("The watchfire is yours.  Light the three bowls.")
+			_tell("Light the three bowls. Sable trades here.")
 			_save()
 			_sound("chime",-14.)
 			_show(Mode.PLAY)
 			return
 		Mode.FORM:
 			_commit_name()
+			draft.bag = rite.company.bag
 			rite.company = draft
 			rite.formed = true
 			_descend()
@@ -480,12 +501,20 @@ func _use() -> void:
 			_act()
 		return
 	current = _target()
-	if current==MERCHANT:
+	if current>=CHEST:
+		var chest: RefCounted = ward.chests[current-CHEST]
+		var bag: RefCounted = rite.company.bag
+		if bag.grant(chest.source):
+			var reward: Dictionary = bag.rewards[chest.source]
+			_sound("chime",-9.)
+			_tell("+%d coins    ·    %s" % [reward.coins,bag.items[reward.item].title])
+			_save()
+	elif current==MERCHANT:
 		if not rite.entrusted:
 			_show(Mode.OFFER)
 		else:
 			rite.health = 3
-			_tell("Sable  ·  You have my thanks, bell keeper." if rite.dawn else "Sable  ·  Warm your hands. Your strength is restored.")
+			trade.open(self,true)
 	elif current==WELL:
 		if rite.recover_ring():
 			_sound("chime",-10.)
@@ -501,7 +530,7 @@ func _use() -> void:
 			_sound("matins",-6.)
 			_show(Mode.EPILOGUE)
 		else:
-			_tell("The valley has heard you." if rite.dawn else "The bell waits for all three flames.")
+			_tell("The bell waits for all three flames.")
 	elif current>=0:
 		if not rite.entrusted:
 			_tell("Ask Sable for a coal at the red awning.")
@@ -513,7 +542,7 @@ func _use() -> void:
 				_tell("Iven takes his ring. The cold leaves the hill.",4.)
 				_sound("chime",-10.)
 			else:
-				_tell(Rite.NAMES[current]+"  ·  Flame restored")
+				_tell(Rite.NAMES[current]+"  ·  +8 coins")
 			_save()
 		else:
 			_tell("This flame is safe.")
@@ -522,11 +551,14 @@ func _target() -> int:
 	var points: Array[Vector3] = ward.goals.duplicate()
 	points.append(ward.merchant)
 	points.append(ward.bell)
-	if ward.jewel.visible:
-		points.append(ward.well)
+	points.append(ward.well)
+	for chest: RefCounted in ward.chests:
+		points.append(chest.latch)
 	var best: float = .46
 	var result: int = TARGET_NONE
 	for i: int in points.size():
+		if (i==WELL and not ward.jewel.visible) or (i>=CHEST and ward.chests[i-CHEST].opened):
+			continue
 		var ray: Vector3 = points[i]-eye.global_position
 		if ray.length()>(3.15 if i==MERCHANT else 2.45):
 			continue
@@ -609,6 +641,8 @@ func _physics_process(delta: float) -> void:
 			hearth.volume_db = -48.
 			hud.queue_redraw()
 			return
+		for chest: RefCounted in ward.chests:
+			chest.tick(delta)
 		current = _target()
 		if shade.tick(delta,eye.global_position,rite.lit(2),time,rite.silver):
 			hit = .58

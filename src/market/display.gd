@@ -38,6 +38,19 @@ func _ready() -> void:
 func local_point(point: Vector2) -> Vector2:
 	return point/factor
 
+func bag_at() -> Vector2:
+	return Vector2(width-124,46)
+
+func _purse() -> void:
+	var coins: int = game.rite.company.bag.coins
+	if game.touch:
+		draw_circle(bag_at(),30.,INK)
+		draw_arc(bag_at(),30.,0,TAU,48,GOLD,1.5,true)
+		_ink(bag_at()+Vector2(0,6),"Bag",15,GOLD)
+	else:
+		var label: String = "Bag   Y" if game.pad else "Bag   I"
+		_ink(Vector2(width-32,68),"%d coins     ·     %s" % [coins,label],15,GOLD,body,1.)
+
 func menu_at() -> Vector2:
 	return Vector2(width-48,46)
 
@@ -99,6 +112,9 @@ func _draw() -> void:
 	if game.panel==game.Mode.TITLE:
 		_title()
 		return
+	if game.panel==game.Mode.GOODS:
+		game.trade.draw(self,game)
+		return
 	if game.panel==game.Mode.FORM:
 		_formation()
 		return
@@ -135,6 +151,7 @@ func _draw() -> void:
 	_compass(target)
 	if not game.touch:
 		_ink(Vector2(width-31,39),"Menu   "+("START" if game.pad else "Esc"),15,DIM,body,1.)
+	_purse()
 	_aim()
 	if game.touch:
 		_touch_controls()
@@ -180,8 +197,10 @@ func _compass(target: int) -> void:
 func _aim() -> void:
 	var action: String = ""
 	var target: int = game.current
-	if target==game.MERCHANT:
-		action = "Speak to Sable"
+	if target>=game.CHEST:
+		action = "Open chest"
+	elif target==game.MERCHANT:
+		action = "Trade with Sable" if game.rite.entrusted else "Speak to Sable"
 	elif target==game.WELL:
 		action = "Search the well"
 	elif target==2 and game.rite.silver and not game.rite.lit(2):
@@ -315,6 +334,7 @@ func hero_at(point: Vector2) -> int:
 func _cistern() -> void:
 	var vault: RefCounted = game.vault
 	var party: RefCounted = vault.company
+	_purse()
 	_ink(Vector2(29,38),"The Cistern",24,GOLD,FACE,0.)
 	_ink(Vector2(30,65),("Copper   " if vault.seals&1 else "West   ·   ")+("Glass" if vault.seals&2 else "East"),16,IVORY,body,0.)
 	var top: Vector2 = Vector2(centre.x,40)
@@ -324,7 +344,7 @@ func _cistern() -> void:
 		draw_rect(Rect2(top.x-155,53,310,9),INK)
 		draw_rect(Rect2(top.x-155,53,310.*foe.hp/foe.stats.health,9),foe.tint)
 		if vault.sunder>0.:
-			_ink(Vector2(width-32,72),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
+			_ink(Vector2(width-32,104),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
 		if foe.winding>0.:
 			_ink(top+Vector2(0,58),"Move or guard   %.1f" % foe.winding,21,Color("ffb890"),body)
 	else:
@@ -333,7 +353,7 @@ func _cistern() -> void:
 		_rule(top+Vector2(0,14),121.)
 	if not game.touch:
 		_ink(Vector2(width-32,40),"Menu   P" if not game.pad else "Start",16,DIM,body,1.)
-	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7):
+	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7 or vault.message.begins_with("Unable")):
 		_ink(Vector2(centre.x,137),vault.message,18,IVORY,body)
 	_diamond(centre,4.,GOLD)
 	var hint: String = "A   Attack      ·      X   Skill"
@@ -384,7 +404,7 @@ func _cistern() -> void:
 			_ink(middle+Vector2(0,24),status,16,ICE,body)
 		else:
 			_ink(middle+Vector2(0,15),job.attack.act,14,IVORY,body)
-			_ink(middle+Vector2(0,34),job.skill.act,14,ICE if party.mana[i]>=job.skill.cost else DIM,body)
+			_ink(middle+Vector2(0,34),job.skill.act,14,ICE if party.mana[i]+party.bag.bonus(i,"focus")>=job.skill.cost else DIM,body)
 	if game.touch:
 		_touch_controls()
 	if game.hit>0.:

@@ -33,6 +33,8 @@ var merchant: Vector3
 var bell: Vector3
 var well: Vector3
 var jewel: Node3D
+const Coffer = preload("res://src/market/coffer.gd")
+var chests: Array[Coffer] = []
 
 var stone: Texture2D = preload("res://src/market/art/paving.png")
 
@@ -94,6 +96,8 @@ func build(town: Node3D, camera: Camera3D) -> void:
 	_stairs()
 	_well()
 	_windows()
+	_coffer(Vector3(97.17,39.,113.5),-1.08,"loom")
+	_coffer(Vector3(97.48,42.,89.84),-.81,"font")
 	finish(scene,_material)
 	set_beacons(0)
 
@@ -495,3 +499,13 @@ func _well() -> void:
 		var t: float = TAU*i/12.
 		ring.beam(Vector3(sin(t),cos(t),0)*.087,Vector3(sin(t+TAU/12.),cos(t+TAU/12.),0)*.087,.014,"emit",Color(.66,.93,1.))
 	ring.finish(jewel,_material)
+
+func _coffer(at: Vector3, yaw: float, key: String) -> void:
+	at.y = _ground(at)
+	var coffer: Coffer = Coffer.new(scene,at,yaw,key,_material)
+	coffer.glint = _effect(coffer.latch,.79,false)
+	chests.append(coffer)
+
+func sync_chests(claimed: Array[String], instant: bool = false) -> void:
+	for chest: Coffer in chests:
+		chest.show_claimed(chest.source in claimed,instant)

@@ -172,7 +172,7 @@ func release(game: Node, slot: int) -> void:
 		if ray.length()>act.reach or ray.normalized().dot(-game.eye.global_basis.z)<.83:
 			say("Out of reach" if ray.length()>act.reach else "Missed",.6)
 			return
-		var amount: int = int(act.power)+(4 if game.rite.reconciled() else 0)
+		var amount: int = int(act.power)+company.bag.bonus(slot,"attack")+(4 if game.rite.reconciled() else 0)
 		if sunder>0.:
 			amount += bonus
 		if act.effect=="sunder":
@@ -188,8 +188,9 @@ func release(game: Node, slot: int) -> void:
 		say(act.act+"   ·   %d" % amount,.62)
 		if foe.hp==0:
 			seals |= 1<<rival
+			company.bag.grant(Company.Goods.KEEPERS[rival])
 			rival = -1
-			say(foe.stats.reward+" won. "+("The Heart is unbound." if seals==3 else "Rest at the south lift."),4.)
+			say(foe.stats.reward+" and amber. "+("The Heart is unbound." if seals==3 else "Rest at the south lift."),4.)
 			game._sound("matins",-13.)
 			game._save()
 

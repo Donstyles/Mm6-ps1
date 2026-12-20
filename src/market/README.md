@@ -44,3 +44,11 @@ E or left click attacks with the next ready hero. Space or right click uses that
 Defeat the keepers in either order. The west court holds copper and the east court holds glass. Bring both seals to the Heart in the north. Returning Iven’s ring adds four damage to each hit and changes the closing scene. Stepping back into the crossing resets an undefeated keeper. Returning to the south lift restores health and mana. Use at the lift returns you to town.
 
 Party choices, seals and completed expeditions persist. Reloading underground starts you at the lift rested. Restart watch resets both the market and the Cistern.
+
+## Sable’s counter and the satchel
+
+After accepting the coal, speak to Sable again to shop. Each restored watchfire pays eight coins. The two chests and both keepers have one-time rewards. Temple amber can be sold to Sable. The satchel holds sixteen purchases including worn items. Found rewards always fit.
+
+Open the satchel with **I**, **Tab**, controller **Y**, or the Bag button on touch. Up and Down select goods. Left and Right select a hero. At the counter, E buys and F sells one spare. On controller use A to buy and X to sell. Select Equip or Remove to change the hero’s accessory. In the satchel use Enter or controller A for the selected item. You can also click or tap the item, hero and action.
+
+Each hero can wear one accessory after the party forms. A mantle absorbs damage, a bracer improves damage dealt, and a sapphire pin reduces spell costs. In the Cistern, tea restores health and cordial restores mana. Neither works on fallen heroes. The satchel pauses combat while open.
