@@ -25,3 +25,11 @@ The blue compass stone points toward the nearest unfinished objective. Watchfire
 Use Godot 4.7.2 on Linux. Run `python3 tools/market/build.py --test` from the root to import the assets, bake hill town if absent, assemble the portable scene and walk the entire quest with a temporary save. Use `--bake` to refresh a stale town. Add `--play` to launch directly. Open `src/market/market.tscn` or run `godot --path . src/market/market.tscn`. The campaign boot scene stays unchanged.
 
 Install matching export templates and add `--export windows linux web` to produce the archives. The output folder defaults to `../lantern-builds`. The shipped sounds are ready to use. Regenerate them with `python3 tools/market/sound.py` using NumPy and FFmpeg.
+
+## Beneath the bell
+
+Confirm the dawn scene to descend, or return to the bell later. The lift brings Aldith, Corm, Wenna and Tobin into the Cistern. Defeat the keepers in either order. The west court holds copper and the east court holds glass. Bring both seals to the Heart in the north. Returning Iven’s ring adds four damage to each hit and changes the closing scene.
+
+Press **1** to guard, **2** to cleave, **3** to shoot or **4** to mend. Aim when the attack lands. Use or Space cycles through the ready heroes. Controller A or X cycles and touch players can tap a hero. Step outside the warning ring or guard before impact. Stepping back into the crossing resets an undefeated keeper. Returning to the south lift restores the party. Use at the lift returns you to town.
+
+Seals and completed expeditions persist. Reloading underground starts you at the lift with the party rested. Restart watch resets both the market and the Cistern.

@@ -6,6 +6,9 @@ const NAMES: Array[String] = ["Market Cross", "Temple Steps", "Old Burial Ground
 const ALL: int = 7
 var entrusted: bool = false
 var fires: int = 0
+var seals: int = 0
+var completed: bool = false
+var underground: bool = false
 var dawn: bool = false
 var health: int = 3
 var seeking: bool = false
@@ -65,6 +68,9 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","dawn",dawn)
 	data.set_value("ward","seeking",seeking)
 	data.set_value("ward","silver",silver)
+	data.set_value("ward","seals",seals)
+	data.set_value("ward","completed",completed)
+	data.set_value("ward","underground",underground)
 	return data.save(path)
 
 func restore(path: String = SAVE) -> bool:
@@ -87,6 +93,16 @@ func restore(path: String = SAVE) -> bool:
 		return false
 	if ((quest or found) and not given) or (quest and (found or mask & 4)):
 		return false
+	var marks: Variant = data.get_value("ward","seals",0)
+	var ending: Variant = data.get_value("ward","completed",false)
+	var below: Variant = data.get_value("ward","underground",false)
+	if not (marks is int and ending is bool and below is bool):
+		return false
+	if marks<0 or marks>3 or (ending and marks!=3) or ((below or marks!=0) and not done):
+		return false
+	seals = marks
+	completed = ending
+	underground = below
 	seeking = quest
 	silver = found
 	entrusted = given

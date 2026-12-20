@@ -22,7 +22,15 @@ PLATFORMS = {
 
 def godot(folder, *args, env=None):
     command = [GODOT, "--headless", "--path", str(folder), *args]
-    subprocess.run(command, cwd=folder, check=True, env=env)
+    if "-s" in args and "tests/market/" in " ".join(args):
+        result = subprocess.run(command, cwd=folder, env=env, text=True, timeout=100,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        print(result.stdout)
+        result.check_returncode()
+        if "ERROR:" in result.stdout or "PASS " not in result.stdout:
+            raise RuntimeError("Godot reported errors or skipped the test")
+    else:
+        subprocess.run(command, cwd=folder, check=True, env=env)
 
 
 def style_loader(page):
@@ -50,6 +58,9 @@ def export(destination, targets):
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
         shutil.copytree(ROOT / "src/market", stage / "src/market")
+        (stage / "assets/data/party").mkdir(parents=True)
+        for name in ["party_first_party.json", "party_callings.json"]:
+            shutil.copy2(ROOT / "assets/data/party" / name, stage / "assets/data/party" / name)
         (stage / BAKE).parent.mkdir(parents=True)
         shutil.copy2(ROOT / BAKE, stage / BAKE)
         settings = (ROOT / "project.godot").read_text()
@@ -73,7 +84,7 @@ name="{key}"
 platform="{platform}"
 runnable=true
 export_filter="all_resources"
-include_filter="*.txt"
+include_filter="*.txt,*.json"
 exclude_filter=""
 script_export_mode=2
 [preset.{i}.options]
@@ -112,6 +123,7 @@ def main():
         godot(ROOT, "--fixed-fps", "60", "-s", "tools/bake_place.gd", "--", "--place", "hill_town")
     godot(ROOT, "-s", "tools/market/prepare.gd")
     if args.test:
+        godot(ROOT, "-s", "tests/market/company.gd")
         with tempfile.TemporaryDirectory() as tmp:
             godot(ROOT, "--fixed-fps", "60", "-s", "tests/market/walk.gd",
                   env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))

@@ -2,6 +2,8 @@
 ## ownership and save slots intact. It uses the town bake prepared by tools/market.
 extends Node3D
 
+const Vault = preload("res://src/market/vault.gd")
+var vault: Vault
 const Lantern = preload("res://src/market/lantern.gd")
 var lantern: Lantern
 const Ward = preload("res://src/market/ward.gd")
@@ -15,7 +17,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY }
 
 var ward: Ward
 var shade: Shade
@@ -101,7 +103,9 @@ func _start() -> void:
 	_show(Mode.PLAY)
 	_sound("night",-19.,true)
 	hearth = _sound("hearth",-26.,true)
-	if rite.entrusted:
+	if rite.underground:
+		_descend()
+	elif rite.entrusted:
 		_tell("Dawn over the Fold" if rite.dawn else "The watch resumes")
 
 func _exit_tree() -> void:
@@ -140,7 +144,30 @@ func _tell(words: String, duration: float = 3.) -> void:
 	notice = words
 	notice_left = duration
 
+func below() -> bool:
+	return vault!=null and vault.entered
+
+func _descend() -> void:
+	if vault==null:
+		vault = Vault.new(self)
+		vault.assemble()
+	vault.seals = rite.seals
+	vault.finished = rite.completed
+	vault.arrive(self)
+	_show(Mode.PLAY)
+	_save()
+
+func _surface() -> void:
+	vault.entered = false
+	_home()
+	_show(Mode.PLAY)
+	_save()
+
 func _save() -> void:
+	rite.underground = below()
+	if below():
+		rite.seals = vault.seals
+		rite.completed = vault.finished
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	if rite.save_progress() != OK:
@@ -184,6 +211,8 @@ func _input(event: InputEvent) -> void:
 		var point: Vector2 = hud.local_point(finger.position)
 		if panel!=Mode.PLAY:
 			_panel_click(point)
+		elif below() and hud.hero_at(point)>=0:
+			vault.company.begin(hud.hero_at(point))
 		elif point.distance_to(hud.menu_at())<36.:
 			_pause()
 		elif point.distance_to(hud.action_at())<49.:
@@ -217,6 +246,9 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
 		pad = false
 		match (event as InputEventKey).physical_keycode:
+			KEY_1, KEY_2, KEY_3, KEY_4:
+				if below() and panel==Mode.PLAY:
+					vault.company.begin((event as InputEventKey).physical_keycode-KEY_1)
 			KEY_ESCAPE, KEY_P: _pause()
 			KEY_E, KEY_ENTER: _use()
 			KEY_SPACE: _pulse()
@@ -260,7 +292,9 @@ func _toggle_sound() -> void:
 	hud.queue_redraw()
 
 func _return_request() -> void:
-	if panel==Mode.PAUSED:
+	if panel==Mode.PAUSED and below():
+		_surface()
+	elif panel==Mode.PAUSED:
 		_home()
 		_show(Mode.PLAY)
 
@@ -294,10 +328,18 @@ func _use() -> void:
 			_sound("chime",-14.)
 			_show(Mode.PLAY)
 			return
-		Mode.PAUSED, Mode.EPILOGUE:
+		Mode.EPILOGUE:
+			_descend()
+			return
+		Mode.VICTORY:
+			_surface()
+			return
+		Mode.PAUSED:
 			_show(Mode.PLAY)
 			return
 		Mode.RESET:
+			if below():
+				vault.entered = false
 			rite = Rite.new()
 			day = 0.
 			cooldown = 0.
@@ -309,6 +351,20 @@ func _use() -> void:
 			_save()
 			_show(Mode.PLAY)
 			return
+	if below():
+		if player.position.distance_to(Vault.LIFT)<2.8:
+			_surface()
+		elif player.position.distance_to(Vault.HEART)<3.5:
+			if vault.seals==3:
+				vault.finished = true
+				_save()
+				_sound("matins",-5.)
+				_show(Mode.VICTORY)
+			else:
+				vault.say("The Heart waits for copper and glass.")
+		else:
+			vault.company.begin()
+		return
 	current = _target()
 	if current==MERCHANT:
 		if not rite.entrusted:
@@ -324,7 +380,9 @@ func _use() -> void:
 		else:
 			_tell("The silver bears a name. Ask Sable about it.")
 	elif current==BELL:
-		if rite.ring():
+		if rite.dawn:
+			_descend()
+		elif rite.ring():
 			_save()
 			_sound("matins",-6.)
 			_show(Mode.EPILOGUE)
@@ -368,7 +426,7 @@ func objective() -> int:
 	if not rite.entrusted:
 		return MERCHANT
 	if rite.dawn:
-		return TARGET_NONE
+		return BELL
 	if rite.seeking:
 		return WELL
 	if rite.silver and not rite.lit(2):
@@ -394,6 +452,9 @@ func destination(index: int) -> Vector3:
 	return ward.goals[index]
 
 func _pulse() -> void:
+	if below() and panel==Mode.PLAY:
+		vault.company.begin()
+		return
 	if panel!=Mode.PLAY or not rite.entrusted or cooldown>0. or rite.dawn:
 		return
 	cooldown = PULSE
@@ -428,6 +489,12 @@ func _physics_process(delta: float) -> void:
 				int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
 		move += joystick+_axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 		_walk(move.limit_length(),delta)
+		if below():
+			vault.tick(self,delta)
+			lantern.holder.visible = false
+			hearth.volume_db = -48.
+			hud.queue_redraw()
+			return
 		current = _target()
 		if shade.tick(delta,eye.global_position,rite.lit(2),time,rite.silver):
 			hit = .58
@@ -438,6 +505,9 @@ func _physics_process(delta: float) -> void:
 				_tell("Sable pulled you from the dark. Your fires still burn.")
 			else:
 				_tell("A shade strikes!  Repel it with your light.",1.5)
+	if below():
+		hud.queue_redraw()
+		return
 	if rite.dawn:
 		day = move_toward(day,1.,delta*.18)
 	lantern.swing(rite.entrusted and not rite.dawn and not touch,time,bob,cooldown)
@@ -456,7 +526,9 @@ func _walk(move: Vector2, delta: float) -> void:
 	player.velocity.z = direction.z*speed
 	player.velocity.y = -1. if player.is_on_floor() else player.velocity.y-19.*delta
 	player.move_and_slide()
-	if player.position.y < -2.:
+	if below() and player.position.y<6.:
+		vault.arrive(self)
+	elif player.position.y < -2.:
 		_home()
 	var moved: float = player.get_position_delta().length() if player.is_on_floor() and move.length()>.01 else 0.
 	steps += moved

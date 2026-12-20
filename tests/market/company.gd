@@ -1,0 +1,25 @@
+extends SceneTree
+
+const Company = preload("res://src/market/company.gd")
+
+func _initialize() -> void:
+	var party: Company = Company.new()
+	assert(party.names==["Aldith","Corm","Wenna","Tobin"])
+	assert(party.health==[108,92,63,36])
+	assert(party.begin() and party.begin() and party.begin() and party.begin())
+	assert(not party.begin())
+	assert(party.advance(.05).is_empty())
+	assert(party.advance(.75).size()==4)
+	assert(party.advance(3.).is_empty())
+	assert(party.begin(2))
+	party.strike(200)
+	assert(party.health[0]==0 and not party.begin(0))
+	party.rest()
+	assert(party.health==party.maximum)
+	assert(party.begin(1))
+	party.strike(120)
+	party.strike(99)
+	assert(party.advance(1.).is_empty())
+	assert(party.health[1]==0)
+	print("PASS first party, commitment, release, recovery, death and rest")
+	quit()

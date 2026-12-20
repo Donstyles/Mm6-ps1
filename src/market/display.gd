@@ -88,6 +88,9 @@ func _draw() -> void:
 	if game.panel!=game.Mode.PLAY:
 		_modal()
 		return
+	if game.below():
+		_cistern()
+		return
 	# Feather the edges behind the compass and health pips.
 	for i: int in 24:
 		var alpha: float = .029*(1.-i/24.)
@@ -96,7 +99,7 @@ func _draw() -> void:
 	var target: int = game.objective()
 	var goal: String = "Find Sable at the red awning"
 	if game.rite.dawn:
-		goal = "The watch is over"
+		goal = "Return to the bell lift" if game.rite.completed else "Descend at the temple bell"
 	elif target==game.WELL:
 		goal = "Find Iven’s ring in the south well"
 	elif game.rite.silver and not game.rite.lit(2):
@@ -167,7 +170,7 @@ func _aim() -> void:
 	elif target==2 and game.rite.silver and not game.rite.lit(2):
 		action = "Offer the ring"
 	elif target==game.BELL:
-		action = "Ring the bell"
+		action = "Take the lift" if game.rite.dawn else "Ring the bell"
 	elif target>=0:
 		action = "Tend fire" if game.rite.lit(target) else "Light watchfire"
 	_diamond(centre,5.,SHADOW)
@@ -193,7 +196,8 @@ func _status(at: Vector2) -> void:
 		_ink(at+Vector2(76,6),text,16,ICE,body,0.)
 
 func _touch_controls() -> void:
-	_status(Vector2(44,125))
+	if not game.below():
+		_status(Vector2(44,125))
 	for at: Vector2 in [menu_at(),stick_at(),action_at(),pulse_at()]:
 		var radius: float = 53. if at==stick_at() else (29. if at==menu_at() else 42.)
 		draw_circle(at,radius,Color(.04,.04,.06,.55))
@@ -201,7 +205,7 @@ func _touch_controls() -> void:
 	draw_circle(stick_at()+game.joystick*39.,19.,Color(.94,.81,.56,.52))
 	_ink(menu_at()+Vector2(0,6),"II",20,GOLD)
 	_ink(action_at()+Vector2(0,5),"Use",18,IVORY)
-	_ink(pulse_at()+Vector2(0,5),"Ward" if game.cooldown<=0. else "%.1f" % game.cooldown,15,ICE)
+	_ink(pulse_at()+Vector2(0,5),("Act" if game.below() else "Ward") if game.cooldown<=0. else "%.1f" % game.cooldown,15,ICE)
 
 func _title() -> void:
 	var anchor: Vector2 = Vector2(centre.x,height*.74)
@@ -217,7 +221,7 @@ func _title() -> void:
 	_rule(anchor+Vector2(0,36),217.)
 	var verb: String = "Continue watch" if game.rite.entrusted else "Begin watch"
 	if game.rite.dawn:
-		verb = "Return at dawn"
+		verb = "Continue below" if game.rite.underground else "Return at dawn"
 	var button: Rect2 = Rect2(anchor+Vector2(-144,64),Vector2(288,55))
 	_panel(button)
 	if button.has_point(local_point(get_local_mouse_position())):
@@ -237,6 +241,9 @@ func _modal() -> void:
 	elif game.pad:
 		lines[1] = "Left stick moves. Right stick turns."
 		lines[2] = "A to interact    ·    X to repel    ·    LB to run"
+	if game.below() and game.panel==game.Mode.PAUSED:
+		title = "The Cistern"
+		lines = ["Copper in the west. Glass in the east. Heart to the north.","Step outside the red ring or guard before impact.","Tap a hero or use 1–4. Use cycles ready heroes."]
 	if game.panel==game.Mode.OFFER:
 		title = "Sable, the clothier"
 		lines = ["“Take this coal. Light all three fires to wake the bell.","The shade at the graves is my brother, Iven. Ward him off,","or bring him his ring from the well down south.”"]
@@ -247,10 +254,14 @@ func _modal() -> void:
 		if game.rite.reconciled():
 			title = "Two bells"
 			lines = ["The tower rings once. A softer note rises from the graves.","Sable cups a hand to her ear.","“He always did have to have the last word.”"]
-		choices = ["Walk in the dawn"]
+		choices = ["Descend with the four"]
+	elif game.panel==game.Mode.VICTORY:
+		title = "The Heart answers"
+		lines = ["Copper melts into glass. The mountain draws breath.","In the high town, every bell sounds at once.","Iven sings the last note." if game.rite.reconciled() else "One voice is missing from the choir."]
+		choices = ["Return to the market"]
 	elif game.panel==game.Mode.RESET:
 		title = "Begin again?"
-		lines = ["Your saved watchfires will be extinguished.","This only resets Lantern Ward."]
+		lines = ["All watchfires, seals and ending progress will be lost.","This resets the whole expedition."]
 		choices = ["Start a new watch","Keep my progress"]
 	var origin: Vector2 = _menu_centre()
 	_panel(Rect2(origin-Vector2(300,220),Vector2(600,248+48*choices.size())))
@@ -271,3 +282,70 @@ func _modal() -> void:
 			elif i==1 and game.panel!=game.Mode.PAUSED:
 				key = "B" if game.pad else "Esc"
 		_ink(rect.get_center()+Vector2(0,6),choices[i]+("    ["+key+"]" if key!="" else ""),16,GOLD if focus else IVORY)
+
+func _card(slot: int) -> Rect2:
+	var span: float = minf(160.,(width-(450. if game.touch else 60.))/4.)
+	return Rect2(centre.x+(slot-2)*span+4,height-107,span-8,84)
+
+func hero_at(point: Vector2) -> int:
+	for i: int in 4:
+		if _card(i).has_point(point):
+			return i
+	return -1
+
+func _cistern() -> void:
+	var vault: RefCounted = game.vault
+	var party: RefCounted = vault.company
+	_ink(Vector2(29,38),"The Cistern",24,GOLD,FACE,0.)
+	_ink(Vector2(30,65),("Copper   " if vault.seals&1 else "West   ·   ")+("Glass" if vault.seals&2 else "East"),16,IVORY,body,0.)
+	var top: Vector2 = Vector2(centre.x,40)
+	if vault.rival>=0:
+		var foe: RefCounted = vault.keepers[vault.rival]
+		_ink(top,foe.stats.name,23,IVORY)
+		draw_rect(Rect2(top.x-155,53,310,9),INK)
+		draw_rect(Rect2(top.x-155,53,310.*foe.hp/foe.stats.health,9),foe.tint)
+		if foe.winding>0.:
+			_ink(top+Vector2(0,58),"Move or guard   %.1f" % foe.winding,21,Color("ffb890"),body)
+	else:
+		var index: int = roundi(-game.player.rotation.y/(PI*.25))
+		_ink(top,["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],22,IVORY)
+		_rule(top+Vector2(0,14),121.)
+	if not game.touch:
+		_ink(Vector2(width-32,40),"Menu   P" if not game.pad else "Start",16,DIM,body,1.)
+	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7):
+		_ink(Vector2(centre.x,137),vault.message,18,IVORY,body)
+	_diamond(centre,4.,GOLD)
+	var hint: String = "Use   ·   Next ready hero"
+	if game.player.position.distance_to(vault.LIFT)<2.8:
+		hint = "Use   ·   Ride back to town"
+	elif game.player.position.distance_to(vault.HEART)<3.5:
+		hint = "Use   ·   Touch the Heart"
+	elif party.guard>0.:
+		hint = "Guard raised   %.1f" % party.guard
+	elif not game.touch and not game.pad:
+		hint = "1 – 4   Choose hero     ·     Space   Next ready hero"
+	if game.touch:
+		hint = hint.replace("Use   ·   Next ready hero","Tap a hero to act")
+	_ink(Vector2(centre.x,height-128),hint,16,IVORY,body)
+	for i: int in 4:
+		var rect: Rect2 = _card(i)
+		var middle: Vector2 = rect.get_center()
+		_panel(rect)
+		var color: Color = GOLD if party.delay[i]<=0. else DIM
+		_ink(middle-Vector2(0,16),str(i+1)+"  "+party.names[i],16,color)
+		var bar: Rect2 = Rect2(rect.position+Vector2(11,35),Vector2(rect.size.x-22,8))
+		draw_rect(bar,Color("3c2829"))
+		bar.size.x *= float(party.health[i])/party.maximum[i]
+		draw_rect(bar,Color("b94b38"))
+		var action: String = party.actions[i].act
+		if party.health[i]<=0:
+			action = "Fallen"
+		elif party.wind[i]>0.:
+			action += "…"
+		elif party.delay[i]>0.:
+			action = "%.1f" % party.delay[i]
+		_ink(middle+Vector2(0,23),action,16,ICE,body)
+	if game.touch:
+		_touch_controls()
+	if game.hit>0.:
+		draw_rect(Rect2(0,0,width,height),Color(.66,.035,.01,game.hit*.45))

@@ -96,9 +96,44 @@ func _initialize() -> void:
 	_face(game.ward.bell)
 	game._use()
 	_expect(game.rite.dawn and game.rite.reconciled(),"peaceful ending")
+	game._use()
+	_expect(game.below(),"bell descends to cistern")
+	await _walk(Vector2(400.,0.))
+	await _walk(Vector2(390.,0.))
+	await _walk(Vector2(384.,0.))
+	await _fight(0)
+	await _drop()
+	await _load()
+	_expect(game.below() and game.vault.seals==1 and game.vault.keepers[0].hp==0,"restore seal at lift")
+	await _walk(Vector2(400.,0.))
+	await _walk(Vector2(410.,0.))
+	await _walk(Vector2(416.,0.))
+	await _fight(1)
+	await _walk(Vector2(406.,0.))
+	await _walk(Vector2(400.,0.))
+	await _walk(Vector2(400.,-10.))
+	game._use()
+	_expect(game.panel==game.Mode.VICTORY and game.rite.completed,"unseal the Heart")
+	game._use()
+	_expect(not game.below() and game.player.position==game.SPAWN,"return to town")
+	await _drop()
+	await _load()
+	_expect(game.rite.completed and not game.below(),"completed expedition saves in town")
 	await _drop()
 	print("Lantern Ward failures: ",failures)
 	quit(0 if failures==0 else 1)
+
+func _fight(index: int) -> void:
+	var foe: RefCounted = game.vault.keepers[index]
+	_expect(game.vault.rival==index,"keeper engaged")
+	for i: int in 1200:
+		if foe.hp==0:
+			break
+		_face(foe.root.position+Vector3.UP*1.4)
+		if i%10==0:
+			game._pulse()
+		await physics_frame
+	_expect(foe.hp==0 and game.vault.seals & (1<<index),"earned seal in combat")
 
 func _check_controls() -> void:
 	var tap: InputEventScreenTouch = InputEventScreenTouch.new()

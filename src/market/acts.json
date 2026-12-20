@@ -1,0 +1,6 @@
+{
+  "warden":    {"act":"Guard", "wind":0.16, "recover":2.3, "power":1.55, "reach":0},
+  "hewer":     {"act":"Cleave","wind":0.42, "recover":1.2, "power":36, "reach":3.75},
+  "outrider":  {"act":"Arrow", "wind":0.28, "recover":1.45,"power":19, "reach":18},
+  "scrivener": {"act":"Mend",  "wind":0.62, "recover":4.3, "power":26, "reach":0}
+}
