@@ -1,6 +1,6 @@
 # The Folded Kingdom • Lantern Ward
 
-It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring or Cistern lift.
+It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring, Bower Lift or Cistern lift.
 
 ## Play
 
@@ -44,6 +44,12 @@ E or left click attacks with the next ready hero. Space or right click uses that
 Defeat the keepers in either order. The west court holds copper and the east court holds glass. Bring both seals to the Heart in the north. Returning Iven’s ring adds four damage to each hit and changes the closing scene. Stepping back into the crossing resets an undefeated keeper. Returning to the south lift restores health and mana. Use at the lift returns you to town.
 
 Party choices, seals and completed expeditions persist. Reloading underground starts you at the lift rested. Restart watch resets both the market and the Cistern.
+
+### The Bower Lift
+
+In the east court, look for a glowing dial between the organ pipes. Face it and use the lift to release its chain and ride up to Amber Glen. The spring lies east of the upper landing. If you have reached the glen first, the lift stays chained until you free it from below.
+
+The shortcut stays open in both directions. Reloading after the ascent starts you at the upper landing until you rest at the spring or return to town. Reloading underground still starts you at the south lift. Surviving keepers recover when you leave.
 
 ## Sable’s counter and the satchel
 

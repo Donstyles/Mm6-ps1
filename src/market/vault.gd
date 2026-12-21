@@ -7,8 +7,11 @@ const HEART: Vector3 = BASE+Vector3(0,0,-12)
 var seals: int = 0
 var finished: bool = false
 var crystal: Node3D
+const Bower = preload("res://src/market/bower.gd")
+var bower: Bower
 
 func assemble() -> void:
+	bower = Bower.new(scene,self,Transform3D(Basis(Vector3.UP,-PI*.5),Bower.COURT),false)
 	place(BASE)
 	var defs: Array = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/keepers.json"))
 	# Load-bearing stone shell with an east-west crossing.

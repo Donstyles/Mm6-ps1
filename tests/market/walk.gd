@@ -225,6 +225,7 @@ func _initialize() -> void:
 	await _walk(Vector2(410.,0.))
 	await _walk(Vector2(416.,0.))
 	await _fight(1)
+	await _bower()
 	await _walk(Vector2(406.,0.))
 	await _walk(Vector2(400.,0.))
 	await _walk(Vector2(400.,-10.))
@@ -298,6 +299,14 @@ func _check_saves() -> void:
 	_expect(restored.restore(path) and restored.formed and not restored.dawn and restored.company.names[0]=="Garth","roster formed before dawn survives reload")
 	var data: ConfigFile = ConfigFile.new()
 	data.load(path)
+	data.set_value("ward","bower",true)
+	data.save(path)
+	_expect(not restored.restore(path),"unknown court cannot open the lift")
+	data.set_value("ward","bower",false)
+	data.set_value("ward","at_bower",true)
+	data.save(path)
+	_expect(not restored.restore(path),"locked lift cannot become spawn")
+	data.erase_section_key("ward","at_bower")
 	data.set_value("ward","invited",true)
 	data.save(path)
 	_expect(not restored.restore(path) and not restored.invited,"cannot recruit an unknown teacher")
@@ -521,7 +530,18 @@ func _hunt(base: int) -> void:
 	_expect(not game.hunt.stag.root.visible and game.rite.company.bag.coins==coins+30 and game.rite.formed,"slain hart and field roster persist")
 
 func _lessons() -> void:
-	for point: Vector2 in [Vector2(95,-42),Vector2(95,-46),Vector2(93,-46),Vector2(93,-51),Vector2(98,-51),Vector2(103,-51)]:
+	for point: Vector2 in [Vector2(95,-42),Vector2(95,-46),Vector2(93,-46),Vector2(93,-51),Vector2(88,-51),Vector2(83,-51)]:
+		await _walk(point)
+	_face(game.glen.bower.handle)
+	game._use()
+	_expect(not game.rite.bower and game.glen.bower.locked.visible and game.notice.contains("Glass Court"),"chain must be released below")
+	for point: Vector2 in [Vector2(83,-53.5),Vector2(79,-53.5),Vector2(79,-51)]:
+		await _walk(point)
+	_face(game.glen.bower.handle)
+	_expect(game._target()!=game.BOWER,"cannot operate lift through back wall")
+	for point: Vector2 in [Vector2(79,-53.5),Vector2(83,-53.5),Vector2(83,-51)]:
+		await _walk(point)
+	for point: Vector2 in [Vector2(88,-51),Vector2(93,-51),Vector2(98,-51),Vector2(103,-51)]:
 		await _walk(point)
 	_face(game.glen.teacher)
 	game._use()
@@ -626,3 +646,32 @@ func _terrace() -> void:
 	var path := "user://badmaster.cfg"
 	config.save(path)
 	_expect(not copy.restore(path),"rank must belong to a trained hero")
+
+func _bower() -> void:
+	await _walk(Vector2(423,0))
+	await _walk(Vector2(426.1,0))
+	_face(game.vault.bower.handle)
+	game._use()
+	_expect(game.panel==game.Mode.RIDE,"release Bower Lift in the east court")
+	if game.panel!=game.Mode.RIDE: return
+	_trade_key(KEY_G)
+	_expect(game.panel==game.Mode.RIDE,"ride ignores menu inputs")
+	for i: int in 155: await physics_frame
+	_expect(not game.below() and game.panel==game.Mode.PLAY and game.rite.at_bower and game.rite.bower,"arrive under the birches")
+	_expect(game.glen.bower.petals.visible and not game.glen.bower.locked.visible,"chain removed from upper landing")
+	_expect(not game.rite.company.blessed and game.rite.seals==3,"shortcut preserves seals without granting blessing")
+	await _drop()
+	await _load()
+	_expect(not game.below() and game.rite.at_bower and game.player.position.distance_to(game.glen.bower.landing.origin)<1.,"restore at upper landing")
+	_trade_key(KEY_J)
+	_expect(_recorded("The Bower Lift"),"journal remembers the new passage")
+	_trade_key(KEY_J)
+	await _walk(Vector2(87,-51))
+	await _walk(Vector2(83,-51))
+	_face(game.glen.bower.handle)
+	game._use()
+	_expect(game.panel==game.Mode.RIDE,"board from above after reload")
+	for i: int in 155: await physics_frame
+	_expect(game.below() and not game.rite.at_bower and game.player.position.x>425 and game.vault.seals==3,"return to a cleared glass court")
+	await _walk(Vector2(418,0))
+	await _walk(Vector2(412,0))

@@ -46,6 +46,8 @@ func collect(r: RefCounted) -> void:
 		add("Merren","ring","The Tollmaster’s hammer left a hollow in the floor of the western court. We took his copper seal.","West court")
 	if r.seals&2:
 		add("Orra","ring","The last note of Orra’s choir held long after she fell. It came from the glass seal in our hands.","East court")
+	if r.bower:
+		add("The Bower Lift","wheel","Among the organ pipes we found a chain as thick as a wrist. As the drum turned, a patch of daylight grew above our heads. We stepped out under the birches.","Glass Court to Amber Glen")
 	if r.completed:
 		add("The Heart","crown","The seals ran together like hot wax. For a moment we could hear every bell in town through the rock." + (" Iven sang the last note." if r.reconciled() else " One voice was missing."),"The Cistern")
 	page = 0

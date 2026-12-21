@@ -113,3 +113,17 @@ Climb the market steps and turn left on the landing. Check that the practice rac
 After defeating the hart, select a trained hero and start Three Cuts. Try an early strike, a timeout and a cancellation. A successful attempt changes only that hero’s mastery. Switch styles and reload to check the improved bonuses. The walkthrough uses keyboard, simulated controller and touch events for the three parries.
 
 ![The parry window](drill.jpg)
+
+## The Bower Lift
+
+From the glen, follow the turquoise lights west of the shrine trail. Inspect the chain to read the clue. The lever should be unreachable through the back wall.
+
+![The chain seen from above](chain.jpg)
+
+From the Cistern, face the dial among the organ pipes and use the lift. The ride should finish even if a menu key is pressed midway. Taking this route before visiting the spring should leave maximum mana unchanged.
+
+![The dial in the east court](organ.jpg)
+
+Reload at the upper landing and take the lift down again. A cleared court should remain empty. Walk west from the landing to reach the central crossing. The walkthrough follows this route with both seals before visiting the Heart.
+
+![Path from the birches](bowerpath.jpg)

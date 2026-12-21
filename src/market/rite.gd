@@ -6,6 +6,8 @@ const Company = preload("res://src/market/company.gd")
 var company: Company = Company.new()
 var met_rowan: bool = false
 var invited: bool = false
+var bower: bool = false
+var at_bower: bool = false
 var visited_lift: bool = false
 var chart: Dictionary = {}
 var formed: bool = false
@@ -77,6 +79,8 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","chart",chart.keys())
 	data.set_value("ward","rowan",met_rowan)
 	data.set_value("ward","invited",invited)
+	data.set_value("ward","bower",bower)
+	data.set_value("ward","at_bower",at_bower)
 	data.set_value("ward","lift",visited_lift)
 	data.set_value("ward","entrusted",entrusted)
 	data.set_value("ward","fires",fires)
@@ -165,6 +169,11 @@ func restore(path: String = SAVE) -> bool:
 	for i: int in 4:
 		if (rank & (1<<i)) and restored.lessons[i]==0: return false
 	restored.masters = rank
+	var passage: Variant = data.get_value("ward","bower",false)
+	var landing: Variant = data.get_value("ward","at_bower",false)
+	if not (passage is bool and landing is bool): return false
+	if passage and not (lift and done and chosen): return false
+	if landing and (not passage or glen or below): return false
 	var steps: Variant = data.get_value("ward","chart",[])
 	if not steps is Array or steps.size()>12000: return false
 	var seen: Dictionary = {}
@@ -173,6 +182,8 @@ func restore(path: String = SAVE) -> bool:
 			return false
 		seen[cell] = true
 	chart = seen
+	bower = passage
+	at_bower = landing
 	invited = move
 	met_rowan = rowan or restored.lessons.max()>0
 	visited_lift = lift or below or marks!=0

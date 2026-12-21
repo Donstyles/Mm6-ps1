@@ -119,6 +119,9 @@ func _draw() -> void:
 	if game.panel==game.Mode.TITLE:
 		_title()
 		return
+	if game.panel==game.Mode.RIDE:
+		game.glen.bower.draw(self)
+		return
 	if game.panel==game.Mode.MAP:
 		game.atlas.draw(self,game)
 		return
@@ -224,7 +227,9 @@ func _compass(target: int) -> void:
 func _aim() -> void:
 	var action: String = ""
 	var target: int = game.current
-	if target==game.ROWAN:
+	if target==game.BOWER:
+		action = "Ride to the Cistern" if game.rite.bower else "Inspect lift"
+	elif target==game.ROWAN:
 		action = "Speak to Rowan"
 	elif target==game.SHRINE:
 		action = "Rest at the spring"
@@ -400,7 +405,9 @@ func _battle() -> void:
 		_ink(Vector2(centre.x,137),vault.message,18,IVORY,body)
 	_diamond(centre,4.,GOLD)
 	var hint: String = "A   Attack      ·      X   Skill"
-	if game.below() and game.player.position.distance_to(vault.LIFT)<2.8:
+	if game.below() and vault.bower.nearby(game):
+		hint = "Use   ·   Ride to Amber Glen" if game.rite.bower else "Use   ·   Release chain and ride to Amber Glen"
+	elif game.below() and game.player.position.distance_to(vault.LIFT)<2.8:
 		hint = "Use   ·   Ride back to town"
 	elif game.below() and game.player.position.distance_to(vault.HEART)<3.5:
 		hint = "Use   ·   Touch the Heart"

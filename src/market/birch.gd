@@ -12,6 +12,8 @@ var shrine: Vector3
 var focus: Vector3
 const Rowan = preload("res://src/market/rowan.gd")
 var rowan: Rowan
+const Bower = preload("res://src/market/bower.gd")
+var bower: Bower
 var teacher: Vector3:
 	get: return rowan.actor.position+Vector3.UP*1.52
 var flame: Node3D
@@ -33,6 +35,13 @@ func _init(parent: Node3D, town: Ward) -> void:
 	_undergrowth(north)
 	_clearing(plan.get_node("Hart").position)
 	_teacher(plan.get_node("Rowan").transform)
+	bower = Bower.new(plan,ward,plan.get_node("Bower").transform,true)
+	place(plan.get_node("Bower").position)
+	for i: int in 10:
+		var step := Vector3(1.95+i,.012,sin(i*.94)*.21)
+		box(step,Vector3(.88,.02,1.08),"dressed",BARK,Basis(Vector3.UP,.14*sin(i*.7)))
+		if i%2==0:
+			turn(step+Vector3.BACK*.9,[0,.149,.27,.15,.41,.01],"emit",Bower.GLASS,6)
 	finish(plan,ward._material)
 	ward.finish(plan,ward._material)
 
@@ -152,6 +161,8 @@ func _grove(north: Vector3) -> void:
 		var s: int = -1 if i%2==0 else 1
 		var p: Vector3 = north+Vector3(s*rng.randf_range(4.5,21.),0,-1.7-i*.94)
 		if p.distance_to(plan.get_node("Rowan").position)<3.: p.z -= 4.
+		if p.x<93. and p.x>77. and absf(p.z-plan.get_node("Bower").position.z)<2.9:
+			p.z -= 6.
 		_birch(p,rng.randf_range(7.,13.))
 		ward.place(Vector3.ZERO)
 		ward._grass(p,14)
@@ -198,6 +209,7 @@ func _undergrowth(north: Vector3) -> void:
 		var s: int = -1 if i%2==0 else 1
 		var p: Vector3 = north+Vector3(s*rng.randf_range(2.,11.),0,-rng.randf_range(1.,33.))
 		if p.distance_to(shrine)<4.3: continue
+		if p.x<93. and absf(p.z-plan.get_node("Bower").position.z)<1.9: p.z += 4.
 		ward._grass(p,9)
 		place(p,rng.randf_range(0.,TAU))
 		if i%3==0:

@@ -10,6 +10,7 @@ const WINCH: int = 9
 const SIGN: int = 10
 const GATE: int = 11
 const ROWAN: int = 13
+const BOWER: int = 14
 var school: RefCounted = preload("res://src/market/school.gd").new()
 var pupil: bool = false
 const SHRINE: int = 12
@@ -36,7 +37,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE }
 var atlas: RefCounted = preload("res://src/market/atlas.gd").new()
 var journal: RefCounted = preload("res://src/market/journal.gd").new()
 
@@ -113,6 +114,7 @@ func _ready() -> void:
 	touch = DisplayServer.is_touchscreen_available()
 	rite.restore()
 	glen.rowan.move_in(rite.invited)
+	glen.bower.unlock(rite.bower)
 	atlas.reset(rite)
 	hunt = Hunt.new(self)
 	hunt.prepare(self)
@@ -142,6 +144,9 @@ func _start() -> void:
 	hearth = _sound("hearth",-26.,true)
 	if rite.underground:
 		_descend()
+	elif rite.at_bower:
+		_land(glen.bower.landing)
+		_tell("The Bower Lift   ·   Amber Glen")
 	elif rite.at_shrine:
 		_recover()
 	elif rite.entrusted:
@@ -155,7 +160,7 @@ func _exit_tree() -> void:
 	Input.mouse_mode = previous_mouse
 
 func _capture() -> void:
-	if not touch and panel==Mode.PLAY:
+	if not touch and panel in [Mode.PLAY,Mode.RIDE]:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -186,6 +191,7 @@ func _rest() -> void:
 	rite.company.rebuild()
 	rite.health = 3
 	rite.at_shrine = true
+	rite.at_bower = false
 	glen.flame.visible = true
 	cooldown = 0.
 	shade.reset()
@@ -232,6 +238,11 @@ func _descend() -> void:
 	if not rite.formed:
 		_form(false)
 		return
+	_arrive_cistern()
+	_show(Mode.PLAY)
+	_save()
+
+func _arrive_cistern() -> void:
 	if vault==null:
 		vault = Vault.new(self)
 		vault.assemble()
@@ -239,7 +250,30 @@ func _descend() -> void:
 	vault.finished = rite.completed
 	rite.visited_lift = true
 	vault.arrive(self)
-	_show(Mode.PLAY)
+
+func _land(at: Transform3D) -> void:
+	player.position = at*Vector3(0,.085,.38)
+	player.rotation = Vector3(0,at.basis.get_euler().y+PI,0)
+	player.velocity = Vector3.ZERO
+	eye.rotation = Vector3.ZERO
+	current = TARGET_NONE
+
+func _cross_bower(rising: bool) -> void:
+	if rising:
+		vault.clear_effects()
+		vault.entered = false
+		vault.rival = -1
+		rite.bower = true
+		rite.at_bower = true
+		glen.bower.unlock(true)
+		_land(glen.bower.landing)
+		ward.update(eye.global_position,rite.entrusted,day)
+		_tell("The Bower Lift   ·   The spring lies east",4.)
+	else:
+		_arrive_cistern()
+		_land(vault.bower.landing)
+		vault.update(eye.global_position,true,0.)
+		vault.say("The Glass Court   ·   West to the crossing",3.)
 	_save()
 
 func _surface() -> void:
@@ -254,6 +288,8 @@ func _save() -> bool:
 	rite.underground = below()
 	if below() or player.position.z>8.:
 		rite.at_shrine = false
+	if below() or rite.at_shrine or player.position.z>8.:
+		rite.at_bower = false
 	if below():
 		rite.seals = vault.seals
 		rite.completed = vault.finished
@@ -300,6 +336,7 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not active:
 		return
+	if panel==Mode.RIDE: return
 	if panel==Mode.MAP:
 		atlas.handle(self,event)
 		return
@@ -590,6 +627,7 @@ func _use() -> void:
 			mill.apply(0,true)
 			glen.flame.visible = false
 			glen.rowan.move_in(false)
+			glen.bower.unlock(false)
 			day = 0.
 			cooldown = 0.
 			time = 0.
@@ -601,7 +639,9 @@ func _use() -> void:
 			_show(Mode.PLAY)
 			return
 	if below():
-		if player.position.distance_to(Vault.LIFT)<2.8:
+		if vault.bower.nearby(self):
+			glen.bower.start(self)
+		elif player.position.distance_to(Vault.LIFT)<2.8:
 			_surface()
 		elif player.position.distance_to(Vault.HEART)<3.5:
 			if vault.seals==3:
@@ -618,7 +658,12 @@ func _use() -> void:
 		_act()
 		return
 	current = _target()
-	if current==ROWAN:
+	if current==BOWER:
+		if rite.bower:
+			glen.bower.start(self)
+		else:
+			_tell("The chain is fastened below, in the Glass Court.",4.)
+	elif current==ROWAN:
 		if not rite.met_rowan:
 			rite.met_rowan = true
 			_save()
@@ -686,6 +731,8 @@ func _target() -> int:
 	points.append_array(mill.goals)
 	points.append(glen.focus)
 	points.append(glen.teacher)
+	if glen.bower.nearby(self):
+		return BOWER
 	var best: float = .46
 	var result: int = TARGET_NONE
 	for i: int in points.size():
@@ -788,6 +835,9 @@ func _physics_process(delta: float) -> void:
 	if not active:
 		return
 	if panel==Mode.TITLE:
+		return
+	if panel==Mode.RIDE:
+		glen.bower.tick(self,delta)
 		return
 	if panel==Mode.SCHOOL:
 		school.tick(self,delta)
