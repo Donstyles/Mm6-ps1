@@ -33,7 +33,11 @@ func collect(r: RefCounted) -> void:
 	if r.company.blessed:
 		add("The spring","tree","The bells on the bridge rang in the wind. We slept among the white trunks beyond the ravine and woke with the taste of spring water on our lips.","Each hero gains 8 maximum mana")
 	if r.met_rowan:
-		add("Rowan of the Ash","tree","“When the hart lowers its head, be the falling leaf or the root.”\n\nRowan teaches Fleet Hand and Oak Stance for twelve coins a pupil. A pupil may change styles freely.","East of the spring")
+		var place: String = "West of the temple steps" if r.invited else "East of the spring"
+		var reply: String = "Rowan accepted our invitation to teach in Lantern Ward." if r.invited else "“When the hart lowers its head, be the falling leaf or the root.”"
+		if r.company.masters!=0:
+			reply = "At the new school we learned to hear the space between three blows. Our best pupils can now turn a blade aside with a flick of the wrist."
+		add("Rowan of the Ash","tree",reply+"\n\nRowan teaches Fleet Hand and Oak Stance for twelve coins a pupil. A pupil may change styles freely.",place)
 	if "hart" in r.company.bag.claimed:
 		add("Cinder Hart","crown","When it lowered its antlers, the earth in front of it glowed. It could outrun any of us but it could never change course. When it fell the drums stopped.","Cinder Ring")
 	if r.visited_lift:

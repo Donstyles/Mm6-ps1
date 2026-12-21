@@ -10,7 +10,10 @@ var plan: Node3D
 var ward: Ward
 var shrine: Vector3
 var focus: Vector3
-var teacher: Vector3
+const Rowan = preload("res://src/market/rowan.gd")
+var rowan: Rowan
+var teacher: Vector3:
+	get: return rowan.actor.position+Vector3.UP*1.52
 var flame: Node3D
 var stream: ShaderMaterial = ShaderMaterial.new()
 
@@ -285,29 +288,8 @@ func _stone(h: float) -> void:
 
 func _teacher(at: Transform3D) -> void:
 	frame = at
-	teacher = at*(Vector3.UP*1.52)
-	var cloak: Color = Color("316566")
-	var dusk: Color = Color("21202b")
-	var p: Vector3 = Vector3.ZERO
-	wall(Vector3.UP*.87,Vector3(.66,1.8,.66))
-	turn(p,[0.,.39,.14,.42,1.,.24,1.29,.37,1.46,.22],"flat",cloak,12,.81)
-	turn(p,[.1,.425,.145,.425],"flat",GOLD,12,.81)
-	turn(p,[.86,.31,.98,.305],"timber",Color.WHITE,10,.81)
-	turn(p,[1.34,.22,1.55,.29,1.82,.22,1.98,.04],"flat",cloak,10)
-	turn(Vector3(0,1.57,.14),[-.19,.13,0,.196,.146,.11,.17,.01],"flat",dusk,10)
+	rowan = Rowan.new(plan,ward,at,plan.get_node("School").transform)
 	for s: int in [-1,1]:
-		var shoulder: Vector3 = Vector3(.3*s,1.32,0)
-		var elbow: Vector3 = Vector3(.38*s,1.02,.08)
-		var hand: Vector3 = Vector3(.25*s,1.13,.37)
-		beam(shoulder,elbow,.2,"flat",cloak)
-		beam(elbow,hand,.17,"flat",cloak)
-		beam(elbow.lerp(hand,.75),hand,.18,"flat",GOLD)
-		beam(shoulder,Vector3(0,1.12,.28),.033,"flat",GOLD)
-		box(Vector3(.073*s,1.6,.309),Vector3(.061,.019,.018),"emit",EMBER)
-		beam(Vector3(.17*s,1.7,.1),Vector3(.42*s,1.97,-.08),.048,"flat",GOLD)
-		beam(Vector3(.33*s,1.88,0),Vector3(.32*s,2.1,0),.029,"flat",GOLD)
-		box(Vector3(.15*s,1.13,.41),Vector3(.315,.069,.29),"timber",Color.WHITE,Basis(Vector3.BACK,s*.26))
-		box(Vector3(.15*s,1.166,.41),Vector3(.309,.023,.278),"flat",BARK,Basis(Vector3.BACK,s*.26))
 		var post: Vector3 = Vector3(1.42*s,0,-.48)
 		beam(post,post+Vector3.UP*3.1,.16)
 		wall(post+Vector3.UP*1.52,Vector3(.16,3.1,.16))

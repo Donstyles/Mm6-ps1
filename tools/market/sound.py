@@ -25,7 +25,20 @@ def noise(t, width):
     return np.convolve(rng.normal(size=len(t)), np.ones(width) / np.sqrt(width), "same")
 
 
+def invitation():
+    # A wooden practice sword tapping the market rhythm under a plucked fifth.
+    t = np.arange(3 * RATE) / RATE
+    score = np.zeros_like(t)
+    for start, pitch in [(0, 293.66), (.22, 440), (.66, 587.33), (1.1, 493.88), (1.32, 440)]:
+        u = np.maximum(0, t - start)
+        pluck = sum(np.sin(2*np.pi*u*pitch*k)*np.exp(-u*(3+k))/k for k in range(1, 6))
+        wood = np.sin(2*np.pi*u*(142 + 20*np.exp(-95*u))) * np.exp(-48*u)
+        score += (pluck + wood*.85) * (1 - np.exp(-450*u))
+    save("invitation", score)
+
+
 if __name__ == "__main__":
+    invitation()
     t = np.arange(10 * RATE) / RATE
     save("matins", sum(np.roll(bell(t, f), int(start * RATE)) for f, start in
                        [(146.83, 0), (220, 1.5), (293.66, 3), (440, 3.6), (146.83, 4.2)]))

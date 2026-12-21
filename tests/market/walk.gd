@@ -91,6 +91,7 @@ func _initialize() -> void:
 	game._reset_request()
 	_expect(game.rite.dawn,"restart asks first")
 	game._use()
+	_expect(not game.glen.rowan.pavilion.visible and game.glen.rowan.body.collision_layer==0 and game.glen.teacher.z<0 and not game.rite.invited,"restart clears terrace and returns Rowan to the glen")
 	_expect(not game.rite.entrusted and game.rite.fires==0,"reset clears quest")
 	_expect(game.rite.company.bag.coins==0,"reset clears coins")
 	_expect(game.rite.mill==0 and game.mill.gate.position.y<38. and not game.mill.fall.visible,"reset shuts the north gate")
@@ -296,6 +297,16 @@ func _check_saves() -> void:
 	var restored: RefCounted = game.Rite.new()
 	_expect(restored.restore(path) and restored.formed and not restored.dawn and restored.company.names[0]=="Garth","roster formed before dawn survives reload")
 	var data: ConfigFile = ConfigFile.new()
+	data.load(path)
+	data.set_value("ward","invited",true)
+	data.save(path)
+	_expect(not restored.restore(path) and not restored.invited,"cannot recruit an unknown teacher")
+	data.set_value("ward","rowan",true)
+	for mask: Variant in [1,-1,16,true,"invalid"]:
+		data.set_value("party","masters",mask)
+		data.save(path)
+		_expect(not restored.restore(path) and restored.company.masters==0,"invalid or unearned mastery rejected")
+	data.clear()
 	data.set_value("ward","version",1)
 	data.save(path)
 	_expect(not game.rite.restore(path),"missing save fields rejected")
@@ -455,6 +466,7 @@ func _glen_route() -> void:
 	_trade_key(KEY_J)
 	_expect(_recorded("Rowan of the Ash") and _recorded("Cinder Hart") and _recorded("The spring"),"glen records survive reload")
 	_trade_key(KEY_J)
+	await _terrace()
 	game._descend()
 	_expect(game.below() and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
 	game._surface()
@@ -514,6 +526,11 @@ func _lessons() -> void:
 	_face(game.glen.teacher)
 	game._use()
 	_expect(game.panel==game.Mode.SCHOOL,"find Rowan off the shrine trail")
+	_expect(not game.glen.rowan.settled and not game.rite.invited,"school starts empty")
+	_trade_key(KEY_R)
+	_expect(game.rite.invited and not game.glen.rowan.settled,"invitation accepted without interrupting lesson")
+	_trade_key(KEY_R)
+	_expect(not game.school.drill.active,"trial only available at the terrace")
 	var party: RefCounted = game.rite.company
 	var coins: int = party.bag.coins
 	_trade_key(KEY_E)
@@ -533,6 +550,7 @@ func _lessons() -> void:
 	_trade_key(KEY_ESCAPE)
 	await _drop()
 	await _load()
+	_expect(game.rite.invited and game.glen.rowan.pavilion.visible and game.glen.teacher.z>100,"Rowan has moved since the save")
 	_expect(game.rite.company.lessons==[2,1,0,0] and game.rite.company.bag.coins==coins-24,"lessons saved independently")
 	_expect(not game.rite.company.restore_lessons([0,-1,2,1]) and game.rite.company.lessons[0]==2,"invalid training leaves roster intact")
 
@@ -540,3 +558,71 @@ func _recorded(title: String) -> bool:
 	for entry: Dictionary in game.journal.entries:
 		if entry.title==title: return true
 	return false
+
+func _terrace() -> void:
+	for point: Vector2 in [Vector2(94.4,112),Vector2(93.7,108),Vector2(93.6,101.4),Vector2(90.35,101.45)]:
+		await _walk(point)
+	_face(game.glen.teacher)
+	game._use()
+	_expect(game.panel==game.Mode.SCHOOL,"reach the school on the temple landing")
+	if game.panel!=game.Mode.SCHOOL: return
+	var drill: RefCounted = game.school.drill
+	var party: RefCounted = game.rite.company
+	var purse: int = party.bag.coins
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_R)
+	_expect(not drill.active,"untrained hero cannot attempt mastery")
+	_trade_key(KEY_UP)
+	_trade_key(KEY_UP)
+	_trade_key(KEY_R)
+	_expect(drill.active,"Three Cuts begins")
+	if not drill.active: return
+	_trade_key(KEY_E)
+	_expect(not drill.active and party.masters==0,"early parry fails safely")
+	_trade_key(KEY_R)
+	game.school.tick(game,3.)
+	_expect(not drill.active and party.masters==0,"missed parry ends trial")
+	_trade_key(KEY_R)
+	_trade_key(KEY_ESCAPE)
+	_expect(game.panel==game.Mode.SCHOOL and not drill.active,"cancel trial")
+	_trade_key(KEY_R)
+	for j: int in 3:
+		for i: int in 180:
+			if drill.remaining<.06 or not drill.active: break
+			await physics_frame
+		if j==0:
+			_trade_key(KEY_SPACE)
+		elif j==1:
+			var button := InputEventJoypadButton.new()
+			button.pressed = true
+			button.button_index = JOY_BUTTON_A
+			game._input(button)
+		else:
+			var tap := InputEventScreenTouch.new()
+			tap.pressed = true
+			tap.position = game.hud.centre*game.hud.factor
+			game._input(tap)
+		_expect(drill.beat==j+1,"timed parry %d" % (j+1))
+	_expect(not drill.active and party.masters==1 and party.bag.coins==purse,"mastery for one pupil without extra tuition")
+	party.rest()
+	party.strike(20)
+	_expect(party.health[0]==party.maximum[0]-10,"mastered oak stance absorbs ten")
+	_trade_key(KEY_E)
+	party.rest()
+	party.begin(0)
+	var act: Dictionary = party.actions[0]
+	_expect(is_equal_approx(party.delay[0],act.wind+act.recover*.65),"mastered fleet hand recovery")
+	_trade_key(KEY_R)
+	_expect(not drill.active,"master cannot claim rank twice")
+	_trade_key(KEY_ESCAPE)
+	await _drop()
+	await _load()
+	_expect(game.rite.company.masters==1 and game.rite.company.lessons[0]==1 and game.rite.invited,"mastery and school persist through a reload")
+	var config := ConfigFile.new()
+	var copy: RefCounted = game.Rite.new()
+	config.load(game.Rite.SAVE)
+	config.set_value("party","masters",4)
+	var path := "user://badmaster.cfg"
+	config.save(path)
+	_expect(not copy.restore(path),"rank must belong to a trained hero")

@@ -77,6 +77,14 @@ Off the northern trail in Amber Glen, look for candles leading east between the 
 
 Fleet Hand shortens the recovery after every action by a quarter. Oak Stance absorbs seven damage on each hit, in addition to armor. Use Up and Down to select a pupil and Left and Right to select a style. Confirm with E or controller A. On touch, select a pupil and a lesson, then tap Train.
 
+### A school in Lantern Ward
+
+Press **R**, controller **Y** or the invitation banner while speaking to Rowan to offer a permanent home in town. Rowan finishes the current lessons in the glen and opens a school under a striped canopy west of the temple steps when you head back across the bridge or reload. Leave the invitation alone to keep training in the glen.
+
+After defeating the Cinder Hart, take a trained pupil to the school. Select that hero and start **Three Cuts** with R, Y or the banner. Press E, Space, controller A or tap when the moving ring meets the gold ring and turns it blue. Each cut arrives faster. Missing a parry ends the attempt. Practice is free.
+
+Three successful parries give that pupil mastery in both styles. Fleet Hand then shortens recovery by 35% and Oak Stance absorbs ten damage. Switching styles keeps mastery. Each hero must pass separately.
+
 ## Party journal
 
 Open the log during play with **J**, D-pad Up or the **Log** button on touch. Select an entry with arrows, the D-pad, the mouse wheel or a tap. Close with J, Escape, controller B or Close. Reading pauses combat.

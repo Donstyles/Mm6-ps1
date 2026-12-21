@@ -99,3 +99,17 @@ The screenshots below use a staged northbound survey to check scale, orientation
 Open with G, D-pad Down or a tap on the corner map. Pan to the edge, try each scale and recenter. Check that the arrow points up when facing north. The survey sketches nearby streets even across walls. Only a visit underground makes the second sheet available.
 
 ![Hill Country at the middle scale](maptown.jpg)
+
+## Rowan’s school
+
+Talk to Rowan east of the spring. Leave without inviting the teacher and check that the terrace stays empty. Invite with R, controller Y or the banner, then reload or cross the bridge toward town.
+
+![Invitation at the glen](invite.jpg)
+
+Climb the market steps and turn left on the landing. Check that the practice racks and teacher have collision. Resetting the watch should clear the school and put Rowan back in the glen.
+
+![The new school at dawn](terrace.jpg)
+
+After defeating the hart, select a trained hero and start Three Cuts. Try an early strike, a timeout and a cancellation. A successful attempt changes only that hero’s mastery. Switch styles and reload to check the improved bonuses. The walkthrough uses keyboard, simulated controller and touch events for the three parries.
+
+![The parry window](drill.jpg)

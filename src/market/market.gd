@@ -112,6 +112,7 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.restore()
+	glen.rowan.move_in(rite.invited)
 	atlas.reset(rite)
 	hunt = Hunt.new(self)
 	hunt.prepare(self)
@@ -122,7 +123,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -292,8 +293,9 @@ func _pause() -> void:
 		_show(Mode.PLAY)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and active and panel==Mode.PLAY:
-		_show(Mode.PAUSED)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and active:
+		if panel==Mode.PLAY: _show(Mode.PAUSED)
+		if panel==Mode.SCHOOL: school.cancel(self)
 
 func _input(event: InputEvent) -> void:
 	if not active:
@@ -587,6 +589,7 @@ func _use() -> void:
 			hunt.leave(self)
 			mill.apply(0,true)
 			glen.flame.visible = false
+			glen.rowan.move_in(false)
 			day = 0.
 			cooldown = 0.
 			time = 0.
@@ -786,6 +789,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if panel==Mode.TITLE:
 		return
+	if panel==Mode.SCHOOL:
+		school.tick(self,delta)
+		return
 	if panel==Mode.PLAY:
 		time += delta
 		notice_left = maxf(0.,notice_left-delta)
@@ -799,6 +805,9 @@ func _physics_process(delta: float) -> void:
 				int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
 		move += joystick+_axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 		_walk(move.limit_length(),delta)
+		if rite.invited and not glen.rowan.settled and player.position.z> -25.:
+			glen.rowan.move_in(true)
+		glen.rowan.follow(eye.global_position,time,delta)
 		atlas.survey(self)
 		if below():
 			vault.tick(self,delta)

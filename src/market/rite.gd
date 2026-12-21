@@ -5,6 +5,7 @@ const Goods = preload("res://src/market/goods.gd")
 const Company = preload("res://src/market/company.gd")
 var company: Company = Company.new()
 var met_rowan: bool = false
+var invited: bool = false
 var visited_lift: bool = false
 var chart: Dictionary = {}
 var formed: bool = false
@@ -75,6 +76,7 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","version",1)
 	data.set_value("ward","chart",chart.keys())
 	data.set_value("ward","rowan",met_rowan)
+	data.set_value("ward","invited",invited)
 	data.set_value("ward","lift",visited_lift)
 	data.set_value("ward","entrusted",entrusted)
 	data.set_value("ward","fires",fires)
@@ -91,6 +93,7 @@ func save_progress(path: String = SAVE) -> Error:
 		data.set_value("party","names",company.names)
 		data.set_value("party","jobs",company.callings)
 		data.set_value("party","lessons",company.lessons)
+		data.set_value("party","masters",company.masters)
 	company.bag.write(data)
 	return data.save(path)
 
@@ -154,6 +157,14 @@ func restore(path: String = SAVE) -> bool:
 	var lift: Variant = data.get_value("ward","lift",false)
 	if not (rowan is bool and lift is bool) or (lift and not done):
 		return false
+	var move: Variant = data.get_value("ward","invited",false)
+	if not move is bool or (move and not (rowan and chosen)): return false
+	var rank: Variant = data.get_value("party","masters",0)
+	if not rank is int or rank<0 or rank>15: return false
+	if rank!=0 and (not move or not "hart" in restored.bag.claimed): return false
+	for i: int in 4:
+		if (rank & (1<<i)) and restored.lessons[i]==0: return false
+	restored.masters = rank
 	var steps: Variant = data.get_value("ward","chart",[])
 	if not steps is Array or steps.size()>12000: return false
 	var seen: Dictionary = {}
@@ -162,6 +173,7 @@ func restore(path: String = SAVE) -> bool:
 			return false
 		seen[cell] = true
 	chart = seen
+	invited = move
 	met_rowan = rowan or restored.lessons.max()>0
 	visited_lift = lift or below or marks!=0
 	at_shrine = glen

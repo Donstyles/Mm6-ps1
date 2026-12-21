@@ -101,7 +101,7 @@ func begin(slot: int = -1, skill: bool = false) -> bool:
 	mana[who] -= cost
 	actions[who] = chosen
 	wind[who] = chosen.wind
-	delay[who] = wind[who]+chosen.recover*(.75 if lessons[who]==1 else 1.)
+	delay[who] = wind[who]+chosen.recover*(1.-recovery_bonus(who)*.01 if lessons[who]==1 else 1.)
 	next = (who+1)%SIZE
 	return true
 
@@ -124,7 +124,7 @@ func strike(damage: int) -> void:
 		return
 	for i: int in 4:
 		if health[i]>0:
-			health[i] = maxi(0,health[i]-maxi(0,damage-bag.bonus(i,"armor")-(7 if lessons[i]==2 else 0)))
+			health[i] = maxi(0,health[i]-maxi(0,damage-bag.bonus(i,"armor")-(armor_bonus(i) if lessons[i]==2 else 0)))
 			if health[i]==0:
 				wind[i] = 0.
 			return
@@ -149,6 +149,17 @@ func mend(amount: int) -> int:
 const FEE: int = 12
 const STYLES: Array[String] = ["Untrained","Fleet hand","Oak stance"]
 var lessons: Array[int] = [0,0,0,0]
+
+var masters: int = 0
+
+func mastered(slot: int) -> bool:
+	return bool(masters & (1<<slot))
+
+func recovery_bonus(slot: int) -> int:
+	return 35 if mastered(slot) else 25
+
+func armor_bonus(slot: int) -> int:
+	return 10 if mastered(slot) else 7
 
 func learn(slot: int, style: int) -> bool:
 	if slot<0 or slot>=SIZE or style<1 or style>=STYLES.size() or lessons[slot]==style:
