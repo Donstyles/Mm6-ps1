@@ -54,7 +54,7 @@ func _purse() -> void:
 		draw_arc(bag_at(),30.,0,TAU,48,GOLD,1.5,true)
 		_ink(bag_at()+Vector2(0,6),"Bag",15,GOLD)
 	else:
-		var label: String = "Log ↑    Bag Y" if game.pad else "Log J    Bag I"
+		var label: String = "Log Up    Bag Y" if game.pad else "Log J    Bag I"
 		_ink(Vector2(width-32,68),"%d coins     ·     %s" % [coins,label],15,GOLD,body,1.)
 
 func menu_at() -> Vector2:

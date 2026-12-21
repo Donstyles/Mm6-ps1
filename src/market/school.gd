@@ -85,6 +85,6 @@ func draw(h: Control, game: Node) -> void:
 		else:
 			var label: String = "Train   ·   12 coins" if party.lessons[hero]==0 else "Switch   ·   Free"
 			h._ink(r.get_center()+Vector2(0,6),label if i==6 else "Leave",18,h.GOLD)
-	var hint: String = "Tap a hero and lesson." if game.touch else "↑ ↓   Hero     ← →   Lesson     E   Train"
+	var hint: String = "Tap a hero and lesson." if game.touch else "Up/Down  Hero    Left/Right  Style    E  Train"
 	if game.pad: hint = "D-pad   Choose     A   Train     B   Back"
 	h._ink(c+Vector2(182,121),note if note!="" else hint,15,h.ICE,h.body)

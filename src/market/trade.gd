@@ -227,5 +227,5 @@ func draw(h: Control, game: Node) -> void:
 		if focus:
 			h.draw_rect(r.grow(-6),Color("47321d"))
 		h._ink(r.get_center()+Vector2(0,6),labels[i]+("" if game.touch else "   ["+buttons[i]+"]"),16,h.GOLD if focus else h.IVORY,h.body)
-	var help: String = "↑ ↓   Goods         ← →   Hero" if not game.touch else "Tap a row to select"
+	var help: String = "Up/Down   Goods      Left/Right   Hero" if not game.touch else "Tap a row to select"
 	h._ink(c+Vector2(-392,186),note if note!="" else help,15,(h.ICE if success else h.GOLD) if note!="" else h.DIM,h.body,0.)

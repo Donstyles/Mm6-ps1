@@ -141,5 +141,5 @@ func draw(h: Control, game: Node) -> void:
 	h.draw_rect(close,RED)
 	h.draw_string(h.FACE,close.position+Vector2(0,29),"Close",HORIZONTAL_ALIGNMENT_CENTER,198,17,PAPER)
 	h.draw_string(h.body,c+Vector2(-340,230),"%d   /   %d" % [page+1,entries.size()],HORIZONTAL_ALIGNMENT_LEFT,180,15,RED)
-	var hint: String = "Tap a title" if game.touch else ("D-pad   Browse" if game.pad else "↑ ↓   Browse")
+	var hint: String = "Tap a title" if game.touch else ("D-pad   Browse" if game.pad else "Up / Down   Browse")
 	h.draw_string(h.body,c+Vector2(-218,230),hint,HORIZONTAL_ALIGNMENT_RIGHT,154,15,RED)
