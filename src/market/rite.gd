@@ -4,6 +4,8 @@ extends RefCounted
 const Goods = preload("res://src/market/goods.gd")
 const Company = preload("res://src/market/company.gd")
 var company: Company = Company.new()
+var met_rowan: bool = false
+var visited_lift: bool = false
 var formed: bool = false
 const SAVE: String = "user://lantern_ward.cfg"
 const NAMES: Array[String] = ["Market Cross", "Temple Steps", "Old Burial Ground"]
@@ -70,6 +72,8 @@ func wounded() -> bool:
 func save_progress(path: String = SAVE) -> Error:
 	var data: ConfigFile = ConfigFile.new()
 	data.set_value("ward","version",1)
+	data.set_value("ward","rowan",met_rowan)
+	data.set_value("ward","lift",visited_lift)
 	data.set_value("ward","entrusted",entrusted)
 	data.set_value("ward","fires",fires)
 	data.set_value("ward","dawn",dawn)
@@ -144,6 +148,12 @@ func restore(path: String = SAVE) -> bool:
 				restored.bag.grant(Goods.KEEPERS[i])
 	if (north==2)!=("mill" in restored.bag.claimed):
 		return false
+	var rowan: Variant = data.get_value("ward","rowan",false)
+	var lift: Variant = data.get_value("ward","lift",false)
+	if not (rowan is bool and lift is bool) or (lift and not done):
+		return false
+	met_rowan = rowan or restored.lessons.max()>0
+	visited_lift = lift or below or marks!=0
 	at_shrine = glen
 	mill = north
 	company = restored

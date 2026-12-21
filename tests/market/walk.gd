@@ -16,6 +16,9 @@ func _initialize() -> void:
 	_check_saves()
 	_check_controls()
 	_expect(not game.rite.dawn and game.rite.fires==0,"fresh save")
+	_trade_key(KEY_J)
+	_expect(game.panel==game.Mode.BOOK and game.journal.entries.size()==1,"journal hides unseen places")
+	_trade_key(KEY_ESCAPE)
 	_expect(not game.rite.ring() and not game.rite.kindle(0),"no skipping the introduction")
 	await _walk(Vector2(94.4,112.0))
 	await _walk(Vector2(91.,111.8))
@@ -58,6 +61,10 @@ func _initialize() -> void:
 	await _drop()
 	await _load()
 	_expect(game.rite.dawn and game.rite.fires==7 and game.day==1.,"restore dawn")
+	_trade_key(KEY_J)
+	_trade_key(KEY_DOWN)
+	_expect(game.journal.page==1 and _recorded("The burial fire") and not _recorded("Iven’s ring"),"journal remembers hostile route")
+	_trade_key(KEY_J)
 	_expect(game.rite.mill==2 and game.mill.gate.position.y>41. and game.mill.fall.visible,"restore running mill and raised gate")
 	for point: Vector2 in [Vector2(94.4,112),Vector2(93.7,108),Vector2(93.6,102),Vector2(92.6,93),Vector2(92.25,87.6)]:
 		await _walk(point)
@@ -206,6 +213,9 @@ func _initialize() -> void:
 	await _drop()
 	await _load()
 	_expect(game.rite.completed and not game.below(),"completed expedition saves in town")
+	_trade_key(KEY_J)
+	_expect(_recorded("Iven’s ring") and _recorded("The Heart") and not _recorded("Rowan of the Ash"),"journal records peaceful ending and clears prior discoveries")
+	_trade_key(KEY_ESCAPE)
 	await _drop()
 	print("Lantern Ward failures: ",failures)
 	quit(0 if failures==0 else 1)
@@ -421,6 +431,9 @@ func _glen_route() -> void:
 	await _drop()
 	await _load()
 	_expect(game.player.position.z>90 and game.rite.company.blessed,"return to town preserves blessing and changes spawn")
+	_trade_key(KEY_J)
+	_expect(_recorded("Rowan of the Ash") and _recorded("Cinder Hart") and _recorded("The spring"),"glen records survive reload")
+	_trade_key(KEY_J)
 	game._descend()
 	_expect(game.below() and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
 	game._surface()
@@ -501,3 +514,8 @@ func _lessons() -> void:
 	await _load()
 	_expect(game.rite.company.lessons==[2,1,0,0] and game.rite.company.bag.coins==coins-24,"lessons saved independently")
 	_expect(not game.rite.company.restore_lessons([0,-1,2,1]) and game.rite.company.lessons[0]==2,"invalid training leaves roster intact")
+
+func _recorded(title: String) -> bool:
+	for entry: Dictionary in game.journal.entries:
+		if entry.title==title: return true
+	return false

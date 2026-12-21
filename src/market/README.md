@@ -76,3 +76,9 @@ When the Cinder Hart bows its antlers, the red lane marks its charge. Step to on
 Off the northern trail in Amber Glen, look for candles leading east between the birches. Rowan teaches one fighting style to each hero for twelve coins. Return to switch that hero’s style at no cost.
 
 Fleet Hand shortens the recovery after every action by a quarter. Oak Stance absorbs seven damage on each hit, in addition to armor. Use Up and Down to select a pupil and Left and Right to select a style. Confirm with E or controller A. On touch, select a pupil and a lesson, then tap Train.
+
+## Party journal
+
+Open the log during play with **J**, D-pad Up or the **Log** button on touch. Select an entry with arrows, the D-pad, the mouse wheel or a tap. Close with J, Escape, controller B or Close. Reading pauses combat.
+
+The journal records the places and people the party has encountered. Its account of Iven changes with your actions. Older saves recover entries from recorded events, including learned styles and collected seals. Visits without a saved outcome can only be recorded on a new visit.

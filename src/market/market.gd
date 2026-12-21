@@ -36,7 +36,8 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK }
+var journal: RefCounted = preload("res://src/market/journal.gd").new()
 
 var draft: Rite.Company
 var editing: int = 0
@@ -233,6 +234,7 @@ func _descend() -> void:
 		vault.assemble()
 	vault.seals = rite.seals
 	vault.finished = rite.completed
+	rite.visited_lift = true
 	vault.arrive(self)
 	_show(Mode.PLAY)
 	_save()
@@ -294,6 +296,9 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not active:
 		return
+	if panel==Mode.BOOK:
+		journal.handle(self,event)
+		return
 	if panel==Mode.SCHOOL:
 		school.handle(self,event)
 		return
@@ -316,6 +321,8 @@ func _input(event: InputEvent) -> void:
 		var point: Vector2 = hud.local_point(finger.position)
 		if panel!=Mode.PLAY:
 			_panel_click(point)
+		elif point.distance_to(hud.book_at())<34.:
+			journal.open(self)
 		elif point.distance_to(hud.bag_at())<34.:
 			trade.open(self,false)
 		elif fighting() and hud.hero_at(point)>=0:
@@ -358,6 +365,8 @@ func _input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				if fighting() and panel==Mode.PLAY:
 					_act((event as InputEventKey).physical_keycode-KEY_1,(event as InputEventKey).shift_pressed)
+			KEY_J:
+				if panel==Mode.PLAY: journal.open(self)
 			KEY_I, KEY_TAB:
 				if panel==Mode.PLAY:
 					trade.open(self,false)
@@ -383,6 +392,8 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
 				if fighting() and panel==Mode.PLAY:
 					encounter().company.step(-1 if event.button_index==JOY_BUTTON_LEFT_SHOULDER else 1)
+			JOY_BUTTON_DPAD_UP:
+				if panel==Mode.PLAY: journal.open(self)
 			JOY_BUTTON_A: _use()
 			JOY_BUTTON_X: _pulse()
 			JOY_BUTTON_B, JOY_BUTTON_START: _pause()
@@ -560,6 +571,7 @@ func _use() -> void:
 				vault.clear_effects()
 				vault.entered = false
 			rite = Rite.new()
+			journal.page = 0
 			hunt.leave(self)
 			mill.apply(0,true)
 			glen.flame.visible = false
@@ -592,6 +604,9 @@ func _use() -> void:
 		return
 	current = _target()
 	if current==ROWAN:
+		if not rite.met_rowan:
+			rite.met_rowan = true
+			_save()
 		if rite.formed:
 			school.open(self)
 		else:

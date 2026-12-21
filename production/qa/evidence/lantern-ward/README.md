@@ -79,3 +79,13 @@ Walk around the spring, then turn east before the Cinder Ring. The candles lead 
 ![Training menu with individual pupils](lessons.jpg)
 
 Train the first hero in Fleet Hand. Check the recovery time after release. Switch to Oak Stance and check incoming damage and the unchanged purse. Select a different pupil and check that the twelve-coin price returns. Reload to verify individual styles.
+
+## Party journal
+
+Open with J, D-pad Up or Log. A fresh watch should show only Lantern Ward. Check both versions of the graveyard entry and the closing lines after bringing both seals to the Heart. Opening the book during a charge should pause the warning until the book closes.
+
+![The watchfire record](book1.jpg)
+
+Meet Rowan, close formation without training, then reload. The account of Rowan should remain. A save from before the journal was introduced can infer Rowan from a learned style and the Cistern from a seal or an underground save.
+
+![Rowan’s teaching recorded in the journal](book6.jpg)

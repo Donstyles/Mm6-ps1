@@ -38,17 +38,23 @@ func _ready() -> void:
 func local_point(point: Vector2) -> Vector2:
 	return point/factor
 
+func book_at() -> Vector2:
+	return Vector2(width-200,46)
+
 func bag_at() -> Vector2:
 	return Vector2(width-124,46)
 
 func _purse() -> void:
 	var coins: int = game.rite.company.bag.coins
 	if game.touch:
+		draw_circle(book_at(),30.,INK)
+		draw_arc(book_at(),30.,0,TAU,48,GOLD,1.5,true)
+		_ink(book_at()+Vector2(0,6),"Log",15,GOLD)
 		draw_circle(bag_at(),30.,INK)
 		draw_arc(bag_at(),30.,0,TAU,48,GOLD,1.5,true)
 		_ink(bag_at()+Vector2(0,6),"Bag",15,GOLD)
 	else:
-		var label: String = "Bag   Y" if game.pad else "Bag   I"
+		var label: String = "Log ↑    Bag Y" if game.pad else "Log J    Bag I"
 		_ink(Vector2(width-32,68),"%d coins     ·     %s" % [coins,label],15,GOLD,body,1.)
 
 func menu_at() -> Vector2:
@@ -111,6 +117,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*factor)
 	if game.panel==game.Mode.TITLE:
 		_title()
+		return
+	if game.panel==game.Mode.BOOK:
+		game.journal.draw(self,game)
 		return
 	if game.panel==game.Mode.SCHOOL:
 		game.school.draw(self,game)
