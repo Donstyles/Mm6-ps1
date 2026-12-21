@@ -82,3 +82,11 @@ Fleet Hand shortens the recovery after every action by a quarter. Oak Stance abs
 Open the log during play with **J**, D-pad Up or the **Log** button on touch. Select an entry with arrows, the D-pad, the mouse wheel or a tap. Close with J, Escape, controller B or Close. Reading pauses combat.
 
 The journal records the places and people the party has encountered. Its account of Iven changes with your actions. Older saves recover entries from recorded events, including learned styles and collected seals. Visits without a saved outcome can only be recorded on a new visit.
+
+## Survey map
+
+The square map is north-up. The red arrow turns with your party. Ground fills in as you explore and saves at normal checkpoints. Older saves start surveying from the first place you resume.
+
+Press **G**, D-pad Down or tap the map to open the full sheet. Pan with arrows, the D-pad or a drag. Space or controller A cycles three scales. C or X centers the map. After riding the bell lift, Tab or Y switches between Hill Country and the Cistern. Close with G, Escape, controller B or Close.
+
+The map sketches nearby terrain within twelve metres, including ground across walls. It does not show quest targets or enemies.

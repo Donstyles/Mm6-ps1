@@ -39,12 +39,13 @@ func local_point(point: Vector2) -> Vector2:
 	return point/factor
 
 func book_at() -> Vector2:
-	return Vector2(width-200,46)
+	return Vector2(width-295,46)
 
 func bag_at() -> Vector2:
-	return Vector2(width-124,46)
+	return Vector2(width-219,46)
 
 func _purse() -> void:
+	game.atlas.mini(self,game)
 	var coins: int = game.rite.company.bag.coins
 	if game.touch:
 		draw_circle(book_at(),30.,INK)
@@ -55,10 +56,10 @@ func _purse() -> void:
 		_ink(bag_at()+Vector2(0,6),"Bag",15,GOLD)
 	else:
 		var label: String = "Log Up    Bag Y" if game.pad else "Log J    Bag I"
-		_ink(Vector2(width-32,68),"%d coins     ·     %s" % [coins,label],15,GOLD,body,1.)
+		_ink(Vector2(width-116,68),"%d coins     ·     %s" % [coins,label],15,GOLD,body,1.)
 
 func menu_at() -> Vector2:
-	return Vector2(width-48,46)
+	return Vector2(width-143,46)
 
 func action_at() -> Vector2:
 	return Vector2(width-92,height-92)
@@ -118,6 +119,9 @@ func _draw() -> void:
 	if game.panel==game.Mode.TITLE:
 		_title()
 		return
+	if game.panel==game.Mode.MAP:
+		game.atlas.draw(self,game)
+		return
 	if game.panel==game.Mode.BOOK:
 		game.journal.draw(self,game)
 		return
@@ -172,7 +176,7 @@ func _draw() -> void:
 	if game.player.position.z>=9.:
 		_compass(target)
 	if not game.touch:
-		_ink(Vector2(width-31,39),"Menu   "+("START" if game.pad else "Esc"),15,DIM,body,1.)
+		_ink(Vector2(width-116,39),"Map Down    Menu Start" if game.pad else "Map G    Menu Esc",15,DIM,body,1.)
 	_purse()
 	_aim()
 	if game.touch:
@@ -391,7 +395,7 @@ func _battle() -> void:
 		_ink(top,["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],22,IVORY)
 		_rule(top+Vector2(0,14),121.)
 	if not game.touch:
-		_ink(Vector2(width-32,40),"Menu   P" if not game.pad else "Start",16,DIM,body,1.)
+		_ink(Vector2(width-116,40),"Map G    Menu P" if not game.pad else "Map Down    Start",16,DIM,body,1.)
 	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7 or vault.message.begins_with("Unable")):
 		_ink(Vector2(centre.x,137),vault.message,18,IVORY,body)
 	_diamond(centre,4.,GOLD)

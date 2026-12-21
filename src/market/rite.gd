@@ -6,6 +6,7 @@ const Company = preload("res://src/market/company.gd")
 var company: Company = Company.new()
 var met_rowan: bool = false
 var visited_lift: bool = false
+var chart: Dictionary = {}
 var formed: bool = false
 const SAVE: String = "user://lantern_ward.cfg"
 const NAMES: Array[String] = ["Market Cross", "Temple Steps", "Old Burial Ground"]
@@ -72,6 +73,7 @@ func wounded() -> bool:
 func save_progress(path: String = SAVE) -> Error:
 	var data: ConfigFile = ConfigFile.new()
 	data.set_value("ward","version",1)
+	data.set_value("ward","chart",chart.keys())
 	data.set_value("ward","rowan",met_rowan)
 	data.set_value("ward","lift",visited_lift)
 	data.set_value("ward","entrusted",entrusted)
@@ -152,6 +154,14 @@ func restore(path: String = SAVE) -> bool:
 	var lift: Variant = data.get_value("ward","lift",false)
 	if not (rowan is bool and lift is bool) or (lift and not done):
 		return false
+	var steps: Variant = data.get_value("ward","chart",[])
+	if not steps is Array or steps.size()>12000: return false
+	var seen: Dictionary = {}
+	for cell: Variant in steps:
+		if not cell is Vector2i or cell.x<0 or cell.x>110 or cell.y< -30 or cell.y>64:
+			return false
+		seen[cell] = true
+	chart = seen
 	met_rowan = rowan or restored.lessons.max()>0
 	visited_lift = lift or below or marks!=0
 	at_shrine = glen

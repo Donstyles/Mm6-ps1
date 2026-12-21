@@ -36,7 +36,8 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP }
+var atlas: RefCounted = preload("res://src/market/atlas.gd").new()
 var journal: RefCounted = preload("res://src/market/journal.gd").new()
 
 var draft: Rite.Company
@@ -111,6 +112,7 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.restore()
+	atlas.reset(rite)
 	hunt = Hunt.new(self)
 	hunt.prepare(self)
 	glen.flame.visible = rite.company.blessed
@@ -296,6 +298,9 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not active:
 		return
+	if panel==Mode.MAP:
+		atlas.handle(self,event)
+		return
 	if panel==Mode.BOOK:
 		journal.handle(self,event)
 		return
@@ -321,6 +326,8 @@ func _input(event: InputEvent) -> void:
 		var point: Vector2 = hud.local_point(finger.position)
 		if panel!=Mode.PLAY:
 			_panel_click(point)
+		elif atlas.corner(hud).has_point(point):
+			atlas.open(self)
 		elif point.distance_to(hud.book_at())<34.:
 			journal.open(self)
 		elif point.distance_to(hud.bag_at())<34.:
@@ -365,6 +372,8 @@ func _input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				if fighting() and panel==Mode.PLAY:
 					_act((event as InputEventKey).physical_keycode-KEY_1,(event as InputEventKey).shift_pressed)
+			KEY_G:
+				if panel==Mode.PLAY: atlas.open(self)
 			KEY_J:
 				if panel==Mode.PLAY: journal.open(self)
 			KEY_I, KEY_TAB:
@@ -392,6 +401,8 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
 				if fighting() and panel==Mode.PLAY:
 					encounter().company.step(-1 if event.button_index==JOY_BUTTON_LEFT_SHOULDER else 1)
+			JOY_BUTTON_DPAD_DOWN:
+				if panel==Mode.PLAY: atlas.open(self)
 			JOY_BUTTON_DPAD_UP:
 				if panel==Mode.PLAY: journal.open(self)
 			JOY_BUTTON_A: _use()
@@ -572,6 +583,7 @@ func _use() -> void:
 				vault.entered = false
 			rite = Rite.new()
 			journal.page = 0
+			atlas.reset(rite)
 			hunt.leave(self)
 			mill.apply(0,true)
 			glen.flame.visible = false
@@ -787,6 +799,7 @@ func _physics_process(delta: float) -> void:
 				int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
 		move += joystick+_axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 		_walk(move.limit_length(),delta)
+		atlas.survey(self)
 		if below():
 			vault.tick(self,delta)
 			lantern.holder.visible = false

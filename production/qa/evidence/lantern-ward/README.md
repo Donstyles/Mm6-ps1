@@ -89,3 +89,13 @@ Open with J, D-pad Up or Log. A fresh watch should show only Lantern Ward. Check
 Meet Rowan, close formation without training, then reload. The account of Rowan should remain. A save from before the journal was introduced can infer Rowan from a learned style and the Cistern from a seal or an underground save.
 
 ![Rowan’s teaching recorded in the journal](book6.jpg)
+
+## Survey map
+
+The screenshots below use a staged northbound survey to check scale, orientation and terrain colors. The walkthrough separately follows the streets on foot, checks that the glen starts hidden, reloads the wall walk and opens both sheets from the lift.
+
+![Corner map in the night market](mapmini.jpg)
+
+Open with G, D-pad Down or a tap on the corner map. Pan to the edge, try each scale and recenter. Check that the arrow points up when facing north. The survey sketches nearby streets even across walls. Only a visit underground makes the second sheet available.
+
+![Hill Country at the middle scale](maptown.jpg)
