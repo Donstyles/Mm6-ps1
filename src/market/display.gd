@@ -394,7 +394,17 @@ func _battle() -> void:
 		if vault.sunder>0.:
 			_ink(Vector2(width-32,104),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
 		if foe.winding>0.:
-			_ink(top+Vector2(0,58),"Move or guard   %.1f" % foe.winding,21,Color("ffb890"),body)
+			var warning: String = "Move or guard"
+			var ink := Color("ffb890")
+			if game.below():
+				if vault.rival==1:
+					warning = "Glass note   ·   Sidestep" if foe.note else "Chorus   ·   Back away"
+				else:
+					warning = "Second toll   ·   Back away" if foe.aftershock else "Hammer   ·   Move or guard"
+				if not foe.threatened(game.player.position):
+					warning = "Outside the ring"
+					ink = ICE
+			_ink(top+Vector2(0,58),warning+"   %.1f" % foe.winding,21,ink,body)
 	else:
 		var index: int = roundi(-game.player.rotation.y/(PI*.25))
 		_ink(top,["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],22,IVORY)

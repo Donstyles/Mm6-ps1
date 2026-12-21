@@ -127,3 +127,21 @@ From the Cistern, face the dial among the organ pipes and use the lift. The ride
 Reload at the upper landing and take the lift down again. A cleared court should remain empty. Walk west from the landing to reach the central crossing. The walkthrough follows this route with both seals before visiting the Heart.
 
 ![Path from the birches](bowerpath.jpg)
+
+## The two courts
+
+The frames here use staged positions and attack timings. The walkthrough fights both keepers with party actions. It backs out of the second toll, flees the west court, returns to rest and defeats Merren before reloading at the lift.
+
+![Merren on his wheeled chest](collector.jpg)
+
+The larger ring should appear after the hammer lands if Merren has half his health or less. Check that the warning changes when the party steps clear.
+
+![The wider second toll](shock.jpg)
+
+Orra’s pipes open as the organ chord builds. Her first ring remains where the party stood when the chord began. Check the warning, open the journal during the windup and close it again.
+
+![Orra conducting the first note](canticle.jpg)
+
+Sidestep, then watch for the close-range chorus around Orra. The walkthrough also retreats to the crossing, takes a direct hit on the next attempt and checks armor mitigation.
+
+![Stepping clear of a glass note](sidestep.jpg)

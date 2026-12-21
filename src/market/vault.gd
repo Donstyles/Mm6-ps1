@@ -7,8 +7,30 @@ const HEART: Vector3 = BASE+Vector3(0,0,-12)
 var seals: int = 0
 var finished: bool = false
 var crystal: Node3D
+var cue: AudioStreamPlayer
+
+const Toll = preload("res://src/market/toll.gd")
+const Choir = preload("res://src/market/choir.gd")
 const Bower = preload("res://src/market/bower.gd")
 var bower: Bower
+
+func _silence() -> void:
+	if is_instance_valid(cue):
+		cue.stop()
+		cue.queue_free()
+	cue = null
+
+func clear_effects() -> void:
+	_silence()
+	super()
+
+func pause_cue(paused: bool) -> void:
+	if is_instance_valid(cue): cue.stream_paused = paused
+
+func _sing(game: Node, sound: String, pitch: float) -> void:
+	_silence()
+	cue = game._sound(sound,-10.)
+	cue.pitch_scale = pitch
 
 func assemble() -> void:
 	bower = Bower.new(scene,self,Transform3D(Basis(Vector3.UP,-PI*.5),Bower.COURT),false)
@@ -50,7 +72,10 @@ func assemble() -> void:
 			box(Vector3(side*16,.009,s*1.64),Vector3(28,.015,.07),"flat",BRASS)
 			box(Vector3(side*1.64,.009,s*6),Vector3(.07,.015,8.45),"flat",BRASS)
 		var at: Vector3 = BASE+Vector3(side*23,0,0)
-		keepers.append(Keeper.new(scene,at,defs[keepers.size()],_material,side>0))
+		if side>0:
+			keepers.append(Choir.new(scene,at,defs[1],_material))
+		else:
+			keepers.append(Toll.new(scene,at,defs[0],_material))
 	# Inlaid dials distinguish the central crossing and the two courts.
 	for dial: int in [-1,0,1]:
 		var origin: Vector3 = Vector3(dial*22,.019,0)
@@ -136,6 +161,7 @@ func arrive(game: Node) -> void:
 	say("The Cistern   ·   Copper lies west. Glass lies east.",4.)
 
 func victory(_game: Node, foe: Keeper) -> void:
+	_silence()
 	seals |= 1<<rival
 	company.bag.grant(Company.Goods.KEEPERS[rival])
 	say(foe.stats.reward+" and amber. "+("The Heart is unbound." if seals==3 else "Rest at the south lift."),4.)
@@ -149,6 +175,7 @@ func tick(game: Node, dt: float) -> void:
 	var local: Vector3 = pos-BASE
 	var court: int = (0 if local.x<0 else 1) if absf(local.x)>12. else -1
 	if court!=rival:
+		_silence()
 		sunder = 0.
 		if rival>=0:
 			keepers[rival].reset(false)
@@ -156,7 +183,15 @@ func tick(game: Node, dt: float) -> void:
 	if pos.distance_to(LIFT)<2.5 and (company.health!=company.maximum or company.mana!=company.max_mana):
 		company.rest()
 		say("The party rests at the lift.")
+	var toll: Toll = keepers[0]
+	var hammer: int = toll.phase
+	var singer: Choir = keepers[1]
+	var previous: int = singer.phase
 	combat(game,dt)
+	if toll.phase!=hammer and toll.winding>0.:
+		_sing(game,"anvil",1.16 if toll.aftershock else 1.)
+	if singer.phase!=previous and singer.winding>0.:
+		_sing(game,"canticle",1. if singer.note else 1.29)
 	crystal.rotation.y += dt*.68
 	crystal.position.y = 3.+HEART.y+.17*sin(game.time*1.7)
 	update(game.eye.global_position,true,0.,Vector4(HEART.x,HEART.y+2.,HEART.z,7.))

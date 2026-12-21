@@ -13,7 +13,7 @@ var lane: MeshInstance3D
 var phase: int = 0
 var paint: ShaderMaterial = ShaderMaterial.new()
 
-func _model(material: Callable, _choir: bool) -> void:
+func _model(material: Callable) -> void:
 	frame = Transform3D(Basis(Vector3.RIGHT,PI/2),Vector3.UP*1.48)
 	turn(Vector3.ZERO,[-1.31,.09,-1.05,.48,-.64,.52,-.04,.4,.62,.56,.95,.49,1.1,.19],"flat",HIDE,10,1.14)
 	place(Vector3.ZERO)

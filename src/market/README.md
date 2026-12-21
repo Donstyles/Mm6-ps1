@@ -41,6 +41,10 @@ Choose four callings at the lift, at the entrance to the Cinder Ring or with Row
 
 E or left click attacks with the next ready hero. Space or right click uses that hero’s skill. Scroll to change the ready hero. Press 1–4 to attack with a specific hero, or hold Shift with the number for their skill. Controller triggers fire attacks on the right and skills on the left. Bumpers change the ready hero. On touch, tap the upper half of a hero card to attack or the lower half for a skill. Aim at release. Step outside the warning ring or guard before impact.
 
+Merren rolls toward you in the west court. The ratchet clicks as his hammer rises. At half health or below he strikes a second time in a wider circle. Keep backing away until the second toll passes.
+
+In the east court, Orra’s first note marks the ground at your feet. Sidestep the orange shards. She then approaches and sings a chorus centered on herself. Back away or guard. The blue “Outside the ring” cue confirms that you are clear of the current attack.
+
 Defeat the keepers in either order. The west court holds copper and the east court holds glass. Bring both seals to the Heart in the north. Returning Iven’s ring adds four damage to each hit and changes the closing scene. Stepping back into the crossing resets an undefeated keeper. Returning to the south lift restores health and mana. Use at the lift returns you to town.
 
 Party choices, seals and completed expeditions persist. Reloading underground starts you at the lift rested. Restart watch resets both the market and the Cistern.

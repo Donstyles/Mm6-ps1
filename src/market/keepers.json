@@ -1,4 +1,4 @@
 [
-  {"name":"Merren the Tollmaster","health":245,"hit":29,"wind":1.05,"speed":2.5,"reach":3.35,"rest":1.35,"tint":"de622a","reward":"Copper seal"},
-  {"name":"Orra of the Choir","health":195,"hit":22,"wind":0.84,"speed":3.1,"reach":5.3,"rest":1.55,"tint":"51d3db","reward":"Glass seal"}
+  {"name":"Merren the Tollmaster","health":245,"hit":29,"wind":1.05,"echo_wind":0.91,"echo_radius":4.65,"echo_hit":18,"speed":2.5,"reach":3.35,"rest":1.35,"tint":"de622a","reward":"Copper seal"},
+  {"name":"Orra of the Choir","health":195,"hit":22,"wind":1.12,"note_wind":1.45,"note_range":10.5,"note_hit":32,"note_radius":2.55,"speed":3.1,"reach":4.65,"rest":1.55,"tint":"51d3db","reward":"Glass seal"}
 ]

@@ -215,6 +215,8 @@ func _initialize() -> void:
 	await _walk(Vector2(400.,0.))
 	await _walk(Vector2(390.,0.))
 	await _walk(Vector2(384.,0.))
+	await _second_toll()
+	await _walk(Vector2(384.,0.))
 	await _fight(0)
 	await _drop()
 	await _load()
@@ -223,6 +225,7 @@ func _initialize() -> void:
 	_expect(game.vault.company.bag.worn[0]=="mantle" and game.vault.company.bag.counts.amber==2,"equipment and keeper loot persist")
 	_expect(game.vault.company.names[0]=="Mara" and game.vault.company.callings[3]=="tender","formation restored")
 	await _walk(Vector2(410.,0.))
+	await _dodge_note()
 	await _walk(Vector2(416.,0.))
 	await _fight(1)
 	await _bower()
@@ -675,3 +678,54 @@ func _bower() -> void:
 	_expect(game.below() and not game.rite.at_bower and game.player.position.x>425 and game.vault.seals==3,"return to a cleared glass court")
 	await _walk(Vector2(418,0))
 	await _walk(Vector2(412,0))
+
+func _dodge_note() -> void:
+	var singer: RefCounted = game.vault.keepers[1]
+	var party: RefCounted = game.rite.company
+	var full: int = party.health[0]
+	await _walk(Vector2(413.,0.))
+	_expect(singer.note and singer.echo.visible and singer.threatened(game.player.position),"first note targets the party")
+	var mark: Vector3 = singer.mark
+	_trade_key(KEY_J)
+	var wind: float = singer.winding
+	for i: int in 10: await physics_frame
+	_expect(singer.winding==wind,"journal holds the note")
+	_expect(is_instance_valid(game.vault.cue) and game.vault.cue.stream_paused,"the organ cue pauses with the journal")
+	_trade_key(KEY_ESCAPE)
+	await _walk(Vector2(413.,3.45))
+	_expect(not singer.threatened(game.player.position) and singer.mark==mark,"sidestep the stationary note")
+	for i: int in 42: await physics_frame
+	_expect(not singer.echo.visible and party.health[0]==full,"glass misses outside the ring")
+	for i: int in 210:
+		if singer.winding>0.: break
+		await physics_frame
+	_expect(singer.phase==2 and not singer.note and singer.threatened(game.player.position),"second attack closes to chorus range")
+	await _walk(Vector2(413.,0.))
+	await _walk(Vector2(410.,0.))
+	_expect(singer.phase==0 and not singer.ring.visible and not singer.echo.visible,"retreat resets both attacks")
+	_expect(game.vault.cue==null,"retreat cancels the organ cue")
+	await _walk(Vector2(413.,0.))
+	for i: int in 92: await physics_frame
+	_expect(party.health[0]==full-26,"standing in a glass note takes damage through the mantle")
+
+func _second_toll() -> void:
+	var boss: RefCounted = game.vault.keepers[0]
+	var party: RefCounted = game.vault.company
+	for i: int in 420:
+		if boss.aftershock: break
+		if i%10==0 and boss.hp*2>boss.stats.health:
+			_face(boss.root.position+Vector3.UP*1.35)
+			for slot: int in 3: game._act(slot,false)
+		await physics_frame
+	_expect(boss.hp>0 and boss.aftershock and boss.winding>0. and boss.threatened(game.player.position),"hammer at half health warns of a second toll")
+	var health: int = party.health[0]
+	await _walk(Vector2(387.5,0))
+	for i: int in 12: await physics_frame
+	_expect(not boss.ring.visible and party.health[0]==health,"backpedal out of the larger shockwave")
+	await _walk(Vector2(390.,0.))
+	_expect(boss.hp==boss.stats.health and not boss.aftershock,"crossing resets the wounded tollmaster")
+	await _walk(Vector2(400.,0.))
+	await _walk(Vector2(400.,8.))
+	_expect(party.health==party.maximum,"return for a rest between tolls")
+	await _walk(Vector2(400.,0.))
+	await _walk(Vector2(390.,0.))

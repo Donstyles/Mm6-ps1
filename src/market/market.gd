@@ -125,7 +125,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -308,6 +308,7 @@ func _show(mode: Mode) -> void:
 		hud.edit.hide()
 		hud.edit.release_focus()
 	panel = mode
+	if below(): vault.pause_cue(mode!=Mode.PLAY)
 	joystick = Vector2.ZERO
 	left_finger = -1
 	right_finger = -1

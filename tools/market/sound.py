@@ -37,8 +37,38 @@ def invitation():
     save("invitation", score)
 
 
+def canticle():
+    # An organ fifth, a suspended fourth and a sharp glass accent on the downbeat.
+    t = np.arange(2.1 * RATE) / RATE
+    score = np.zeros_like(t)
+    for start, pitch in [(0, 293.665), (.2, 440), (.5, 587.33), (.78, 783.99)]:
+        u = np.maximum(0, t-start)
+        voice = 2*np.pi*u*pitch + .23*np.sin(29*u)
+        score += (np.sin(voice) + .42*np.sin(2*voice) + .19*np.sin(3*voice)) * (
+            1-np.exp(-14*u)) * np.minimum(1, np.exp(-(t-1.30)*15))
+    hit = np.maximum(0, t-1.45)
+    score += bell(hit*3, 1174.66) * (1-np.exp(-300*hit))
+    save("canticle", score)
+
+
+def anvil():
+    # A ratchet clicks as the hammer rises, then the iron rings at impact.
+    t = np.arange(2.4 * RATE) / RATE
+    score = np.zeros_like(t)
+    for start in [0, .24, .45, .62, .76]:
+        u = np.maximum(0, t-start)
+        score += .5*np.sin(2*np.pi*u*650)*np.exp(-u*51)
+        score += .34*np.sin(2*np.pi*u*1670)*np.exp(-u*81)
+    hit = np.maximum(0, t-1.05)
+    score += (1-np.exp(-300*hit)) * (bell(hit*3, 110) +
+        1.5*np.sin(2*np.pi*hit*(48+64*np.exp(-hit*18)))*np.exp(-hit*6))
+    save("anvil", score)
+
+
 if __name__ == "__main__":
     invitation()
+    canticle()
+    anvil()
     t = np.arange(10 * RATE) / RATE
     save("matins", sum(np.roll(bell(t, f), int(start * RATE)) for f, start in
                        [(146.83, 0), (220, 1.5), (293.66, 3), (440, 3.6), (146.83, 4.2)]))

@@ -8,7 +8,7 @@ var drums: AudioStreamPlayer
 func prepare(game: Node) -> void:
 	var home: Vector3 = game.glen.plan.get_node("Hart").position
 	border = home.z+15.
-	stag = Hart.new(game,home,Hart.DATA,game.ward._material,false)
+	stag = Hart.new(game,home,Hart.DATA,game.ward._material)
 	keepers.append(stag)
 	leave(game)
 
