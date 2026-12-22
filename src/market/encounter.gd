@@ -85,8 +85,11 @@ func combat(game: Node, dt: float) -> void:
 				say("Blocked")
 				game._sound("ward",-10.)
 			else:
-				company.strike(damage)
+				if company.strike(damage):
+					say("Silkward   ·   Survived with 1 health",1.6)
+					game._sound("chime",-10.)
+				else:
+					game._sound("wail",-10.)
 				game.hit = .58
-				game._sound("wail",-10.)
 				if company.health.max()==0:
 					defeat(game)

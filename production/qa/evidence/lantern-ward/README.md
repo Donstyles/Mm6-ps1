@@ -195,3 +195,14 @@ The runtime copy of the atlas matches `design/art/reference/generated/sheets/por
 The walk uses an isolated user directory. It blocks the temporary file, verifies the previous checkpoint still loads, removes a required final section, recovers from the backup and checks that a newer version is protected. The project launch test also checks recovery through Load and cancellation without rewriting the file.
 
 Run `python3 tools/market/check_web_storage.py` with the Web export template, Python Playwright and Chromium installed. It builds a small Web project with the chapter's actual save modules. The first page writes one and then two watchfires. A reload checks both fires and simulates a damaged checkpoint. The last reload must recover the first fire. The test only serves temporary files on a random loopback port and uses a fresh browser profile.
+
+
+## Silk Weir
+
+![West across the rope walk](weirwalk.jpg)
+
+Walk through the falls, cancel party creation and re-enter. Watch the first three shadows, pause in mid-flight and dodge across the line. The second volley should turn 90 degrees. Face a net and use it. Reload before cutting the second net. The first young moth should be free and the other should still be caught.
+
+![The Veilwing before the first volley](veilwing.jpg)
+
+On the rescue route, check for both young flying and the Silkward indicator. A lethal hit should leave one health. Another should drop the hero. Rest to restore the protection. In a separate watch, take the bounty instead and check the purse, amber, journal and empty chamber after loading.

@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Goods = preload("res://src/market/goods.gd")
+var silk_spent: bool = false
 var blessed: bool = false
 var chorus: bool = false
 var bag: Goods = Goods.new()
@@ -77,6 +78,7 @@ func rebuild() -> void:
 
 ## Rest at the lift restores the entire party, including fallen companions.
 func rest() -> void:
+	silk_spent = false
 	health.assign(maximum)
 	hurt.fill(0.)
 	mana.assign(max_mana)
@@ -136,17 +138,22 @@ func advance(delta: float) -> Array[int]:
 	return released
 
 ## Blows hit the first living companion and interrupt a fallen hero's action.
-func strike(damage: int) -> void:
+func strike(damage: int) -> bool:
 	if guard>0.:
-		return
+		return false
 	for i: int in 4:
 		if health[i]>0:
 			var before: int = health[i]
 			health[i] = maxi(0,health[i]-maxi(0,damage-bag.bonus(i,"armor")-(armor_bonus(i) if lessons[i]==2 else 0)))
 			if health[i]<before: hurt[i] = .4
 			if health[i]==0:
+				if not silk_spent and "silk" in bag.claimed:
+					health[i] = 1
+					silk_spent = true
+					return true
 				wind[i] = 0.
-			return
+			return false
+	return false
 
 ## Raise the first fallen hero, otherwise mend the worst wound.
 func mend(amount: int) -> int:

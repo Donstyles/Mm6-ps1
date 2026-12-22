@@ -74,16 +74,24 @@ func _ravine(south: Vector3, north: Vector3) -> void:
 	for i: int in range(-3,4):
 		place(Vector3(falls.x-4.,0,falls.z+i*3.2))
 		var h: float = falls.y+(rng.randf_range(1.,8.) if absi(i)>1 else -.4)
-		turn(Vector3.ZERO,[0,6.,h*.7,4.,h,3.6,h+.1,.01],"rock",Color("898381"),7)
+		if absi(i)<=1:
+			turn(Vector3.ZERO,[27.,.01,28.,4.7,h,3.6,h+.1,.01],"rock",Color("898381"),7)
+		else:
+			turn(Vector3.ZERO,[0,6.,h*.7,4.,h,3.6,h+.1,.01],"rock",Color("898381"),7)
 	for i: int in 5:
 		var p: Vector3 = falls+Vector3(.95+sin(i*1.7)*.22,-height*.5,(i-2)*1.21)
-		_sheet(p,Vector2(1.34,height),Basis(Vector3.UP,PI/2))
+		if i==2:
+			_sheet(Vector3(p.x,31.,p.z),Vector2(1.34,10.),Basis(Vector3.UP,PI/2))
+			_sheet(Vector3(p.x,16.9,p.z),Vector2(1.34,12.),Basis(Vector3.UP,PI/2))
+		else:
+			_sheet(p,Vector2(1.34,height),Basis(Vector3.UP,PI/2))
 
 	var state: int = rng.state
 	# Exposed rock covers the cut ends of the old hill boundary.
 	for side: int in [-1,1]:
 		for i: int in 8:
 			var p: Vector3 = Vector3(south.x+side*(5.6+i*3.1),0,.76)
+			if p.x<74.: p.z += 3.
 			place(p)
 			var h: float = rng.randf_range(26.9,30.2)
 			turn(Vector3.ZERO,[0.,4.,h-6.,3.2,h,2.,h+.18,.01],"rock",Color("8c7c75"),7)
@@ -101,10 +109,14 @@ func _crossing(a: Vector3,b: Vector3) -> void:
 	wall(Vector3.DOWN*.5,Vector3(4.6,1.,length))
 	for s: int in [-1,1]:
 		var edge: Vector3 = Vector3.RIGHT*s*2.08
-		wall(edge+Vector3.UP*.49,Vector3(.51,1.14,length))
-		box(edge+Vector3.UP*.32,Vector3(.46,.79,length),"rubble_kept")
-		box(edge+Vector3.UP*.76,Vector3(.54,.13,length),"dressed")
+		var span := length if s>0 else length*.5-1.8
+		for side: int in ([0] if s>0 else [-1,1]):
+			var rail := edge+Vector3.BACK*side*(span*.5+1.8)
+			wall(rail+Vector3.UP*.49,Vector3(.51,1.14,span))
+			box(rail+Vector3.UP*.32,Vector3(.46,.79,span),"rubble_kept")
+			box(rail+Vector3.UP*.76,Vector3(.54,.13,span),"dressed")
 		for i: int in 7:
+			if s<0 and i==3: continue
 			var p: Vector3 = edge+Vector3.BACK*(i/6.-.5)*length
 			box(p+Vector3.UP*.4,Vector3(.73,1.6,.72),"dressed")
 			box(p+Vector3.UP*1.19,Vector3(.81,.14,.81),"timber")

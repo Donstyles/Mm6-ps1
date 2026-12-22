@@ -171,6 +171,8 @@ func _draw() -> void:
 		goal = "Blessing of the birches" if game.rite.company.blessed else "Follow the lamps to shelter"
 		if game.rite.company.blessed and not game.rite.company.chorus:
 			goal = "Drowned Choir   ·   East"
+		if absf(game.player.position.z+9.)<4.2:
+			goal = "Silk Weir   ·   West through the falls"
 		if game.player.position.z<-49.:
 			goal = "Cinder Ring   ·   North" if not "hart" in game.rite.company.bag.claimed else "The hart is slain"
 	elif game.on_mill_road():
@@ -346,6 +348,13 @@ func _modal() -> void:
 		lines = ["Copper in the west. Glass in the east. Heart to the north.","Step outside the red ring or guard before impact.","Use attacks. Act uses the next skill."]
 		if not game.touch:
 			lines[2] = "A attacks. X uses the next skill." if game.pad else "1–4 attack. Shift + 1–4 use skills. Space uses the next skill."
+	if game.weir.entered and game.panel==game.Mode.PAUSED:
+		title = "Silk Weir"
+		lines[0] = "Fight or use both nets to free the young."
+		lines[1] = "Avoid the falling scales. Retreat east to the bridge."
+		if game.weir.rival<0:
+			lines[0] = "The nets hang empty."
+			lines[1] = "Leave through the falls in the east."
 	if game.hunt.entered and game.panel==game.Mode.PAUSED:
 		title = "Cinder Ring"
 		lines[0] = "Retreat south to the spring to rest."
@@ -407,12 +416,22 @@ func _battle() -> void:
 	var vault: RefCounted = game.encounter()
 	var party: RefCounted = vault.company
 	_purse()
-	if game.hunt.entered:
+	if game.weir.entered:
+		_ink(Vector2(29,38),"Silk Weir",24,GOLD,FACE,0.)
+		var objective := "East   ·   Bridge"
+		if vault.rival>=0:
+			objective = "Fight or cut both nets" if game.rite.nets==0 else "One net   ·   "+("South" if game.rite.nets==1 else "North")
+		_ink(Vector2(30,65),objective,16,IVORY,body,0.)
+	elif game.hunt.entered:
 		_ink(Vector2(29,38),"Cinder Ring",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),"South   ·   Spring",16,IVORY,body,0.)
 	else:
 		_ink(Vector2(29,38),"The Cistern",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),("Copper   " if vault.seals&1 else "West   ·   ")+("Glass" if vault.seals&2 else "East"),16,IVORY,body,0.)
+	if "silk" in party.bag.claimed:
+		var tint := DIM if party.silk_spent else ICE
+		_diamond(Vector2(38,89),7.,tint,not party.silk_spent)
+		_ink(Vector2(53,94),"Silkward spent" if party.silk_spent else "Silkward ready",15,tint,body,0.)
 	var top: Vector2 = Vector2(minf(centre.x,width-(498. if game.touch else 340.)),40)
 	if vault.rival>=0:
 		var foe: RefCounted = vault.keepers[vault.rival]
@@ -424,7 +443,12 @@ func _battle() -> void:
 		if foe.winding>0.:
 			var warning: String = "Move or guard"
 			var ink := Color("ffb890")
-			if game.below():
+			if game.weir.entered:
+				warning = "Scales   ·   Move east or west" if foe.wide else "Scales   ·   Move north or south"
+				if not foe.threatened(game.player.position):
+					warning = "Clear of the scales"
+					ink = ICE
+			elif game.below():
 				if vault.rival==1:
 					warning = "Glass note   ·   Sidestep" if foe.note else "Chorus   ·   Back away"
 				else:
@@ -432,7 +456,10 @@ func _battle() -> void:
 				if not foe.threatened(game.player.position):
 					warning = "Outside the ring"
 					ink = ICE
-			_ink(top+Vector2(0,58),warning+"   %.1f" % foe.winding,21,ink,body)
+			var tell: String = warning+"   %.1f" % foe.winding
+			var w := body.get_string_size(tell,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+24.
+			draw_rect(Rect2(top+Vector2(-w*.5,34),Vector2(w,33)),Color(INK,.81))
+			_ink(top+Vector2(0,58),tell,21,ink,body)
 	else:
 		var index: int = roundi(-game.player.rotation.y/(PI*.25))
 		_ink(top,["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],22,IVORY)
@@ -443,7 +470,9 @@ func _battle() -> void:
 		_ink(Vector2(centre.x,137),vault.message,18,IVORY,body)
 	_diamond(centre,4.,GOLD)
 	var hint: String = "A   Attack      ·      X   Skill"
-	if game.below() and vault.bower.nearby(game):
+	if game.weir.entered and game.weir.nearby(game)>=0:
+		hint = ("Use" if game.touch else "A" if game.pad else "E")+"   ·   Cut the net"
+	elif game.below() and vault.bower.nearby(game):
 		hint = "Use   ·   Ride to Amber Glen" if game.rite.bower else "Use   ·   Release chain and ride to Amber Glen"
 	elif game.below() and game.player.position.distance_to(vault.LIFT)<2.8:
 		hint = "Use   ·   Ride back to town"
@@ -574,7 +603,7 @@ func _formation() -> void:
 	var party: RefCounted = game.draft
 	draw_rect(Rect2(0,0,width,height),Color(.02,.015,.04,.62))
 	_panel(Rect2(centre-Vector2(420,293),Vector2(840,586)))
-	_ink(centre-Vector2(0,241),"Rowan’s pupils" if game.pupil else "The Hunt" if game.field_draft else "The Four at the Bell",32,GOLD)
+	_ink(centre-Vector2(0,241),"Rowan’s pupils" if game.pupil else "Silk Weir" if game.weir.inside(game) else "The Hunt" if game.field_draft else "The Four at the Bell",32,GOLD)
 	_rule(centre-Vector2(0,222),258.)
 	var hint: String = "Choose a hero and a calling. The front hero takes the first blow."
 	if game.pad:

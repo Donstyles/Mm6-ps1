@@ -1,6 +1,6 @@
 # The Folded Kingdom • Lantern Ward
 
-It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring, aqueduct, Bower Lift or Cistern lift.
+It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring, falls, aqueduct, Bower Lift or Cistern lift.
 
 ## Play
 
@@ -71,7 +71,7 @@ After accepting the coal, speak to Sable again to shop. Each restored watchfire 
 
 Open the satchel with **I**, **Tab**, controller **Y**, or the Bag button on touch. Up and Down select goods. Left and Right select a hero. At the counter, E buys and F sells one spare. On controller use A to buy and X to sell. Select Equip or Remove to change the hero’s accessory. In the satchel use Enter or controller A for the selected item. You can also click or tap the item, hero and action.
 
-Each hero can wear one accessory after the party forms. A mantle absorbs damage, a bracer improves damage dealt, and a sapphire pin reduces spell costs. In the Cistern and Cinder Ring, tea restores health and cordial restores mana. Neither works on fallen heroes. The satchel pauses combat while open.
+Each hero can wear one accessory after the party forms. A mantle absorbs damage, a bracer improves damage dealt, and a sapphire pin reduces spell costs. In the Cistern, Silk Weir and Cinder Ring, tea restores health and cordial restores mana. Neither works on fallen heroes. The satchel pauses combat while open.
 
 ## Rillbank and the north gate
 
@@ -84,6 +84,15 @@ The gate stays open in both directions. Return uphill through the arch to reach 
 From the foot of the timber walk, head downhill between the trees. Cross the ravine under two rows of brass bells. The birches on the far bank shelter a spring beneath a tiled roof.
 
 Use the spring to restore the party and save there. The first rest grants eight extra maximum mana to each hero, including heroes you choose later. A surface defeat returns you to the spring. Going back to market and saving moves your next load back to town. The Cistern keeps its own lift checkpoint.
+
+## Silk Weir
+
+Turn west at the middle of the bridge and take the rope walk through the waterfall. The Veilwing spreads three scales in a line. Each red circle marks a landing point. Move across the line before the rings close, or use Guard. The direction changes after every volley. Retreat east through the falls to leave the fight.
+
+* **Cut the nets.** Face a trapped young moth on either side of the chamber and press E, controller A or Use. The first rescue survives retreat. Cut both nets to calm the Veilwing and earn Silkward. Once per rest, the first hero who would fall survives with one health. The whole party shares this protection.
+* **Claim the bounty.** Defeat the Veilwing to take 36 coins and a piece of temple amber. This ends the chance to earn Silkward for this watch.
+
+The journal records the outcome. Loading a checkpoint made here puts you on the rope walk outside the falls.
 
 ## The Drowned Choir
 

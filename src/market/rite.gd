@@ -15,6 +15,8 @@ var invited: bool = false
 # -1 until the hall is discovered, then the length of the correct prefix.
 var song: int = -1
 var heard: bool = false
+var nets: int = 0
+var at_weir: bool = false
 var at_choir: bool = false
 var bower: bool = false
 var at_bower: bool = false
@@ -91,6 +93,8 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","rowan",met_rowan)
 	data.set_value("ward","invited",invited)
 	data.set_value("ward","song",song)
+	data.set_value("ward","nets",nets)
+	data.set_value("ward","at_weir",at_weir)
 	data.set_value("ward","heard",heard)
 	data.set_value("ward","chorus",company.chorus)
 	data.set_value("ward","at_choir",at_choir)
@@ -250,6 +254,13 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 	if not (passage is bool and landing is bool): return false
 	if passage and not (lift and done and chosen): return false
 	if landing and (not passage or glen or below or hall): return false
+	var freed: Variant = data.get_value("ward","nets",0)
+	var falls: Variant = data.get_value("ward","at_weir",false)
+	if not freed is int or freed<0 or freed>3 or not falls is bool: return false
+	var slain: bool = "veilwing" in restored.bag.claimed
+	if (freed==3)!=("silk" in restored.bag.claimed) or (freed==3 and slain): return false
+	if (freed!=0 or slain or falls) and not chosen: return false
+	if falls and (landing or glen or below or hall): return false
 	var steps: Variant = data.get_value("ward","chart",[])
 	if not steps is Array or steps.size()>12000: return false
 	var seen: Dictionary = {}
@@ -259,6 +270,8 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 		seen[cell] = true
 	if not apply: return true
 	chart = seen
+	nets = freed
+	at_weir = falls
 	song = tune
 	heard = hymn
 	at_choir = hall

@@ -44,6 +44,12 @@ func collect(r: RefCounted) -> void:
 		if r.company.masters!=0:
 			reply = "At the new school we learned to hear the space between three blows. Our best pupils can now turn a blade aside with a flick of the wrist."
 		add("Rowan of the Ash","tree",reply+"\n\nRowan teaches Fleet Hand and Oak Stance for twelve coins a pupil. A pupil may change styles freely.",place)
+	if "veilwing" in r.company.bag.claimed:
+		add("The Veilwing","moth","We found the silk fishers’ nets behind the falls. When the old moth fell, the little ones fled through a crack in the vault. There was amber in her nest.","Temple amber and 36 coins")
+	elif r.nets==3:
+		add("Silkward","moth","Each of us felt a tug on the wrist. The Veilwing had wound a thread around our hands as we cut her young loose. Once, before we sleep, the thread will pull one of us back from death.","Survive one fatal blow each rest")
+	elif r.nets!=0 or r.at_weir:
+		add("Silk Weir","moth","Behind the waterfall west of the bridge, a great moth circles the silk fishers’ traps. If we can cut both nets, perhaps she will let us near her young.","Watch the shadows of falling scales")
 	if "hart" in r.company.bag.claimed:
 		add("Cinder Hart","crown","When it lowered its antlers, the earth in front of it glowed. It could outrun any of us but it could never change course. When it fell the drums stopped.","Cinder Ring")
 	if r.visited_lift:
@@ -65,7 +71,7 @@ func open(game: Node) -> void:
 	game._show(game.Mode.BOOK)
 
 func row(c: Vector2, i: int) -> Rect2:
-	return Rect2(c+Vector2(-365,-182+27*i),Vector2(314,26))
+	return Rect2(c+Vector2(-365,-187+24*i),Vector2(314,24))
 
 func close_at(c: Vector2) -> Rect2:
 	return Rect2(c+Vector2(108,192),Vector2(198,46))
@@ -108,6 +114,12 @@ func _stamp(h: Control, p: Vector2, symbol: String) -> void:
 		var a: Vector2 = Vector2.UP.rotated(i*TAU/12.)
 		h.draw_line(p+a*42,p+a*(49 if i%3==0 else 44),RED,1.4)
 	match symbol:
+		"moth":
+			h.draw_line(p+Vector2.UP*13,p+Vector2.DOWN*16,RED,4.)
+			for s: int in [-1,1]:
+				h.draw_colored_polygon(PackedVector2Array([p,p+Vector2(s*24,-22),p+Vector2(s*22,-4),p+Vector2(s*9,3),p+Vector2(s*17,9),p+Vector2(s*10,22)]),RED)
+				h.draw_circle(p+Vector2(s*15,-8),3.,PAPER)
+				h.draw_line(p+Vector2.UP*12,p+Vector2(s*7,-20),RED,1.8)
 		"bell":
 			h.draw_circle(p+Vector2.DOWN*18,5.,RED)
 			h.draw_circle(p+Vector2.UP*18,5.,RED)

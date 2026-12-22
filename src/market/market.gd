@@ -26,6 +26,8 @@ var vault: Vault
 const Hunt = preload("res://src/market/hunt.gd")
 const Encounter = preload("res://src/market/encounter.gd")
 var hunt: Hunt
+const Weir = preload("res://src/market/weir.gd")
+var weir: Weir
 var field_draft: bool = false
 const Lantern = preload("res://src/market/lantern.gd")
 var lantern: Lantern
@@ -126,6 +128,8 @@ func _ready() -> void:
 	atlas.reset(rite)
 	hunt = Hunt.new(self)
 	hunt.prepare(self)
+	weir = Weir.new(self)
+	weir.prepare(self)
 	glen.flame.visible = rite.company.blessed
 	mill.apply(rite.mill,true)
 	ward.sync_chests(rite.company.bag.claimed,true)
@@ -133,7 +137,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal","veil","scales"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -155,6 +159,9 @@ func _start() -> void:
 	hearth = _sound("hearth",-26.,true)
 	if rite.underground:
 		_descend()
+	elif rite.at_weir:
+		_land(Transform3D(Basis(Vector3.UP,-PI/2),Vector3(81,22.95,-9)))
+		_tell("Silk Weir   ·   Beyond the falls")
 	elif rite.at_choir:
 		_land(Transform3D(Basis(Vector3.UP,PI/2),Choir.ROOT+Vector3.RIGHT*5.))
 	elif rite.at_bower:
@@ -186,6 +193,8 @@ func _home() -> void:
 	if arms!=null: arms.stow()
 	if hunt!=null and hunt.entered:
 		hunt.leave(self)
+	if weir!=null and weir.entered:
+		weir.leave(self)
 	player.position = SPAWN
 	player.velocity = Vector3.ZERO
 	player.rotation = Vector3.ZERO
@@ -237,10 +246,10 @@ func below() -> bool:
 	return vault!=null and vault.entered
 
 func fighting() -> bool:
-	return below() or hunt.entered
+	return below() or hunt.entered or weir.entered
 
 func encounter() -> Encounter:
-	return vault if below() else hunt
+	return vault if below() else weir if weir.entered else hunt
 
 func _form(field: bool, lesson: bool = false) -> void:
 	pupil = lesson
@@ -307,7 +316,8 @@ func _save() -> bool:
 	ward.sync_chests(rite.company.bag.claimed)
 	rite.underground = below()
 	rite.at_choir = choir.inside(self) and rite.song>=0
-	if rite.at_choir:
+	rite.at_weir = rite.formed and not below() and (weir.inside(self) or weir.on_walk(self))
+	if rite.at_weir or rite.at_choir:
 		rite.at_bower = false
 		rite.at_shrine = false
 	elif choir.entered and rite.company.blessed and not below() and player.position.z<0.:
@@ -335,6 +345,7 @@ func _show(mode: Mode) -> void:
 		hud.edit.release_focus()
 	panel = mode
 	if below(): vault.pause_cue(mode!=Mode.PLAY)
+	if weir!=null and weir.entered: weir.pause_cue(mode!=Mode.PLAY)
 	joystick = Vector2.ZERO
 	left_finger = -1
 	right_finger = -1
@@ -345,7 +356,10 @@ func _pause() -> void:
 	if panel==Mode.TITLE:
 		return
 	if panel==Mode.FORM and field_draft and not pupil:
-		player.position.z = hunt.border+.65
+		if weir.inside(self):
+			player.position = Vector3(72.,22.99,-9.)
+		else:
+			player.position.z = hunt.border+.65
 		player.velocity = Vector3.ZERO
 		_show(Mode.PLAY)
 	elif panel==Mode.RESET:
@@ -663,6 +677,7 @@ func _use() -> void:
 			journal.page = 0
 			atlas.reset(rite)
 			hunt.leave(self)
+			weir.leave(self)
 			mill.apply(0,true)
 			glen.flame.visible = false
 			glen.rowan.move_in(false)
@@ -695,6 +710,9 @@ func _use() -> void:
 				vault.say("The Heart waits for copper and glass.")
 		else:
 			_act()
+		return
+	if weir.entered:
+		if not weir.cut(self): _act()
 		return
 	if hunt.entered:
 		_act()
@@ -922,11 +940,18 @@ func _physics_process(delta: float) -> void:
 			hunt.tick(self,delta)
 		elif hunt.entered:
 			hunt.leave(self)
+		if weir.inside(self):
+			if not rite.formed:
+				_form(true)
+				return
+			weir.tick(self,delta)
+		elif weir.entered:
+			weir.leave(self)
 		arms.tick(self,delta)
 		hud.faces.tick(self,delta)
 		choir.tick(self,delta)
 		mill.tick(delta)
-		bells.volume_db = lerpf(-80.,-32. if hunt.rival>=0 else -14.,1.-smoothstep(4.,27.,player.position.z))
+		bells.volume_db = lerpf(-80.,-32. if hunt.rival>=0 or weir.rival>=0 else -14.,1.-smoothstep(4.,27.,player.position.z))
 		if choir.entered: bells.volume_db = -42.
 		var distance: float = eye.global_position.distance_to(mill.wheel.global_position)
 		var gain: float = mill.speed * clampf(1.-distance/32.,0.,1.)
@@ -948,7 +973,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if rite.dawn:
 		day = move_toward(day,1.,delta*.18)
-	lantern.swing(rite.entrusted and not rite.dawn and not touch and not hunt.entered,time,bob,cooldown)
+	lantern.swing(rite.entrusted and not rite.dawn and not touch and not fighting(),time,bob,cooldown)
 	ward.sable.follow(eye.global_position,time)
 	var ghost: Vector3 = shade.puppet.position
 	var radiance: float = 0. if rite.lit(2) else 4.+2.*shade.winding

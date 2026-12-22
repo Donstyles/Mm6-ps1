@@ -95,6 +95,7 @@ func _initialize() -> void:
 	_expect(not game.glen.rowan.pavilion.visible and game.glen.rowan.body.collision_layer==0 and game.glen.teacher.z<0 and not game.rite.invited,"restart clears terrace and returns Rowan to the glen")
 	_expect(not game.rite.entrusted and game.rite.fires==0,"reset clears quest")
 	_expect(game.rite.company.bag.coins==0,"reset clears coins")
+	_expect(game.rite.nets==0 and game.weir.moth.hp>0 and game.weir.cave.nets[0].visible and not game.rite.at_weir,"restart restores both nets")
 	_expect(game.rite.mill==0 and game.mill.gate.position.y<38. and not game.mill.fall.visible,"reset shuts the north gate")
 	_expect(game.rite.song== -1 and not game.rite.company.chorus and game.choir.crown.visible and game.choir.gate.position.y<23.,"restart resets the gate and crown")
 	_expect(not game.rite.company.blessed and not game.glen.flame.visible,"restart clears blessing")
@@ -454,6 +455,11 @@ func _check_saves() -> void:
 	_expect(not old.restore(path),"invalid blessing type rejected")
 	data.erase_section_key("ward","at_shrine")
 	data.erase_section_key("ward","blessed")
+	for n: Variant in [-1,1,3,4,"free"]:
+		data.set_value("ward","nets",n)
+		data.save(path)
+		_expect(not old.restore(path),"invalid or unearned net state rejected %s" % n)
+	data.erase_section_key("ward","nets")
 	data.set_value("ward","chorus",true)
 	data.save(path)
 	_expect(not old.restore(path),"reject a crown behind a closed gate")
@@ -564,7 +570,20 @@ func _mill_route() -> void:
 func _glen_route() -> void:
 	for point: Vector2 in [Vector2(100,43),Vector2(100,36),Vector2(98,29),Vector2(94,25),Vector2(93,20)]:
 		await _walk(point)
-	for z: int in [12,6,-3,-12,-21,-29,-38,-42]:
+	for z: int in [12,6,-3,-9,-12,-21,-29,-38,-42]:
+		if z==-12:
+			for x: int in [85,78,71]:
+				await _walk(Vector2(x,-9))
+			_face(Vector3(60,24.5,-9))
+			game.joystick = Vector2.UP
+			for i: int in 15:
+				await physics_frame
+				if game.panel==game.Mode.FORM: break
+			_expect(game.panel==game.Mode.FORM and game.field_draft,"cave offers formation")
+			game._pause()
+			_expect(not game.rite.formed and not game.weir.inside(game),"cancel on the safe side of the nets")
+			for x: int in [79,86,93]:
+				await _walk(Vector2(x,-9))
 		await _walk(Vector2(93,z))
 	var company: RefCounted = game.rite.company
 	var base: int = company.max_mana[0]
@@ -584,6 +603,7 @@ func _glen_route() -> void:
 	await _lessons()
 	for z: int in [-35,-27,-18,-9,0,9,18]:
 		await _walk(Vector2(93,z))
+		if z== -9: await _rescue()
 	game._recover()
 	_expect(game.player.position.distance_to(game.glen.focus)<3.,"surface defeat returns to last shrine")
 	game._pause()
@@ -598,6 +618,106 @@ func _glen_route() -> void:
 	game._descend()
 	_expect(game.below() and game.vault.company.chorus and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
 	game._surface()
+
+func _rescue() -> void:
+	for x: int in [84,75,68]:
+		await _walk(Vector2(x,-9))
+	var moth: RefCounted = game.weir.moth
+	_expect(game.weir.rival==0 and game.weir.music.playing,"Veilwing defends the nets")
+	for i: int in 100:
+		if moth.winding>0.: break
+		await physics_frame
+	_expect(moth.phase==1 and moth.threatened(game.player.position),"first volley locks on to the party")
+	var mark: Vector3 = moth.mark
+	var clock: float = moth.winding
+	game._pause()
+	for i: int in 25: await physics_frame
+	_expect(moth.winding==clock and game.weir.cue.stream_paused,"pause freezes flight and sound")
+	game._pause()
+	await _walk(Vector2(68,-12.5))
+	_expect(moth.mark==mark and not moth.threatened(game.player.position),"leave falling scales behind")
+	await _walk(Vector2(60,-12.5))
+	_expect(game.rite.company.health==game.rite.company.maximum,"dodge takes no damage")
+	_face(game.weir.cave.young[0].global_position)
+	game._use()
+	_expect(game.rite.nets==1 and not game.weir.cave.nets[0].visible,"cut the north net")
+	_expect(not game.weir.cut(game) and game.weir.rival==0,"cannot cut the same net twice")
+	for i: int in 160:
+		if moth.phase>=2: break
+		await physics_frame
+	_expect(moth.phase==2 and moth.wide and moth.shadows[2].visible,"volley rotates to the north-south axis")
+	await _drop()
+	await _load()
+	_expect(game.rite.at_weir and not game.fighting() and absf(game.player.position.x-81.)<1.,"safe reload outside the falls")
+	_expect(game.rite.nets==1 and not game.weir.cave.nets[0].visible and game.weir.cave.nets[1].visible,"only one captive after reload")
+	await _walk(Vector2(74,-9))
+	await _walk(Vector2(68,-9))
+	for i: int in 215:
+		await physics_frame
+		if game.rite.company.health[0]<game.rite.company.maximum[0]: break
+	_expect(game.rite.company.health[0]<game.rite.company.maximum[0],"holding still under the scales costs health")
+	await _walk(Vector2(72,-9))
+	_expect(not game.fighting() and game.weir.music==null and game.rite.nets==1,"retreat clears danger but keeps the freed young")
+	for x: int in [74,66]:
+		await _walk(Vector2(x,-9))
+	await _walk(Vector2(60,-5.5))
+	_face(game.weir.cave.young[1].global_position)
+	var party: RefCounted = game.rite.company
+	var coins: int = party.bag.coins
+	var button := InputEventJoypadButton.new()
+	button.pressed = true
+	button.button_index = JOY_BUTTON_A
+	game._input(button)
+	_expect(game.weir.rival<0 and game.weir.moth.together and game.weir.music==null,"both young calm the Veilwing")
+	_expect(game.rite.nets==3 and "silk" in party.bag.claimed and not "veilwing" in party.bag.claimed and party.bag.coins==coins,"silk replaces the bounty")
+	_expect(party.strike(999) and party.health[0]==1,"Silkward saves a hero")
+	_expect(not party.strike(999) and party.health[0]==0 and not party.strike(999) and party.health[1]==0,"one thread shared by the party")
+	party.rest()
+	_expect(party.strike(999) and party.health[0]==1,"rest renews Silkward")
+	await _drop()
+	await _load()
+	_expect(game.weir.moth.together and game.rite.nets==3 and "silk" in game.rite.company.bag.claimed,"rescue persists")
+	var copy: RefCounted = game.Rite.new()
+	_expect(copy.restore(game.Rite.SAVE),"copy the rescue")
+	copy.company.bag.grant("veilwing")
+	_expect(copy.save_progress("user://badsilk.cfg")==ERR_INVALID_DATA,"cannot save both outcomes")
+	_trade_key(KEY_J)
+	_expect(_recorded("Silkward") and not _recorded("The Veilwing"),"record rescue in journal")
+	_trade_key(KEY_J)
+	for x: int in [74,66,60]:
+		await _walk(Vector2(x,-9))
+	_expect(game.weir.rival<0 and game.weir.moth.root.visible and game.weir.cave.young[0].visible,"peaceful return")
+	for x: int in [68,76,84,93]:
+		await _walk(Vector2(x,-9))
+
+func _bounty() -> void:
+	for p: Vector2 in [Vector2(93,-51),Vector2(93,-46),Vector2(95,-46),Vector2(95,-42),Vector2(93,-42),Vector2(93,-39)]:
+		await _walk(p)
+	for z: int in [-31,-24,-17,-9]:
+		await _walk(Vector2(93,z))
+	for x: int in [85,77,69,64]:
+		await _walk(Vector2(x,-9))
+	var foe: RefCounted = game.weir.moth
+	var party: RefCounted = game.rite.company
+	var coins: int = party.bag.coins
+	var amber: int = party.bag.counts.amber
+	for i: int in 1800:
+		if foe.hp==0 or not game.weir.entered: break
+		_face(foe.root.position+Vector3.UP*1.4)
+		if i%10==0: game._use()
+		await physics_frame
+	_expect(foe.hp==0 and not foe.together and not foe.root.visible,"defeat Veilwing with party attacks")
+	_expect(party.bag.counts.amber==amber+1 and party.bag.coins==coins+36 and not "silk" in party.bag.claimed,"Veilwing bounty is exclusive")
+	await _drop()
+	await _load()
+	_expect(not game.weir.moth.root.visible and not game.weir.cave.nets[0].visible and not game.rite.company.bag.grant("veilwing"),"cannot reclaim the bounty")
+	_trade_key(KEY_J)
+	_expect(_recorded("The Veilwing") and not _recorded("Silkward"),"journal remembers the hunt")
+	_trade_key(KEY_J)
+	for x: int in [87,93]: await _walk(Vector2(x,-9))
+	for z: int in [-17,-24,-31,-39]: await _walk(Vector2(93,z))
+	for p: Vector2 in [Vector2(95,-42),Vector2(95,-46),Vector2(93,-46),Vector2(93,-51)]:
+		await _walk(p)
 
 func _choir() -> void:
 	var hp: int = game.rite.company.maximum[0]
@@ -851,6 +971,7 @@ func _bower() -> void:
 	_trade_key(KEY_J)
 	_expect(_recorded("The Bower Lift"),"journal remembers the new passage")
 	_trade_key(KEY_J)
+	await _bounty()
 	await _walk(Vector2(87,-51))
 	await _walk(Vector2(83,-51))
 	_face(game.glen.bower.handle)

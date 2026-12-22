@@ -8,6 +8,10 @@ Take the timber walk beyond the temple to reach Rillbank. Restart the mill and o
 
 ![Four heroes face Merren in the west court](production/qa/evidence/lantern-ward/facesbattle.jpg)
 
+From the middle of the high bridge, turn west and walk through the falls. At the Silk Weir, dodge volleys of falling scales and choose between taking the Veilwing’s bounty and cutting her young out of the silk fishers’ nets.
+
+![The Veilwing guarding the silk fishers’ nets](production/qa/evidence/lantern-ward/veilwing.jpg)
+
 ![The Cinder Hart marks its charge](production/qa/evidence/lantern-ward/challenge.jpg)
 
 With Godot 4.7.2 on Linux, run `python3 tools/market/build.py --campaign --test --play`. The first run bakes the town and gate court and can take several minutes. [Controls and exports](src/market/README.md) · [In-game captures](production/qa/evidence/lantern-ward)

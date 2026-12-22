@@ -76,7 +76,27 @@ def peal():
     save("peal", signal * np.minimum(1, (4-t)*7))
 
 
+def veil():
+    # A dotted harp figure with tremolo strings and a low wingbeat underneath.
+    t = np.arange(16*RATE)/RATE
+    air = np.random.default_rng(358).normal(size=len(t))
+    flutter = np.convolve(air, np.ones(29)/np.sqrt(29), "same")
+    score = .09*flutter*(.55+.45*np.cos(2*np.pi*6*t))
+    for bar, root in enumerate([110, 82.407, 87.307, 73.416, 110, 130.813, 97.999, 82.407]):
+        bow = np.sin(2*np.pi*root*t + .32*np.sin(29*t))
+        bow += .43*np.sin(2*np.pi*root*1.5*t)
+        score += np.roll(bow*(1-np.exp(-6*t))*np.exp(-1.6*t), bar*2*RATE)
+        for step, ratio in [(0, 2), (3, 3), (4, 4), (6, 6), (7, 4)]:
+            f = root*ratio
+            pluck = sum(np.sin(t*2*np.pi*f*h)*np.exp(-t*(3+h))/h for h in [1, 2.003, 4.1])
+            score += np.roll(pluck, round((bar*2+step*.25)*RATE))*(.62 if step==0 else .31)
+    save("veil", score)
+    sweep = (flutter*.32 + np.sin(2*np.pi*(380*t + 151*t*t))) * np.exp(-5*t)
+    save("scales", sweep[:RATE])
+
+
 if __name__ == "__main__":
+    veil()
     peal()
     invitation()
     canticle()

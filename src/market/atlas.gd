@@ -87,6 +87,10 @@ func _paint(game: Node, at: Vector2i) -> void:
 			dirty = true
 
 func _wash(p: Vector2i, h: float) -> Color:
+	if p.x>=49 and p.x<=71 and absi(p.y+9)<=7:
+		if p.x==60 and absi(p.y+9) in [5,6]: return Color("975437")
+		return Color("c2b5a4")
+	if p.x>=72 and p.x<92 and absi(p.y+9)<2: return Color("d7b884")
 	if p.y<1 and p.y>-26 and h<20.: return Color("799693")
 	if p.x>=112 and p.x<160 and absi(p.y+44)<=12:
 		if h>26.: return Color("63503b")
