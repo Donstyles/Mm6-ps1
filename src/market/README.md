@@ -30,7 +30,7 @@ Install matching export templates and add `--export windows linux web` to produc
 
 ## Beneath the bell
 
-Choose four callings at the lift, at the entrance to the Cinder Ring or with Rowan, whichever you reach first. Use 1–4 or Up and Down to select a hero, Left and Right to change calling, and N to rename. On controller use the D-pad and A. You can also tap the name and calling fields. Each hero can have any calling. The first living hero takes the next hit. Confirming formation locks the party for this expedition.
+Choose four callings at the lift, at the entrance to the Cinder Ring or with Rowan, whichever you reach first. Use 1–4 or Up and Down to select a hero, Left and Right to change calling, and N to rename. F cycles the four painted faces independently of the calling. On controller use the D-pad, X for the next face and A to confirm. You can also tap the name and calling fields. Each hero can have any calling. The first living hero takes the next hit. Confirming formation locks the party for this expedition.
 
 | Calling | Attack | Skill |
 |---|---|---|
@@ -43,7 +43,7 @@ Choose four callings at the lift, at the entrance to the Cinder Ring or with Row
 
 E or left click attacks with the next ready hero. Space or right click uses that hero’s skill. Scroll to change the ready hero. Press 1–4 to attack with a specific hero, or hold Shift with the number for their skill. Controller triggers fire attacks on the right and skills on the left. Bumpers change the ready hero. On touch, tap the upper half of a hero card to attack or the lower half for a skill. Aim at release. Step outside the warning ring or guard before impact.
 
-In a fight, the weapon shows which hero is ready. During an attack you see the last hero you commanded. You can start a second hero’s attack while the first is still winding up. Watch the cards for each hero’s timing.
+In a fight, the weapon shows which hero is ready. During an attack you see the last hero you commanded. You can start a second hero’s attack while the first is still winding up. Watch the cards for each hero’s timing. Portraits react to attacks and wounds. One notch marks half health, two mark a quarter or less. A fallen hero stays on the board until revived.
 
 Merren rolls toward you in the west court. The ratchet clicks as his hammer rises. At half health or below he strikes a second time in a wider circle. Keep backing away until the second toll passes.
 

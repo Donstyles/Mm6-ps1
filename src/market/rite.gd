@@ -103,6 +103,7 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","underground",underground)
 	if formed:
 		data.set_value("party","names",company.names)
+		data.set_value("party","faces",company.faces)
 		data.set_value("party","jobs",company.callings)
 		data.set_value("party","lessons",company.lessons)
 		data.set_value("party","masters",company.masters)
@@ -156,6 +157,8 @@ func restore(path: String = SAVE) -> bool:
 	restored.rebuild()
 	var chosen: bool = data.has_section("party")
 	if chosen:
+		if not restored.set_faces(data.get_value("party","faces",restored.faces)):
+			return false
 		if not restored.restore_lessons(data.get_value("party","lessons",[0,0,0,0])):
 			return false
 		if not restored.configure(data.get_value("party","names",[]),data.get_value("party","jobs",[])):

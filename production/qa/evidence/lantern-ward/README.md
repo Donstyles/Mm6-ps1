@@ -175,3 +175,17 @@ The safe Cistern crossing is the test floor. The walkthrough rehearses each weap
 ![Longshot drawn](outriderwind.jpg)
 
 These shots use a staged first slot and a reset keeper for each calling. Compare the drawn string before and after firing, the edge of the shield while guarding and the axe head in mid-swing. The forearm should stay connected throughout.
+
+## Painted portraits
+
+![Face and calling choices at formation](faces.jpg)
+
+Use F, controller X or Next face. Change calling without changing the portrait. Cancel once, then confirm a selection and reload after earning a seal. Existing formations without a portrait field use the original four faces.
+
+![Ready in the west court](facesbattle.jpg)
+
+An acting face lasts until release. A blow that costs health interrupts the expression for 0.4 seconds. At a quarter health, a battered portrait replaces the resting face. A fallen hero stays down until raised. The first shot uses the default four, the second stages four different states to check their legibility.
+
+![Down, battered, hurt and acting](states.jpg)
+
+The runtime copy of the atlas matches `design/art/reference/generated/sheets/portraits-plate-size-1080p.png`. The design directory is excluded from Godot imports. If the sheet layout changes, check the cell dimensions and spacing in `src/market/portraits.gd`.

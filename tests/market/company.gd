@@ -2,7 +2,41 @@ extends SceneTree
 
 const Company = preload("res://src/market/company.gd")
 
+const Portraits = preload("res://src/market/portraits.gd")
+
+func _portraits() -> void:
+	var p := Company.new()
+	var ui := Portraits.new()
+	assert(p.faces==Company.FACES)
+	assert(not p.set_faces(["aldith",1,"wenna","tobin"]))
+	assert(not p.set_faces(["aldith","corm","wenna","other"]))
+	assert(p.faces==Company.FACES)
+	var first := Portraits.Idle.new(0)
+	var again := Portraits.Idle.new(0)
+	var second := Portraits.Idle.new(1)
+	var blink := false
+	var glance := false
+	var independent := false
+	for frame: int in 1500:
+		for idle: Portraits.Idle in [first,again,second]: idle.tick(1./60.,Portraits.Pose.REST)
+		assert(first.pose==again.pose)
+		independent = independent or first.pose!=second.pose
+		blink = blink or first.pose==Portraits.Pose.BLINK
+		glance = glance or first.pose in Portraits.GLANCES
+	assert(blink and glance and independent)
+	assert(p.begin(0) and ui.state(p,0)==Portraits.Pose.ACTING)
+	p.strike(81)
+	assert(ui.state(p,0)==Portraits.Pose.HURT)
+	p.advance(.41)
+	assert(ui.state(p,0)==Portraits.Pose.BATTERED)
+	p.strike(27)
+	assert(ui.state(p,0)==Portraits.Pose.DOWN)
+	p.mend(32)
+	assert(ui.state(p,0)==Portraits.Pose.REST)
+	print("PASS painted faces, seeded idle variants, damage priority and revival")
+
 func _initialize() -> void:
+	_portraits()
 	var party: Company = Company.new()
 	assert(party.names==["Aldith","Corm","Wenna","Tobin"])
 	assert(party.health==[108,92,63,36])

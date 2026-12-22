@@ -158,17 +158,25 @@ func _initialize() -> void:
 	game._use()
 	_expect(game.panel==game.Mode.FORM and not game.rite.formed,"first descent opens formation")
 	game.hud.edit.text = "Not saved"
+	_trade_key(KEY_F)
+	_expect(game.draft.faces[0]=="corm" and game.draft.callings[0]=="warden","portrait choice independent of calling")
 	game._pause()
-	_expect(not game.rite.formed and game.rite.company.names[0]=="Aldith","back discards draft")
+	_expect(not game.rite.formed and game.rite.company.names[0]=="Aldith" and game.rite.company.faces[0]=="aldith","back discards draft")
 	game._use()
 	game.hud.edit.text = "Mara"
 	var button: InputEventJoypadButton = InputEventJoypadButton.new()
 	button.pressed = true
+	button.button_index = JOY_BUTTON_X
+	game._input(button)
+	_expect(game.draft.faces[0]=="corm","controller changes portrait")
 	button.button_index = JOY_BUTTON_DPAD_DOWN
 	game._input(button)
 	_expect(game.editing==1 and game.draft.names[0]=="Mara","controller changes formation slot")
 	var tap: InputEventScreenTouch = InputEventScreenTouch.new()
 	tap.pressed = true
+	tap.position = game.hud.face_rect().get_center()*game.hud.factor
+	game._input(tap)
+	_expect(game.draft.faces[1]=="wenna","touch changes portrait")
 	tap.position = game.hud.job_rect(3).get_center()*game.hud.factor
 	game._input(tap)
 	_expect(game.draft.callings[1]=="wayfarer","touch selects wayfarer")
@@ -225,7 +233,7 @@ func _initialize() -> void:
 	_expect(game.below() and game.vault.seals==1 and game.vault.keepers[0].hp==0,"restore seal at lift")
 	await _walk(Vector2(400.,0.))
 	_expect(game.vault.company.bag.worn[0]=="mantle" and game.vault.company.bag.counts.amber==2,"equipment and keeper loot persist")
-	_expect(game.vault.company.names[0]=="Mara" and game.vault.company.callings[3]=="tender","formation restored")
+	_expect(game.vault.company.names[0]=="Mara" and game.vault.company.callings[3]=="tender" and game.vault.company.faces==["corm","wenna","wenna","tobin"],"formation and chosen portraits restored")
 	await _walk(Vector2(410.,0.))
 	await _dodge_note()
 	await _walk(Vector2(416.,0.))
@@ -288,8 +296,17 @@ func _arms() -> void:
 		await physics_frame
 		_expect(arms.slot== -1 and arms.selected==party.callings[1],"stow fallen hero’s weapon")
 	party.rest()
-	game._act(0)
-	game._act(1)
+	var touch_enabled: bool = game.touch
+	game.touch = true
+	var finger := InputEventScreenTouch.new()
+	finger.pressed = true
+	finger.position = (game.hud._card(0).get_center()+Vector2(24,-9))*game.hud.factor
+	game._input(finger)
+	_expect(party.actions[0].act=="Spark","upper touch label commits an attack")
+	finger.position = (game.hud._card(1).get_center()+Vector2(24,30))*game.hud.factor
+	game._input(finger)
+	_expect(party.actions[1].act=="Sunder","lower touch label commits a skill")
+	game.touch = touch_enabled
 	_expect(arms.slot==1 and party.wind[0]>0. and party.wind[1]>0.,"overlapping attacks retain both release clocks")
 	arms.stow()
 	game.vault.company = saved
@@ -407,7 +424,12 @@ func _check_saves() -> void:
 	data.set_value("ward","underground",true)
 	data.save(path)
 	_expect(old.restore(path) and old.formed and old.company.names[0]=="Aldith","pre-formation lift save keeps original roster")
+	data.set_value("party","faces",["aldith","missing","wenna","tobin"])
 	data.set_value("party","names",["One","Two","Three","Four"])
+	data.set_value("party","jobs",["hewer","tender","hewer","warden"])
+	data.save(path)
+	_expect(not old.restore(path) and old.company.names[0]=="Aldith","unknown portrait rejected without changing party")
+	data.erase_section_key("party","faces")
 	data.set_value("party","jobs",["hewer","tender","hewer","unknown"])
 	data.save(path)
 	_expect(not old.restore(path) and old.company.names[0]=="Aldith","unknown calling rejected without changing party")

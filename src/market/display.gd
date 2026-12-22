@@ -10,6 +10,8 @@ const ICE: Color = Color("94d9d4")
 const DIM: Color = Color("bbb4a7")
 const SHADOW: Color = Color(.016,.01,.025,.78)
 const RITE = preload("res://src/market/rite.gd")
+const Portraits = preload("res://src/market/portraits.gd")
+var faces: Portraits = Portraits.new()
 var game: Node
 var width: float = 1152.
 var height: float = 648.
@@ -384,7 +386,7 @@ func _modal() -> void:
 		_ink(rect.get_center()+Vector2(0,6),choices[i]+("    ["+key+"]" if key!="" else ""),16,GOLD if focus else IVORY)
 
 func _card(slot: int) -> Rect2:
-	var span: float = minf(160.,(width-(450. if game.touch else 60.))/4.)
+	var span: float = minf(211.,(width-(450. if game.touch else 60.))/4.)
 	return Rect2(centre.x+(slot-2)*span+4,height-122,span-8,100)
 
 func hero_at(point: Vector2) -> int:
@@ -403,7 +405,7 @@ func _battle() -> void:
 	else:
 		_ink(Vector2(29,38),"The Cistern",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),("Copper   " if vault.seals&1 else "West   ·   ")+("Glass" if vault.seals&2 else "East"),16,IVORY,body,0.)
-	var top: Vector2 = Vector2(centre.x,40)
+	var top: Vector2 = Vector2(minf(centre.x,width-(498. if game.touch else 340.)),40)
 	if vault.rival>=0:
 		var foe: RefCounted = vault.keepers[vault.rival]
 		_ink(top,foe.stats.name,23,IVORY)
@@ -459,30 +461,52 @@ func _battle() -> void:
 			draw_rect(rect.grow(-6),Color(.14,.72,.44,vault.healing[i]*.55))
 			for j: int in 5:
 				_diamond(rect.position+Vector2(12+j*(rect.size.x-24.)/4.,-25.+vault.healing[i]*40.+8.*sin(j*3.)),5.,Color(ICE,vault.healing[i]))
+		var narrow: bool = rect.size.x<175.
+		var pw: float = 39. if narrow else 62.
+		var face := Rect2(rect.position+Vector2(10,36 if narrow else 12),Vector2(pw,pw*47./38.))
+		faces.draw(self,party,i,face)
+		var left: float = face.end.x+8.
+		var full: float = rect.end.x-left-10.
+		var axis: float = left+full*.5
+		var title: float = middle.x if narrow else axis
 		var label: String = str(i+1)+"  "+party.names[i]
-		var px: int = 16
-		while px>9 and body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>rect.size.x-14:
+		var px: int = 15 if narrow else 16
+		var available: float = rect.size.x-16 if narrow else full
+		while px>9 and body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>available:
 			px -= 1
-		_ink(middle-Vector2(0,24),label,px,GOLD if ready else IVORY,body)
-		var bar: Rect2 = Rect2(rect.position+Vector2(11,32),Vector2(rect.size.x-22,7))
+		_ink(Vector2(title,rect.position.y+26),label,px,GOLD if ready else IVORY,body)
+		var hp: int = party.health[i]
+		var cap: int = party.maximum[i]
+		var bar_y: float = rect.position.y+(51 if game.touch else 32)
+		var bar := Rect2(left,bar_y,full,7)
 		draw_rect(bar,Color("3c2829"))
-		var full: float = bar.size.x
-		bar.size.x *= float(party.health[i])/party.maximum[i]
-		draw_rect(bar,Color("b94b38"))
+		bar.size.x = full*hp/cap
+		draw_rect(bar,Color("cd4b39"))
 		if party.max_mana[i]>0:
 			bar.position.y += 10
 			bar.size = Vector2(full,4)
 			draw_rect(bar,Color("1a3043"))
-			bar.size.x *= float(party.mana[i])/party.max_mana[i]
+			bar.size.x = full*party.mana[i]/party.max_mana[i]
 			draw_rect(bar,Color("55bcd2"))
-		if party.health[i]<=0:
-			_ink(middle+Vector2(0,24),"Fallen",16,DIM,body)
+		# Notches remain visible without red-green discrimination.
+		var notches: int = int(hp*2<=cap)+int(hp*4<=cap)
+		for j: int in notches:
+			var p := Vector2(left+5.+11.*j,bar_y)
+			draw_colored_polygon(PackedVector2Array([p-Vector2(4,0),p+Vector2(4,0),p+Vector2(0,6)]),IVORY)
+		if party.hurt[i]>0. and hp>0:
+			draw_rect(rect.grow(-3),Color(1.,.32,.19,party.hurt[i]*2.),false,3.)
+		var action_px: int = 12 if narrow else 14
+		var longest: String = job.skill.act+"…" if job.skill.act.length()>job.attack.act.length() else job.attack.act+"…"
+		while action_px>9 and body.get_string_size(longest,HORIZONTAL_ALIGNMENT_LEFT,-1,action_px).x>full+6:
+			action_px -= 1
+		if hp<=0:
+			_ink(Vector2(axis,middle.y+24),"Fallen",action_px,DIM,body)
 		elif party.delay[i]>0.:
 			var status: String = party.actions[i].act+"…" if party.wind[i]>0. else "%.1f" % party.delay[i]
-			_ink(middle+Vector2(0,24),status,16,ICE,body)
+			_ink(Vector2(axis,middle.y+24),status,action_px,ICE,body)
 		else:
-			_ink(middle+Vector2(0,15),job.attack.act,14,IVORY,body)
-			_ink(middle+Vector2(0,34),job.skill.act,14,ICE if party.mana[i]+party.bag.bonus(i,"focus")>=job.skill.cost else DIM,body)
+			_ink(Vector2(axis,middle.y+(-5 if game.touch else 15)),job.attack.act,action_px,IVORY,body)
+			_ink(Vector2(axis,middle.y+34),job.skill.act,action_px,ICE if party.mana[i]+party.bag.bonus(i,"focus")>=job.skill.cost else DIM,body)
 	if game.touch:
 		_touch_controls()
 	if game.hit>0.:
@@ -493,6 +517,9 @@ func member_rect(i: int) -> Rect2:
 
 func job_rect(i: int) -> Rect2:
 	return Rect2(centre+Vector2(-94+166*(i%3),-98+92*floori(i/3.)),Vector2(154,81))
+
+func face_rect() -> Rect2:
+	return Rect2(centre+Vector2(-94,221),Vector2(188,50))
 
 func confirm_rect() -> Rect2:
 	return Rect2(centre+Vector2(122,221),Vector2(272,50))
@@ -553,7 +580,7 @@ func _formation() -> void:
 		var color: Color = Color(party.catalogue[job].color)
 		draw_rect(r,Color(color,.32) if game.editing==i else Color("1b1b25"))
 		draw_rect(r,GOLD if game.editing==i else EDGE,false,1.)
-		_crest(r.position+Vector2(35,40),job,color)
+		faces.draw(self,party,i,Rect2(r.position+Vector2(7,6),Vector2(55,68)),true)
 		var label: String = str(i+1)+"   "+party.names[i]
 		var px: int = 18
 		while px>10 and body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>176:
@@ -578,10 +605,13 @@ func _formation() -> void:
 	_ink(centre+Vector2(-92,135),entry.role,16,IVORY,body,0.)
 	var cost: String = "   (%d mana)" % entry.skill.cost if entry.skill.cost>0 else ""
 	_ink(centre+Vector2(-92,164),"Attack   "+entry.attack.act+"       Skill   "+entry.skill.act+cost,16,ICE,body,0.)
-	_ink(centre+Vector2(-92,194),"The front hero takes damage first. Callings lock on descent.",15,DIM,body,0.)
+	_ink(centre+Vector2(-92,194),"The first living hero takes the blow. Confirm to lock choices.",15,DIM,body,0.)
 	_panel(back_rect())
 	_panel(confirm_rect())
+	_panel(face_rect())
+	var face_key: String = "" if game.touch else ("   [X]" if game.pad else "   [F]")
+	_ink(face_rect().get_center()+Vector2(0,6),"Next face"+face_key,16,IVORY)
 	var confirm: String = "" if game.touch else ("   [A]" if game.pad else "   [Enter]")
 	var cancel: String = "" if game.touch else ("   [B]" if game.pad else "   [Esc]")
-	_ink(back_rect().get_center()+Vector2(0,6),"Back to town"+cancel,16,DIM)
+	_ink(back_rect().get_center()+Vector2(0,6),"Back"+cancel,16,DIM)
 	_ink(confirm_rect().get_center()+Vector2(0,7),("Enter" if game.field_draft else "Descend")+confirm,19,GOLD)

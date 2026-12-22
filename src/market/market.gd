@@ -523,6 +523,7 @@ func _formation_input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4: _select_hero(key-KEY_1)
 			KEY_ENTER, KEY_E: _use()
 			KEY_ESCAPE: _pause()
+			KEY_F: _next_face()
 			KEY_N:
 				hud.edit.grab_focus()
 				hud.edit.select_all()
@@ -534,6 +535,7 @@ func _formation_input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_DOWN: _select_hero(editing+1)
 			JOY_BUTTON_DPAD_LEFT: _pick_job(current_job-1)
 			JOY_BUTTON_DPAD_RIGHT: _pick_job(current_job+1)
+			JOY_BUTTON_X: _next_face()
 			JOY_BUTTON_A: _use()
 			JOY_BUTTON_B: _pause()
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
@@ -550,10 +552,17 @@ func _formation_input(event: InputEvent) -> void:
 			if hud.job_rect(i).has_point(point):
 				_pick_job(i)
 				return
-		if hud.confirm_rect().has_point(point):
+		if hud.face_rect().has_point(point):
+			_next_face()
+		elif hud.confirm_rect().has_point(point):
 			_use()
 		elif hud.back_rect().has_point(point):
 			_pause()
+
+func _next_face() -> void:
+	draft.next_face(editing)
+	_sound("step",-19.)
+	hud.queue_redraw()
 
 func _panel_click(point: Vector2) -> void:
 	if panel==Mode.TITLE or hud.choice(0).has_point(point):
@@ -889,6 +898,7 @@ func _physics_process(delta: float) -> void:
 		if below():
 			vault.tick(self,delta)
 			arms.tick(self,delta)
+			hud.faces.tick(self,delta)
 			lantern.holder.visible = false
 			race.volume_db = -80.
 			bells.volume_db = -80.
@@ -903,6 +913,7 @@ func _physics_process(delta: float) -> void:
 		elif hunt.entered:
 			hunt.leave(self)
 		arms.tick(self,delta)
+		hud.faces.tick(self,delta)
 		choir.tick(self,delta)
 		mill.tick(delta)
 		bells.volume_db = lerpf(-80.,-32. if hunt.rival>=0 else -14.,1.-smoothstep(4.,27.,player.position.z))

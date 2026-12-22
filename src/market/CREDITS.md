@@ -4,6 +4,8 @@ Built with [Godot Engine](https://godotengine.org/license/). Copyright © Godot 
 
 Cinzel by Natanael Gama and the Cinzel Project Authors, distributed under the SIL Open Font License in OFL.txt.
 
+The four party portraits and their painted expressions come from the project’s own art reference sheet in `design/art/reference/generated/sheets/portraits-plate-size-1080p.png`.
+
 World textures reused from the project's look-test room are derived from CC0 materials. See `prototypes/look-test-room/textures/SOURCES.md` in the repository for the source and processing notes. Poly Haven materials used here include old_stone_wall, medieval_blocks_03, grassy_cobblestone, mossy_rock, leafy_grass, forest_ground_04, bark_brown_02 and old_planks_02. The foliage uses ambientCG LeafSet014, LeafSet016, LeafSet017 and Foliage001. The roof and cloth tiles use the project's original artwork. The sound effects and ambient score were synthesized for this chapter.
 
 ## Godot Engine license

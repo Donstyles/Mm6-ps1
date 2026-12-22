@@ -7,6 +7,9 @@ var chorus: bool = false
 var bag: Goods = Goods.new()
 const SIZE: int = 4
 const MAX_NAME: int = 12
+const FACES: Array[String] = ["aldith","corm","wenna","tobin"]
+var faces: Array[String] = []
+var hurt: Array[float] = [0.,0.,0.,0.]
 var names: Array[String] = []
 var callings: Array[String] = []
 var maximum: Array[int] = []
@@ -31,9 +34,20 @@ func _init() -> void:
 		entry.hp = int(job.base_health+job.health_per_grit*job.spread.grit)
 		entry.mp = int(job.base_mana+job.mana_per_point*job.spread.get(job.casting,0))
 	for row: Dictionary in roster.rows:
+		faces.append(row.portrait_set)
 		names.append(row.name_text)
 		callings.append(row.calling)
 	rebuild()
+
+func set_faces(ids: Variant) -> bool:
+	if not ids is Array or ids.size()!=SIZE: return false
+	for id: Variant in ids:
+		if not id is String or not id in FACES: return false
+	faces.assign(ids.duplicate())
+	return true
+
+func next_face(i: int) -> void:
+	faces[i] = FACES[(FACES.find(faces[i])+1)%FACES.size()]
 
 ## Validate a complete formation before changing any member.
 func configure(labels: Variant, jobs: Variant) -> bool:
@@ -64,6 +78,7 @@ func rebuild() -> void:
 ## Rest at the lift restores the entire party, including fallen companions.
 func rest() -> void:
 	health.assign(maximum)
+	hurt.fill(0.)
 	mana.assign(max_mana)
 	wind.fill(0.)
 	delay.fill(0.)
@@ -111,6 +126,7 @@ func advance(delta: float) -> Array[int]:
 	var released: Array[int] = []
 	guard = maxf(0.,guard-delta)
 	for i: int in 4:
+		hurt[i] = maxf(0.,hurt[i]-delta)
 		delay[i] = maxf(0.,delay[i]-delta)
 		if wind[i]<=0.:
 			continue
@@ -125,7 +141,9 @@ func strike(damage: int) -> void:
 		return
 	for i: int in 4:
 		if health[i]>0:
+			var before: int = health[i]
 			health[i] = maxi(0,health[i]-maxi(0,damage-bag.bonus(i,"armor")-(armor_bonus(i) if lessons[i]==2 else 0)))
+			if health[i]<before: hurt[i] = .4
 			if health[i]==0:
 				wind[i] = 0.
 			return
@@ -136,6 +154,7 @@ func mend(amount: int) -> int:
 	var lost: int = 0
 	for i: int in 4:
 		if health[i]==0:
+			hurt[i] = 0.
 			delay[i] = 1.5
 			target = i
 			lost = maximum[i]
