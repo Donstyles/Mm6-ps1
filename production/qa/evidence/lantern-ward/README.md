@@ -2,6 +2,10 @@
 
 Use Godot 4.7.2 on Linux and run `python3 tools/market/build.py --test --play`. The chapter has its own save in the Folded Kingdom user directory. The test runner isolates saves through a temporary data directory.
 
+![Campaign title with the moon over the temple](campaign-title.jpg)
+
+Add `--campaign` to test the project title. Check New game with an empty slot, Load after lighting a fire and both choices on the restart prompt. A save with an unknown version must disable Load and survive cancelling a restart.
+
 ![Formation before descent](form.jpg)
 
 ## Routes to check

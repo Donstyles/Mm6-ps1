@@ -124,6 +124,7 @@ def main():
     parser.add_argument("--bake", action="store_true", help="Force a fresh hill town bake")
     parser.add_argument("--test", action="store_true", help="Walk the chapter using throwaway saves")
     parser.add_argument("--export", nargs="+", choices=PLATFORMS)
+    parser.add_argument("--campaign", action="store_true", help="Prepare and use the main project title for --test or --play")
     parser.add_argument("--play", action="store_true", help="Run the chapter after building")
     parser.add_argument("--out", type=Path, default=ROOT.parent / "lantern-builds")
     args = parser.parse_args()
@@ -131,7 +132,13 @@ def main():
     if args.bake or not (ROOT / "assets/baked/hill_town/manifest.res").exists():
         godot(ROOT, "--fixed-fps", "60", "-s", "tools/bake_place.gd", "--", "--place", "hill_town")
     godot(ROOT, "-s", "tools/market/prepare.gd")
+    if args.campaign and not (ROOT / "assets/baked/gate_court/manifest.res").exists():
+        godot(ROOT, "--fixed-fps", "60", "-s", "tools/bake_place.gd", "--", "--place", "gate_court")
     if args.test:
+        if args.campaign:
+            with tempfile.TemporaryDirectory() as tmp:
+                godot(ROOT, "--fixed-fps", "60", "-s", "tests/market/launch.gd",
+                      env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
         godot(ROOT, "-s", "tests/market/company.gd")
         godot(ROOT, "-s", "tests/market/goods.gd")
         walk()
@@ -140,7 +147,7 @@ def main():
         if args.test and "web" in args.export:
             walk(args.out.resolve() / "web/index.pck")
     if args.play:
-        subprocess.run([GODOT, "--path", str(ROOT), SCENE], check=True)
+        subprocess.run([GODOT, "--path", str(ROOT)] + ([] if args.campaign else [SCENE]), check=True)
 
 
 if __name__ == "__main__":

@@ -1,14 +1,13 @@
 ## The title screen (title-screen stories 002 and 003; ADR-0011 Decision 6): a sheet bound to the
 ## Title mode, with the game's name and three entries, "new game", "load" and "quit", in that order.
-## "New game" and "load" have nothing behind them yet, so they are Unavailable with a reason key and
-## keep their place and focus (Interface foundation rule 8). "Quit" ends the game through the
+## "New game" and "load" start unavailable until the host supplies a chapter and save status.
+## They keep their place and focus (Interface foundation rule 8). "Quit" ends the game through the
 ## `GameQuit` its owner hands it (story 005; ADR-0004 amendment 2026-12-13 (A)). When it opens it
 ## reads rule 18's message, `top().message_key`, once from the owner's `ModeRequests` and, when set,
 ## posts it as one kit notice with one "OK" (story 006; ADR-0004 amendment 2026-12-13 (B)). Its
 ## owner, `TitleOwner`, instantiates it once, calls `setup(parts, quit, modes, notices)` before
 ## `add_child` and lends it
-## to the kit. The look is the kit's
-## stand-in look (story 004 brings the art bible's). A screen emits no signal and connects nothing.
+## to the kit. A campaign host supplies a chapter callback to enable the illustrated title.
 ##
 ## Example:
 ## [codeblock]
@@ -33,6 +32,7 @@ const UNAVAILABLE: Dictionary[StringName, StringName] = {
 const QUIT_ENTRY: StringName = &"quit"
 const _TABLE_PATH: NodePath = ^"Table"
 
+var _chapter: Callable
 var _quit: GameQuit = null
 var _modes: ModeRequests = null
 var _notices: Notices = null
@@ -68,6 +68,25 @@ func setup(parts: KitParts, quit: GameQuit, modes: ModeRequests = null,
 			piece.set_unavailable(true, UNAVAILABLE[entry])
 
 
+## Called by the host before the first title frame.
+func offer_chapter(open: Callable, can_load: bool) -> void:
+	if not open.is_valid():
+		return
+	_chapter = open
+	var sheet: KitPlate = get_node("Sheet")
+	sheet.place_u = Rect2(0, 0, 320, 360)
+	sheet.self_modulate = Color.TRANSPARENT
+	get_node("Sheet/Name").self_modulate = Color.TRANSPARENT
+	get_node("Sheet/ReasonLine").self_modulate = Color.TRANSPARENT
+	get_node(_TABLE_PATH).decorated = true
+	for i: int in ENTRIES.size():
+		var choice: KitChoice = Screens.find_piece(self, ENTRIES[i]) as KitChoice
+		choice.place_u = Rect2(56, 187 + 41 * i, 200, 33)
+		choice.set(&"decorated", true)
+	Screens.find_piece(self, &"new_game").set_unavailable(false)
+	Screens.find_piece(self, &"load").set_unavailable(not can_load, &"" if can_load else UNAVAILABLE[&"load"])
+
+
 ## The reason key of `entry` while it is Unavailable, else `&""`.
 func reason_key_of(entry: StringName) -> StringName:
 	var piece: KitPiece = Screens.find_piece(self, entry)
@@ -80,6 +99,7 @@ func reason_key_of(entry: StringName) -> StringName:
 func text_keys() -> Array[StringName]:
 	var keys: Array[StringName] = []
 	_keys_below(self, keys)
+	keys.append(&"title.chapter")
 	for entry: StringName in UNAVAILABLE:
 		if not keys.has(UNAVAILABLE[entry]):
 			keys.append(UNAVAILABLE[entry])
@@ -114,6 +134,9 @@ func _act(action: StringName, piece: KitPiece, _event: ActionEvent) -> bool:
 	if action != &"confirm" or piece == null:
 		return false
 	if piece.is_unavailable():
+		return true
+	if piece.piece_id in UNAVAILABLE and _chapter.is_valid():
+		_chapter.call(piece.piece_id)
 		return true
 	if piece.piece_id == QUIT_ENTRY and _quit != null:
 		_quit.quit_game()

@@ -124,6 +124,39 @@ func _boot() -> void:
 	stages.stage_12(_services, close_if_asked)
 	add_child(_services.frame_loop)
 	stages.stage_13(_services)
+	_offer_ward()
+
+
+## Only the running main scene may replace itself. Embedded App instances leave
+## navigation to their host, and a source checkout can still boot without a town bake.
+func _offer_ward() -> void:
+	if get_tree().current_scene != self or _services.title_owner == null:
+		return
+	if not ResourceLoader.exists("res://assets/baked/night_market.scn"):
+		return
+	var handle: ScreenHandle = _services.title_owner.handle()
+	if handle == null:
+		return
+	var screen: TitleScreen = handle.root() as TitleScreen
+	if screen != null:
+		screen.offer_chapter(_request_ward, WardEntry.has_watch())
+
+
+func _request_ward(entry: StringName) -> void:
+	# Leave the kit's input step before tearing down the frame loop and shared services.
+	_enter_ward.call_deferred(entry)
+
+
+func _enter_ward(entry: StringName) -> void:
+	if _torn_down or _exit_wished or get_tree().current_scene != self:
+		return
+	var chapter: WardEntry = WardEntry.new()
+	chapter.name = "LanternWard"
+	chapter.request = entry
+	var tree: SceneTree = get_tree()
+	teardown_modules()
+	tree.auto_accept_quit = true
+	tree.change_scene_to_node(chapter)
 
 
 ## The adapter Settings asks for the player's bindings (stage 6).

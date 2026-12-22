@@ -22,7 +22,9 @@ The blue compass stone points toward the nearest unfinished objective. Watchfire
 
 ## Build from the repository
 
-Use Godot 4.7.2 on Linux. Run `python3 tools/market/build.py --test` from the root to import the assets, bake hill town if absent, assemble the portable scene and walk the entire quest with a temporary save. Use `--bake` to refresh a stale town. Add `--play` to launch directly. Open `src/market/market.tscn` or run `godot --path . src/market/market.tscn`. The campaign boot scene stays unchanged.
+Use Godot 4.7.2 on Linux. Run `python3 tools/market/build.py --test` from the root to import the assets, bake hill town if absent, assemble the portable scene and walk the entire quest with a temporary save. Use `--bake` to refresh a stale town. Add `--play` to launch directly. Open `src/market/market.tscn` or run `godot --path . src/market/market.tscn`.
+
+Run `python3 tools/market/build.py --campaign --test --play` to prepare the gate court as well, test the project title and start at The Folded Kingdom. New game asks before replacing an existing watch. Choose Keep my progress to resume it. If the file is unreadable, Load stays unavailable and cancelling a restart returns to the title. The project stores its watch separately from the portable releases. Those releases open directly on Lantern Ward.
 
 Install matching export templates and add `--export windows linux web` to produce the archives. The output folder defaults to `../lantern-builds`. The shipped sounds are ready to use. Regenerate them with `python3 tools/market/sound.py` using NumPy and FFmpeg.
 
