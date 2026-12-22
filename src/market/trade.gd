@@ -72,7 +72,7 @@ func _choose(game: Node, action: int) -> void:
 				if not success:
 					note = "No spare to equip."
 			elif item.type=="loot":
-				note = "Sell this to Sable."
+				note = "Sell it or take it to Tarn’s forge."
 			elif bag.free_count(id)==0:
 				note = "None left."
 			elif not game.fighting():
@@ -193,19 +193,19 @@ func draw(h: Control, game: Node) -> void:
 		if row==i:
 			h.draw_rect(r,h.GOLD,false,1.)
 		_icon(h,r.position+Vector2(27,25),id,Color(item.color),1.)
-		h._ink(r.position+Vector2(55,32),item.title,17,h.IVORY,h.body,0.)
+		h._ink(r.position+Vector2(55,32),bag.title(id),17,h.IVORY,h.body,0.)
 		h._ink(r.end-Vector2(18,19),str(bag.counts[id]),18,h.GOLD,h.body,1.)
 	var key: String = bag.order[row]
 	var chosen: Dictionary = bag.items[key]
 	_icon(h,c+Vector2(21,-128),key,Color(chosen.color),2.42)
-	h._ink(c+Vector2(82,-136),chosen.title,22,h.GOLD,h.FACE,0.)
+	h._ink(c+Vector2(82,-136),bag.title(key),22,h.GOLD,h.FACE,0.)
 	var desc: String = "%d spare     ·     %d equipped" % [bag.free_count(key),bag.worn.count(key)]
 	if chosen.type=="loot":
 		desc = "Trade good"
 	elif not bag.gear(key):
 		desc = "Single use"
 	h._ink(c+Vector2(82,-106),desc,16,h.DIM,h.body,0.)
-	h._ink(c+Vector2(-20,-53),chosen.hint,17,h.IVORY,h.body,0.)
+	h._ink(c+Vector2(-20,-53),bag.hint(key),17,h.IVORY,h.body,0.)
 	h._ink(c+Vector2(-20,-11),"Party    ·    One accessory per hero",16,h.ICE,h.body,0.)
 	if game.rite.formed:
 		for i: int in 4:
@@ -214,7 +214,7 @@ func draw(h: Control, game: Node) -> void:
 			if i==hero:
 				h.draw_rect(r,h.ICE,false,1.)
 			h._ink(r.position+Vector2(11,26),party.names[i],15,h.IVORY,h.body,0.)
-			var equipped: String = bag.items[bag.worn[i]].title if bag.worn[i]!="" else "Empty"
+			var equipped: String = bag.title(bag.worn[i]) if bag.worn[i]!="" else "Empty"
 			if chosen.type=="mana":
 				equipped = "%d / %d mana" % [party.mana[i],party.max_mana[i]]
 			elif chosen.type=="health":

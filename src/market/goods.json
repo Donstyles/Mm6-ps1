@@ -5,7 +5,12 @@
     "brooch":{"title":"Sapphire pin","type":"focus","power":2,"buy":18,"sell":10,"color":"3d8eaf","hint":"Spells cost 2 less mana."},
     "tea":{"title":"Thorn tea","type":"health","power":40,"buy":6,"sell":3,"color":"c04444","hint":"Restores 40 health to a living hero."},
     "ink":{"title":"Moon cordial","type":"mana","power":24,"buy":7,"sell":4,"color":"5792dc","hint":"Restores 24 mana to a living hero."},
-    "amber":{"title":"Temple amber","type":"loot","power":0,"buy":0,"sell":16,"color":"f0a534","hint":"Sable buys amber to dye her cloth."}
+    "amber":{"title":"Temple amber","type":"loot","power":0,"buy":0,"sell":16,"color":"f0a534","hint":"Sell to Sable or use at Tarn’s forge."}
+  },
+  "patterns":{
+    "mantle":{"name":"Stoneleaf scales","source":"stoneleaf","hint":"Bring back the Stoneleaf from the quarry south of the bell lift.","power":9,"effect":"Absorbs 9 damage from each blow."},
+    "glove":{"name":"Mill chain","source":"mill","hint":"Open the north gate with the winch at Rillbank.","power":9,"effect":"Adds 9 damage to attacks and spells."},
+    "brooch":{"name":"Choir wire","source":"chorus","hint":"Earn the crown in the Drowned Choir, east of Amber Glen.","power":4,"effect":"Spells cost 4 less mana."}
   },
   "rewards":{
     "ford":{"coins":0},"shell":{"coins":0},

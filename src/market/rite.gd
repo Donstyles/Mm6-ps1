@@ -246,6 +246,8 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 		for i: int in Goods.KEEPERS.size():
 			if marks & (1<<i):
 				restored.bag.grant(Goods.KEEPERS[i])
+	for id: String in restored.bag.forged:
+		if not restored.bag.discovered(id,crown): return false
 	if (north==2)!=("mill" in restored.bag.claimed):
 		return false
 	var rowan: Variant = data.get_value("ward","rowan",false)

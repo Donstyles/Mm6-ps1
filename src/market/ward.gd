@@ -2,6 +2,8 @@
 extends "res://src/market/craft.gd"
 
 const Clothier = preload("res://src/market/clothier.gd")
+const Smith = preload("res://src/market/smith.gd")
+var smith: Smith
 var sable: Clothier
 const NIGHT: Shader = preload("res://src/market/night.gdshader")
 const FIRE: Shader = preload("res://src/market/fire.gdshader")
@@ -205,6 +207,9 @@ func _market() -> void:
 		place(square*Vector3(spot.x,0,spot.y),ANGLE-signf(spot.x)*PI*.5)
 		var first: bool = spot.x<0 and spot.y>0
 		_stall(first,spot.y>0.)
+		if spot.x>0:
+			smith = Smith.new(scene,frame,_material)
+			_light(frame*Vector3(-.92,1.71,.42),4.8)
 		if first:
 			merchant = frame*Vector3(0,1.62,-.49)
 			sable = Clothier.new(scene,frame.translated_local(Vector3(0,0,-.49)),_material)
@@ -224,6 +229,7 @@ func _stall(first: bool, downhill: bool) -> void:
 	beam(Vector3(-1.75,2.94,-1.07),Vector3(1.75,2.94,-1.07),.12)
 	# Shelves, a boarded counter front, brass nail heads, scallops and tie ropes.
 	for y: float in [.76,1.33,1.89]:
+		if downhill and not first and y>.8: continue
 		box(Vector3(0,y,-1.065),Vector3(3.2,.09,.39),"timber")
 		for i: int in 9:
 			_pot(Vector3(-1.27+i*.32,y+.045,-1.06),rng.randf_range(.65,1.3))
@@ -244,8 +250,10 @@ func _stall(first: bool, downhill: bool) -> void:
 		beam(pos+Vector3.UP*.22,pos+Vector3.UP*.53,.018,"flat",IRON)
 		_lamp(pos,side>0 or first)
 	for i: int in 5:
+		if downhill and not first: continue
 		_pot(Vector3(-.25+i*.12,1.16,.46),.42)
 	for side: int in [-1,1]:
+		if downhill and not first: continue
 		_pot(Vector3(1.24*side,1.16,.47),1.25)
 	_barrel(Vector3(-1.96 if downhill else 1.96,0,.02))
 	_barrel(Vector3(1.08,0,-.49))

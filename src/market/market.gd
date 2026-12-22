@@ -13,7 +13,10 @@ const SIGN: int = 10
 const GATE: int = 11
 const ROWAN: int = 13
 const BOWER: int = 14
-const CHOIR: int = 15
+const SMITH := 15
+const CHOIR: int = 16
+const Forge = preload("res://src/market/forge.gd")
+var forge := Forge.new()
 const Choir = preload("res://src/market/hymn.gd")
 var choir: Choir
 var school: RefCounted = preload("res://src/market/school.gd").new()
@@ -48,7 +51,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME, SETTINGS, COMPANY }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME, SETTINGS, COMPANY, FORGE }
 var atlas: RefCounted = preload("res://src/market/atlas.gd").new()
 var journal: RefCounted = preload("res://src/market/journal.gd").new()
 
@@ -418,6 +421,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if panel==Mode.SCHOOL:
 		school.handle(self,event)
+		return
+	if panel==Mode.FORGE:
+		forge.handle(self,event)
 		return
 	if panel==Mode.COMPANY:
 		companions.handle(self,event)
@@ -789,6 +795,8 @@ func _use() -> void:
 	current = _target()
 	if current>=CHOIR:
 		choir.use(self,current-CHOIR)
+	elif current==SMITH:
+		forge.open(self)
 	elif current==BOWER:
 		if rite.bower:
 			glen.bower.start(self)
@@ -867,15 +875,18 @@ func _target() -> int:
 	points.append_array(mill.goals)
 	points.append(glen.focus)
 	points.append(glen.teacher)
+	points.append(glen.bower.handle)
+	points.append(ward.smith.target)
 	if glen.bower.nearby(self):
 		return BOWER
 	var best: float = .46
 	var result: int = TARGET_NONE
 	for i: int in points.size():
+		if i==BOWER: continue
 		if (i==WELL and not ward.jewel.visible) or (i>=CHEST and i<SLUICE and ward.chests[i-CHEST].opened) or (i==GATE and rite.mill==2):
 			continue
 		var ray: Vector3 = points[i]-eye.global_position
-		if ray.length()>(3.15 if i==MERCHANT else 2.45):
+		if ray.length()>(3.15 if i in [MERCHANT,SMITH] else 2.45):
 			continue
 		var score: float = ray.normalized().dot(-eye.global_basis.z)
 		if score>best:
@@ -1050,6 +1061,7 @@ func _physics_process(delta: float) -> void:
 		day = move_toward(day,1.,delta*.18)
 	lantern.swing(rite.entrusted and not rite.dawn and not touch and not fighting(),time,bob,cooldown)
 	ward.sable.follow(eye.global_position,time)
+	ward.smith.work(self,time)
 	garlands.tick(time)
 	var ghost: Vector3 = shade.puppet.position
 	var radiance: float = 0. if rite.lit(2) else 4.+2.*shade.winding

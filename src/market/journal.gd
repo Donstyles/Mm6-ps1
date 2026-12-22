@@ -77,6 +77,11 @@ func collect(r: RefCounted) -> void:
 	if r.welcomed:
 		var note := "Each cord carries two little bells. One has a voice we know." if r.reconciled() else "A little bell for each year Iven stood watch, she said."
 		add("Homecoming","bell","Sable made flags of her best cloth. "+note+" Four places were set at her table. She told us to come back whenever the road wore us down.","Rest at Sable’s counter")
+	if not r.company.bag.forged.is_empty():
+		var known := PackedStringArray()
+		for id: String in r.company.bag.forged:
+			known.append(r.company.bag.patterns[id].name)
+		add("Tarn’s forge","wheel","Tarn hung our patterns by his anvil. He’ll mark every new piece we bring home.\n\n"+", ".join(known)+".","Look for a + beside worked pieces")
 	page = 0
 	for i: int in entries.size():
 		if entries[i].title==last: page = i
@@ -86,7 +91,8 @@ func open(game: Node) -> void:
 	game._show(game.Mode.BOOK)
 
 func row(c: Vector2, i: int) -> Rect2:
-	return Rect2(c+Vector2(-365,-191+22*i),Vector2(314,22))
+	var step := minf(26.,394./maxi(1,entries.size()))
+	return Rect2(c+Vector2(-365,-191+step*i),Vector2(314,step))
 
 func close_at(c: Vector2) -> Rect2:
 	return Rect2(c+Vector2(108,192),Vector2(198,46))

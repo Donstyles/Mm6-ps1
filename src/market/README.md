@@ -122,6 +122,18 @@ Open the satchel with **I**, **Tab**, controller **Y**, or the Bag button on tou
 
 Each hero can wear one accessory after the party forms. A mantle absorbs damage, a bracer improves damage dealt, and a sapphire pin reduces spell costs. In the Cistern, Silk Weir and Cinder Ring, tea restores health and cordial restores mana. Neither works on fallen heroes. The satchel pauses combat while open.
 
+## Tarn’s forge
+
+Find Tarn under the green awning opposite Sable. Bring at least one piece of the gear, even if a hero is wearing it. The price is one temple amber or sixteen coins per pattern. You pay once and all copies gain a **+**, including pieces you buy later.
+
+| Pattern | Where to learn it | Effect |
+|---|---|---|
+| Stoneleaf scales | Collect the Stoneleaf in the quarry | Mantle absorbs 9 damage, up from 6 |
+| Mill chain | Raise the north gate at Rillbank | Bracer adds 9 damage, up from 5 |
+| Choir wire | Take the crown in the Drowned Choir | Sapphire pin saves 4 mana per spell, up from 2 |
+
+Choose a pattern with Up or Down. Offer amber with Space or controller A, or pay coins with F or controller X. Confirm with E or controller A. Esc or B cancels a quote, then leaves the stall. On touch, tap a pattern, choose payment and tap Confirm. The journal keeps a list of Tarn’s work.
+
 ## Rillbank and the north gate
 
 Follow the uphill street beyond the bell. You can make this detour in darkness or after dawn. At the signpost, take the timber walk on your left. Pull the blue lever on the wall to send water down the flume. Descend to the valley and turn right at the foot of the ramp. Work the second lever beside the wheel to raise the north gate and collect a sapphire pin and fourteen coins.

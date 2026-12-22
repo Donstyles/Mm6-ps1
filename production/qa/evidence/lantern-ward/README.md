@@ -272,3 +272,13 @@ Inspect the same hero before and after equipping an accessory, learning a style 
 1. Select the second hero and move them forward at the lift. Reload and verify their name, face, calling, item and training moved together.
 2. Enter a court. Inspect a wounded hero and try to change the order. The fight must stay still and the formation must be unchanged.
 3. On touch, select a hero through the satchel and go back. The satchel must highlight that same hero. Check controller bumpers as well as keyboard Q and E for adjacent moves.
+
+## Tarn’s forge
+
+![Tarn at his stall](smith.jpg)
+
+![The amber quote before committing to an upgrade](forge.jpg)
+
+1. Walk east from Sable’s stall and talk to Tarn. An undiscovered pattern should give directions and leave the purse alone.
+2. Collect the Stoneleaf and equip a mantle. Offer coins and cancel. Offer amber and confirm. Check the satchel, journal and Company screen, then reload. The mantle and Stoneleaf together grant eleven armor before training.
+3. Sell the last bracer after working Mill chain and buy it back. Check its damage bonus is still nine. Check that the sapphire pin discount with Choir wire never lowers the mana cost below zero.

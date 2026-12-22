@@ -5,6 +5,8 @@ const CAPACITY: int = 16
 const FIRES: Array[String] = ["cross","stairs","graves"]
 const KEEPERS: Array[String] = ["west","east"]
 const CHESTS: Array[String] = ["loom","font"]
+var patterns: Dictionary
+var forged: Array[String] = []
 var items: Dictionary
 var rewards: Dictionary
 var order: Array[String] = []
@@ -16,6 +18,7 @@ var claimed: Array[String] = []
 func _init() -> void:
 	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/goods.json"))
 	items = table.items
+	patterns = table.patterns
 	rewards = table.rewards
 	order.assign(items.keys())
 	for id: String in order:
@@ -75,8 +78,34 @@ func wear(id: String, slot: int) -> bool:
 func bonus(slot: int, kind: String) -> int:
 	var id: String = worn[slot]
 	if id!="" and items[id].type==kind:
-		return int(items[id].power)
+		return power(id)
 	return 0
+
+func power(id: String) -> int:
+	return int(patterns[id].power) if id in forged else int(items[id].power)
+
+func hint(id: String) -> String:
+	return patterns[id].effect if id in forged else items[id].hint
+
+func title(id: String) -> String:
+	return items[id].title+("  +" if id in forged else "")
+
+func discovered(id: String, chorus: bool) -> bool:
+	if not patterns.has(id): return false
+	var source: String = patterns[id].source
+	return chorus if source=="chorus" else source in claimed
+
+func forge(id: String, chorus: bool, pay_coins: bool) -> bool:
+	if not discovered(id,chorus) or id in forged or counts[id]<1: return false
+	if pay_coins:
+		var price: int = int(items.amber.sell)
+		if coins<price: return false
+		coins -= price
+	else:
+		if counts.amber<1: return false
+		counts.amber -= 1
+	forged.append(id)
+	return true
 
 func drink(id: String, party: RefCounted, slot: int) -> bool:
 	if slot<0 or slot>=worn.size() or free_count(id)<=0 or party.health[slot]<=0:
@@ -96,12 +125,17 @@ func write(file: ConfigFile) -> void:
 	file.set_value("goods","counts",counts)
 	file.set_value("goods","worn",worn)
 	file.set_value("goods","claimed",claimed)
+	file.set_value("goods","forged",forged)
 
 func read(file: ConfigFile) -> bool:
 	var balance: Variant = file.get_value("goods","coins",-1)
 	var stock: Variant = file.get_value("goods","counts",{})
 	var gear_ids: Variant = file.get_value("goods","worn",[])
 	var flags: Variant = file.get_value("goods","claimed",[])
+	var work: Variant = file.get_value("goods","forged",[])
+	if not work is Array or work.size()>patterns.size(): return false
+	for id: Variant in work:
+		if not id is String or not patterns.has(id) or work.count(id)!=1: return false
 	if not (balance is int and stock is Dictionary and gear_ids is Array and flags is Array):
 		return false
 	if balance<0 or balance>1000000 or gear_ids.size()!=4 or flags.size()>rewards.size():
@@ -125,4 +159,5 @@ func read(file: ConfigFile) -> bool:
 		counts[id] = stock.get(id,0)
 	worn.assign(gear_ids)
 	claimed.assign(flags)
+	forged.assign(work)
 	return true

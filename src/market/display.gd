@@ -142,6 +142,9 @@ func _draw() -> void:
 	if game.panel==game.Mode.SCHOOL:
 		game.school.draw(self,game)
 		return
+	if game.panel==game.Mode.FORGE:
+		game.forge.draw(self,game)
+		return
 	if game.panel==game.Mode.COMPANY:
 		game.companions.draw(self,game)
 		return
@@ -262,6 +265,8 @@ func _aim() -> void:
 	var target: int = game.current
 	if target>=game.CHOIR:
 		action = game.choir.action(target-game.CHOIR,game.rite)
+	elif target==game.SMITH:
+		action = "Visit Tarn’s forge"
 	elif target==game.BOWER:
 		action = "Ride to the Cistern" if game.rite.bower else "Inspect lift"
 	elif target==game.ROWAN:

@@ -152,7 +152,7 @@ func draw(h: Control, game: Node) -> void:
 	var stats := "Health  %d / %d      Mana  %d / %d      Armor  %d" % [party.health[slot],party.maximum[slot],party.mana[slot],party.max_mana[slot],party.defense(slot)]
 	h._ink(c+Vector2(-91,-112),stats,17,h.IVORY,h.body,0.)
 	var gear: String = bag.worn[slot]
-	var accessory: String = bag.items[gear].title if gear!="" else "No accessory"
+	var accessory: String = bag.title(gear) if gear!="" else "No accessory"
 	var training: String = party.STYLES[party.lessons[slot]]
 	if party.mastered(slot): training += "   ·   Master"
 	h._ink(c+Vector2(-91,-82),accessory+"     /     "+training,16,h.DIM,h.body,0.)

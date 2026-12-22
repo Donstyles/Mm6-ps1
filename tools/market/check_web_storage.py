@@ -91,6 +91,7 @@ func _ready() -> void:
 		r.company.strike(9,"poisoned")
 		r.company.bag.counts.mantle = 1
 		r.company.bag.wear("mantle",0)
+		r.company.bag.forge("mantle",false,false)
 		r.company.swap(0,2)
 		r.seals = 3
 		r.company.bag.grant("west")
@@ -99,7 +100,7 @@ func _ready() -> void:
 		r.unsealed = true
 		print("open ",r.save_progress())
 	elif r.welcomed:
-		print("order ",r.company.names[2]=="Aldith" and r.company.callings[2]=="warden" and r.company.bag.worn[2]=="mantle")
+		print("order ",r.company.names[2]=="Aldith" and r.company.callings[2]=="warden" and r.company.bag.worn[2]=="mantle" and r.company.defense(2)==11)
 		print("preferences ",prefs.value.mouse_y==1 and prefs.value.look_dead==23 and prefs.value.volume==55)
 		print("home ",r.completed and r.unsealed and not r.underground and r.nets==3 and "silk" in r.company.bag.claimed)
 	elif r.unsealed:

@@ -317,10 +317,13 @@ func _initialize() -> void:
 	game._use()
 	_expect(game.panel==game.Mode.GOODS and game.rite.welcomed and game.rite.company.health==game.rite.company.maximum and game.rite.company.mana==game.rite.company.max_mana,"rest with Sable and open counter")
 	_trade_key(KEY_ESCAPE)
+	await _forge()
 	await _drop()
 	await _load()
+	_expect(game.rite.company.bag.forged==["mantle"] and game.rite.company.defense(0)==11,"worked armor and Stoneleaf stack after reload")
 	_expect(game.rite.welcomed and game.objective()==game.BELL,"supper persists and trade no longer needs dialogue")
 	_trade_key(KEY_J)
+	_expect(_recorded("Tarn’s forge"),"smith records the work in the journal")
 	_expect(_recorded("Homecoming") and _recorded("Iven’s ring") and _recorded("The Heart") and not _recorded("Rowan of the Ash"),"journal records peaceful ending and clears prior discoveries")
 	_trade_key(KEY_ESCAPE)
 	var path: String = game.Rite.SAVE
@@ -340,6 +343,32 @@ func _initialize() -> void:
 	await _drop()
 	print("Lantern Ward failures: ",failures)
 	quit(0 if failures==0 else 1)
+
+func _forge() -> void:
+	await _walk(Vector2(94.4,112.))
+	await _walk(Vector2(97.42,112.5))
+	_face(game.ward.smith.target)
+	game._use()
+	_expect(game.panel==game.Mode.FORGE,"visit Tarn across the square from Sable")
+	var bag: RefCounted = game.rite.company.bag
+	var amber: int = bag.counts.amber
+	var coins: int = bag.coins
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_F)
+	_expect(game.forge.pending==-1 and bag.coins==coins,"an unknown pattern cannot be bought")
+	_trade_key(KEY_UP)
+	_trade_key(KEY_F)
+	_expect(game.forge.pending==1,"quote the coin price")
+	_trade_key(KEY_ESCAPE)
+	_expect(game.panel==game.Mode.FORGE and game.forge.pending==-1 and bag.coins==coins,"cancel the quote without spending")
+	_trade_key(KEY_SPACE)
+	_expect(game.forge.pending==0 and bag.counts.amber==amber,"reserve one amber")
+	_trade_key(KEY_E)
+	_expect(bag.counts.amber==amber-1 and bag.bonus(0,"armor")==9,"Tarn works the equipped mantle")
+	_trade_key(KEY_SPACE)
+	_trade_key(KEY_E)
+	_expect(bag.counts.amber==amber-1 and bag.coins==coins,"no duplicate payment")
+	_trade_key(KEY_ESCAPE)
 
 func _trade_key(code: Key) -> void:
 	var event: InputEventKey = InputEventKey.new()
@@ -782,6 +811,11 @@ func _check_saves() -> void:
 		data.save(path)
 		_expect(not restored.restore(path),"quarry reward requires reaching the Cistern")
 	data.set_value("goods","claimed",[])
+	for work: Variant in [["mantle"],["brooch"],["glove"],["no"],["mantle","mantle"],[1]]:
+		data.set_value("goods","forged",work)
+		data.save(path)
+		_expect(not restored.restore(path),"reject impossible smith work "+str(work))
+	data.erase_section_key("goods","forged")
 	data.set_value("ward","bower",true)
 	data.save(path)
 	_expect(not restored.restore(path),"unknown court cannot open the lift")

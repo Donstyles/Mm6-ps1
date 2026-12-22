@@ -8,6 +8,10 @@ Press **C** or open **Company** from the satchel to inspect each hero and change
 
 ![Checking a Warden’s armor and attacks](production/qa/evidence/lantern-ward/company.jpg)
 
+Look for the sparks at the stall opposite Sable. Tarn can work three patterns into your gear. Bring back what you learned in the quarry, at the mill and in the Drowned Choir.
+
+![Tarn at his anvil](production/qa/evidence/lantern-ward/smith.jpg)
+
 Take the timber walk beyond the temple to reach Rillbank. Restart the mill and open a shortcut back to town, or follow the sound of bells downhill to Amber Glen. Rest at the spring, face the Cinder Hart and invite Rowan to open a school in town. East of the spring, follow the turquoise lights into the Drowned Choir. Answer its four-note hymn to earn a permanent health bonus. The Bower Lift connects the glen to the eastern court once you release it from below. You can take this route before dawn. Your party, equipment and training carry between the glen and the Cistern.
 
 ![Four heroes face Merren in the west court](production/qa/evidence/lantern-ward/facesbattle.jpg)

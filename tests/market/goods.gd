@@ -4,6 +4,7 @@ const Goods = preload("res://src/market/goods.gd")
 const Party = preload("res://src/market/company.gd")
 
 func _initialize() -> void:
+	_forge()
 	var bag: Goods = Goods.new()
 	var party: Party = Party.new()
 	assert(not bag.buy("mantle"))
@@ -49,3 +50,25 @@ func _initialize() -> void:
 	print("PASS mana discounts, accessory swap and carrying capacity")
 	print("PASS trade, unique rewards, equipment, consumables, saves and bad data")
 	quit()
+
+func _forge() -> void:
+	var p := Party.new()
+	var bag: Goods = p.bag
+	assert(bag.grant("mill") and not bag.forge("glove",false,true))
+	assert(not bag.forge("brooch",true,true) and not bag.forge("brooch",true,false))
+	assert(bag.grant("hart") and bag.wear("glove",0))
+	assert(not bag.forge("brooch",false,true) and not bag.forge("tea",true,true))
+	assert(bag.forge("glove",false,true) and bag.coins==28 and p.strength(0)==9)
+	assert(not bag.forge("glove",false,true) and bag.coins==28)
+	assert(bag.grant("west") and bag.forge("brooch",true,false))
+	assert(bag.counts.amber==0 and bag.wear("brooch",2) and p.cost(2,{"cost":6})==2)
+	assert(p.cost(2,{"cost":3})==0)
+	assert(bag.wear("glove",0) and bag.sell("glove"))
+	var file := ConfigFile.new()
+	bag.write(file)
+	var copy := Goods.new()
+	assert(copy.read(file) and copy.buy("glove") and copy.wear("glove",1))
+	assert(copy.bonus(1,"attack")==9 and copy.bonus(2,"focus")==4)
+	file.erase_section_key("goods","forged")
+	assert(copy.read(file) and copy.forged.is_empty() and copy.bonus(2,"focus")==2)
+	print("PASS forge payment, ownership, upgrades on repurchase and legacy saves")
