@@ -20,6 +20,12 @@ Extract the archive. Open LanternWard.exe on Windows or LanternWard.x86_64 on Li
 
 The blue compass stone points toward the nearest unfinished objective. Watchfires heal you. Repel the shade when it comes close and light the burial fire while it recoils. For a peaceful ending, recover Iven’s ring from the well downhill before lighting the burial fire. A failed watch sends you back to Sable and preserves the fires you have lit.
 
+## Saving a watch
+
+The game writes `lantern_ward.cfg` and keeps the previous checkpoint in `lantern_ward.cfg.bak` in the Godot user directory. The web build uses this browser’s storage for the site. Keep both files together if moving a desktop watch. A missing or incomplete save can resume from the backup. You may lose progress since that checkpoint.
+
+A watch from an unsupported version stays protected. Choose **Keep file and go back** to leave it untouched. **Replace and restart** begins a new expedition and replaces both generations.
+
 ## Build from the repository
 
 Use Godot 4.7.2 on Linux. Run `python3 tools/market/build.py --test` from the root to import the assets, bake hill town if absent, assemble the portable scene and walk the entire quest with a temporary save. Use `--bake` to refresh a stale town. Add `--play` to launch directly. Open `src/market/market.tscn` or run `godot --path . src/market/market.tscn`.

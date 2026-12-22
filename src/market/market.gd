@@ -119,7 +119,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
-	rite.restore()
+	rite.resume()
 	choir.sync(rite,true)
 	glen.rowan.move_in(rite.invited)
 	glen.bower.unlock(rite.bower)
@@ -145,6 +145,9 @@ func _resize() -> void:
 	get_viewport().scaling_3d_scale = clampf(minf(1280./size.x,720./size.y),.25,1.)
 
 func _start() -> void:
+	if rite.unreadable:
+		_show(Mode.RESET)
+		return
 	_show(Mode.PLAY)
 	_sound("night",-19.,true)
 	race = _sound("race",-80.,true)
@@ -161,6 +164,10 @@ func _start() -> void:
 		_recover()
 	elif rite.entrusted:
 		_tell("Dawn over the Fold" if rite.dawn else "The watch resumes")
+
+	if rite.recovered:
+		if below(): vault.say("Recovered the previous checkpoint.",6.)
+		else: _tell("Recovered the previous checkpoint.",6.)
 
 func _exit_tree() -> void:
 	for child: Node in get_children():
@@ -342,7 +349,7 @@ func _pause() -> void:
 		player.velocity = Vector3.ZERO
 		_show(Mode.PLAY)
 	elif panel==Mode.RESET:
-		_show(Mode.PAUSED)
+		_show(Mode.TITLE if hearth==null else Mode.PAUSED)
 	elif panel==Mode.PLAY:
 		_show(Mode.PAUSED)
 	else:
@@ -668,7 +675,10 @@ func _use() -> void:
 			notice_left = 0.
 			_home()
 			_save()
-			_show(Mode.PLAY)
+			if hearth==null:
+				_start()
+			else:
+				_show(Mode.PLAY)
 			return
 	if below():
 		if vault.bower.nearby(self):
@@ -870,7 +880,7 @@ func _axis(x: JoyAxis, y: JoyAxis) -> Vector2:
 func _physics_process(delta: float) -> void:
 	if not active:
 		return
-	if panel==Mode.TITLE:
+	if hearth==null or panel==Mode.TITLE:
 		return
 	if panel==Mode.RIDE:
 		glen.bower.tick(self,delta)

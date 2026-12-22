@@ -318,6 +318,10 @@ func _title() -> void:
 		verb = "Wake at the spring"
 	elif game.rite.dawn:
 		verb = "Continue below" if game.rite.underground else "Return at dawn"
+	if game.rite.at_choir: verb = "At the aqueduct"
+	if game.rite.at_bower: verb = "At the Bower Lift"
+	if game.rite.recovered: verb = "Recover watch"
+	if game.rite.unreadable: verb = "Review save"
 	var button: Rect2 = Rect2(anchor+Vector2(-144,64),Vector2(288,55))
 	_panel(button)
 	if button.has_point(local_point(get_local_mouse_position())):
@@ -365,6 +369,10 @@ func _modal() -> void:
 		title = "Begin again?"
 		lines = ["All watchfires, seals and ending progress will be lost.","This resets the whole expedition."]
 		choices = ["Start a new watch","Keep my progress"]
+		if game.rite.unreadable:
+			title = "Cannot read this watch"
+			lines = ["The save is damaged or from another version.","Starting again will replace it on this device."]
+			choices = ["Replace and restart","Keep file and go back"]
 	var origin: Vector2 = _menu_centre()
 	_panel(Rect2(origin-Vector2(300,220),Vector2(600,248+48*choices.size())))
 	_ink(origin+Vector2(0,-155),title,30,GOLD)

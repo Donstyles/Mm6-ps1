@@ -1,6 +1,12 @@
 ## Progress belongs to this chapter only. The main campaign's saves are untouched.
 extends RefCounted
 
+const Checkpoint = preload("res://src/market/checkpoint.gd")
+var recovered: bool = false
+var unreadable: bool = false
+var _source: String = ""
+var _previous: PackedByteArray = PackedByteArray()
+
 const Goods = preload("res://src/market/goods.gd")
 const Company = preload("res://src/market/company.gd")
 var company: Company = Company.new()
@@ -80,6 +86,7 @@ func wounded() -> bool:
 func save_progress(path: String = SAVE) -> Error:
 	var data: ConfigFile = ConfigFile.new()
 	data.set_value("ward","version",1)
+	data.set_value("ward","checkpoint",true)
 	data.set_value("ward","chart",chart.keys())
 	data.set_value("ward","rowan",met_rowan)
 	data.set_value("ward","invited",invited)
@@ -108,12 +115,62 @@ func save_progress(path: String = SAVE) -> Error:
 		data.set_value("party","lessons",company.lessons)
 		data.set_value("party","masters",company.masters)
 	company.bag.write(data)
-	return data.save(path)
+	data.set_value("end","complete",true)
+	# Retain a validated generation. Never rotate an unreadable primary over
+	# the recovery file, including the first autosave after a recovery.
+	if unreadable or not _decode(data,false): return ERR_INVALID_DATA
+	var payload: PackedByteArray = data.encode_to_text().to_utf8_buffer()
+	var previous: bool = _source==path and not _previous.is_empty()
+	if previous and payload!=_previous:
+		var backup: Error = Checkpoint.replace(path+".bak",_previous)
+		if backup!=OK: return backup
+	var result: Error = Checkpoint.replace(path,payload)
+	if result!=OK: return result
+	_source = path
+	_previous = payload
+	# Fresh expeditions must not fall back into a previous watch on restart.
+	if not previous: return Checkpoint.replace(path+".bak",payload)
+	return OK
 
-func restore(path: String = SAVE) -> bool:
-	var data: ConfigFile = ConfigFile.new()
-	if data.load(path) != OK or data.get_value("ward","version",0) != 1:
+static func exists(path: String = SAVE) -> bool:
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path+".bak")
+
+## Startup may recover a damaged or missing file. Never downgrade a newer
+## save by falling back to an older generation in a format we understand.
+func resume(path: String = SAVE) -> bool:
+	recovered = false
+	unreadable = false
+	if restore(path): return true
+	var primary := ConfigFile.new()
+	if primary.load(path)==OK and primary.has_section_key("ward","version") and primary.get_value("ward","version")!=1:
+		unreadable = true
 		return false
+	if restore(path+".bak"):
+		_source = path
+		recovered = true
+		return true
+	unreadable = exists(path)
+	return false
+
+## Direct loads validate exactly the requested file, without fallback.
+func restore(path: String = SAVE) -> bool:
+	if not FileAccess.file_exists(path): return false
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	var data := ConfigFile.new()
+	if bytes.is_empty() or data.parse(bytes.get_string_from_utf8())!=OK or not _decode(data,true): return false
+	_previous = bytes
+	_source = path
+	unreadable = false
+	recovered = false
+	return true
+
+func _decode(data: ConfigFile, apply: bool) -> bool:
+	if data.get_value("ward","version",0) != 1:
+		return false
+	# Detect a cleanly truncated file even if its first section still parses
+	# as a legacy watch from before inventory and formation existed.
+	if data.has_section_key("ward","checkpoint"):
+		if data.get_value("end","complete",false)!=true or not data.has_section("goods"): return false
 	for key: String in ["entrusted","fires","dawn"]:
 		if not data.has_section_key("ward",key):
 			return false
@@ -200,6 +257,7 @@ func restore(path: String = SAVE) -> bool:
 		if not cell is Vector2i or cell.x<0 or cell.x>110 or cell.y< -30 or cell.y>64:
 			return false
 		seen[cell] = true
+	if not apply: return true
 	chart = seen
 	song = tune
 	heard = hymn

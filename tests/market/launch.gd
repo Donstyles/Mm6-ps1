@@ -21,16 +21,30 @@ func _initialize() -> void:
 	await _choose(&"load",true)
 	if not _playing(): return
 	_expect(current_scene.rite.fires==1 and current_scene.panel==current_scene.Mode.PLAY,"load resumes the previous watch")
+	current_scene.rite.kindle(1)
+	current_scene._save()
+	var broken := ConfigFile.new()
+	broken.set_value("ward","version",1)
+	broken.save(Rite.SAVE)
+	await _choose(&"load",true)
+	if not _playing(): return
+	_expect(current_scene.rite.recovered and current_scene.rite.fires==1,"project title loads a valid backup when the latest file is incomplete")
 	await _choose(&"new_game",true)
 	if not _playing(): return
 	_expect(current_scene.panel==current_scene.Mode.RESET,"new game asks before replacing progress")
 	current_scene._pause()
 	var check := Rite.new()
-	_expect(check.restore() and check.fires==1 and current_scene.panel==current_scene.Mode.PLAY,"declining preserves the watch")
+	_expect(check.resume() and check.fires==1 and current_scene.panel==current_scene.Mode.PLAY,"declining preserves the watch")
 	await _choose(&"new_game",true)
 	if not _playing(): return
 	current_scene._use()
 	_expect(check.restore() and check.fires==0 and not check.entrusted and current_scene.active,"confirmed restart creates a fresh watch")
+	_expect(check.restore(Rite.SAVE+".bak") and check.fires==0,"restarting retires the previous backup")
+	var player: AudioStreamPlayer = current_scene.hearth
+	current_scene._pause()
+	current_scene._reset_request()
+	current_scene._pause()
+	_expect(current_scene.panel==current_scene.Mode.PAUSED and player==current_scene.hearth,"restart cancellation during play keeps one ambient track")
 	# An unsupported watch must survive a cancelled restart, even though
 	# there is no playable session for the chapter to resume.
 	var unknown: String = "[ward]\nversion=123\n"

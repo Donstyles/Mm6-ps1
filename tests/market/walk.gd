@@ -14,6 +14,7 @@ func _initialize() -> void:
 	await process_frame
 	await _load()
 	_check_saves()
+	_check_recovery()
 	_check_controls()
 	_expect(not game.rite.dawn and game.rite.fires==0,"fresh save")
 	_expect(game.rite.chart.size()==1 and not game.atlas.surveyed.has(Vector2i(93,-44)),"unseen glen hidden")
@@ -253,6 +254,19 @@ func _initialize() -> void:
 	_trade_key(KEY_J)
 	_expect(_recorded("Iven’s ring") and _recorded("The Heart") and not _recorded("Rowan of the Ash"),"journal records peaceful ending and clears prior discoveries")
 	_trade_key(KEY_ESCAPE)
+	var path: String = game.Rite.SAVE
+	await _drop()
+	var future: String = "[ward]\nversion=32\n"
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(future)
+	file.close()
+	await _load()
+	_expect(game.panel==game.Mode.RESET and game.rite.unreadable,"standalone warns about unsupported saves")
+	game._pause()
+	_expect(game.panel==game.Mode.TITLE and FileAccess.get_file_as_string(path)==future,"cancel keeps file and returns to standalone title")
+	game._use()
+	game._use()
+	_expect(game.panel==game.Mode.PLAY and game.hearth!=null and not game.rite.unreadable,"explicit replacement starts a new standalone watch")
 	await _drop()
 	print("Lantern Ward failures: ",failures)
 	quit(0 if failures==0 else 1)
@@ -350,6 +364,35 @@ func _check_controls() -> void:
 	game._input(button)
 	_expect(game.panel==game.Mode.PLAY,"controller resume")
 	game.pad = false
+
+func _check_recovery() -> void:
+	var path := "user://recovery.cfg"
+	var watch: RefCounted = game.Rite.new()
+	watch.accept()
+	watch.kindle(0)
+	_expect(watch.save_progress(path)==OK,"save a first generation")
+	watch.kindle(1)
+	_expect(watch.save_progress(path)==OK,"replace the checkpoint")
+	var check: RefCounted = game.Rite.new()
+	_expect(check.restore(path) and check.fires==3,"the new checkpoint wins")
+	_expect(check.restore(path+".bak") and check.fires==1,"keep the previous checkpoint")
+	var failed: String = ProjectSettings.globalize_path(path+".writing")
+	_expect(DirAccess.make_dir_absolute(failed)==OK,"simulate a blocked temporary file")
+	watch.kindle(2)
+	_expect(watch.save_progress(path)!=OK and check.restore(path) and check.fires==3,"an interrupted save leaves a playable primary")
+	DirAccess.remove_absolute(failed)
+	var partial := ConfigFile.new()
+	partial.load(path)
+	partial.erase_section("end")
+	partial.save(path)
+	_expect(not check.restore(path),"missing final section cannot impersonate a legacy save")
+	_expect(check.resume(path) and check.recovered and check.fires==3,"recover the last complete generation")
+	_expect(check.save_progress(path)==OK and check.restore(path+".bak") and check.fires==3,"recovery never rotates the broken file into the backup")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_expect(check.resume(path) and check.recovered and check.fires==3,"missing primary recovers from backup")
+	partial.set_value("ward","version",77)
+	partial.save(path)
+	_expect(not check.resume(path) and check.unreadable and check.save_progress(path)!=OK,"future versions block recovery and autosaving")
 
 func _check_saves() -> void:
 	var path: String = "user://invalid.cfg"

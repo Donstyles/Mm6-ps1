@@ -1,0 +1,115 @@
+"""Exercise the actual watch format across two reloads in a disposable Chromium profile.
+
+Requires the Godot Web template, Python Playwright and either Chromium on PATH or
+Playwright's installed Chromium. Builds only the storage portion of the chapter.
+"""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import shutil
+import tempfile
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+from build import ROOT, godot
+
+
+def stage_project(stage: Path):
+    # No player directories, normal save files or production Web origins are used.
+    chapter = stage / "src/market"
+    chapter.mkdir(parents=True)
+    for name in ("rite.gd", "checkpoint.gd", "company.gd", "goods.gd", "goods.json", "acts.json"):
+        shutil.copy2(ROOT / "src/market" / name, chapter / name)
+    party = stage / "assets/data/party"
+    party.mkdir(parents=True)
+    for name in ("party_first_party.json", "party_callings.json"):
+        shutil.copy2(ROOT / "assets/data/party" / name, party / name)
+    (stage / "project.godot").write_text('''config_version=5
+[application]
+config/name="Ward Storage Test"
+run/main_scene="res://main.tscn"
+[display]
+window/size/viewport_width=320
+window/size/viewport_height=180
+[rendering]
+renderer/rendering_method="gl_compatibility"
+''')
+    (stage / "export_presets.cfg").write_text('''[preset.0]
+name="web"
+platform="Web"
+runnable=true
+export_filter="all_resources"
+include_filter="*.json"
+exclude_filter=""
+script_export_mode=2
+[preset.0.options]
+variant/thread_support=false
+''')
+    (stage / "main.tscn").write_text('''[gd_scene format=3]
+[ext_resource type="Script" path="res://main.gd" id="1"]
+[node name="WardTest" type="Node"]
+script = ExtResource("1")
+''')
+    (stage / "main.gd").write_text('''extends Node
+const Rite = preload("res://src/market/rite.gd")
+func _ready() -> void:
+	var r := Rite.new()
+	print("persistent ",OS.is_userfs_persistent())
+	if not r.resume():
+		r.accept()
+		r.kindle(0)
+		print("written ",r.save_progress())
+		r.kindle(1)
+		print("replacement ",r.save_progress())
+	elif r.recovered:
+		print("restored ",r.fires)
+	else:
+		print("loaded ",r.fires)
+		var bad := ConfigFile.new()
+		bad.set_value("ward","version",1)
+		print("damage ",bad.save(Rite.SAVE))
+	print("checkpoint complete")
+''')
+
+
+def exercise(url: str):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"),
+                                     args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
+        page = browser.new_page(viewport={"width": 320, "height": 180})
+        messages = []
+        page.on("console", lambda event: messages.append(event.text))
+        for expected in [("written 0", "replacement 0"), ("loaded 3", "damage 0"), ("restored 1",)]:
+            messages.clear()
+            with page.expect_console_message(predicate=lambda m: m.text == "checkpoint complete",
+                                             timeout=45000):
+                page.goto(url)
+            for line in ("persistent true", *expected):
+                if line not in messages:
+                    raise RuntimeError(f"Missing {line!r} in browser output {messages}")
+            # Godot batches filesystem synchronization to IndexedDB.
+            page.wait_for_timeout(3300)
+        browser.close()
+    print("PASS Chromium restored the previous watch after a damaged save")
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        stage = Path(tmp) / "project"
+        stage_project(stage)
+        site = Path(tmp) / "site"
+        site.mkdir()
+        godot(stage, "--import")
+        godot(stage, "--export-release", "web", str(site / "index.html"))
+        handler = partial(SimpleHTTPRequestHandler, directory=site)
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                exercise(f"http://127.0.0.1:{server.server_port}/")
+            finally:
+                server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

@@ -189,3 +189,9 @@ An acting face lasts until release. A blow that costs health interrupts the expr
 ![Down, battered, hurt and acting](states.jpg)
 
 The runtime copy of the atlas matches `design/art/reference/generated/sheets/portraits-plate-size-1080p.png`. The design directory is excluded from Godot imports. If the sheet layout changes, check the cell dimensions and spacing in `src/market/portraits.gd`.
+
+## Checkpoint recovery
+
+The walk uses an isolated user directory. It blocks the temporary file, verifies the previous checkpoint still loads, removes a required final section, recovers from the backup and checks that a newer version is protected. The project launch test also checks recovery through Load and cancellation without rewriting the file.
+
+Run `python3 tools/market/check_web_storage.py` with the Web export template, Python Playwright and Chromium installed. It builds a small Web project with the chapter's actual save modules. The first page writes one and then two watchfires. A reload checks both fires and simulates a damaged checkpoint. The last reload must recover the first fire. The test only serves temporary files on a random loopback port and uses a fresh browser profile.
