@@ -18,6 +18,7 @@ var height: float = 648.
 var factor: float = 1.
 var centre: Vector2
 var body: Font
+var settings_error := false
 var edit: LineEdit = LineEdit.new()
 
 func _ready() -> void:
@@ -129,6 +130,9 @@ func _draw() -> void:
 	if game.panel==game.Mode.RIDE:
 		game.glen.bower.draw(self)
 		return
+	if game.panel==game.Mode.SETTINGS:
+		game.options.draw(self,game)
+		return
 	if game.panel==game.Mode.MAP:
 		game.atlas.draw(self,game)
 		return
@@ -212,7 +216,7 @@ func _draw() -> void:
 		_touch_controls()
 	else:
 		_status(Vector2(45,height-46))
-	if game.hit>0.:
+	if game.hit>0. and game.options.value.flash:
 		draw_rect(Rect2(0,0,width,height),Color(.66,.035,.01,game.hit*.45))
 	if game.cooldown>game.PULSE-.55:
 		var fraction: float = (game.PULSE-game.cooldown)/.55
@@ -347,7 +351,8 @@ func _finale() -> void:
 	draw_rect(Rect2(0,0,width,86.*letterbox),Color(INK,.93))
 	draw_rect(Rect2(0,height-86.*letterbox,width,86.*letterbox),Color(INK,.93))
 	if t<1.:
-		draw_rect(Rect2(0,0,width,height),Color(1.,.86,.49,.59*(1.-t)))
+		if game.options.value.flash:
+			draw_rect(Rect2(0,0,width,height),Color(1.,.86,.49,.59*(1.-t)))
 	else:
 		_ink(Vector2(x,46),"The Heart answers",32,GOLD)
 		_rule(Vector2(x,67),173.)
@@ -380,7 +385,7 @@ func _modal() -> void:
 	draw_rect(Rect2(Vector2.ZERO,Vector2(width,height)),Color(.015,.021,.046,.53))
 	var title: String = "Lantern Ward"
 	var lines: Array[String] = ["Progress is saved at each watchfire.","Move with WASD, turn with the mouse or arrow keys.","E to interact    ·    Space to repel    ·    Shift to run"]
-	var choices: Array[String] = ["Resume","Return to the market","Restart watch","Sound   "+("Off" if game.muted else "On")]
+	var choices: Array[String] = ["Resume","Return to the market","Restart watch","Settings"]
 	if game.touch:
 		lines[1] = "Move with the left pad. Drag on the right to look."
 		lines[2] = "Tap Use to interact and Ward to repel."
@@ -428,6 +433,8 @@ func _modal() -> void:
 			title = "Cannot read this watch"
 			lines = ["The save is damaged or from another version.","Starting again will replace it on this device."]
 			choices = ["Replace and restart","Keep file and go back"]
+	if game.panel==game.Mode.PAUSED and settings_error:
+		lines[0] = "Settings could not be saved. They will last until you quit."
 	var origin: Vector2 = _menu_centre()
 	_panel(Rect2(origin-Vector2(300,220),Vector2(600,248+48*choices.size())))
 	_ink(origin+Vector2(0,-155),title,30,GOLD)
@@ -441,7 +448,7 @@ func _modal() -> void:
 		draw_rect(rect,GOLD if focus else EDGE,false,1.)
 		var key: String = ""
 		if not game.touch:
-			key = (["A","Y","Back",""] if game.pad else ["E","H","R","M"])[i]
+			key = (["A","Y","Back","X"] if game.pad else ["E","H","R","O"])[i]
 			if game.panel==game.Mode.OFFER:
 				key = (["A","Y","B"] if game.pad else ["E","F","Esc"])[i]
 			elif i==1 and game.panel!=game.Mode.PAUSED:
@@ -599,7 +606,7 @@ func _battle() -> void:
 			_ink(Vector2(axis,middle.y+34),job.skill.act,action_px,ICE if party.mana[i]+party.bag.bonus(i,"focus")>=job.skill.cost else DIM,body)
 	if game.touch:
 		_touch_controls()
-	if game.hit>0.:
+	if game.hit>0. and game.options.value.flash:
 		draw_rect(Rect2(0,0,width,height),Color(.66,.035,.01,game.hit*.45))
 
 func member_rect(i: int) -> Rect2:

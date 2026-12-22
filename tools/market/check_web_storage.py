@@ -19,7 +19,8 @@ def stage_project(stage: Path):
     # No player directories, normal save files or production Web origins are used.
     chapter = stage / "src/market"
     chapter.mkdir(parents=True)
-    for name in ("rite.gd", "checkpoint.gd", "company.gd", "goods.gd", "goods.json", "acts.json"):
+    for name in ("rite.gd", "checkpoint.gd", "company.gd", "goods.gd", "goods.json", "acts.json",
+                 "options.gd", "settings.json"):
         shutil.copy2(ROOT / "src/market" / name, chapter / name)
     party = stage / "assets/data/party"
     party.mkdir(parents=True)
@@ -53,10 +54,16 @@ script = ExtResource("1")
 ''')
     (stage / "main.gd").write_text('''extends Node
 const Rite = preload("res://src/market/rite.gd")
+const Options = preload("res://src/market/options.gd")
 func _ready() -> void:
+	var prefs := Options.new()
 	var r := Rite.new()
 	print("persistent ",OS.is_userfs_persistent())
 	if not r.resume():
+		prefs.value.mouse_y = 1
+		prefs.value.look_dead = 23
+		prefs.value.volume = 55
+		print("settings ",prefs.save_file())
 		r.accept()
 		r.kindle(0)
 		print("written ",r.save_progress())
@@ -83,6 +90,7 @@ func _ready() -> void:
 		r.unsealed = true
 		print("open ",r.save_progress())
 	elif r.welcomed:
+		print("preferences ",prefs.value.mouse_y==1 and prefs.value.look_dead==23 and prefs.value.volume==55)
 		print("home ",r.completed and r.unsealed and not r.underground and r.nets==3 and "silk" in r.company.bag.claimed)
 	elif r.unsealed:
 		print("crossing ",r.underground and not r.completed)
@@ -106,9 +114,9 @@ def exercise(url: str):
         page = browser.new_page(viewport={"width": 320, "height": 180})
         messages = []
         page.on("console", lambda event: messages.append(event.text))
-        for expected in [("written 0", "replacement 0"), ("loaded 3", "damage 0"),
+        for expected in [("settings 0", "written 0", "replacement 0"), ("loaded 3", "damage 0"),
                          ("restored 1", "rescue 0"), ("one net 1", "open 0"),
-                         ("crossing true", "return 0"), ("home true",)]:
+                         ("crossing true", "return 0"), ("home true", "preferences true")]:
             messages.clear()
             with page.expect_console_message(predicate=lambda m: m.text == "checkpoint complete",
                                              timeout=45000):
@@ -119,6 +127,7 @@ def exercise(url: str):
             # Godot batches filesystem synchronization to IndexedDB.
             page.wait_for_timeout(3300)
         browser.close()
+    print("PASS Chromium retained input and sound preferences independently of the watch")
     print("PASS Chromium restored the previous watch after a damaged save")
     print("PASS Chromium kept the freed young, Silkward, open Heart and homecoming across reloads")
 

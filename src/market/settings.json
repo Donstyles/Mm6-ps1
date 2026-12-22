@@ -1,0 +1,31 @@
+{
+  "tabs":[
+    {"title":"Picture & sound","keys":["sound","volume","fov","sway","flash"]},
+    {"title":"Mouse","keys":["mouse","mouse_x","mouse_y"]},
+    {"title":"Gamepad","keys":["stick","stick_x","stick_y","move_dead","look_dead"]},
+    {"title":"Touch","keys":["drag","drag_x","drag_y"]}
+  ],
+  "fields":{
+    "sound":["Sound",1,0,1,1,"switch","Mute or restore the sound without changing its level."],
+    "volume":["Volume",100,0,100,5,"percent","The overall level of music and effects."],
+    "fov":["Field of view",68,55,90,1,"degrees","A wider angle shows more of the world at the edges."],
+    "sway":["Camera motion",1,0,1,1,"switch","Switch off walking bob and the moving camera in the final scene."],
+    "flash":["Screen flashes",1,0,1,1,"switch","Switch off full-screen damage and bell flashes. Wound marks remain."],
+    "mouse":["Look speed",100,10,500,10,"factor","Mouse movement needed to turn and aim."],
+    "mouse_x":["Invert horizontal",0,0,1,1,"switch","Move the mouse right to look left."],
+    "mouse_y":["Invert vertical",0,0,1,1,"switch","Move the mouse up to look down."],
+    "stick":["Look speed",100,20,300,10,"factor","Turning speed at full tilt. Small movements stay precise."],
+    "stick_x":["Invert horizontal",0,0,1,1,"switch","Push the right stick right to look left."],
+    "stick_y":["Invert vertical",0,0,1,1,"switch","Push the right stick up to look down."],
+    "move_dead":["Movement dead zone",15,5,40,1,"percent","Raise this if the party walks when you release the left stick."],
+    "look_dead":["Look dead zone",15,5,40,1,"percent","Raise this if the view drifts when you release the right stick."],
+    "drag":["Look speed",100,10,300,10,"factor","How far the view turns as you drag on the right."],
+    "drag_x":["Invert horizontal",0,0,1,1,"switch","Drag right to look left."],
+    "drag_y":["Invert vertical",0,0,1,1,"switch","Drag upward to look down."]
+  },
+  "outer":0.95,
+  "move_exponent":1.0,
+  "look_exponent":1.5,
+  "trigger_press":0.25,
+  "trigger_release":0.15
+}

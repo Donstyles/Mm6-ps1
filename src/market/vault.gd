@@ -200,7 +200,7 @@ func _illuminate(game: Node) -> void:
 
 func reveal(game: Node, dt: float) -> void:
 	hall.tick(dt,crystal,true)
-	var t: float = smoothstep(0.,7.4,hall.end_time)
+	var t: float = smoothstep(0.,7.4,hall.end_time) if game.options.value.sway else .64
 	var angle: float = lerpf(-.62,.39,t)
 	var view := Vector3(sin(angle),0,cos(angle))*(8.+t*4.)+Vector3.UP*(2.5+4.*t)
 	game.eye.global_position = Hall.CENTER+view

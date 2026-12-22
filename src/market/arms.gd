@@ -272,12 +272,17 @@ func tick(game: Node, dt: float) -> void:
 		at.x *= .84
 		at.y += .027
 		scale_factor *= .82
+	# Keep the hand at the same screen location as the vertical FOV changes.
+	var projection := tan(deg_to_rad(camera.fov)*.5)/tan(deg_to_rad(34.))
+	at.x *= projection
+	at.y *= projection
+	scale_factor *= projection
 	holder.transform = Transform3D(Basis.from_euler(rot).scaled(Vector3.ONE*.157*scale_factor),at)
 
 	var wrist: Vector3 = holder.transform*Vector3(.064,-.048,.033)
 	if selected=="warden":
 		wrist = holder.transform*Vector3(.13,-.12,-.16)
-	var reach := Vector3(.19*ratio,-.26,-.13)-wrist
+	var reach := Vector3(.19*ratio*projection,-.26*projection,-.13)-wrist
 	var width: float = .157*scale_factor
 	var z: Vector3 = Vector3.RIGHT.cross(reach).normalized()
 	sleeve.transform = Transform3D(Basis(reach.normalized().cross(z)*width,reach,z*width),wrist)

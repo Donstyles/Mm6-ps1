@@ -220,3 +220,11 @@ Use the bell, close the scene with Back and check that the camera returns to the
 ![Homecoming in Lantern Ward](homecoming.jpg)
 
 Decline Sable’s invitation once and speak to her again. Resting should restore every hero and open the shop. Check that the journal remembers the visit, the counter offers rest after reloading and a new watch clears the decorations.
+
+## Device settings
+
+![Gamepad sensitivity and dead zones](settings.jpg)
+
+Pause with a warning active, open Settings and try each page. Change look speed and invert one axis on just one device. Save, resume and check the warning has not advanced. Reopen, reset one page and confirm the others keep their values. Drag a slider with one finger while dragging elsewhere with a second. Only the first finger should change its value.
+
+Check the lantern and weapons at 55° and 90°. Disable camera motion and full-screen flashes. Walking should leave the view level, incoming hits should still show wounds and the ending should keep a fixed camera. Reload and restart an expedition to check the preferences survive both.

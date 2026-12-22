@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_check_saves()
 	_check_recovery()
 	_check_controls()
+	_check_options()
 	_expect(not game.rite.dawn and game.rite.fires==0,"fresh save")
 	_expect(game.rite.chart.size()==1 and not game.atlas.surveyed.has(Vector2i(93,-44)),"unseen glen hidden")
 	_trade_key(KEY_G)
@@ -284,8 +285,12 @@ func _initialize() -> void:
 	_expect(hall.daylight.visible and not game.arms.holder.visible and absf(hall.pendulum.rotation.z)>.02,"bell swings and windows light up")
 	_trade_key(KEY_ESCAPE)
 	_expect(game.panel==game.Mode.PLAY and game.eye.position.length()<2. and hall.near_bell(game.player.position),"close the ending and stand inside the Heart")
+	game.options.value.sway = 0
 	game._use()
+	var still: Transform3D = game.eye.global_transform
 	for frame: int in 305: await physics_frame
+	_expect(game.eye.global_transform.is_equal_approx(still),"reduced motion holds the final camera still")
+	game.options.value.sway = 1
 	_expect(hall.end_time>4.8 and game.panel==game.Mode.VICTORY,"replay ending to party roll")
 	var leave := InputEventScreenTouch.new()
 	leave.position = game.hud.choice(0).get_center()*game.hud.factor
@@ -426,6 +431,95 @@ func _check_controls() -> void:
 	button.button_index = JOY_BUTTON_A
 	game._input(button)
 	_expect(game.panel==game.Mode.PLAY,"controller resume")
+	game.pad = false
+
+func _check_options() -> void:
+	var settings: RefCounted = game.options
+	var original: Dictionary = settings.value.duplicate()
+	_trade_key(KEY_O)
+	_expect(game.panel==game.Mode.PLAY,"settings shortcut requires pause")
+	_trade_key(KEY_P)
+	_trade_key(KEY_O)
+	_expect(game.panel==game.Mode.SETTINGS and settings.tab==0,"open settings from pause")
+	_trade_key(KEY_LEFT)
+	_expect(AudioServer.is_bus_mute(0),"sound switch applies immediately")
+	_trade_key(KEY_RIGHT)
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_LEFT)
+	_expect(settings.value.volume==95 and AudioServer.get_bus_volume_db(0)<settings.previous_db,"master slider applies immediately")
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_RIGHT)
+	_expect(game.eye.fov==69.,"change vertical field of view")
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_ENTER)
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_SPACE)
+	_expect(settings.value.sway==0 and settings.value.flash==0,"disable walking bob and screen flashes independently")
+	_trade_key(KEY_E)
+	for i: int in 60: _trade_key(KEY_RIGHT)
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_RIGHT)
+	_expect(settings.aim(Vector2(1,1),"mouse")==Vector2(-5,5),"mouse scale caps at five with horizontal inversion")
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	button.pressed = true
+	game._input(button)
+	_expect(settings.tab==2 and game.pad,"controller selects next settings page")
+	button.button_index = JOY_BUTTON_DPAD_RIGHT
+	game._input(button)
+	_expect(settings.value.stick==110 and settings.aim(Vector2.ONE,"stick").is_equal_approx(Vector2.ONE*1.1),"stick has independent sensitivity and axes")
+	_expect(settings.shape(Vector2(.1,.1),true)==Vector2.ZERO,"radial dead zone removes stick drift")
+	_expect(settings.shape(Vector2.ONE,false).is_equal_approx(Vector2.ONE.normalized()),"diagonal stays at full speed")
+	_expect(is_equal_approx(settings.shape(Vector2(.55,0),true).length(),pow(.5,1.5)),"right stick uses fine aim curve")
+	button.button_index = JOY_BUTTON_X
+	game._input(button)
+	_expect(settings.value.stick==100 and settings.value.mouse==500,"reset affects only the selected page")
+	var tap := InputEventScreenTouch.new()
+	tap.index = 3
+	tap.pressed = true
+	var c: Vector2 = game.hud.centre
+	tap.position = settings._tab(c,3).get_center()*game.hud.factor
+	game._input(tap)
+	var rail: Rect2 = settings._rail(c,0)
+	tap.position = rail.get_center()*game.hud.factor
+	game._input(tap)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 2
+	drag.position = rail.end*game.hud.factor
+	game._input(drag)
+	_expect(settings.value.drag<300 and settings.dragging==3,"second finger cannot move active slider")
+	drag.index = 3
+	game._input(drag)
+	tap.pressed = false
+	game._input(tap)
+	_expect(settings.value.drag==300 and settings.dragging== -1,"touch slider reaches maximum and releases")
+	tap.position = settings._button(c,true).get_center()*game.hud.factor
+	tap.pressed = true
+	game._input(tap)
+	var copy: RefCounted = game.Options.new()
+	_expect(game.panel==game.Mode.PAUSED and copy.value==settings.value and not game.hud.settings_error,"all settings survive reopening from disk")
+	var altered := ConfigFile.new()
+	altered.set_value("settings","mouse",509)
+	altered.set_value("settings","volume",39)
+	altered.set_value("settings","look_dead","fault")
+	altered.set_value("settings","stick",210)
+	altered.save("user://altered.cfg")
+	copy.load_file("user://altered.cfg")
+	_expect(copy.value.mouse==100 and copy.value.volume==100 and copy.value.look_dead==15 and copy.value.stick==210,"reject only invalid fields")
+	tap.position = game.hud.choice(3).get_center()*game.hud.factor
+	game._input(tap)
+	_expect(game.panel==game.Mode.SETTINGS,"tap pause menu to edit preferences")
+	for i: int in 4:
+		_trade_key(KEY_R)
+		_trade_key(KEY_E)
+	_trade_key(KEY_ESCAPE)
+	_expect(settings.value==original and game.eye.fov==68.,"reset each page independently")
+	_trade_key(KEY_ESCAPE)
+	_trade_key(KEY_M)
+	_expect(AudioServer.is_bus_mute(0) and game.Options.new().value.sound==0,"mute shortcut writes preferences")
+	_trade_key(KEY_M)
+	_expect(game.panel==game.Mode.PLAY and not AudioServer.is_bus_mute(0),"unmute restores original level")
+	game.touch = false
 	game.pad = false
 
 func _check_recovery() -> void:
@@ -705,7 +799,20 @@ func _rescue() -> void:
 	var mark: Vector3 = moth.mark
 	var clock: float = moth.winding
 	game._pause()
+	_trade_key(KEY_O)
+	var trigger := InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	trigger.axis_value = .31
+	game._input(trigger)
+	_expect(game.held[0] and game.rite.company.wind.max()==0.,"trigger press cannot attack through settings")
+	trigger.axis_value = .19
+	game._input(trigger)
+	_expect(game.held[0],"trigger stays held between thresholds")
+	trigger.axis_value = .12
+	game._input(trigger)
+	_expect(not game.held[0],"menu receives trigger release")
 	for i: int in 25: await physics_frame
+	_trade_key(KEY_ESCAPE)
 	_expect(moth.winding==clock and game.weir.cue.stream_paused,"pause freezes flight and sound")
 	game._pause()
 	await _walk(Vector2(68,-12.5))

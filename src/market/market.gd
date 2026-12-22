@@ -46,7 +46,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME, SETTINGS }
 var atlas: RefCounted = preload("res://src/market/atlas.gd").new()
 var journal: RefCounted = preload("res://src/market/journal.gd").new()
 
@@ -81,7 +81,8 @@ var race: AudioStreamPlayer
 var bells: AudioStreamPlayer
 var hearth: AudioStreamPlayer
 var sounds: Dictionary = {}
-var muted: bool = false
+const Options = preload("res://src/market/options.gd")
+var options := Options.new()
 var previous_mouse: Input.MouseMode
 
 func _ready() -> void:
@@ -108,7 +109,7 @@ func _ready() -> void:
 	eye.current = true
 	eye.near = .054
 	eye.far = 180.
-	eye.fov = 68.
+	options.apply(self)
 	_home()
 	# Wait for the baked collision to enter the physics space before planting props.
 	await get_tree().physics_frame
@@ -183,6 +184,7 @@ func _start() -> void:
 		else: _tell("Recovered the previous checkpoint.",6.)
 
 func _exit_tree() -> void:
+	options.restore_audio()
 	for child: Node in get_children():
 		if child is AudioStreamPlayer:
 			child.stop()
@@ -389,7 +391,21 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not active:
 		return
+	# Keep trigger releases in sync while a menu owns the other inputs.
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+		var hand: int = 0 if event.axis==JOY_AXIS_TRIGGER_RIGHT else 1
+		if event.axis_value<=options.schema.trigger_release:
+			held[hand] = false
+		elif event.axis_value>=options.schema.trigger_press and not held[hand]:
+			held[hand] = true
+			if fighting() and panel==Mode.PLAY:
+				pad = true
+				_act(-1,hand==1)
+		return
 	if panel==Mode.RIDE: return
+	if panel==Mode.SETTINGS:
+		options.handle(self,event)
+		return
 	if panel==Mode.MAP:
 		atlas.handle(self,event)
 		return
@@ -442,9 +458,9 @@ func _input(event: InputEvent) -> void:
 		if drag.index==left_finger:
 			joystick = ((hud.local_point(drag.position)-hud.stick_at())/55.).limit_length()
 		elif drag.index==right_finger:
-			_look(drag.relative*-.004)
+			_look(options.aim(drag.relative*-.004,"drag"))
 	elif event is InputEventMouseMotion and panel==Mode.PLAY and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		_look((event as InputEventMouseMotion).relative*-.0028)
+		_look(options.aim((event as InputEventMouseMotion).relative*-.0028,"mouse"))
 	elif event is InputEventMouseButton and event.is_pressed() and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		var click: InputEventMouseButton = event
 		if panel!=Mode.PLAY:
@@ -478,15 +494,7 @@ func _input(event: InputEvent) -> void:
 			KEY_H: _return_request()
 			KEY_F: _seek_ring()
 			KEY_M: _toggle_sound()
-	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
-		var hand: int = 0 if event.axis==JOY_AXIS_TRIGGER_RIGHT else 1
-		if event.axis_value<.25:
-			held[hand] = false
-		elif event.axis_value>.65 and not held[hand]:
-			held[hand] = true
-			if fighting() and panel==Mode.PLAY:
-				pad = true
-				_act(-1,hand==1)
+			KEY_O: options.open(self)
 	elif event is InputEventJoypadButton and event.is_pressed():
 		pad = true
 		match (event as InputEventJoypadButton).button_index:
@@ -498,7 +506,9 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_UP:
 				if panel==Mode.PLAY: journal.open(self)
 			JOY_BUTTON_A: _use()
-			JOY_BUTTON_X: _pulse()
+			JOY_BUTTON_X:
+				if panel==Mode.PAUSED: options.open(self)
+				else: _pulse()
 			JOY_BUTTON_B, JOY_BUTTON_START: _pause()
 			JOY_BUTTON_Y:
 				if panel==Mode.PLAY:
@@ -612,11 +622,15 @@ func _panel_click(point: Vector2) -> void:
 	elif panel==Mode.PAUSED and hud.choice(2).has_point(point):
 		_reset_request()
 	elif panel==Mode.PAUSED and hud.choice(3).has_point(point):
-		_toggle_sound()
+		options.open(self)
 
 func _toggle_sound() -> void:
-	muted = not muted
-	AudioServer.set_bus_mute(0,muted)
+	options.value.sound = 1-options.value.sound
+	options.apply(self)
+	hud.settings_error = options.save_file()!=OK
+	var message := "Sound off" if options.value.sound==0 or options.value.volume==0 else "Sound on"
+	if fighting(): encounter().say(message,1.3)
+	else: _tell(message,1.3)
 	hud.queue_redraw()
 
 func _return_request() -> void:
@@ -930,10 +944,10 @@ func _pulse() -> void:
 
 func _axis(x: JoyAxis, y: JoyAxis) -> Vector2:
 	var raw: Vector2 = Vector2(Input.get_joy_axis(0,x),Input.get_joy_axis(0,y))
-	if raw.length()<.2:
-		return Vector2.ZERO
-	pad = true
-	return raw.limit_length()
+	var look: bool = x==JOY_AXIS_RIGHT_X
+	var shaped := options.shape(raw,look)
+	if shaped.length()>.12: pad = true
+	return options.aim(shaped,"stick") if look else shaped
 
 func _physics_process(delta: float) -> void:
 	if not active:
@@ -1041,7 +1055,7 @@ func _walk(move: Vector2, delta: float) -> void:
 	var moved: float = player.get_position_delta().length() if player.is_on_floor() and move.length()>.01 else 0.
 	steps += moved
 	bob += moved*3.1
-	eye.position.y = 1.61+.031*sin(bob)
+	eye.position.y = 1.61+.031*sin(bob)*options.value.sway
 	if steps>1.8:
 		steps = 0.
 		_sound("step",-18.).pitch_scale = randf_range(.88,1.1)

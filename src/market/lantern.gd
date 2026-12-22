@@ -44,7 +44,8 @@ func swing(enabled: bool, time: float, stride: float, cooldown: float) -> void:
 	var screen: Vector2 = camera.get_viewport().get_visible_rect().size
 	var ratio: float = screen.x/maxf(1.,screen.y)
 	var scale_factor: float = minf(1.,ratio/1.53)
-	holder.scale = Vector3.ONE*scale_factor*.47
-	holder.position = Vector3(.136*ratio-.061*scale_factor,-.111+.003*sin(stride),-.208)
+	var projection := tan(deg_to_rad(camera.fov)*.5)/tan(deg_to_rad(34.))
+	holder.scale = Vector3.ONE*scale_factor*.47*projection
+	holder.position = Vector3((.136*ratio-.061*scale_factor)*projection,(-.111+.003*sin(stride))*projection,-.208)
 	holder.rotation = Vector3(.067,.23+.08*sin(time),.037*sin(stride*.5)+.02*sin(time*1.35))
 	glass.set_shader_parameter("tint",Vector3(.34,.55,.72) if cooldown>.0 else Vector3.ONE)
