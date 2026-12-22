@@ -214,6 +214,7 @@ func _initialize() -> void:
 	game._input(button)
 	_expect(game.vault.company.ready_slot()==2,"shoulder skips to next ready hero")
 	await _walk(Vector2(400.,0.))
+	await _arms()
 	await _walk(Vector2(390.,0.))
 	await _walk(Vector2(384.,0.))
 	await _second_toll()
@@ -237,6 +238,7 @@ func _initialize() -> void:
 	_expect(game.panel==game.Mode.VICTORY and game.rite.completed,"unseal the Heart")
 	game._use()
 	_expect(not game.below() and game.player.position==game.SPAWN,"return to town")
+	_expect(not game.arms.holder.visible and not game.arms.sleeve.visible,"stow party weapons on return")
 	await _drop()
 	await _load()
 	_expect(game.rite.completed and not game.below(),"completed expedition saves in town")
@@ -252,6 +254,45 @@ func _trade_key(code: Key) -> void:
 	event.physical_keycode = code
 	event.pressed = true
 	game._input(event)
+
+func _arms() -> void:
+	# Exercise the six grips in the safe crossing without changing the saved roster.
+	var saved: RefCounted = game.vault.company
+	var party: RefCounted = game.Rite.Company.new()
+	var arms: RefCounted = game.arms
+	game.vault.company = party
+	for job: String in party.order:
+		party.callings[0] = job
+		party.rebuild()
+		arms.stow()
+		await physics_frame
+		_expect(arms.selected==job and arms.models[job].is_visible_in_tree() and arms.sleeve.visible,"ready "+job)
+		game._act(0,true)
+		var frames: int = roundi(30.*party.wind[0])
+		for i: int in frames: await physics_frame
+		_expect(arms.slot==0 and not arms.released and arms.holder.transform.is_finite(),"wind up "+job)
+		var pose: Transform3D = arms.holder.transform
+		game._pause()
+		for i: int in 6: await physics_frame
+		_expect(arms.holder.transform==pose,"freeze "+job+" when paused")
+		game._pause()
+		for i: int in 60:
+			if party.wind[0]<=0.: break
+			await physics_frame
+		_expect(arms.released and arms.selected==job and arms.sleeve.transform.is_finite(),"release "+job)
+		if job=="outrider": _expect(not arms.dart.visible,"arrow leaves bow on release")
+		if job=="warden":
+			for i: int in 24: await physics_frame
+			_expect(arms.slot==0 and party.guard>0.,"shield held while guarding")
+		party.health[0] = 0
+		await physics_frame
+		_expect(arms.slot== -1 and arms.selected==party.callings[1],"stow fallen hero’s weapon")
+	party.rest()
+	game._act(0)
+	game._act(1)
+	_expect(arms.slot==1 and party.wind[0]>0. and party.wind[1]>0.,"overlapping attacks retain both release clocks")
+	arms.stow()
+	game.vault.company = saved
 
 func _fight(index: int) -> void:
 	var foe: RefCounted = game.vault.keepers[index]

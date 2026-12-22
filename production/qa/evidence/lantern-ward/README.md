@@ -163,3 +163,15 @@ The walkthrough tries a wrong note, rings Rain and reloads. It then completes Ri
 ![Rain beside the waterfall](rain.jpg)
 
 These views use staged camera positions and note counts. The walkthrough uses normal movement and interaction for the route from the spring to the crown.
+
+## First-person combat
+
+The safe Cistern crossing is the test floor. The walkthrough rehearses each weapon there, pauses during windup, checks release and drops the active hero to zero health. The camera should switch to a living hero. It also checks that commanding a second hero leaves the first action running.
+
+![Guard raised against Merren](wardenhit.jpg)
+
+![The Hewer preparing Sunder](hewerwind.jpg)
+
+![Longshot drawn](outriderwind.jpg)
+
+These shots use a staged first slot and a reset keeper for each calling. Compare the drawn string before and after firing, the edge of the shield while guarding and the axe head in mid-swing. The forearm should stay connected throughout.

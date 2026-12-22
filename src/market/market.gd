@@ -29,6 +29,8 @@ var hunt: Hunt
 var field_draft: bool = false
 const Lantern = preload("res://src/market/lantern.gd")
 var lantern: Lantern
+const Arms = preload("res://src/market/arms.gd")
+var arms: Arms
 const Ward = preload("res://src/market/ward.gd")
 const Rite = preload("res://src/market/rite.gd")
 const Shade = preload("res://src/market/shade.gd")
@@ -110,6 +112,7 @@ func _ready() -> void:
 	glen = Glen.new(self,ward)
 	choir = Choir.new(self,ward,glen.stream)
 	lantern = Lantern.new(eye,ward._material)
+	arms = Arms.new(eye)
 	shade = Shade.new(self,ward.goals[2],ward._material)
 	hud = Display.new()
 	hud.game = self
@@ -173,6 +176,7 @@ func _capture() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _home() -> void:
+	if arms!=null: arms.stow()
 	if hunt!=null and hunt.entered:
 		hunt.leave(self)
 	player.position = SPAWN
@@ -260,6 +264,7 @@ func _arrive_cistern() -> void:
 	vault.arrive(self)
 
 func _land(at: Transform3D) -> void:
+	arms.stow()
 	player.position = at*Vector3(0,.085,.38)
 	player.rotation = Vector3(0,at.basis.get_euler().y+PI,0)
 	player.velocity = Vector3.ZERO
@@ -476,7 +481,9 @@ func _act(slot: int = -1, skill: bool = false) -> void:
 	var who: int = party.ready_slot() if slot==-1 else slot
 	if who<0:
 		return
-	if not party.begin(who,skill) and party.health[who]>0 and party.delay[who]<=0.:
+	if party.begin(who,skill):
+		arms.commit(party,who)
+	elif party.health[who]>0 and party.delay[who]<=0.:
 		encounter().say(party.names[who]+" needs mana. Rest at the "+("lift." if below() else "spring."),1.4)
 
 func _commit_name() -> void:
@@ -881,6 +888,7 @@ func _physics_process(delta: float) -> void:
 		atlas.survey(self)
 		if below():
 			vault.tick(self,delta)
+			arms.tick(self,delta)
 			lantern.holder.visible = false
 			race.volume_db = -80.
 			bells.volume_db = -80.
@@ -894,6 +902,7 @@ func _physics_process(delta: float) -> void:
 			hunt.tick(self,delta)
 		elif hunt.entered:
 			hunt.leave(self)
+		arms.tick(self,delta)
 		choir.tick(self,delta)
 		mill.tick(delta)
 		bells.volume_db = lerpf(-80.,-32. if hunt.rival>=0 else -14.,1.-smoothstep(4.,27.,player.position.z))
