@@ -8,6 +8,7 @@
     "amber":{"title":"Temple amber","type":"loot","power":0,"buy":0,"sell":16,"color":"f0a534","hint":"Sable buys amber to dye her cloth."}
   },
   "rewards":{
+    "ford":{"coins":0},"shell":{"coins":0},
     "pit":{"coins":18,"item":"amber"},"stoneleaf":{"coins":0},
     "silk":{"coins":0},"veilwing":{"coins":36,"item":"amber"},
     "hart":{"coins":30,"item":"glove"},

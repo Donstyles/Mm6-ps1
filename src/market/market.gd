@@ -144,7 +144,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal","veil","scales","resonance","quarry","rattle"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal","veil","scales","resonance","quarry","rattle","bellow","deluge"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -743,6 +743,8 @@ func _use() -> void:
 			glen.bower.start(self)
 		elif player.position.distance_to(Vault.LIFT)<2.8:
 			_surface()
+		elif vault.near_shell(player.position):
+			vault.take_shell(self)
 		elif vault.quarry.leaf.visible and player.position.distance_to(vault.Quarry.ALTAR)<2.78:
 			vault.take_leaf(self)
 		elif vault.hall.near_bell(player.position):

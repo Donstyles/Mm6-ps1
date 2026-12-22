@@ -6,5 +6,5 @@
    "club":{"lock":0.3,"turn":60,"wind":0.7,"lunge":0.0,"reach":1.4,"rest":1.4,"low":7,"high":10,"carry":"","text":"Club   ·   Step back"}},
   {"id":"plodder","name":"Mossback","health":160,"speed":3.0,"sight":16,"height":1.38,"tint":"e7a341","x":-2.0,"z":45.3,
    "charge":{"lock":0.6,"turn":45,"wind":1.5,"lunge":6.0,"travel":0.6,"reach":1.5,"rest":2.4,"low":24,"high":32,"carry":"dazed","text":"Horns   ·   Sidestep"},
-   "smash":{"lock":0.4,"turn":30,"wind":1.2,"lunge":0.0,"reach":2.2,"rest":1.8,"low":8,"high":16,"carry":"","text":"Smash   ·   Back away"}}
+   "smash":{"lock":0.4,"turn":30,"wind":1.2,"lunge":0.0,"reach":2.2,"rest":1.8,"low":20,"high":28,"carry":"","text":"Smash   ·   Back away"}}
 ]

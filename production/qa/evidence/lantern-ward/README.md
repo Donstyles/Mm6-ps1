@@ -246,3 +246,17 @@ Ride the bell lift down and turn south. The tunnel should open into the quarry w
 ![The Hedge-slinger with a loaded sling](hedge.jpg)
 
 ![Mossback beneath the winding wheel](moss.jpg)
+
+## The Sunken Ford
+
+Follow the blue lights east from the middle of the quarry. Approach from the west, stop at the entrance and look at the Fordbeast. Check the danger estimate with the starting party, then with better equipment. Turn away for two seconds and look back. Pause during the estimate and check that its timer stops.
+
+![First view from the western pier](ford.jpg)
+
+* Let the beast rear up and stamp. Check a guard, a retreat out of the ring and a hit against all four heroes. The last case should use each hero’s own armor.
+* Move in close. Step back from a sweep, then close again and strike the exposed jaw. Check the different damage against the closed shell.
+* Try walking through before defeating the beast. The crossing opens after the fight and stays open if you leave first and claim the shell on the next visit. Reload and verify the bonus applies to all heroes exactly once.
+
+![The stamp threatens the entire party](stamp.jpg)
+
+![The tusks turn toward the side of the bridge](tusks.jpg)

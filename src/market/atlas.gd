@@ -63,12 +63,14 @@ func _paint(game: Node, at: Vector2i) -> void:
 				var p: Vector2i = point-Vector2i(400,0)
 				var hall: bool = absi(p.x)<=30 and absi(p.y)<=7
 				var aisle: bool = absi(p.x)<=5 and p.y>=-13 and p.y<=11
-				var pier: bool = absi(p.x)==11 and absi(p.y)>=3
+				var pier: bool = absi(p.x)==11 and absi(p.y)>=3 and absi(p.y)<=7
 				var column: bool = absi(p.x) in [5,17,23,29] and absi(p.y)==6
 				var pit: bool = (absi(p.x)<=2 and p.y>=12 and p.y<21) or (absi(p.x)<=12 and p.y>=21 and p.y<=51)
 				var span: bool = absi(p.x)<=2 and p.y>= -25 and p.y<= -14
 				var tower: bool = p.distance_to(Vector2i(0,-32))<8.
 				dye = Color("d6b682") if (hall or aisle or span or tower or pit) and not pier and not column else Color("69513f")
+				if p.x>=13 and p.x<=37 and absi(p.y-36)<8:
+					dye = Color("d6b682") if absi(p.y-36)<=2 else Color("588389")
 				if p.distance_to(Vector2i(0,-32))<2.: dye = RED
 			else:
 				ray.from = Vector3(point.x+.25,64,point.y+.25)

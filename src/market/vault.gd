@@ -13,6 +13,11 @@ const Beast = preload("res://src/market/beast.gd")
 var quarry: Quarry
 var pack: Array[Beast] = []
 var digging := false
+const Ford = preload("res://src/market/ford.gd")
+const Fordbeast = preload("res://src/market/fordbeast.gd")
+var ford: Ford
+var sentinel: Fordbeast
+var crossing := false
 var beat: AudioStreamPlayer
 var crystal: Node3D
 var cue: AudioStreamPlayer
@@ -145,6 +150,9 @@ func assemble() -> void:
 		var mob := Beast.new(scene,BASE+Vector3(entry.x,0,entry.z),entry,_material)
 		pack.append(mob)
 		keepers.append(mob)
+	ford = Ford.new(scene,self)
+	sentinel = Fordbeast.new(scene,Ford.BASE,Fordbeast.DATA,_material)
+	keepers.append(sentinel)
 	set_beacons(0)
 
 func _slab(p: Vector3, size: Vector3) -> void:
@@ -165,6 +173,9 @@ func arrive(game: Node) -> void:
 	hall.daylight.visible = finished
 	quarry.leaf.visible = not "stoneleaf" in game.rite.company.bag.claimed
 	_reset_pack()
+	crossing = false
+	sentinel.reset("ford" in game.rite.company.bag.claimed)
+	ford.shell.visible = not "shell" in game.rite.company.bag.claimed
 	hall.tick(0.,crystal)
 	company = game.rite.company
 	company.rest()
@@ -178,6 +189,11 @@ func arrive(game: Node) -> void:
 	say("North   ·   The Heart stands open." if hall.unlocked else "The Cistern   ·   Copper lies west. Glass lies east.",4.)
 
 func victory(_game: Node, foe: Keeper) -> void:
+	if foe==sentinel:
+		_silence()
+		company.bag.grant("ford")
+		say("The ford is clear. A shell gleams on the far bank.",4.)
+		return
 	if digging:
 		if opponents().is_empty():
 			_stop_beat()
@@ -251,6 +267,42 @@ func _quarry(game: Node, dt: float) -> void:
 			if diff.length()<1.38:
 				foe.root.position = (foe.root.position+diff.normalized()*dt*2.).clamp(Beast.LOW,Beast.HIGH)
 
+func _leave_quarry() -> void:
+	forget()
+	_stop_beat()
+	for foe: Beast in pack:
+		foe.cancel()
+		foe.wait = .62
+		foe.last = Vector3.INF
+	digging = false
+	rival = -1
+	sunder = 0.
+
+func _ford(game: Node, dt: float) -> void:
+	if not crossing:
+		crossing = true
+		rival = keepers.find(sentinel) if sentinel.hp>0 else -1
+		if rival>=0: say("The Fordbeast holds its ground. Watch the jaw.",3.)
+		elif ford.shell.visible: say("The river shell waits across the ford.",3.)
+	var before := sentinel.phase
+	var loading := sentinel.winding>0.
+	combat(game,dt)
+	if not crossing or sentinel.hp==0: return
+	if before!=sentinel.phase:
+		_sing(game,"bellow",.83 if sentinel.stamp else 1.12)
+	elif loading and sentinel.winding<=0.:
+		_sing(game,"deluge",.86 if sentinel.stamp else 1.17)
+
+func near_shell(p: Vector3) -> bool:
+	return sentinel.hp==0 and ford.shell.visible and p.distance_to(Ford.ALTAR)<2.78
+
+func take_shell(game: Node) -> void:
+	if not near_shell(game.player.position) or not company.bag.grant("shell"): return
+	ford.shell.visible = false
+	game._sound("peal",-11.)
+	say("River shell   ·   Each hero gains 3 attack",4.)
+	game._save()
+
 func take_leaf(game: Node) -> void:
 	if company.bag.grant("stoneleaf"):
 		quarry.leaf.visible = false
@@ -261,29 +313,36 @@ func take_leaf(game: Node) -> void:
 func tick(game: Node, dt: float) -> void:
 	var pos: Vector3 = game.player.position
 	quarry.tick(game.time)
+	ford.tick(game.time)
+	if pos.z>=21. and pos.x>=Ford.ENTRY:
+		if digging: _leave_quarry()
+		_ford(game,dt)
+		update(game.eye.global_position,true,0.,Vector4(436,12,36,5.))
+		return
+	if crossing:
+		_silence()
+		sentinel.cancel()
+		forget()
+		crossing = false
+		rival = -1
+		sunder = 0.
 	if pos.z>=21.:
 		_quarry(game,dt)
 		update(game.eye.global_position,true,0.,Vector4(400,12,50,5.))
 		return
-	if digging:
-		_stop_beat()
-		for foe: Beast in pack:
-			foe.cancel()
-			foe.wait = .62
-			foe.last = Vector3.INF
-		digging = false
-		rival = -1
-		sunder = 0.
+	if digging: _leave_quarry()
 	var local: Vector3 = pos-BASE
 	var court: int = (0 if local.x<0 else 1) if absf(local.x)>12. else -1
 	if court!=rival:
 		_silence()
+		forget()
 		sunder = 0.
 		if rival>=0:
 			keepers[rival].reset(false)
 		rival = court if court>=0 and keepers[court].hp>0 else -1
 	if pos.distance_to(LIFT)<2.5 and (company.health!=company.maximum or company.mana!=company.max_mana or company.silk_spent or company.afflicted() or quarry.visited):
 		_reset_pack()
+		sentinel.reset("ford" in company.bag.claimed)
 		company.rest()
 		say("The party rests at the lift.")
 	var toll: Toll = keepers[0]

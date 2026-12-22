@@ -420,6 +420,76 @@ func _evasion() -> void:
 		_expect(harm==0 and mob.direction==aim and not mob.trail.visible and mob.wait>0.,"committed miss and recovery for "+mob.stats.name)
 		mob.reset(false)
 
+func _ford() -> void:
+	var v: RefCounted = game.vault
+	var monster: RefCounted = v.sentinel
+	var party: RefCounted = v.company
+	await _walk(Vector2(400.,36.))
+	await _walk(Vector2(410.,36.))
+	await _walk(Vector2(414.,36.))
+	_expect(v.crossing and not v.digging and v.keepers[v.rival]==monster and monster.phase==0,"enter the ford outside attack range")
+	_face(monster.home+Vector3.UP*1.6)
+	for i: int in 20: await physics_frame
+	_expect(v.viewed==v.rival and monster.heavy==64 and monster.phase==0,"watch a quiet Fordbeast before approaching")
+	_face(Vector3(400.,12.,36.))
+	for i: int in 45: await physics_frame
+	_expect(v.viewed==v.rival,"threat reading lingers briefly")
+	game._pause()
+	var linger: float = v.linger
+	for i: int in 30: await physics_frame
+	_expect(v.linger==linger,"reading pauses on the world clock")
+	game._pause()
+	for i: int in 50: await physics_frame
+	_expect(v.viewed<0,"threat reading fades when looking away")
+	await _walk(Vector2(419.,36.))
+	_expect(monster.stamp and monster.winding>0. and monster.ring.visible and monster.threatened(game.player.position),"stamp marks the bridge")
+	_expect(monster.absorb(19)==2 and monster.absorb(52)==22,"mud shell absorbs light attacks")
+	var before: Array = party.health.duplicate()
+	await _walk(Vector2(414.,36.))
+	for i: int in 130:
+		if monster.open>0.: break
+		await physics_frame
+	_expect(party.health==before and monster.absorb(19)==19 and monster.open>0.,"retreat clears the wave and exposes the jaw")
+	await _walk(Vector2(419.,36.))
+	for i: int in 590:
+		if monster.phase>=2 and monster.open>0.: break
+		await physics_frame
+	var hurt := true
+	for i: int in 4:
+		if party.health[i]>=before[i]: hurt = false
+	_expect(hurt and monster.stamp,"standing in the shockwave hurts all four heroes")
+	await _walk(Vector2(422.9,36.))
+	_face(monster.home+Vector3.UP*1.62)
+	game.joystick = Vector2.UP
+	for i: int in 47: await physics_frame
+	game.joystick = Vector2.ZERO
+	_expect(game.player.position.x<424.5 and game.player.position.x>423.6 and monster.body.collision_layer!=0,"the beast physically bars the road")
+	var seen_guard := false
+	var seen_hurt := false
+	var seen_failing := false
+	var attack: int = party.strength(2)
+	for frame: int in 4600:
+		if monster.hp<=0 or not v.crossing: break
+		if monster.winding>0. and monster.winding<1.18 and party.delay[0]<=0.:
+			game._act(0,true)
+		if party.guard>0. and monster.open>0.: seen_guard = true
+		if monster.state()=="Hurt": seen_hurt = true
+		if monster.state()=="Failing": seen_failing = true
+		if (monster.winding>0. and monster.winding<.25) or monster.open>.36:
+			for i: int in [1,2,3]:
+				if party.delay[i]<=0.: game._act(i)
+		await physics_frame
+	_expect(seen_guard and seen_hurt and seen_failing,"guard then strike the open jaw through both wound states")
+	_expect(monster.hp==0 and monster.body.collision_layer==0 and "ford" in party.bag.claimed and not "shell" in party.bag.claimed,"beast falls before the shell is taken")
+	await _walk(Vector2(434.,36.))
+	game._use()
+	_expect(not v.ford.shell.visible and party.strength(2)==attack+3 and "shell" in party.bag.claimed,"collect the river shell on the far bank")
+	_trade_key(KEY_J)
+	_expect(_recorded("The Sunken Ford"),"journal remembers the ford")
+	_trade_key(KEY_J)
+	for x: float in [425.,416.,407.,400.]: await _walk(Vector2(x,36.))
+	_expect(not v.crossing and v.digging and v.opponents().is_empty(),"return to the cleared quarry without a second fight")
+
 func _quarry() -> void:
 	_evasion()
 	var v: RefCounted = game.vault
@@ -479,12 +549,14 @@ func _quarry() -> void:
 	_trade_key(KEY_J)
 	_expect(_recorded("Stoneleaf Quarry"),"record quarry in the journal")
 	_trade_key(KEY_J)
-	for z: float in [38.,28.,18.,9.]: await _walk(Vector2(400.,z))
+	await _ford()
+	for z: float in [28.,18.,9.]: await _walk(Vector2(400.,z))
 	_expect(v.pack[0].hp>0 and v.pack[1].hp>0 and v.pack[2].hp>0 and not party.bag.grant("pit"),"pack returns without duplicating loot")
 	await _drop()
 	await _load()
 	v = game.vault
 	_expect(game.below() and v.company.bag.coins==coins+18 and not v.quarry.leaf.visible and v.seals==3,"quarry rewards and seals persist at lift")
+	_expect(v.sentinel.hp==0 and not v.ford.shell.visible and "shell" in v.company.bag.claimed,"ford stays open across reload")
 	await _walk(Vector2(400.,0.))
 
 func _fight(index: int) -> void:
@@ -655,7 +727,7 @@ func _check_saves() -> void:
 	_expect(restored.restore(path) and restored.formed and not restored.dawn and restored.company.names[0]=="Garth","roster formed before dawn survives reload")
 	var data: ConfigFile = ConfigFile.new()
 	data.load(path)
-	for key: String in ["pit","stoneleaf"]:
+	for key: String in ["pit","stoneleaf","ford","shell"]:
 		data.set_value("goods","claimed",[key])
 		data.save(path)
 		_expect(not restored.restore(path),"quarry reward requires reaching the Cistern")

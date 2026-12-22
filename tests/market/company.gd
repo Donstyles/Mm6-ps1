@@ -36,6 +36,7 @@ func _portraits() -> void:
 	print("PASS painted faces, seeded idle variants, damage priority and revival")
 
 func _initialize() -> void:
+	_standing()
 	_conditions()
 	_portraits()
 	var party: Company = Company.new()
@@ -144,3 +145,24 @@ func _conditions() -> void:
 	p.advance(3.)
 	assert(p.health[0]==0)
 	print("PASS armor, guard, poison ticks, immunity, hobble, interrupted attacks and Silkward")
+
+func _standing() -> void:
+	var p := Company.new()
+	assert(p.standing(64)=="Not today" and p.standing(32)=="Dangerous")
+	assert(p.standing(13)=="A fair fight" and p.standing(6)=="Slight")
+	p.strike(30,"",true)
+	for i: int in 4: assert(p.health[i]==p.maximum[i]-30)
+	p.strike(999)
+	assert(p.standing(32)=="Dangerous")
+	p.rest()
+	p.guard = .2
+	p.strike(30,"",true)
+	assert(p.health==p.maximum)
+	p.lessons.fill(2)
+	assert(p.standing(13)=="Slight")
+	p.guard = 0.
+	p.health.fill(1)
+	p.bag.grant("silk")
+	assert(p.strike(30,"",true))
+	assert(p.health==[1,0,0,0] and p.silk_spent)
+	print("PASS standing follows defenses, area blows, guard and one rescue per rest")

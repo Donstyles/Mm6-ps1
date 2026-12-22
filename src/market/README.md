@@ -71,13 +71,25 @@ Party choices, seals and completed expeditions persist. Reloading underground st
 
 ### Stoneleaf Quarry
 
-Ride the bell lift down and turn south. The rails run through a timber tunnel to a quarry. Aim at a creature to see its name, health and a small arrow over its head. Aim when the attack lands. All three creatures can attack at once. The warnings change to **Clear** when you step out of a creature’s path.
+Ride the bell lift down and turn south. The rails run through a timber tunnel to a quarry. Hold your aim on a creature for a moment to read its name and danger. Aim when the attack lands. All three creatures can attack at once. The warnings change to **Clear** when you step out of a creature’s path.
 
 * **Needlejaw** bites along a green line. Sidestep as its jaw opens. Poison costs one health every three seconds for 24 seconds. Another bite refreshes the timer.
 * **Hedge-slinger** aims ahead of you. Change direction after the blue line stops moving. A stone slows the party for six seconds.
 * **Mossback** lowers its horns and charges. Step sideways or guard. A dazed hero loses the current attack and cannot act for three seconds. The blue **Steadied** timer shows how long that hero can resist another daze.
 
 Grab the green leaf under the far wheel for two permanent armor on each hero. You can run past the pack to take it. Defeat all three together for 18 coins and temple amber. Retreat through the tunnel to escape, then rest at the lift to clear wounds. The pack returns after rest or reload. Each reward is yours only once.
+
+### The Sunken Ford
+
+Follow the blue lights east from the middle of the quarry. The Fordbeast stays on the bridge. You can leave by the same arch without being chased. The lift restores an undefeated Fordbeast along with the rest of the pack.
+
+Its stamp hits the whole party. Retreat beyond the circle or guard just before its front feet come down. If you get close to its tusks, back away from the sweep. After either attack the beast opens its jaw. Time your blows to land in that short opening and they will bypass the hard shell. Cross to the far bank for the river shell, which adds three damage to each hero’s attacks and spells. The ford stays open once the beast falls.
+
+### Reading a fight
+
+Look steadily at an enemy to see how dangerous its strongest single blow is to this party. From easiest to hardest the words are **Slight**, **A fair fight**, **Dangerous** and **Not today**. The estimate uses each hero’s maximum health and armor. It stays the same when you are wounded. Check your portraits before deciding to fight, especially when you face a pack.
+
+**Hurt** and **Failing** describe your enemy. Hurt means it has at most three fifths of its health left. At a quarter or less the word changes to Failing.
 
 ### The last bell
 

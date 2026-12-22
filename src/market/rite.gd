@@ -249,7 +249,8 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 	var lift: Variant = data.get_value("ward","lift",false)
 	if not (rowan is bool and lift is bool) or (lift and not done):
 		return false
-	if ("stoneleaf" in restored.bag.claimed or "pit" in restored.bag.claimed) and not (lift and chosen): return false
+	if "shell" in restored.bag.claimed and not "ford" in restored.bag.claimed: return false
+	if ("ford" in restored.bag.claimed or "stoneleaf" in restored.bag.claimed or "pit" in restored.bag.claimed) and not (lift and chosen): return false
 	var move: Variant = data.get_value("ward","invited",false)
 	if not move is bool or (move and not (rowan and chosen)): return false
 	var rank: Variant = data.get_value("party","masters",0)

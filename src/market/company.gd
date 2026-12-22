@@ -171,16 +171,34 @@ func _wound(slot: int, damage: int) -> bool:
 
 ## Blows hit the first living companion. Only a penetrating blow carries
 ## venom, injury or daze, and empty hands never spend mana a second time.
-func strike(damage: int, effect: String = "") -> bool:
+func strike(damage: int, effect: String = "", all_heroes: bool = false) -> bool:
 	if guard>0.: return false
+	var saved := false
 	for i: int in SIZE:
 		if health[i]<=0: continue
-		var amount := damage-(2 if "stoneleaf" in bag.claimed else 0)-bag.bonus(i,"armor")-(armor_bonus(i) if lessons[i]==2 else 0)
-		var saved := _wound(i,amount)
+		var amount := damage-defense(i)
+		if _wound(i,amount): saved = true
 		if amount>0 and health[i]>0 and effect!="" and ailments[i].lay(effect):
 			if effect=="dazed": wind[i] = 0.
-		return saved
-	return false
+		if not all_heroes: break
+	return saved
+
+func defense(i: int) -> int:
+	return (2 if "stoneleaf" in bag.claimed else 0)+bag.bonus(i,"armor")+(armor_bonus(i) if lessons[i]==2 else 0)
+
+func strength(i: int) -> int:
+	return bag.bonus(i,"attack")+(3 if "shell" in bag.claimed else 0)
+
+## Compare the heaviest single blow with each companion at full health.
+## Current wounds, guard and the number of attackers do not change the read.
+func standing(heavy: int) -> String:
+	var blows := 0
+	for i: int in SIZE:
+		blows += ceili(float(maximum[i])/maxi(1,heavy-defense(i)))
+	if blows<=SIZE*2: return "Not today"
+	if blows<=SIZE*4: return "Dangerous"
+	if blows<=SIZE*10: return "A fair fight"
+	return "Slight"
 
 ## Raise the first fallen hero, otherwise mend the worst wound.
 func mend(amount: int) -> int:

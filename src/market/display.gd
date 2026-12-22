@@ -484,15 +484,21 @@ func _pack_warning(vault: RefCounted, top: Vector2) -> void:
 		_ink(rect.get_center()+Vector2(5,6),text,17,ICE if safe else IVORY,body)
 		y += 28.
 
-func _target(foe: RefCounted) -> void:
-	var point: Vector3 = foe.root.position+Vector3.UP*(foe.stats.height+.38)
-	if game.eye.is_position_behind(point): return
-	var at := local_point(game.eye.unproject_position(point))
-	if at.y<151. or at.y>height-160.: return
-	for s: int in [-1,1]:
-		var end := at+Vector2(10*s,-7)
-		draw_line(at,end,INK,6.)
-		draw_line(at,end,foe.tint,3.)
+func _read(vault: RefCounted, top: Vector2) -> void:
+	if vault.viewed<0:
+		var index: int = roundi(-game.player.rotation.y/(PI*.25))
+		_ink(top,["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],22,IVORY)
+		_rule(top+Vector2(0,14),121.)
+		return
+	var foe: RefCounted = vault.keepers[vault.viewed]
+	var words: String = vault.company.standing(foe.heavy)
+	var state: String = foe.state()
+	if state!="": words += "   ·   "+state
+	var danger := Color("ffad70") if words.begins_with("Not today") else IVORY
+	_ink(top,foe.stats.name,23,IVORY)
+	_ink(top+Vector2(0,23),words,16,danger,body)
+	var shift := body.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x*.5+14.
+	for side: int in [-1,1]: _diamond(top+Vector2(side*shift,17),5.,foe.tint)
 
 func _battle() -> void:
 	var vault: RefCounted = game.encounter()
@@ -507,9 +513,12 @@ func _battle() -> void:
 	elif game.hunt.entered:
 		_ink(Vector2(29,38),"Cinder Ring",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),"South   ·   Spring",16,IVORY,body,0.)
+	elif vault.crossing:
+		_ink(Vector2(29,38),"The Sunken Ford",21,GOLD,FACE,0.)
+		_ink(Vector2(30,65),"West   ·   Quarry",16,IVORY,body,0.)
 	elif game.player.position.z>12.:
 		_ink(Vector2(29,38),"Stoneleaf Quarry",21,GOLD,FACE,0.)
-		_ink(Vector2(30,65),"North   ·   Lift",16,IVORY,body,0.)
+		_ink(Vector2(30,65),"N   Lift     ·     E   Sunken Ford",16,IVORY,body,0.)
 	elif game.player.position.z< -14.:
 		_ink(Vector2(29,38),"The Heart",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),"South   ·   Cistern",16,IVORY,body,0.)
@@ -521,16 +530,14 @@ func _battle() -> void:
 		_diamond(Vector2(38,89),7.,tint,not party.silk_spent)
 		_ink(Vector2(53,94),"Silkward spent" if party.silk_spent else "Silkward ready",15,tint,body,0.)
 	var top: Vector2 = Vector2(minf(centre.x,width-(498. if game.touch else 340.)),40)
+	_read(vault,top)
 	if vault.rival>=0:
 		var foe: RefCounted = vault.keepers[vault.rival]
-		_ink(top,foe.stats.name,23,IVORY)
-		draw_rect(Rect2(top.x-155,53,310,9),INK)
-		draw_rect(Rect2(top.x-155,53,310.*foe.hp/foe.stats.health,9),foe.tint)
 		if vault.sunder>0. and vault.broken==vault.rival:
 			_ink(Vector2(width-32,104),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
-		if game.below() and vault.digging:
-			_target(foe)
-		elif foe.winding>0.:
+		if game.below() and vault.crossing and foe.open>0.:
+			_ink(top+Vector2(0,58),"Jaw open   ·   Strike now",21,GOLD,body)
+		elif foe.winding>0. and not (game.below() and vault.digging):
 			var warning: String = "Move or guard"
 			var ink := Color("ffb890")
 			if game.weir.entered:
@@ -539,31 +546,32 @@ func _battle() -> void:
 					warning = "Clear of the scales"
 					ink = ICE
 			elif game.below():
-				if vault.rival==1:
+				if vault.crossing:
+					warning = "Stamp   ·   Retreat or guard" if foe.stamp else "Tusks   ·   Back away"
+				elif vault.rival==1:
 					warning = "Glass note   ·   Sidestep" if foe.note else "Chorus   ·   Back away"
 				else:
 					warning = "Second toll   ·   Back away" if foe.aftershock else "Hammer   ·   Move or guard"
 				if not foe.threatened(game.player.position):
-					warning = "Outside the ring"
+					warning = "Clear of the ford" if vault.crossing else "Outside the ring"
 					ink = ICE
 			var tell: String = warning+"   %.1f" % foe.winding
 			var w := body.get_string_size(tell,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+24.
 			draw_rect(Rect2(top+Vector2(-w*.5,34),Vector2(w,33)),Color(INK,.81))
 			_ink(top+Vector2(0,58),tell,21,ink,body)
-	else:
-		var index: int = roundi(-game.player.rotation.y/(PI*.25))
-		_ink(top,["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],22,IVORY)
-		_rule(top+Vector2(0,14),121.)
 	if not game.touch:
 		_ink(Vector2(width-116,40),"Map G    Menu P" if not game.pad else "Map Down    Start",16,DIM,body,1.)
 	var pit: bool = game.below() and vault.digging
 	if pit: _pack_warning(vault,top)
-	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7 or vault.message.begins_with("Unable") or pit):
+	var advice: bool = pit or (game.below() and vault.crossing) or vault.message.begins_with("Unable")
+	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7 or advice):
 		_ink(Vector2(centre.x,187 if pit else 137),vault.message,18,IVORY,body)
 	_diamond(centre,4.,GOLD)
 	var hint: String = "A   Attack      ·      X   Skill"
 	if game.weir.entered and game.weir.nearby(game)>=0:
 		hint = ("Use" if game.touch else "A" if game.pad else "E")+"   ·   Cut the net"
+	elif game.below() and vault.near_shell(game.player.position):
+		hint = "Use   ·   Take the river shell"
 	elif game.below() and vault.quarry.leaf.visible and game.player.position.distance_to(vault.Quarry.ALTAR)<2.78:
 		hint = "Use   ·   Take the Stoneleaf"
 	elif game.below() and vault.bower.nearby(game):

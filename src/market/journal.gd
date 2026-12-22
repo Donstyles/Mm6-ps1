@@ -63,6 +63,11 @@ func collect(r: RefCounted) -> void:
 		if "pit" in r.company.bag.claimed: text += " We scattered the pack once. By the time we rest they will be back."
 		if "stoneleaf" in r.company.bag.claimed: text += " The leaf feels like iron beneath our coats."
 		add("Stoneleaf Quarry","tree",text,"Two armor for each hero" if "stoneleaf" in r.company.bag.claimed else "South of the lift")
+	if "ford" in r.company.bag.claimed:
+		var shell: bool = "shell" in r.company.bag.claimed
+		var memory := "Whenever it struck the water we could see the light beneath its jaw. Now the only sound on the bridge is the water between the piers."
+		if shell: memory += " Hold the river shell to your ear and you can hear it breathe."
+		add("The Sunken Ford","ring",memory,"Three extra damage on each hit" if shell else "A shell waits across the bridge")
 	if r.bower:
 		add("The Bower Lift","wheel","Among the organ pipes we found a chain as thick as a wrist. As the drum turned, a patch of daylight grew above our heads. We stepped out under the birches.","Glass Court to Amber Glen")
 	if r.completed:

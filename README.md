@@ -16,6 +16,10 @@ South of the Cistern lift, the rails lead to Stoneleaf Quarry. Dodge Needlejawâ€
 
 ![Stoneleaf Quarry beyond the lift](production/qa/evidence/lantern-ward/quarry.jpg)
 
+An arch in the east wall opens onto the Sunken Ford. Approach the Fordbeast to judge its strength. Guard against the stamp, wait for the jaws to open and cross for the river shell.
+
+![The Fordbeast blocks the eastern bridge](production/qa/evidence/lantern-ward/ford.jpg)
+
 Both seals open the way into the Heart. Walk above the roofs, ring the last bell, then return to the market for Sableâ€™s welcome.
 
 ![The final crossing in the Heart](production/qa/evidence/lantern-ward/heart.jpg)

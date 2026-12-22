@@ -114,6 +114,22 @@ def resonance():
     save("resonance", score*np.clip((12.-t)*.7, 0, 1))
 
 
+def ford():
+    # A two-note warning through the hollow of a tusk, then water on stone.
+    t = np.arange(round(RATE*1.74)) / RATE
+    rng = np.random.default_rng(349)
+    def wash(n):
+        return np.convolve(rng.normal(size=len(t)), np.ones(n)/np.sqrt(n), "same")
+    phase = 2*np.pi*(82.4*t - 14*t*t + .15*np.sin(21*t))
+    low = np.sin(phase)+.47*np.sin(phase*2.013)+.3*np.sin(phase*3.91)
+    voice = low*(1+.18*np.sin(t*35))+.18*wash(57)
+    save("bellow", voice*np.sin(np.pi*t/1.74)**1.4)
+    impact = np.sin(2*np.pi*(39*t+2.7*(1-np.exp(-21*t))))*np.exp(-5*t)
+    water = wash(5)+.57*wash(74)
+    save("deluge", impact + wash(17)*np.exp(-18*t)*.49 +
+         water*(1-np.exp(-26*t))*np.exp(-3.3*t)*.34)
+
+
 def quarry():
     # The chain hoist keeps time against a low plucked counter-melody.
     t = np.arange(12*RATE)/RATE
@@ -134,6 +150,7 @@ def quarry():
 
 
 if __name__ == "__main__":
+    ford()
     quarry()
     resonance()
     veil()

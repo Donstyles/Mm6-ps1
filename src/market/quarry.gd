@@ -22,7 +22,8 @@ func _init(parent: Node3D, vault: RefCounted) -> void:
 		wall(p,Vector3(.4,6,9.3))
 		box(p,Vector3(.46,6,9.3),"rubble_kept")
 		wall(Vector3(s*7.7,3,-15.1),Vector3(10.,6,.46))
-		wall(Vector3(s*12.41,3,0),Vector3(.6,6,32.))
+		wall(Vector3(-12.41,3,s*8.),Vector3(.6,6,16.))
+		wall(Vector3(12.41,3,s*8.92),Vector3(.6,6,14.16))
 		for z: float in [-23.55,-19.5,-15.6]:
 			var foot := Vector3(s*2.36,0,z)
 			beam(foot,foot+Vector3.UP*5.7,.32)
@@ -52,12 +53,14 @@ func _init(parent: Node3D, vault: RefCounted) -> void:
 		turn(pos,[0,radius,.003,.001],"rock",ROCK,6,.69)
 	for i: int in range(-5,6):
 		for s: int in [-1,1]:
-			_wall_rock(Vector3(s*15.3,0,i*3.13))
+			if s<0 or absi(i)>1:
+				_wall_rock(Vector3(s*15.3,0,i*3.13))
 			if absi(i)<=4 and (s>0 or absi(i)>1):
 				_wall_rock(Vector3(i*3.15,0,s*18.6))
 	# Lanterns catch the green seams in the two cut faces.
 	for s: int in [-1,1]:
 		for i: int in 7:
+			if s==1 and i==3: continue
 			var p := Vector3(s*12.03,0,i*4.28-12.6)
 			for k: int in 12:
 				var pos := p+Vector3(-s*rng.randf_range(.08,.71),0,rng.randf_range(-1.,1.))
@@ -119,7 +122,7 @@ func _rigging() -> void:
 			var knot := Vector3(s*(7.-.064*(z+15.)),7.93-2.03*cos(z*.104),z)
 			beam(last,knot,.066,"flat",IRON)
 			last = knot
-			if j%4==0:
+			if j%4==0 and (s<0 or absf(z)>2.7):
 				var p := Vector3(s*11.74,4.24,z)
 				for k: int in 6:
 					var v := p+Vector3(-s*rng.randf_range(.1,.45),.5,rng.randf_range(-.52,.52))
@@ -148,7 +151,7 @@ func _rigging() -> void:
 			var line := Vector3(s*11.92,1.43+j*.55,-13.)
 			for k: int in 16:
 				var next := line+Vector3(0,rng.randf_range(-.58,.63),1.75)
-				beam(line,next,.048 if k%3 else .086,"emit" if k%6==0 else "flat",LIGHT)
+				if s<0 or absf(line.z+.875)>3.: beam(line,next,.048 if k%3 else .086,"emit" if k%6==0 else "flat",LIGHT)
 				line = next
 
 func _wall_rock(p: Vector3) -> void:

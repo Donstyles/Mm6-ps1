@@ -6,6 +6,7 @@ var root: Node3D
 var weapon: Node3D
 var home: Vector3
 var mark: Vector3
+var heavy := 0
 var hp: int
 var stats: Dictionary
 var winding: float = 0.
@@ -16,6 +17,11 @@ var tint: Color
 
 func _init(parent: Node3D, at: Vector3, data: Dictionary, material: Callable) -> void:
 	stats = data
+	for key: String in data:
+		if key=="hit" or key.ends_with("_hit"):
+			heavy = maxi(heavy,int(data[key]))
+		elif data[key] is Dictionary:
+			heavy = maxi(heavy,int(data[key].get("high",0)))
 	tint = Color(data.tint)
 	home = at
 	root = Node3D.new()
@@ -48,6 +54,17 @@ func reset(defeated: bool) -> void:
 	winding = 0.
 	flash = 0.
 	ring.visible = false
+
+func state() -> String:
+	if hp*4<=stats.health: return "Failing"
+	if hp*10<=stats.health*6: return "Hurt"
+	return ""
+
+func absorb(amount: int) -> int:
+	return amount
+
+func hits_all() -> bool:
+	return false
 
 func condition() -> String:
 	return ""
