@@ -6,6 +6,10 @@ const Company = preload("res://src/market/company.gd")
 var company: Company = Company.new()
 var met_rowan: bool = false
 var invited: bool = false
+# -1 until the hall is discovered, then the length of the correct prefix.
+var song: int = -1
+var heard: bool = false
+var at_choir: bool = false
 var bower: bool = false
 var at_bower: bool = false
 var visited_lift: bool = false
@@ -79,6 +83,10 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","chart",chart.keys())
 	data.set_value("ward","rowan",met_rowan)
 	data.set_value("ward","invited",invited)
+	data.set_value("ward","song",song)
+	data.set_value("ward","heard",heard)
+	data.set_value("ward","chorus",company.chorus)
+	data.set_value("ward","at_choir",at_choir)
 	data.set_value("ward","bower",bower)
 	data.set_value("ward","at_bower",at_bower)
 	data.set_value("ward","lift",visited_lift)
@@ -135,7 +143,15 @@ func restore(path: String = SAVE) -> bool:
 	var glen: Variant = data.get_value("ward","at_shrine",false)
 	if not (blessed is bool and glen is bool) or (glen and (not blessed or below)):
 		return false
+	var tune: Variant = data.get_value("ward","song",-1)
+	var hymn: Variant = data.get_value("ward","heard",false)
+	var crown: Variant = data.get_value("ward","chorus",false)
+	var hall: Variant = data.get_value("ward","at_choir",false)
+	if not (tune is int and hymn is bool and crown is bool and hall is bool): return false
+	if tune< -1 or tune>4 or (crown and tune!=4) or ((hymn or hall) and tune<0): return false
+	if hall and (below or glen): return false
 	var restored: Company = Company.new()
+	restored.chorus = crown
 	restored.blessed = blessed
 	restored.rebuild()
 	var chosen: bool = data.has_section("party")
@@ -173,7 +189,7 @@ func restore(path: String = SAVE) -> bool:
 	var landing: Variant = data.get_value("ward","at_bower",false)
 	if not (passage is bool and landing is bool): return false
 	if passage and not (lift and done and chosen): return false
-	if landing and (not passage or glen or below): return false
+	if landing and (not passage or glen or below or hall): return false
 	var steps: Variant = data.get_value("ward","chart",[])
 	if not steps is Array or steps.size()>12000: return false
 	var seen: Dictionary = {}
@@ -182,6 +198,9 @@ func restore(path: String = SAVE) -> bool:
 			return false
 		seen[cell] = true
 	chart = seen
+	song = tune
+	heard = hymn
+	at_choir = hall
 	bower = passage
 	at_bower = landing
 	invited = move

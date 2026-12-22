@@ -88,6 +88,10 @@ func _paint(game: Node, at: Vector2i) -> void:
 
 func _wash(p: Vector2i, h: float) -> Color:
 	if p.y<1 and p.y>-26 and h<20.: return Color("799693")
+	if p.x>=112 and p.x<160 and absi(p.y+44)<=12:
+		if h>26.: return Color("63503b")
+		if h>23.5 and h<23.9: return Color("799693")
+		return Color("d7b884")
 	if p.y<0:
 		if p.distance_to(Vector2i(93,-44))<4.: return Color("975437")
 		if p.distance_to(Vector2i(93,-87))<11.: return Color("d8b484")

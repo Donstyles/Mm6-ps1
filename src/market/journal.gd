@@ -32,6 +32,12 @@ func collect(r: RefCounted) -> void:
 		add("Rillbank","wheel","From the top of the wall we sent a stream of water down the wooden channel." + (" The wheel took the strain of the winch and lifted the north gate." if r.mill==2 else " Below us the old wheel began to turn."),"North gate open" if r.mill==2 else "Sluice open")
 	if r.company.blessed:
 		add("The spring","tree","The bells on the bridge rang in the wind. We slept among the white trunks beyond the ravine and woke with the taste of spring water on our lips.","Each hero gains 8 maximum mana")
+	if r.song>=0:
+		var verse: String = "Three bells hang over the water east of the spring. There is a piece of green stone beside the entrance."
+		if r.heard: verse += "\n\nRain falls into River. Reed bends back to River."
+		if r.song==4: verse = "When we struck River for the second time the bars slid up into the stone. The font beyond held a crown just above the water."
+		if r.company.chorus: verse += " We lifted it together. For a moment we shared a single heartbeat."
+		add("The Drowned Choir","bell",verse,"Each hero gains 12 maximum health" if r.company.chorus else "Hymn   %d of 4" % r.song)
 	if r.met_rowan:
 		var place: String = "West of the temple steps" if r.invited else "East of the spring"
 		var reply: String = "Rowan accepted our invitation to teach in Lantern Ward." if r.invited else "“When the hart lowers its head, be the falling leaf or the root.”"
@@ -59,7 +65,7 @@ func open(game: Node) -> void:
 	game._show(game.Mode.BOOK)
 
 func row(c: Vector2, i: int) -> Rect2:
-	return Rect2(c+Vector2(-365,-182+30*i),Vector2(314,29))
+	return Rect2(c+Vector2(-365,-182+27*i),Vector2(314,26))
 
 func close_at(c: Vector2) -> Rect2:
 	return Rect2(c+Vector2(108,192),Vector2(198,46))

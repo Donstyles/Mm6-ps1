@@ -149,3 +149,17 @@ Orra’s pipes open as the organ chord builds. Her first ring remains where the 
 Sidestep, then watch for the close-range chorus around Orra. The walkthrough also retreats to the crossing, takes a direct hit on the next attempt and checks armor mitigation.
 
 ![Stepping clear of a glass note](sidestep.jpg)
+
+## The Drowned Choir
+
+![East path from the spring](choirpath.jpg)
+
+Follow the paired paving stones and turquoise lights east from the spring. Walk all the way through the aqueduct. Check that the closed bars keep you out of the eastern chamber. Use the green stone beside the entrance and watch the four names appear. Try with the sound off. Compare the number of diamonds hanging above each bell.
+
+![Three bells and two notes of the hymn](nave.jpg)
+
+The walkthrough tries a wrong note, rings Rain and reloads. It then completes River, Reed, River, walks through the raised gate, claims the crown and uses the font to reach the spring. The health increase must survive formation, the Cinder Ring and a trip down to the Cistern. Restarting the watch must reset the puzzle and reward.
+
+![Rain beside the waterfall](rain.jpg)
+
+These views use staged camera positions and note counts. The walkthrough uses normal movement and interaction for the route from the spring to the crown.

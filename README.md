@@ -4,7 +4,7 @@
 
 Play a self-contained night watch in Hill Town. Meet Sable, decide how to face her brother’s shade and ring the dawn bell. Name four heroes, choose from six callings and descend into the Cistern to challenge two keepers and unseal the Heart. The project title now opens the ward with New game or resumes an existing watch with Load.
 
-Take the timber walk beyond the temple to reach Rillbank. Restart the mill and open a shortcut back to town, or follow the sound of bells downhill to Amber Glen. Rest at the spring, face the Cinder Hart and invite Rowan to open a school in town. The Bower Lift connects the glen to the eastern court once you release it from below. You can take this route before dawn. Your party, equipment and training carry between the glen and the Cistern.
+Take the timber walk beyond the temple to reach Rillbank. Restart the mill and open a shortcut back to town, or follow the sound of bells downhill to Amber Glen. Rest at the spring, face the Cinder Hart and invite Rowan to open a school in town. East of the spring, follow the turquoise lights into the Drowned Choir. Answer its four-note hymn to earn a permanent health bonus. The Bower Lift connects the glen to the eastern court once you release it from below. You can take this route before dawn. Your party, equipment and training carry between the glen and the Cistern.
 
 ![The Cinder Hart marks its charge](production/qa/evidence/lantern-ward/challenge.jpg)
 

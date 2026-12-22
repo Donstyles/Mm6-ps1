@@ -161,9 +161,14 @@ func _draw() -> void:
 	elif target!=game.MERCHANT:
 		goal = "Light the three watchfires"
 	var district: String = "The Last Watch"
-	if game.player.position.z<9.:
+	if game.choir.inside(game):
+		district = "The Drowned Choir"
+		goal = game.choir.goal(game.rite)
+	elif game.player.position.z<9.:
 		district = "Amber Glen"
 		goal = "Blessing of the birches" if game.rite.company.blessed else "Follow the lamps to shelter"
+		if game.rite.company.blessed and not game.rite.company.chorus:
+			goal = "Drowned Choir   ·   East"
 		if game.player.position.z<-49.:
 			goal = "Cinder Ring   ·   North" if not "hart" in game.rite.company.bag.claimed else "The hart is slain"
 	elif game.on_mill_road():
@@ -171,7 +176,18 @@ func _draw() -> void:
 		goal = ["Cross the wall and open the sluice","Turn the winch beside the mill","North gate open"][game.rite.mill]
 	_ink(Vector2(33,38),district,21,GOLD,FACE,0.)
 	_ink(Vector2(34,63),goal,16,IVORY,body,0.)
-	if game.rite.entrusted:
+	if game.choir.inside(game):
+		# The engraved diamonds mirror the melody during playback, then show
+		# the player's correct prefix. Names carry the same cue with sound off.
+		for i: int in game.Choir.TUNE.size():
+			var note: int = game.Choir.TUNE[i]
+			var p := Vector2(57+i*53,84)
+			var playing: bool = game.choir.playing>=0
+			var filled: bool = i<(game.choir.playing if playing else game.rite.song)
+			_diamond(p,10.,EDGE,false)
+			_diamond(p,7.,game.Choir.COLOR[note] if filled else INK)
+			if filled: _ink(p+Vector2(0,24),game.Choir.NOTE[note],13,IVORY,body)
+	elif game.rite.entrusted:
 		for i: int in 3:
 			var p: Vector2 = Vector2(41+i*24,84)
 			_diamond(p,9.,EDGE,false)
@@ -227,7 +243,9 @@ func _compass(target: int) -> void:
 func _aim() -> void:
 	var action: String = ""
 	var target: int = game.current
-	if target==game.BOWER:
+	if target>=game.CHOIR:
+		action = game.choir.action(target-game.CHOIR,game.rite)
+	elif target==game.BOWER:
 		action = "Ride to the Cistern" if game.rite.bower else "Inspect lift"
 	elif target==game.ROWAN:
 		action = "Speak to Rowan"
@@ -556,7 +574,7 @@ func _formation() -> void:
 		_crest(r.position+Vector2(29,40),job,color)
 		_ink(r.position+Vector2(58,46),job.capitalize(),15,IVORY,body,0.)
 	var entry: Dictionary = party.catalogue[pick]
-	_ink(centre+Vector2(-92,107),"%d health    ·    %d mana" % [entry.hp,party.max_mana[game.editing]],18,GOLD,body,0.)
+	_ink(centre+Vector2(-92,107),"%d health    ·    %d mana" % [party.maximum[game.editing],party.max_mana[game.editing]],18,GOLD,body,0.)
 	_ink(centre+Vector2(-92,135),entry.role,16,IVORY,body,0.)
 	var cost: String = "   (%d mana)" % entry.skill.cost if entry.skill.cost>0 else ""
 	_ink(centre+Vector2(-92,164),"Attack   "+entry.attack.act+"       Skill   "+entry.skill.act+cost,16,ICE,body,0.)

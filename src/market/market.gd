@@ -11,6 +11,9 @@ const SIGN: int = 10
 const GATE: int = 11
 const ROWAN: int = 13
 const BOWER: int = 14
+const CHOIR: int = 15
+const Choir = preload("res://src/market/hymn.gd")
+var choir: Choir
 var school: RefCounted = preload("res://src/market/school.gd").new()
 var pupil: bool = false
 const SHRINE: int = 12
@@ -105,6 +108,7 @@ func _ready() -> void:
 	ward.build(town,eye)
 	mill = Mill.new(self,ward)
 	glen = Glen.new(self,ward)
+	choir = Choir.new(self,ward,glen.stream)
 	lantern = Lantern.new(eye,ward._material)
 	shade = Shade.new(self,ward.goals[2],ward._material)
 	hud = Display.new()
@@ -113,6 +117,7 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.restore()
+	choir.sync(rite,true)
 	glen.rowan.move_in(rite.invited)
 	glen.bower.unlock(rite.bower)
 	atlas.reset(rite)
@@ -125,7 +130,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -144,6 +149,8 @@ func _start() -> void:
 	hearth = _sound("hearth",-26.,true)
 	if rite.underground:
 		_descend()
+	elif rite.at_choir:
+		_land(Transform3D(Basis(Vector3.UP,PI/2),Choir.ROOT+Vector3.RIGHT*5.))
 	elif rite.at_bower:
 		_land(glen.bower.landing)
 		_tell("The Bower Lift   ·   Amber Glen")
@@ -229,6 +236,7 @@ func _form(field: bool, lesson: bool = false) -> void:
 	field_draft = field
 	draft = Rite.Company.new()
 	draft.blessed = rite.company.blessed
+	draft.chorus = rite.company.chorus
 	draft.rebuild()
 	editing = 0
 	_show(Mode.FORM)
@@ -286,6 +294,12 @@ func _surface() -> void:
 func _save() -> bool:
 	ward.sync_chests(rite.company.bag.claimed)
 	rite.underground = below()
+	rite.at_choir = choir.inside(self) and rite.song>=0
+	if rite.at_choir:
+		rite.at_bower = false
+		rite.at_shrine = false
+	elif choir.entered and rite.company.blessed and not below() and player.position.z<0.:
+		rite.at_shrine = true
 	if below() or player.position.z>8.:
 		rite.at_shrine = false
 	if below() or rite.at_shrine or player.position.z>8.:
@@ -622,6 +636,7 @@ func _use() -> void:
 				vault.clear_effects()
 				vault.entered = false
 			rite = Rite.new()
+			choir.sync(rite,true)
 			journal.page = 0
 			atlas.reset(rite)
 			hunt.leave(self)
@@ -659,7 +674,9 @@ func _use() -> void:
 		_act()
 		return
 	current = _target()
-	if current==BOWER:
+	if current>=CHOIR:
+		choir.use(self,current-CHOIR)
+	elif current==BOWER:
 		if rite.bower:
 			glen.bower.start(self)
 		else:
@@ -723,6 +740,8 @@ func _use() -> void:
 			_tell("This flame is safe.")
 
 func _target() -> int:
+	var note: int = choir.target(self)
+	if note>=0: return CHOIR+note
 	var points: Array[Vector3] = ward.goals.duplicate()
 	points.append(ward.merchant)
 	points.append(ward.bell)
@@ -875,8 +894,10 @@ func _physics_process(delta: float) -> void:
 			hunt.tick(self,delta)
 		elif hunt.entered:
 			hunt.leave(self)
+		choir.tick(self,delta)
 		mill.tick(delta)
 		bells.volume_db = lerpf(-80.,-32. if hunt.rival>=0 else -14.,1.-smoothstep(4.,27.,player.position.z))
+		if choir.entered: bells.volume_db = -42.
 		var distance: float = eye.global_position.distance_to(mill.wheel.global_position)
 		var gain: float = mill.speed * clampf(1.-distance/32.,0.,1.)
 		race.volume_db = linear_to_db(maxf(.0001,gain*gain*.49))

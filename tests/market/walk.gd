@@ -95,6 +95,7 @@ func _initialize() -> void:
 	_expect(not game.rite.entrusted and game.rite.fires==0,"reset clears quest")
 	_expect(game.rite.company.bag.coins==0,"reset clears coins")
 	_expect(game.rite.mill==0 and game.mill.gate.position.y<38. and not game.mill.fall.visible,"reset shuts the north gate")
+	_expect(game.rite.song== -1 and not game.rite.company.chorus and game.choir.crown.visible and game.choir.gate.position.y<23.,"restart resets the gate and crown")
 	_expect(not game.rite.company.blessed and not game.glen.flame.visible,"restart clears blessing")
 	await _walk(Vector2(95.2,113.8))
 	_face(game.ward.chests[0].latch)
@@ -352,6 +353,14 @@ func _check_saves() -> void:
 	_expect(not old.restore(path),"invalid blessing type rejected")
 	data.erase_section_key("ward","at_shrine")
 	data.erase_section_key("ward","blessed")
+	data.set_value("ward","chorus",true)
+	data.save(path)
+	_expect(not old.restore(path),"reject a crown behind a closed gate")
+	data.erase_section_key("ward","chorus")
+	data.set_value("ward","song",5)
+	data.save(path)
+	_expect(not old.restore(path),"reject an overlong hymn")
+	data.erase_section_key("ward","song")
 	data.set_value("ward","fires",7)
 	data.set_value("ward","dawn",true)
 	data.set_value("ward","underground",true)
@@ -464,6 +473,7 @@ func _glen_route() -> void:
 	await _drop()
 	await _load()
 	_expect(game.player.position.distance_to(game.glen.focus)<3. and game.rite.company.max_mana[0]==base+8,"reload at spring with blessing")
+	await _choir()
 	await _hunt(base)
 	await _lessons()
 	for z: int in [-35,-27,-18,-9,0,9,18]:
@@ -480,8 +490,73 @@ func _glen_route() -> void:
 	_trade_key(KEY_J)
 	await _terrace()
 	game._descend()
-	_expect(game.below() and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
+	_expect(game.below() and game.vault.company.chorus and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
 	game._surface()
+
+func _choir() -> void:
+	var hp: int = game.rite.company.maximum[0]
+	for point: Vector2 in [Vector2(95,-42),Vector2(95,-44),Vector2(105,-44),Vector2(114,-44),Vector2(120,-44)]:
+		await _walk(point)
+	_expect(game.choir.entered and game.rite.at_choir,"seamless entry to the Drowned Choir")
+	_ring(3)
+	_expect(game.rite.heard and game.choir.playing==0,"stone plays the hymn")
+	for i: int in 60: await physics_frame
+	_expect(game.choir.pendulums[0]>0. and game.choir.pendulums[1]>0.,"bells swing along with hymn")
+	game._pause()
+	var beat: float = game.choir.tune_time
+	for i: int in 8: await physics_frame
+	_expect(game.choir.tune_time==beat,"pause freezes musical cue")
+	game._pause()
+	await _walk(Vector2(130,-44))
+	await _walk(Vector2(134,-44))
+	# Walk against the closed portcullis.
+	_face(Vector3(150,24.56,-44))
+	game.joystick = Vector2.UP
+	for i: int in 185: await physics_frame
+	game.joystick = Vector2.ZERO
+	_expect(game.player.position.x>143. and game.player.position.x<144.,"closed gate bars the crown")
+	await _walk(Vector2(142,-42.))
+	_ring(1)
+	_expect(game.rite.song==0,"wrong bell leaves the gate shut")
+	await _walk(Vector2(142,-44))
+	await _walk(Vector2(134,-44))
+	await _walk(Vector2(134,-51))
+	_ring(0)
+	_expect(game.rite.song==1 and game.choir.inlays[0].visible,"Rain starts the verse")
+	await _drop()
+	await _load()
+	_expect(game.choir.entered and game.rite.heard and game.rite.song==1,"save the hymn and resume in the aqueduct")
+	for x: int in [127,134,142]: await _walk(Vector2(x,-44))
+	await _walk(Vector2(142,-42))
+	_ring(1)
+	await _walk(Vector2(142,-44))
+	await _walk(Vector2(134,-44))
+	await _walk(Vector2(134,-37))
+	_ring(2)
+	await _walk(Vector2(134,-44))
+	await _walk(Vector2(142,-44))
+	await _walk(Vector2(142,-42))
+	_ring(1)
+	_expect(game.rite.song==4 and game.choir.inlays[3].visible,"complete the hymn")
+	await _walk(Vector2(142,-44))
+	for i: int in 96: await physics_frame
+	await _walk(Vector2(152,-44))
+	_ring(4)
+	_expect(game.rite.company.maximum[0]==hp+12 and not game.choir.crown.visible,"crown grants twelve health")
+	_ring(4)
+	for i: int in 3: await physics_frame
+	_expect(game.rite.at_shrine and not game.rite.at_choir,"font shortcut returns to spring")
+	await _drop()
+	await _load()
+	_expect(game.rite.company.maximum[0]==hp+12 and game.choir.gate.position.y>26. and not game.choir.crown.visible,"saved health bonus and open gate")
+	_trade_key(KEY_J)
+	_expect(_recorded("The Drowned Choir"),"journal remembers the hymn")
+	_trade_key(KEY_J)
+
+func _ring(index: int) -> void:
+	_face(game.Choir.ROOT+game.Choir.SITES[index])
+	_expect(game._target()==game.CHOIR+index,"reach instrument %d" % index)
+	game._use()
 
 func _trail() -> void:
 	for point: Vector2 in [Vector2(95,-42),Vector2(95,-46),Vector2(93,-46),Vector2(93,-54),Vector2(93,-63),Vector2(93,-71)]:
@@ -494,6 +569,7 @@ func _hunt(base: int) -> void:
 	game._pause()
 	_expect(not game.rite.formed and game.panel==game.Mode.PLAY,"cancel hunt")
 	await _walk(Vector2(93,-72.25))
+	_expect(game.draft.chorus and game.draft.maximum==game.rite.company.maximum,"formation retains the crown")
 	_expect(game.draft.max_mana[0]==base+8,"formation inherits blessing")
 	game._use()
 	await _walk(Vector2(93,-76))

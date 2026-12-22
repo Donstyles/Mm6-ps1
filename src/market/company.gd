@@ -3,6 +3,7 @@ extends RefCounted
 
 const Goods = preload("res://src/market/goods.gd")
 var blessed: bool = false
+var chorus: bool = false
 var bag: Goods = Goods.new()
 const SIZE: int = 4
 const MAX_NAME: int = 12
@@ -55,7 +56,7 @@ func rebuild() -> void:
 	max_mana.clear()
 	actions.clear()
 	for job: String in callings:
-		maximum.append(catalogue[job].hp)
+		maximum.append(catalogue[job].hp+(12 if chorus else 0))
 		max_mana.append(catalogue[job].mp+(8 if blessed else 0))
 		actions.append(catalogue[job].attack)
 	rest()

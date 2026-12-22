@@ -65,7 +65,19 @@ def anvil():
     save("anvil", score)
 
 
+def peal():
+    # Long reflections from two stone aisles. The other bells transpose this note.
+    t = np.arange(4 * RATE) / RATE
+    strike = bell(t, 293.665) * (1 - np.exp(-130*t)) * np.exp(-.32*t)
+    signal = strike.copy()
+    for delay, gain in [(.14, .25), (.29, .16), (.47, .12), (.8, .06)]:
+        n = round(RATE * delay)
+        signal[n:] += strike[:-n] * gain
+    save("peal", signal * np.minimum(1, (4-t)*7))
+
+
 if __name__ == "__main__":
+    peal()
     invitation()
     canticle()
     anvil()

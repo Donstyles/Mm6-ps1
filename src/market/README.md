@@ -1,6 +1,6 @@
 # The Folded Kingdom • Lantern Ward
 
-It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring, Bower Lift or Cistern lift.
+It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring, aqueduct, Bower Lift or Cistern lift.
 
 ## Play
 
@@ -76,6 +76,12 @@ The gate stays open in both directions. Return uphill through the arch to reach 
 From the foot of the timber walk, head downhill between the trees. Cross the ravine under two rows of brass bells. The birches on the far bank shelter a spring beneath a tiled roof.
 
 Use the spring to restore the party and save there. The first rest grants eight extra maximum mana to each hero, including heroes you choose later. A surface defeat returns you to the spring. Going back to market and saving moves your next load back to town. The Cistern keeps its own lift checkpoint.
+
+## The Drowned Choir
+
+Head east from the spring along the trail of turquoise lights. Inside the aqueduct, use the green stone on the left to hear a hymn. The journal keeps a copy of the words. Each bell has its own pitch, name and number of diamonds. Follow the center aisle and the dry paths between the pools to ring the bells in order. A mistake lets you try again immediately. Each note saves your progress, and reloading inside starts you at the aqueduct.
+
+Beyond the raised gate, take the crown. Each hero gains twelve maximum health, including heroes chosen later. Use the empty font to travel back to the spring.
 
 ## The Cinder Ring
 

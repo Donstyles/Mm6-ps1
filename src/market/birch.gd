@@ -160,6 +160,7 @@ func _grove(north: Vector3) -> void:
 	for i: int in 42:
 		var s: int = -1 if i%2==0 else 1
 		var p: Vector3 = north+Vector3(s*rng.randf_range(4.5,21.),0,-1.7-i*.94)
+		if p.x>96. and absf(p.z+44.)<3.2: p.z += 6.5
 		if p.distance_to(plan.get_node("Rowan").position)<3.: p.z -= 4.
 		if p.x<93. and p.x>77. and absf(p.z-plan.get_node("Bower").position.z)<2.9:
 			p.z -= 6.
@@ -173,6 +174,8 @@ func _grove(north: Vector3) -> void:
 		var dir: Vector3 = Vector3(sin(angle),0,cos(angle))
 		if dir.z>.74 or (dir.z<0. and absf(dir.x)<.22): continue
 		var p: Vector3 = north+Vector3(0,-6.,-22)+dir*24.
+		if p.x>109. and absf(p.z+44.)<8.:
+			p.z = -44.+(8. if p.z> -44. else -8.)
 		place(p)
 		var h: float = rng.randf_range(9.,17.)
 		turn(Vector3.ZERO,[-5.,7.,6.,5.,h,3.,h+.1,.01],"rock",Color("79716c"),7)
@@ -209,6 +212,7 @@ func _undergrowth(north: Vector3) -> void:
 		var s: int = -1 if i%2==0 else 1
 		var p: Vector3 = north+Vector3(s*rng.randf_range(2.,11.),0,-rng.randf_range(1.,33.))
 		if p.distance_to(shrine)<4.3: continue
+		if p.x>96. and absf(p.z+44.)<2.: p.z += 4.
 		if p.x<93. and absf(p.z-plan.get_node("Bower").position.z)<1.9: p.z += 4.
 		ward._grass(p,9)
 		place(p,rng.randf_range(0.,TAU))
