@@ -110,6 +110,27 @@ func step(direction: int) -> void:
 			next = who
 			return
 
+## Change places without rebuilding either hero. All personal clocks and
+## equipment travel with their owners, including the per-slot mastery bit.
+func swap(a: int, b: int) -> bool:
+	if a==b or mini(a,b)<0 or maxi(a,b)>=SIZE: return false
+	var toggle := mastered(a)!=mastered(b)
+	for values: Array in [names,faces,callings,maximum,max_mana,health,mana,lessons,
+			actions,hurt,wind,delay,ailments,bag.worn]:
+		var keep: Variant = values[a]
+		values[a] = values[b]
+		values[b] = keep
+	if toggle: masters ^= (1<<a)|(1<<b)
+	next = 0
+	return true
+
+func cost(slot: int, act: Dictionary) -> int:
+	return maxi(0,int(act.get("cost",0))-bag.bonus(slot,"focus"))
+
+func recovery(slot: int, act: Dictionary) -> float:
+	var scale := 1.-recovery_bonus(slot)*.01 if lessons[slot]==1 else 1.
+	return act.recover*scale
+
 ## Commit the chosen hand and spend mana once. No other hero pays for a failed pick.
 func begin(slot: int = -1, skill: bool = false) -> bool:
 	var who: int = ready_slot() if slot==-1 else slot
@@ -117,13 +138,13 @@ func begin(slot: int = -1, skill: bool = false) -> bool:
 		return false
 	var job: Dictionary = catalogue[callings[who]]
 	var chosen: Dictionary = job.skill if skill else job.attack
-	var cost: int = maxi(0,int(chosen.get("cost",0))-bag.bonus(who,"focus"))
-	if mana[who]<cost:
+	var price := cost(who,chosen)
+	if mana[who]<price:
 		return false
-	mana[who] -= cost
+	mana[who] -= price
 	actions[who] = chosen
 	wind[who] = chosen.wind
-	delay[who] = wind[who]+chosen.recover*(1.-recovery_bonus(who)*.01 if lessons[who]==1 else 1.)
+	delay[who] = wind[who]+recovery(who,chosen)
 	next = (who+1)%SIZE
 	return true
 

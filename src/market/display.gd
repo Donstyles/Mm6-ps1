@@ -142,6 +142,9 @@ func _draw() -> void:
 	if game.panel==game.Mode.SCHOOL:
 		game.school.draw(self,game)
 		return
+	if game.panel==game.Mode.COMPANY:
+		game.companions.draw(self,game)
+		return
 	if game.panel==game.Mode.GOODS:
 		game.trade.draw(self,game)
 		return

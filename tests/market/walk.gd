@@ -212,6 +212,7 @@ func _initialize() -> void:
 	_trade_key(KEY_ENTER)
 	_expect(game.vault.company.health[0]==108 and game.vault.company.bag.counts.tea==0,"drink tea from satchel")
 	_trade_key(KEY_ESCAPE)
+	await _company_screen()
 	game.touch = false
 	var trigger: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
@@ -346,6 +347,50 @@ func _trade_key(code: Key) -> void:
 	event.pressed = true
 	game._input(event)
 
+func _company_screen() -> void:
+	var p: RefCounted = game.rite.company
+	var ui: RefCounted = game.companions
+	var order: Array = p.names.duplicate()
+	_trade_key(KEY_C)
+	_expect(game.panel==game.Mode.COMPANY and ui.slot==0 and ui.can_move(game),"inspect the first hero at the lift")
+	_trade_key(KEY_Q)
+	_expect(ui.slot==0 and p.names==order,"moving forward cannot wrap the formation")
+	_trade_key(KEY_E)
+	_expect(ui.slot==1 and p.names[1]=="Mara" and p.bag.worn[1]=="mantle" and p.callings[1]=="warden","a hero takes equipment and calling when changing places")
+	_trade_key(KEY_ESCAPE)
+	_expect(game.panel==game.Mode.PLAY,"close the company directly")
+	await _drop()
+	await _load()
+	p = game.rite.company
+	ui = game.companions
+	_expect(p.names[1]=="Mara" and p.faces[1]=="corm" and p.bag.worn[1]=="mantle" and p.maximum[1]==108,"changed order comes back from save")
+	var pad := InputEventJoypadButton.new()
+	pad.pressed = true
+	pad.button_index = JOY_BUTTON_DPAD_RIGHT
+	game._input(pad)
+	pad.button_index = JOY_BUTTON_DPAD_DOWN
+	game._input(pad)
+	_expect(game.panel==game.Mode.COMPANY and ui.slot==1,"controller opens company and selects a hero")
+	pad.button_index = JOY_BUTTON_LEFT_SHOULDER
+	game._input(pad)
+	_expect(p.names==order and p.bag.worn[0]=="mantle" and ui.slot==0,"bumper moves selected hero toward the front")
+	pad.button_index = JOY_BUTTON_B
+	game._input(pad)
+	_trade_key(KEY_I)
+	var tap := InputEventScreenTouch.new()
+	tap.pressed = true
+	tap.position = game.trade._button(game.hud.centre,0).get_center()*game.hud.factor
+	game._input(tap)
+	tap.position = ui._member(game.hud.centre,3).get_center()*game.hud.factor
+	game._input(tap)
+	_expect(game.panel==game.Mode.COMPANY and ui.slot==3 and ui.return_to_bag,"satchel and portraits accept touch")
+	tap.position = ui._button(game.hud.centre,2).get_center()*game.hud.factor
+	game._input(tap)
+	_expect(game.panel==game.Mode.GOODS and game.trade.hero==3,"return to satchel keeps the chosen hero")
+	_trade_key(KEY_ESCAPE)
+	game.touch = false
+	game.pad = false
+
 func _arms() -> void:
 	# Exercise the six grips in the safe crossing without changing the saved roster.
 	var saved: RefCounted = game.vault.company
@@ -427,6 +472,11 @@ func _ford() -> void:
 	await _walk(Vector2(400.,36.))
 	await _walk(Vector2(410.,36.))
 	await _walk(Vector2(414.,36.))
+	_trade_key(KEY_C)
+	var names: Array = party.names.duplicate()
+	_trade_key(KEY_E)
+	_expect(not game.companions.can_move(game) and names==party.names,"cannot reorder the party during a fight")
+	_trade_key(KEY_ESCAPE)
 	_expect(v.crossing and not v.digging and v.keepers[v.rival]==monster and monster.phase==0,"enter the ford outside attack range")
 	_face(monster.home+Vector3.UP*1.6)
 	for i: int in 20: await physics_frame

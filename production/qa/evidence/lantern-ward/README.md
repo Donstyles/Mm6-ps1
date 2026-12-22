@@ -260,3 +260,15 @@ Follow the blue lights east from the middle of the quarry. Approach from the wes
 ![The stamp threatens the entire party](stamp.jpg)
 
 ![The tusks turn toward the side of the bridge](tusks.jpg)
+
+## The company
+
+Inspect the same hero before and after equipping an accessory, learning a style or earning mastery. Check recovery times on Fleet Hand and spell costs with a sapphire pin. The screens below show a trained company and a party in trouble.
+
+![A trained Warden at the lift](company.jpg)
+
+![The company records the current wounds of a Hewer](conditions.jpg)
+
+1. Select the second hero and move them forward at the lift. Reload and verify their name, face, calling, item and training moved together.
+2. Enter a court. Inspect a wounded hero and try to change the order. The fight must stay still and the formation must be unchanged.
+3. On touch, select a hero through the satchel and go back. The satchel must highlight that same hero. Check controller bumpers as well as keyboard Q and E for adjacent moves.

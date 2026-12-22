@@ -36,6 +36,7 @@ func _portraits() -> void:
 	print("PASS painted faces, seeded idle variants, damage priority and revival")
 
 func _initialize() -> void:
+	_order()
 	_standing()
 	_conditions()
 	_portraits()
@@ -166,3 +167,37 @@ func _standing() -> void:
 	assert(p.strike(30,"",true))
 	assert(p.health==[1,0,0,0] and p.silk_spent)
 	print("PASS standing follows defenses, area blows, guard and one rescue per rest")
+
+func _order() -> void:
+	var p := Company.new()
+	p.lessons[0] = 2
+	p.masters = 1
+	p.bag.counts.mantle = 1
+	assert(p.bag.wear("mantle",0))
+	p.strike(20,"poisoned")
+	p.advance(.51)
+	var faces := Portraits.new()
+	assert(faces.state(p,0)==Portraits.Pose.AILING)
+	assert(p.swap(0,3) and p.masters==8 and p.defense(3)==16 and p.defense(0)==0)
+	assert(p.maximum==[36,92,63,108] and p.health[3]==104 and p.mana[0]==66)
+	assert(p.faces[0]=="tobin" and p.names[3]=="Aldith" and p.ailments[3].active.has("poisoned"))
+	p.advance(2.5)
+	assert(p.health[3]==103 and p.health[0]==36)
+	assert(not p.swap(-1,0) and not p.swap(0,0) and not p.swap(2,4))
+	p.strike(1,"hobbled")
+	p.advance(.5)
+	assert(faces.state(p,0)==Portraits.Pose.WEAK)
+	p.strike(1,"dazed")
+	p.advance(.5)
+	assert(faces.state(p,0)==Portraits.Pose.ADDLED)
+	p.rest()
+	p.bag.counts.brooch = 1
+	assert(p.bag.wear("brooch",0))
+	p.masters |= 1
+	p.lessons[0] = 1
+	var act: Dictionary = p.catalogue.scrivener.skill
+	assert(p.cost(0,act)==9 and is_equal_approx(p.recovery(0,act),act.recover*.65))
+	assert(p.begin(0,true) and p.mana[0]==57 and is_equal_approx(p.delay[0],act.wind+p.recovery(0,act)))
+	assert(p.swap(3,0) and p.masters==9 and p.faces==p.FACES)
+	assert(p.advance(1.)==[3] and p.actions[3].act=="Sunfire")
+	print("PASS reorder health, gear, faces, wounds, mastery, cost and action clocks")

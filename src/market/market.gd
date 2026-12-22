@@ -4,6 +4,8 @@ extends Node3D
 
 const Trade = preload("res://src/market/trade.gd")
 var trade: Trade = Trade.new()
+const Companions = preload("res://src/market/companions.gd")
+var companions := Companions.new()
 const CHEST: int = 6
 const SLUICE: int = 8
 const WINCH: int = 9
@@ -46,7 +48,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME, SETTINGS }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME, SETTINGS, COMPANY }
 var atlas: RefCounted = preload("res://src/market/atlas.gd").new()
 var journal: RefCounted = preload("res://src/market/journal.gd").new()
 
@@ -417,6 +419,9 @@ func _input(event: InputEvent) -> void:
 	if panel==Mode.SCHOOL:
 		school.handle(self,event)
 		return
+	if panel==Mode.COMPANY:
+		companions.handle(self,event)
+		return
 	if panel==Mode.GOODS:
 		trade.handle(self,event)
 		return
@@ -482,6 +487,8 @@ func _input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				if fighting() and panel==Mode.PLAY:
 					_act((event as InputEventKey).physical_keycode-KEY_1,(event as InputEventKey).shift_pressed)
+			KEY_C:
+				if panel==Mode.PLAY: companions.open(self)
 			KEY_G:
 				if panel==Mode.PLAY: atlas.open(self)
 			KEY_J:
@@ -503,6 +510,8 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
 				if fighting() and panel==Mode.PLAY:
 					encounter().company.step(-1 if event.button_index==JOY_BUTTON_LEFT_SHOULDER else 1)
+			JOY_BUTTON_DPAD_RIGHT:
+				if panel==Mode.PLAY: companions.open(self)
 			JOY_BUTTON_DPAD_DOWN:
 				if panel==Mode.PLAY: atlas.open(self)
 			JOY_BUTTON_DPAD_UP:

@@ -89,6 +89,9 @@ func _ready() -> void:
 		r.company.bag.grant("ford")
 		r.company.bag.grant("shell")
 		r.company.strike(9,"poisoned")
+		r.company.bag.counts.mantle = 1
+		r.company.bag.wear("mantle",0)
+		r.company.swap(0,2)
 		r.seals = 3
 		r.company.bag.grant("west")
 		r.company.bag.grant("east")
@@ -96,6 +99,7 @@ func _ready() -> void:
 		r.unsealed = true
 		print("open ",r.save_progress())
 	elif r.welcomed:
+		print("order ",r.company.names[2]=="Aldith" and r.company.callings[2]=="warden" and r.company.bag.worn[2]=="mantle")
 		print("preferences ",prefs.value.mouse_y==1 and prefs.value.look_dead==23 and prefs.value.volume==55)
 		print("home ",r.completed and r.unsealed and not r.underground and r.nets==3 and "silk" in r.company.bag.claimed)
 	elif r.unsealed:
@@ -124,7 +128,7 @@ def exercise(url: str):
         page.on("console", lambda event: messages.append(event.text))
         for expected in [("settings 0", "written 0", "replacement 0"), ("loaded 3", "damage 0"),
                          ("restored 1", "rescue 0"), ("one net 1", "open 0"),
-                         ("crossing true", "quarry true", "ford true", "return 0"), ("home true", "preferences true")]:
+                         ("crossing true", "quarry true", "ford true", "return 0"), ("home true", "order true", "preferences true")]:
             messages.clear()
             with page.expect_console_message(predicate=lambda m: m.text == "checkpoint complete",
                                              timeout=45000):
@@ -135,6 +139,7 @@ def exercise(url: str):
             # Godot batches filesystem synchronization to IndexedDB.
             page.wait_for_timeout(3300)
         browser.close()
+    print("PASS Chromium restored formation and equipped accessories in the new order")
     print("PASS Chromium retained input and sound preferences independently of the watch")
     print("PASS Chromium restored the previous watch after a damaged save")
     print("PASS Chromium retained the open ford and river shell bonus")

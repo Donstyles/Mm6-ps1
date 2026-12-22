@@ -48,7 +48,10 @@ func recover_ring() -> bool:
 	silver = true
 	return true
 
-## Once offered at the grave, the ring changes the bell scene.
+## Unopposed damage shown on the company sheet, before enemy armor and Sunder.
+func power(slot: int, act: Dictionary) -> int:
+	return int(act.power)+company.strength(slot)+(4 if reconciled() else 0)
+
 func reconciled() -> bool:
 	return silver and lit(2)
 

@@ -12,6 +12,7 @@ Extract the archive. Open LanternWard.exe on Windows or LanternWard.x86_64 on Li
 | Speak, light, ring, confirm | E or left click | A | Use |
 | Track the ring during Sable’s offer | F | Y | Second choice |
 | Repel the shade | Space or right click | X | Ward |
+| Inspect heroes | C | D-pad Right | Bag then Company |
 | Run | Shift | Left bumper | |
 | Pause / back | Esc or P | Start or B | II |
 | Return to market | Pause then H | Pause then Y | Menu |
@@ -104,6 +105,14 @@ On your return, follow the flags to Sable’s stall. Her welcome and the bells a
 In the east court, look for a glowing dial between the organ pipes. Face it and use the lift to release its chain and ride up to Amber Glen. The spring lies east of the upper landing. If you have reached the glen first, the lift stays chained until you free it from below.
 
 The shortcut stays open in both directions. Reloading after the ascent starts you at the upper landing until you rest at the spring or return to town. Reloading underground still starts you at the south lift. Surviving keepers recover when you leave.
+
+## The company
+
+Once your party is formed, press **C** or D-pad Right. You can also open **Company** from the satchel. Select a hero with 1–4, the D-pad or a portrait. When you return to the satchel that hero stays selected.
+
+The sheet shows the selected hero’s current wounds, armor, weapon damage, skill, timing, training and accessory. Damage includes the party’s permanent gifts and the chosen hero’s equipment. Enemy armor and the temporary Sunder bonus can change the final hit. The displayed mana cost includes any sapphire pin. Fleet Hand shortens recovery after the blow.
+
+Use **Q / E**, the controller bumpers or **Move forward / Move back** to change the marching order one place at a time. The first living hero takes single blows. Your party keeps its equipment, training and injuries when moving. Change order outside combat areas or when rested at the Cistern lift. Each move saves the new formation.
 
 ## Sable’s counter and the satchel
 

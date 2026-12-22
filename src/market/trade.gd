@@ -38,6 +38,9 @@ func _choose(game: Node, action: int) -> void:
 	var bag: RefCounted = party.bag
 	var id: String = bag.order[row]
 	var item: Dictionary = bag.items[id]
+	if action==0 and not counter and game.rite.formed:
+		game.companions.open(game,true)
+		return
 	if action==3:
 		game._show(game.Mode.PLAY)
 		return
@@ -102,6 +105,8 @@ func handle(game: Node, event: InputEvent) -> void:
 			KEY_LEFT,KEY_A: hero -= 1
 			KEY_RIGHT,KEY_D: hero += 1
 			KEY_E,KEY_ENTER: action = 0 if counter else 2
+			KEY_C:
+				if not counter: action = 0
 			KEY_F: action = 1
 			KEY_SPACE: action = 2
 			KEY_ESCAPE,KEY_TAB,KEY_I,KEY_P: action = 3
@@ -113,7 +118,7 @@ func handle(game: Node, event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_LEFT: hero -= 1
 			JOY_BUTTON_DPAD_RIGHT: hero += 1
 			JOY_BUTTON_A: action = 0 if counter else 2
-			JOY_BUTTON_X: action = 1
+			JOY_BUTTON_X: action = 1 if counter else 0
 			JOY_BUTTON_Y: action = 2 if counter else 3
 			JOY_BUTTON_B,JOY_BUTTON_START: action = 3
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
@@ -221,8 +226,11 @@ func draw(h: Control, game: Node) -> void:
 	var use: String = ("Remove" if bag.worn[hero]==key else "Equip") if bag.gear(key) else "Drink"
 	var labels: Array = ["Buy   %d" % chosen.buy,"Sell   %d" % chosen.sell,use,"Leave" if counter else "Close"]
 	var buttons: Array = ["A","X","Y" if counter else "A","B"] if game.pad else ["E","F","Space","Esc"]
+	if not counter:
+		labels[0] = "Company"
+		buttons[0] = "X" if game.pad else "C"
 	for i: int in 4:
-		if (i<2 and not counter) or (i==0 and chosen.buy==0) or (i==2 and (not game.rite.formed or chosen.type=="loot" or (not bag.gear(key) and not game.fighting()))):
+		if (i==1 and not counter) or (i==0 and (chosen.buy==0 if counter else not game.rite.formed)) or (i==2 and (not game.rite.formed or chosen.type=="loot" or (not bag.gear(key) and not game.fighting()))):
 			continue
 		var r: Rect2 = _button(c,i)
 		h._panel(r)

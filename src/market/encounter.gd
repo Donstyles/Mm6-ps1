@@ -54,7 +54,7 @@ func release(game: Node, slot: int) -> void:
 		if ray.length()>act.reach or ray.normalized().dot(-game.eye.global_basis.z)<.83:
 			say("Out of reach" if ray.length()>act.reach else "Missed",.6)
 			return
-		var amount: int = int(act.power)+company.strength(slot)+(4 if game.rite.reconciled() else 0)
+		var amount: int = game.rite.power(slot,act)
 		if sunder>0. and broken==rival:
 			amount += bonus
 		if act.effect=="sunder":

@@ -51,7 +51,10 @@ func _init() -> void:
 func state(party: RefCounted, i: int) -> int:
 	if party.health[i]<=0: return Pose.DOWN
 	if party.hurt[i]>0.: return Pose.HURT
+	if party.dazed(i): return Pose.ADDLED
 	if party.wind[i]>0.: return Pose.ACTING
+	if "poisoned" in party.ailments[i].active: return Pose.AILING
+	if "hobbled" in party.ailments[i].active: return Pose.WEAK
 	if party.health[i]*4<=party.maximum[i]: return Pose.BATTERED
 	return Pose.REST
 
