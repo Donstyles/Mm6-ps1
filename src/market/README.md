@@ -69,6 +69,16 @@ Defeat the keepers in either order. The west court holds copper and the east cou
 
 Party choices, seals and completed expeditions persist. Reloading underground starts you at the lift rested. Restart watch resets both the market and the Cistern.
 
+### Stoneleaf Quarry
+
+Ride the bell lift down and turn south. The rails run through a timber tunnel to a quarry. Aim at a creature to see its name, health and a small arrow over its head. Aim when the attack lands. All three creatures can attack at once. The warnings change to **Clear** when you step out of a creature’s path.
+
+* **Needlejaw** bites along a green line. Sidestep as its jaw opens. Poison costs one health every three seconds for 24 seconds. Another bite refreshes the timer.
+* **Hedge-slinger** aims ahead of you. Change direction after the blue line stops moving. A stone slows the party for six seconds.
+* **Mossback** lowers its horns and charges. Step sideways or guard. A dazed hero loses the current attack and cannot act for three seconds. The blue **Steadied** timer shows how long that hero can resist another daze.
+
+Grab the green leaf under the far wheel for two permanent armor on each hero. You can run past the pack to take it. Defeat all three together for 18 coins and temple amber. Retreat through the tunnel to escape, then rest at the lift to clear wounds. The pack returns after rest or reload. Each reward is yours only once.
+
 ### The last bell
 
 Use the crystal at the north end of the Cistern to set the copper and glass seals. Once the plinth sinks, walk through the open doors. A lamp-lined causeway crosses the town hidden underneath Lantern Ward. Use the hanging bell in the middle of the round platform to finish the expedition.

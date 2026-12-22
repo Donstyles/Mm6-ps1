@@ -1,0 +1,5 @@
+{
+  "poisoned":{"label":"Poison","duration":24.0,"interval":3.0,"damage":1,"color":"96da74"},
+  "hobbled":{"label":"Hobbled","duration":6.0,"pace":0.8,"color":"86beed"},
+  "dazed":{"label":"Dazed","duration":3.0,"immunity":6.0,"color":"fdc562"}
+}

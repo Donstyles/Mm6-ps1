@@ -20,7 +20,7 @@ def stage_project(stage: Path):
     chapter = stage / "src/market"
     chapter.mkdir(parents=True)
     for name in ("rite.gd", "checkpoint.gd", "company.gd", "goods.gd", "goods.json", "acts.json",
-                 "options.gd", "settings.json"):
+                 "options.gd", "settings.json", "conditions.gd", "conditions.json"):
         shutil.copy2(ROOT / "src/market" / name, chapter / name)
     party = stage / "assets/data/party"
     party.mkdir(parents=True)
@@ -83,6 +83,10 @@ func _ready() -> void:
 		r.kindle(1)
 		r.kindle(2)
 		r.ring()
+		r.visited_lift = true
+		r.company.bag.grant("pit")
+		r.company.bag.grant("stoneleaf")
+		r.company.strike(9,"poisoned")
 		r.seals = 3
 		r.company.bag.grant("west")
 		r.company.bag.grant("east")
@@ -94,6 +98,7 @@ func _ready() -> void:
 		print("home ",r.completed and r.unsealed and not r.underground and r.nets==3 and "silk" in r.company.bag.claimed)
 	elif r.unsealed:
 		print("crossing ",r.underground and not r.completed)
+		print("quarry ",not r.company.afflicted() and "pit" in r.company.bag.claimed and "stoneleaf" in r.company.bag.claimed)
 		r.underground = false
 		r.completed = true
 		r.welcomed = true
@@ -116,7 +121,7 @@ def exercise(url: str):
         page.on("console", lambda event: messages.append(event.text))
         for expected in [("settings 0", "written 0", "replacement 0"), ("loaded 3", "damage 0"),
                          ("restored 1", "rescue 0"), ("one net 1", "open 0"),
-                         ("crossing true", "return 0"), ("home true", "preferences true")]:
+                         ("crossing true", "quarry true", "return 0"), ("home true", "preferences true")]:
             messages.clear()
             with page.expect_console_message(predicate=lambda m: m.text == "checkpoint complete",
                                              timeout=45000):
@@ -129,6 +134,7 @@ def exercise(url: str):
         browser.close()
     print("PASS Chromium retained input and sound preferences independently of the watch")
     print("PASS Chromium restored the previous watch after a damaged save")
+    print("PASS Chromium kept quarry rewards and cleared temporary poison")
     print("PASS Chromium kept the freed young, Silkward, open Heart and homecoming across reloads")
 
 

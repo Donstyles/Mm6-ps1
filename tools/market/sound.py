@@ -114,7 +114,27 @@ def resonance():
     save("resonance", score*np.clip((12.-t)*.7, 0, 1))
 
 
+def quarry():
+    # The chain hoist keeps time against a low plucked counter-melody.
+    t = np.arange(12*RATE)/RATE
+    rng = np.random.default_rng(216)
+    chain = np.convolve(rng.normal(size=len(t)), np.ones(7)/np.sqrt(7), "same")
+    drum = np.sin(2*np.pi*(62*t+1.6*(1-np.exp(-43*t)))) * np.exp(-9*t)
+    link = (chain+np.sin(t*2817)+.63*np.sin(t*4421))*np.exp(-27*t)
+    score = np.zeros_like(t)
+    for bar, root in enumerate([98, 110, 82.407, 73.416, 98, 110, 130.81, 110]):
+        for i in [0, 3, 5, 6, 9]:
+            offset = round((bar*1.5+i*.125)*RATE)
+            f = root*(1.5 if i==3 else 2 if i==6 else 1)
+            pluck = np.sin(t*2*np.pi*f+.51*np.sin(t*4*np.pi*f))*np.exp(-t*8)
+            score += np.roll(pluck*.62+(link*.19 if i in [3,5,9] else drum), offset)
+    save("quarry", score)
+    save("rattle", (np.roll(link, 0)+np.roll(link, 1730)+np.roll(link, 3180)
+                    + np.sin(1796*t+2139*t*t)*np.exp(-6*t))[:RATE])
+
+
 if __name__ == "__main__":
+    quarry()
     resonance()
     veil()
     peal()

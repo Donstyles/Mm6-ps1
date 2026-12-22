@@ -9,6 +9,7 @@ const Company = preload("res://src/market/company.gd")
 var company: Company
 var sunder: float = 0.
 var bonus: int = 0
+var broken: int = -1
 var keepers: Array[Keeper] = []
 var rival: int = -1
 var entered: bool = false
@@ -38,14 +39,15 @@ func release(game: Node, slot: int) -> void:
 			game._sound("chime",-15.)
 	elif rival>=0:
 		var foe: Keeper = keepers[rival]
-		var ray: Vector3 = foe.root.position+Vector3.UP*1.4-game.eye.global_position
+		var ray: Vector3 = foe.root.position+Vector3.UP*float(foe.stats.get("height",1.4))-game.eye.global_position
 		if ray.length()>act.reach or ray.normalized().dot(-game.eye.global_basis.z)<.83:
 			say("Out of reach" if ray.length()>act.reach else "Missed",.6)
 			return
 		var amount: int = int(act.power)+company.bag.bonus(slot,"attack")+(4 if game.rite.reconciled() else 0)
-		if sunder>0.:
+		if sunder>0. and broken==rival:
 			amount += bonus
 		if act.effect=="sunder":
+			broken = rival
 			sunder = act.duration
 			bonus = int(act.bonus)
 		elif act.effect=="drain":
@@ -59,6 +61,8 @@ func release(game: Node, slot: int) -> void:
 		if foe.hp==0:
 			victory(game,foe)
 			rival = -1
+			focus(game)
+			if rival>=0: return
 			game._sound("matins",-13.)
 			game._save()
 
@@ -66,6 +70,14 @@ func victory(_game: Node, _foe: Keeper) -> void:
 	pass
 
 func defeat(_game: Node) -> void:
+	pass
+
+func opponents() -> Array[int]:
+	var ids: Array[int] = []
+	if rival>=0: ids.append(rival)
+	return ids
+
+func focus(_game: Node) -> void:
 	pass
 
 func combat(game: Node, dt: float) -> void:
@@ -76,16 +88,26 @@ func combat(game: Node, dt: float) -> void:
 			traces.remove_at(i)
 	duration = maxf(0.,duration-dt)
 	sunder = maxf(0.,sunder-dt)
-	for slot: int in company.advance(dt):
+	focus(game)
+	var thread := company.silk_spent
+	var ready := company.advance(dt)
+	if company.health.max()==0:
+		defeat(game)
+		return
+	if company.silk_spent!=thread:
+		say("Silkward   ·   Survived the venom",1.6)
+		game._sound("chime",-10.)
+	for slot: int in ready:
 		release(game,slot)
-	if rival>=0:
-		var damage: int = keepers[rival].tick(dt,game.player.position,game.time)
+	for id: int in opponents():
+		var foe := keepers[id]
+		var damage: int = foe.tick(dt,game.player.position,game.time)
 		if damage>0:
 			if company.guard>0.:
 				say("Blocked")
 				game._sound("ward",-10.)
 			else:
-				if company.strike(damage):
+				if company.strike(damage,foe.condition()):
 					say("Silkward   ·   Survived with 1 health",1.6)
 					game._sound("chime",-10.)
 				else:
@@ -93,3 +115,4 @@ func combat(game: Node, dt: float) -> void:
 				game.hit = .58
 				if company.health.max()==0:
 					defeat(game)
+					return

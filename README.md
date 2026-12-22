@@ -12,6 +12,10 @@ From the middle of the high bridge, turn west and walk through the falls. At the
 
 ![The Veilwing guarding the silk fishers’ nets](production/qa/evidence/lantern-ward/veilwing.jpg)
 
+South of the Cistern lift, the rails lead to Stoneleaf Quarry. Dodge Needlejaw’s bite, the Hedge-slinger’s stones and Mossback’s charge. Take the Stoneleaf from under the winding wheel to protect all four heroes.
+
+![Stoneleaf Quarry beyond the lift](production/qa/evidence/lantern-ward/quarry.jpg)
+
 Both seals open the way into the Heart. Walk above the roofs, ring the last bell, then return to the market for Sable’s welcome.
 
 ![The final crossing in the Heart](production/qa/evidence/lantern-ward/heart.jpg)

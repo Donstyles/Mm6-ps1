@@ -397,6 +397,10 @@ func _modal() -> void:
 		lines = ["Copper in the west. Glass in the east. Heart to the north.","Step outside the red ring or guard before impact.","Use attacks. Act uses the next skill."]
 		if not game.touch:
 			lines[2] = "A attacks. X uses the next skill." if game.pad else "1–4 attack. Shift + 1–4 use skills. Space uses the next skill."
+	if game.below() and game.vault.digging and game.panel==game.Mode.PAUSED:
+		title = "Stoneleaf Quarry"
+		lines[0] = "Aim at a creature to choose your target."
+		lines[1] = "Rest at the lift to cure ailments. The pack returns too."
 	if game.weir.entered and game.panel==game.Mode.PAUSED:
 		title = "Silk Weir"
 		lines[0] = "Fight or use both nets to free the young."
@@ -465,6 +469,31 @@ func hero_at(point: Vector2) -> int:
 			return i
 	return -1
 
+func _pack_warning(vault: RefCounted, top: Vector2) -> void:
+	var y := 34.
+	for foe: RefCounted in vault.pack:
+		if foe.hp==0 or (foe.winding<=0. and not foe.flying and not foe.leaping): continue
+		var text: String = foe.act.text
+		var safe: bool = not foe.threatened(game.player.position)
+		if safe: text = text.get_slice("   ·",0)+"   ·   Clear"
+		if foe.winding>0.: text += "   %.1f" % foe.winding
+		var w := body.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+32.
+		var rect := Rect2(top+Vector2(-w*.5,y),Vector2(w,26.))
+		draw_rect(rect,Color(INK,.84))
+		_diamond(rect.position+Vector2(11,13),5.,foe.tint)
+		_ink(rect.get_center()+Vector2(5,6),text,17,ICE if safe else IVORY,body)
+		y += 28.
+
+func _target(foe: RefCounted) -> void:
+	var point: Vector3 = foe.root.position+Vector3.UP*(foe.stats.height+.38)
+	if game.eye.is_position_behind(point): return
+	var at := local_point(game.eye.unproject_position(point))
+	if at.y<151. or at.y>height-160.: return
+	for s: int in [-1,1]:
+		var end := at+Vector2(10*s,-7)
+		draw_line(at,end,INK,6.)
+		draw_line(at,end,foe.tint,3.)
+
 func _battle() -> void:
 	var vault: RefCounted = game.encounter()
 	var party: RefCounted = vault.company
@@ -478,6 +507,9 @@ func _battle() -> void:
 	elif game.hunt.entered:
 		_ink(Vector2(29,38),"Cinder Ring",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),"South   ·   Spring",16,IVORY,body,0.)
+	elif game.player.position.z>12.:
+		_ink(Vector2(29,38),"Stoneleaf Quarry",21,GOLD,FACE,0.)
+		_ink(Vector2(30,65),"North   ·   Lift",16,IVORY,body,0.)
 	elif game.player.position.z< -14.:
 		_ink(Vector2(29,38),"The Heart",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),"South   ·   Cistern",16,IVORY,body,0.)
@@ -494,9 +526,11 @@ func _battle() -> void:
 		_ink(top,foe.stats.name,23,IVORY)
 		draw_rect(Rect2(top.x-155,53,310,9),INK)
 		draw_rect(Rect2(top.x-155,53,310.*foe.hp/foe.stats.health,9),foe.tint)
-		if vault.sunder>0.:
+		if vault.sunder>0. and vault.broken==vault.rival:
 			_ink(Vector2(width-32,104),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
-		if foe.winding>0.:
+		if game.below() and vault.digging:
+			_target(foe)
+		elif foe.winding>0.:
 			var warning: String = "Move or guard"
 			var ink := Color("ffb890")
 			if game.weir.entered:
@@ -522,16 +556,20 @@ func _battle() -> void:
 		_rule(top+Vector2(0,14),121.)
 	if not game.touch:
 		_ink(Vector2(width-116,40),"Map G    Menu P" if not game.pad else "Map Down    Start",16,DIM,body,1.)
-	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7 or vault.message.begins_with("Unable")):
-		_ink(Vector2(centre.x,137),vault.message,18,IVORY,body)
+	var pit: bool = game.below() and vault.digging
+	if pit: _pack_warning(vault,top)
+	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7 or vault.message.begins_with("Unable") or pit):
+		_ink(Vector2(centre.x,187 if pit else 137),vault.message,18,IVORY,body)
 	_diamond(centre,4.,GOLD)
 	var hint: String = "A   Attack      ·      X   Skill"
 	if game.weir.entered and game.weir.nearby(game)>=0:
 		hint = ("Use" if game.touch else "A" if game.pad else "E")+"   ·   Cut the net"
+	elif game.below() and vault.quarry.leaf.visible and game.player.position.distance_to(vault.Quarry.ALTAR)<2.78:
+		hint = "Use   ·   Take the Stoneleaf"
 	elif game.below() and vault.bower.nearby(game):
 		hint = "Use   ·   Ride to Amber Glen" if game.rite.bower else "Use   ·   Release chain and ride to Amber Glen"
 	elif game.below() and game.player.position.distance_to(vault.LIFT)<2.8:
-		hint = "Use   ·   Ride back to town"
+		hint = "Use   ·   Ride back to town      Quarry   ·   South"
 	elif game.below() and vault.hall.near_bell(game.player.position):
 		hint = "Use   ·   Ring the last bell"
 	elif game.below() and game.player.position.distance_to(vault.HEART)<3.5 and not vault.hall.unlocked:
@@ -544,11 +582,27 @@ func _battle() -> void:
 		hint = "E   Attack     ·     Space   Skill     ·     1–4   Attack by hero     ·     Shift + 1–4   Skill"
 	if game.touch:
 		hint = hint.replace("A   Attack      ·      X   Skill","Use   Attack    ·    Act   Skill")
-	_ink(Vector2(centre.x,height-142),hint,16,IVORY,body)
+	var stack := 0
+	for condition: RefCounted in party.ailments:
+		stack = maxi(stack,condition.active.size()+int(condition.steady>0.))
+	_ink(Vector2(centre.x,height-142-stack*22),hint,16,IVORY,body)
 	for i: int in 4:
 		var rect: Rect2 = _card(i)
 		var middle: Vector2 = rect.get_center()
 		_panel(rect)
+		var statuses: RefCounted = party.ailments[i]
+		var line := 0
+		for effect: String in statuses.active:
+			var kind: Dictionary = statuses.kinds[effect]
+			var tag: String = "%s  %ds" % [kind.label,ceili(statuses.active[effect])]
+			var badge := Rect2(rect.position.x,rect.position.y-31-line*22,rect.size.x,21)
+			draw_rect(badge,INK)
+			_ink(badge.get_center()+Vector2(0,5),tag,14,Color(kind.color),body)
+			line += 1
+		if statuses.steady>0.:
+			var badge := Rect2(rect.position.x,rect.position.y-31-line*22,rect.size.x,21)
+			draw_rect(badge,INK)
+			_ink(badge.get_center()+Vector2(0,5),"Steadied  %ds" % ceili(statuses.steady),14,ICE,body)
 		var job: Dictionary = party.catalogue[party.callings[i]]
 		var ready: bool = party.ready_slot()==i
 		if ready:
@@ -598,6 +652,8 @@ func _battle() -> void:
 			action_px -= 1
 		if hp<=0:
 			_ink(Vector2(axis,middle.y+24),"Fallen",action_px,DIM,body)
+		elif party.dazed(i):
+			_ink(Vector2(axis,middle.y+24),"Dazed",action_px,GOLD,body)
 		elif party.delay[i]>0.:
 			var status: String = party.actions[i].act+"…" if party.wind[i]>0. else "%.1f" % party.delay[i]
 			_ink(Vector2(axis,middle.y+24),status,action_px,ICE,body)

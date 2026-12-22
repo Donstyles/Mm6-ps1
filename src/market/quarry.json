@@ -1,0 +1,10 @@
+[
+  {"id":"darter","name":"Needlejaw","health":45,"speed":6.0,"sight":20,"height":0.65,"tint":"93db60","x":-3.1,"z":29.0,
+   "bite":{"lock":0.2,"turn":90,"wind":0.5,"lunge":2.5,"travel":0.2,"reach":1.0,"rest":1.2,"low":6,"high":9,"carry":"poisoned","text":"Fangs   ·   Sidestep"}},
+  {"id":"slinger","name":"Hedge-slinger","health":70,"speed":4.0,"sight":24,"height":1.2,"tint":"7cb5ed","x":5.2,"z":37.0,
+   "shot":{"lock":0.3,"turn":120,"wind":1.1,"lunge":0.0,"reach":18.0,"rest":1.6,"low":9,"high":13,"carry":"hobbled","text":"Stone   ·   Change direction"},
+   "club":{"lock":0.3,"turn":60,"wind":0.7,"lunge":0.0,"reach":1.4,"rest":1.4,"low":7,"high":10,"carry":"","text":"Club   ·   Step back"}},
+  {"id":"plodder","name":"Mossback","health":160,"speed":3.0,"sight":16,"height":1.38,"tint":"e7a341","x":-2.0,"z":45.3,
+   "charge":{"lock":0.6,"turn":45,"wind":1.5,"lunge":6.0,"travel":0.6,"reach":1.5,"rest":2.4,"low":24,"high":32,"carry":"dazed","text":"Horns   ·   Sidestep"},
+   "smash":{"lock":0.4,"turn":30,"wind":1.2,"lunge":0.0,"reach":2.2,"rest":1.8,"low":8,"high":16,"carry":"","text":"Smash   ·   Back away"}}
+]

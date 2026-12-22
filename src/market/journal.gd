@@ -58,6 +58,11 @@ func collect(r: RefCounted) -> void:
 		add("Merren","ring","The Tollmaster’s hammer left a hollow in the floor of the western court. We took his copper seal.","West court")
 	if r.seals&2:
 		add("Orra","ring","The last note of Orra’s choir held long after she fell. It came from the glass seal in our hands.","East court")
+	if "stoneleaf" in r.company.bag.claimed or "pit" in r.company.bag.claimed:
+		var text := "The old lift crew found a green vein below the last cart track. Even the beasts carry its color."
+		if "pit" in r.company.bag.claimed: text += " We scattered the pack once. By the time we rest they will be back."
+		if "stoneleaf" in r.company.bag.claimed: text += " The leaf feels like iron beneath our coats."
+		add("Stoneleaf Quarry","tree",text,"Two armor for each hero" if "stoneleaf" in r.company.bag.claimed else "South of the lift")
 	if r.bower:
 		add("The Bower Lift","wheel","Among the organ pipes we found a chain as thick as a wrist. As the drum turned, a patch of daylight grew above our heads. We stepped out under the birches.","Glass Court to Amber Glen")
 	if r.completed:
@@ -76,7 +81,7 @@ func open(game: Node) -> void:
 	game._show(game.Mode.BOOK)
 
 func row(c: Vector2, i: int) -> Rect2:
-	return Rect2(c+Vector2(-365,-191+23*i),Vector2(314,23))
+	return Rect2(c+Vector2(-365,-191+22*i),Vector2(314,22))
 
 func close_at(c: Vector2) -> Rect2:
 	return Rect2(c+Vector2(108,192),Vector2(198,46))
@@ -159,8 +164,8 @@ func draw(h: Control, game: Node) -> void:
 		var r: Rect2 = row(c,i)
 		if i==page:
 			h.draw_rect(r,RED)
-			h._diamond(r.position+Vector2(14,14),6.,PAPER)
-		h.draw_string(h.body,r.position+Vector2(29,21),entries[i].title,HORIZONTAL_ALIGNMENT_LEFT,270,17,PAPER if i==page else INK)
+			h._diamond(r.position+Vector2(14,11),6.,PAPER)
+		h.draw_string(h.body,r.position+Vector2(29,17),entries[i].title,HORIZONTAL_ALIGNMENT_LEFT,270,17,PAPER if i==page else INK)
 	var item: Dictionary = entries[page]
 	_stamp(h,c+Vector2(201,-178),item.symbol)
 	h.draw_string(h.FACE,c+Vector2(28,-86),item.title,HORIZONTAL_ALIGNMENT_CENTER,346,25,RED)

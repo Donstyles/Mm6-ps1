@@ -1,6 +1,8 @@
 ## Runtime clocks for the four committed actions in the Inner Fold.
 extends RefCounted
 
+const Conditions = preload("res://src/market/conditions.gd")
+var ailments: Array[Conditions] = []
 const Goods = preload("res://src/market/goods.gd")
 var silk_spent: bool = false
 var blessed: bool = false
@@ -35,6 +37,7 @@ func _init() -> void:
 		entry.hp = int(job.base_health+job.health_per_grit*job.spread.grit)
 		entry.mp = int(job.base_mana+job.mana_per_point*job.spread.get(job.casting,0))
 	for row: Dictionary in roster.rows:
+		ailments.append(Conditions.new())
 		faces.append(row.portrait_set)
 		names.append(row.name_text)
 		callings.append(row.calling)
@@ -79,6 +82,7 @@ func rebuild() -> void:
 ## Rest at the lift restores the entire party, including fallen companions.
 func rest() -> void:
 	silk_spent = false
+	for a: Conditions in ailments: a.clear()
 	health.assign(maximum)
 	hurt.fill(0.)
 	mana.assign(max_mana)
@@ -91,7 +95,7 @@ func rest() -> void:
 func ready_slot() -> int:
 	for i: int in SIZE:
 		var who: int = (next+i)%SIZE
-		if health[who]>0 and delay[who]<=0.:
+		if health[who]>0 and delay[who]<=0. and not dazed(who):
 			return who
 	return -1
 
@@ -102,14 +106,14 @@ func step(direction: int) -> void:
 		return
 	for i: int in range(1,SIZE+1):
 		var who: int = posmod(start+direction*i,SIZE)
-		if health[who]>0 and delay[who]<=0.:
+		if health[who]>0 and delay[who]<=0. and not dazed(who):
 			next = who
 			return
 
 ## Commit the chosen hand and spend mana once. No other hero pays for a failed pick.
 func begin(slot: int = -1, skill: bool = false) -> bool:
 	var who: int = ready_slot() if slot==-1 else slot
-	if who<0 or who>=SIZE or health[who]<=0 or delay[who]>0.:
+	if who<0 or who>=SIZE or health[who]<=0 or delay[who]>0. or dazed(who):
 		return false
 	var job: Dictionary = catalogue[callings[who]]
 	var chosen: Dictionary = job.skill if skill else job.attack
@@ -130,6 +134,8 @@ func advance(delta: float) -> Array[int]:
 	for i: int in 4:
 		hurt[i] = maxf(0.,hurt[i]-delta)
 		delay[i] = maxf(0.,delay[i]-delta)
+		var venom := ailments[i].advance(delta)
+		if venom>0: _wound(i,venom)
 		if wind[i]<=0.:
 			continue
 		wind[i] = maxf(0.,wind[i]-delta)
@@ -137,22 +143,43 @@ func advance(delta: float) -> Array[int]:
 			released.append(i)
 	return released
 
-## Blows hit the first living companion and interrupt a fallen hero's action.
-func strike(damage: int) -> bool:
-	if guard>0.:
-		return false
-	for i: int in 4:
-		if health[i]>0:
-			var before: int = health[i]
-			health[i] = maxi(0,health[i]-maxi(0,damage-bag.bonus(i,"armor")-(armor_bonus(i) if lessons[i]==2 else 0)))
-			if health[i]<before: hurt[i] = .4
-			if health[i]==0:
-				if not silk_spent and "silk" in bag.claimed:
-					health[i] = 1
-					silk_spent = true
-					return true
-				wind[i] = 0.
-			return false
+func dazed(slot: int) -> bool:
+	return "dazed" in ailments[slot].active
+
+func pace() -> float:
+	for a: Conditions in ailments:
+		if "hobbled" in a.active: return a.kinds.hobbled.pace
+	return 1.
+
+func afflicted() -> bool:
+	for a: Conditions in ailments:
+		if not a.active.is_empty(): return true
+	return false
+
+func _wound(slot: int, damage: int) -> bool:
+	if health[slot]<=0 or damage<=0: return false
+	health[slot] = maxi(0,health[slot]-damage)
+	hurt[slot] = .4
+	if health[slot]==0:
+		if not silk_spent and "silk" in bag.claimed:
+			health[slot] = 1
+			silk_spent = true
+			return true
+		wind[slot] = 0.
+		ailments[slot].clear()
+	return false
+
+## Blows hit the first living companion. Only a penetrating blow carries
+## venom, injury or daze, and empty hands never spend mana a second time.
+func strike(damage: int, effect: String = "") -> bool:
+	if guard>0.: return false
+	for i: int in SIZE:
+		if health[i]<=0: continue
+		var amount := damage-(2 if "stoneleaf" in bag.claimed else 0)-bag.bonus(i,"armor")-(armor_bonus(i) if lessons[i]==2 else 0)
+		var saved := _wound(i,amount)
+		if amount>0 and health[i]>0 and effect!="" and ailments[i].lay(effect):
+			if effect=="dazed": wind[i] = 0.
+		return saved
 	return false
 
 ## Raise the first fallen hero, otherwise mend the worst wound.

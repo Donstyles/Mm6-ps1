@@ -49,6 +49,9 @@ func reset(defeated: bool) -> void:
 	flash = 0.
 	ring.visible = false
 
+func condition() -> String:
+	return ""
+
 func hurt(amount: int) -> void:
 	hp = maxi(0,hp-amount)
 	flash = .18

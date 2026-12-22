@@ -255,6 +255,7 @@ func _initialize() -> void:
 	await _bower()
 	await _walk(Vector2(406.,0.))
 	await _walk(Vector2(400.,0.))
+	await _quarry()
 	await _walk(Vector2(400.,-10.))
 	game._use()
 	_expect(game.panel==game.Mode.PLAY and game.rite.unsealed and not game.rite.completed,"placing seals opens the Heart without finishing")
@@ -378,6 +379,11 @@ func _arms() -> void:
 		await physics_frame
 		_expect(arms.slot== -1 and arms.selected==party.callings[1],"stow fallen hero’s weapon")
 	party.rest()
+	game._act(0)
+	party.strike(10,"dazed")
+	await physics_frame
+	_expect(arms.slot==-1 and arms.selected==party.callings[1],"daze cancels the weapon before release")
+	party.rest()
 	var touch_enabled: bool = game.touch
 	game.touch = true
 	var finger := InputEventScreenTouch.new()
@@ -392,6 +398,94 @@ func _arms() -> void:
 	_expect(arms.slot==1 and party.wind[0]>0. and party.wind[1]>0.,"overlapping attacks retain both release clocks")
 	arms.stow()
 	game.vault.company = saved
+
+# Exercise the pack's attack geometry independently of the walk. The arena
+# remains asleep at the lift until the company crosses the south tunnel.
+func _evasion() -> void:
+	for i: int in 3:
+		var mob: RefCounted = game.vault.pack[i]
+		var distance: float = [2.8,12.,6.5][i]
+		var foot: Vector3 = mob.home+Vector3.FORWARD*distance
+		for frame: int in 150:
+			mob.tick(1./60.,foot,0.)
+			if mob.winding>0. and mob.winding<=mob.act.lock: break
+		_expect(mob.winding>0. and mob.trail.visible and mob.threatened(foot),"danger lane for "+mob.stats.name)
+		var aim: Vector3 = mob.direction
+		foot += Vector3.RIGHT*2.
+		_expect(not mob.threatened(foot),"sidestep clears "+mob.stats.name)
+		var harm := 0
+		for frame: int in 150:
+			harm += mob.tick(1./60.,foot,0.)
+			if mob.wait>0.: break
+		_expect(harm==0 and mob.direction==aim and not mob.trail.visible and mob.wait>0.,"committed miss and recovery for "+mob.stats.name)
+		mob.reset(false)
+
+func _quarry() -> void:
+	_evasion()
+	var v: RefCounted = game.vault
+	var party: RefCounted = v.company
+	var coins: int = party.bag.coins
+	var amber: int = party.bag.counts.amber
+	await _walk(Vector2(400.,9.))
+	await _walk(Vector2(400.,17.))
+	await _walk(Vector2(400.,23.))
+	_expect(v.digging and v.opponents()==[2,3,4] and v.beat!=null,"all three quarry creatures engage together")
+	_face(Vector3(400.,game.eye.global_position.y,0.))
+	await physics_frame
+	_expect(v.rival==-1 and v.opponents().size()==3,"looking away drops focus without freezing the pack")
+	for slot: int in [1,2,0]:
+		var aim: RefCounted = v.pack[slot]
+		_face(aim.root.position+Vector3.UP*aim.stats.height)
+		await physics_frame
+		_expect(v.rival==slot+2,"aim selects "+aim.stats.name)
+	for frame: int in 220:
+		if "hobbled" in party.ailments[0].active: break
+		await physics_frame
+	_expect(party.pace()<1. and party.health[0]<party.maximum[0],"sling stone hobbles the company")
+	var marks: Dictionary = party.ailments[0].active.duplicate()
+	game._pause()
+	for frame: int in 30: await physics_frame
+	_expect(party.ailments[0].active==marks and v.beat.stream_paused,"pause arrests wounds and quarry drums")
+	game._pause()
+	await _walk(Vector2(400.,18.))
+	_expect(v.rival==-1 and v.beat==null and not v.pack[1].pebble.visible and party.afflicted(),"retreat stops attacks but keeps wounds")
+	await _walk(Vector2(400.,9.))
+	_expect(not party.afflicted() and party.health==party.maximum and not v.quarry.visited,"lift heals wounds and resets the pack")
+	await _walk(Vector2(400.,18.))
+	await _walk(Vector2(400.,23.))
+	for i: int in 3:
+		var foe: RefCounted = v.pack[i]
+		if i==2:
+			await _walk(Vector2(400.,34.))
+			for frame: int in 400:
+				_face(foe.root.position+Vector3.UP*foe.stats.height)
+				if party.dazed(0): break
+				await physics_frame
+			_expect(party.dazed(0) and not party.begin(0) and party.ready_slot()>0,"Mossback charge interrupts one hand")
+		for frame: int in 800:
+			if foe.hp==0: break
+			_face(foe.root.position+Vector3.UP*foe.stats.height)
+			if frame%12==1:
+				for slot: int in 4:
+					if slot>1 or game.player.position.distance_to(foe.root.position)<3.5:
+						game._act(slot)
+			await physics_frame
+		_expect(foe.hp==0 and not foe.ring.visible and v.opponents().size()==2-i,"aimed attacks bring down "+foe.stats.name)
+	_expect("pit" in party.bag.claimed and party.bag.coins==coins+18 and party.bag.counts.amber==amber+1 and v.beat==null,"one bounty for the entire pack")
+	await _walk(Vector2(400.,41.))
+	await _walk(Vector2(400.,48.))
+	game._use()
+	_expect("stoneleaf" in party.bag.claimed and not v.quarry.leaf.visible,"take the Stoneleaf separately from the bounty")
+	_trade_key(KEY_J)
+	_expect(_recorded("Stoneleaf Quarry"),"record quarry in the journal")
+	_trade_key(KEY_J)
+	for z: float in [38.,28.,18.,9.]: await _walk(Vector2(400.,z))
+	_expect(v.pack[0].hp>0 and v.pack[1].hp>0 and v.pack[2].hp>0 and not party.bag.grant("pit"),"pack returns without duplicating loot")
+	await _drop()
+	await _load()
+	v = game.vault
+	_expect(game.below() and v.company.bag.coins==coins+18 and not v.quarry.leaf.visible and v.seals==3,"quarry rewards and seals persist at lift")
+	await _walk(Vector2(400.,0.))
 
 func _fight(index: int) -> void:
 	var foe: RefCounted = game.vault.keepers[index]
@@ -561,6 +655,11 @@ func _check_saves() -> void:
 	_expect(restored.restore(path) and restored.formed and not restored.dawn and restored.company.names[0]=="Garth","roster formed before dawn survives reload")
 	var data: ConfigFile = ConfigFile.new()
 	data.load(path)
+	for key: String in ["pit","stoneleaf"]:
+		data.set_value("goods","claimed",[key])
+		data.save(path)
+		_expect(not restored.restore(path),"quarry reward requires reaching the Cistern")
+	data.set_value("goods","claimed",[])
 	data.set_value("ward","bower",true)
 	data.save(path)
 	_expect(not restored.restore(path),"unknown court cannot open the lift")

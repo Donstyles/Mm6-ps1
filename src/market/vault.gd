@@ -8,6 +8,12 @@ var seals: int = 0
 var finished: bool = false
 const Hall = preload("res://src/market/hearthall.gd")
 var hall: Hall
+const Quarry = preload("res://src/market/quarry.gd")
+const Beast = preload("res://src/market/beast.gd")
+var quarry: Quarry
+var pack: Array[Beast] = []
+var digging := false
+var beat: AudioStreamPlayer
 var crystal: Node3D
 var cue: AudioStreamPlayer
 
@@ -23,11 +29,13 @@ func _silence() -> void:
 	cue = null
 
 func clear_effects() -> void:
+	_stop_beat()
 	_silence()
 	super()
 
 func pause_cue(paused: bool) -> void:
 	if is_instance_valid(cue): cue.stream_paused = paused
+	if is_instance_valid(beat): beat.stream_paused = paused
 
 func _sing(game: Node, sound: String, pitch: float) -> void:
 	_silence()
@@ -43,7 +51,9 @@ func assemble() -> void:
 	_slab(Vector3(0,-.34,10),Vector3(12,.68,4))
 	_slab(Vector3(0,-.34,-11),Vector3(12,.68,6))
 	_slab(Vector3(0,8.2,-1),Vector3(62,.5,26))
-	_slab(Vector3(0,4,12.),Vector3(12,8,.52))
+	_slab(Vector3(0,6.6,12.),Vector3(12,2.8,.52))
+	for s: int in [-1,1]:
+		_slab(Vector3(s*4.25,2.6,12.),Vector3(3.5,5.2,.52))
 	_slab(Vector3(0,7.23,-14.),Vector3(12,1.56,.52))
 	for s: int in [-1,1]:
 		_slab(Vector3(s*4.29,3.24,-14.),Vector3(3.42,6.48,.52))
@@ -129,6 +139,12 @@ func assemble() -> void:
 	finish(crystal,_material)
 	crystal.position = HEART+Vector3.UP*3.
 	hall = Hall.new(scene,self)
+	quarry = Quarry.new(scene,self)
+	var roster: Array = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/quarry.json"))
+	for entry: Dictionary in roster:
+		var mob := Beast.new(scene,BASE+Vector3(entry.x,0,entry.z),entry,_material)
+		pack.append(mob)
+		keepers.append(mob)
 	set_beacons(0)
 
 func _slab(p: Vector3, size: Vector3) -> void:
@@ -147,6 +163,8 @@ func arrive(game: Node) -> void:
 	rival = -1
 	hall.reset(game.rite.unsealed)
 	hall.daylight.visible = finished
+	quarry.leaf.visible = not "stoneleaf" in game.rite.company.bag.claimed
+	_reset_pack()
 	hall.tick(0.,crystal)
 	company = game.rite.company
 	company.rest()
@@ -160,6 +178,16 @@ func arrive(game: Node) -> void:
 	say("North   ·   The Heart stands open." if hall.unlocked else "The Cistern   ·   Copper lies west. Glass lies east.",4.)
 
 func victory(_game: Node, foe: Keeper) -> void:
+	if digging:
+		if opponents().is_empty():
+			_stop_beat()
+			if company.bag.grant("pit"):
+				say("Quarry clear   ·   Temple amber and 18 coins",4.)
+			else:
+				say("The quarry is quiet.",2.)
+		else:
+			say(foe.stats.name+" falls",1.)
+		return
 	_silence()
 	seals |= 1<<rival
 	company.bag.grant(Company.Goods.KEEPERS[rival])
@@ -169,8 +197,83 @@ func defeat(game: Node) -> void:
 	arrive(game)
 	say("The lift bears you back. Your seals are safe.",4.)
 
+func opponents() -> Array[int]:
+	if not digging: return super()
+	var ids: Array[int] = []
+	for i: int in pack.size():
+		if pack[i].hp>0: ids.append(i+2)
+	return ids
+
+func focus(game: Node) -> void:
+	if not digging: return
+	var best := .825
+	rival = -1
+	for id: int in opponents():
+		var foe := keepers[id]
+		var ray: Vector3 = foe.root.position+Vector3.UP*float(foe.stats.height)-game.eye.global_position
+		var score := ray.normalized().dot(-game.eye.global_basis.z)-ray.length()*.00036
+		if score>best:
+			best = score
+			rival = id
+
+func _stop_beat() -> void:
+	if is_instance_valid(beat):
+		beat.stop()
+		beat.queue_free()
+	beat = null
+
+func _reset_pack() -> void:
+	_stop_beat()
+	for foe: Beast in pack: foe.reset(false)
+	digging = false
+	quarry.visited = false
+
+func _quarry(game: Node, dt: float) -> void:
+	if not digging:
+		digging = true
+		quarry.visited = true
+		sunder = 0.
+		if not opponents().is_empty(): beat = game._sound("quarry",-17.,true)
+	var phases: Array[int] = []
+	for foe: Beast in pack: phases.append(foe.phase)
+	combat(game,dt)
+	if not digging: return
+	for i: int in pack.size():
+		var foe := pack[i]
+		if foe.phase!=phases[i]:
+			var pitch: float = [1.73,1.08,.61][i]
+			game._sound("rattle",-11.).pitch_scale = pitch
+		if foe.hp==0 or foe.leaping: continue
+		# Separate bodies without bending an already marked lunge.
+		for peer: Beast in pack:
+			if peer==foe or peer.hp==0 or foe.winding>0.: continue
+			var diff := foe.root.position-peer.root.position
+			if diff.length()<1.38:
+				foe.root.position = (foe.root.position+diff.normalized()*dt*2.).clamp(Beast.LOW,Beast.HIGH)
+
+func take_leaf(game: Node) -> void:
+	if company.bag.grant("stoneleaf"):
+		quarry.leaf.visible = false
+		game._sound("matins",-10.)
+		say("Stoneleaf   ·   Each hero gains 2 armor",4.)
+		game._save()
+
 func tick(game: Node, dt: float) -> void:
 	var pos: Vector3 = game.player.position
+	quarry.tick(game.time)
+	if pos.z>=21.:
+		_quarry(game,dt)
+		update(game.eye.global_position,true,0.,Vector4(400,12,50,5.))
+		return
+	if digging:
+		_stop_beat()
+		for foe: Beast in pack:
+			foe.cancel()
+			foe.wait = .62
+			foe.last = Vector3.INF
+		digging = false
+		rival = -1
+		sunder = 0.
 	var local: Vector3 = pos-BASE
 	var court: int = (0 if local.x<0 else 1) if absf(local.x)>12. else -1
 	if court!=rival:
@@ -179,7 +282,8 @@ func tick(game: Node, dt: float) -> void:
 		if rival>=0:
 			keepers[rival].reset(false)
 		rival = court if court>=0 and keepers[court].hp>0 else -1
-	if pos.distance_to(LIFT)<2.5 and (company.health!=company.maximum or company.mana!=company.max_mana or company.silk_spent):
+	if pos.distance_to(LIFT)<2.5 and (company.health!=company.maximum or company.mana!=company.max_mana or company.silk_spent or company.afflicted() or quarry.visited):
+		_reset_pack()
 		company.rest()
 		say("The party rests at the lift.")
 	var toll: Toll = keepers[0]

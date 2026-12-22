@@ -228,3 +228,21 @@ Decline Sable’s invitation once and speak to her again. Resting should restore
 Pause with a warning active, open Settings and try each page. Change look speed and invert one axis on just one device. Save, resume and check the warning has not advanced. Reopen, reset one page and confirm the others keep their values. Drag a slider with one finger while dragging elsewhere with a second. Only the first finger should change its value.
 
 Check the lantern and weapons at 55° and 90°. Disable camera motion and full-screen flashes. Walking should leave the view level, incoming hits should still show wounds and the ending should keep a fixed camera. Reload and restart an expedition to check the preferences survive both.
+
+## Stoneleaf Quarry
+
+Ride the bell lift down and turn south. The tunnel should open into the quarry without a loading screen. Check the rails on the map. All three creatures must keep moving when you turn away.
+
+![Ore hoists above the quarry track](quarry.jpg)
+
+1. Face Needlejaw. Let one bite through without armor. Check the poison clock and the first tick after three seconds. Let a second bite refresh the timer. Back through the tunnel and check the poison follows you. Walk to the lift to clear it.
+2. Follow the line from the Hedge-slinger. Change direction after the line locks, then stand still for a second throw. Check the movement penalty and pause with the journal. Both the timer and the drums should stop.
+3. Approach Mossback. A charge should interrupt the front hero without preventing the other heroes from attacking. A second daze during the six seconds of Steadied should fail. Check the visible weapon follows the remaining heroes.
+4. Take the Stoneleaf under the wheel and reload. The gift stays on the party. Clear the quarry for 18 coins and one amber. Rest and clear it again to check that the pack returns and the bounty does not.
+5. The automatic walk also places the seals, reloads the open Heart, rings the last bell and returns to town with the quarry rewards.
+
+![Needlejaw on the tracks](needlejaw.jpg)
+
+![The Hedge-slinger with a loaded sling](hedge.jpg)
+
+![Mossback beneath the winding wheel](moss.jpg)

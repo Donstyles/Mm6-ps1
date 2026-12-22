@@ -19,6 +19,7 @@ var slot: int = -1
 var effect: String = ""
 var winding: float = 0.
 var age: float = 0.
+var lower := 0.
 var released: bool = false
 var material := ShaderMaterial.new()
 var fire := ShaderMaterial.new()
@@ -205,7 +206,7 @@ func tick(game: Node, dt: float) -> void:
 	sleeve.visible = true
 	if slot>=0:
 		age += dt
-		if party.health[slot]<=0 or party.delay[slot]<=0.:
+		if party.health[slot]<=0 or party.delay[slot]<=0. or party.dazed(slot):
 			slot = -1
 		elif party.wind[slot]<=0.:
 			if not released:
@@ -272,6 +273,14 @@ func tick(game: Node, dt: float) -> void:
 		at.x *= .84
 		at.y += .027
 		scale_factor *= .82
+	# Keep the small quarry attacker in sight past the rim of the shield.
+	var close := false
+	if game.below() and game.vault.digging:
+		var mob: RefCounted = game.vault.pack[0]
+		close = mob.hp>0 and game.player.position.distance_to(mob.root.position)<3.5
+	lower = move_toward(lower,1. if close and slot<0 else 0.,dt*7.)
+	at.x += lower*.043*ratio
+	at.y -= lower*.037
 	# Keep the hand at the same screen location as the vertical FOV changes.
 	var projection := tan(deg_to_rad(camera.fov)*.5)/tan(deg_to_rad(34.))
 	at.x *= projection

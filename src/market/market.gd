@@ -144,7 +144,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal","veil","scales","resonance"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal","veil","scales","resonance","quarry","rattle"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -298,6 +298,7 @@ func _land(at: Transform3D) -> void:
 func _cross_bower(rising: bool) -> void:
 	if rising:
 		vault.clear_effects()
+		vault.company.rest()
 		vault.entered = false
 		vault.rival = -1
 		rite.bower = true
@@ -315,6 +316,7 @@ func _cross_bower(rising: bool) -> void:
 
 func _surface() -> void:
 	vault.clear_effects()
+	vault.company.rest()
 	vault.entered = false
 	_home()
 	_show(Mode.PLAY)
@@ -523,6 +525,9 @@ func _act(slot: int = -1, skill: bool = false) -> void:
 	var party: Rite.Company = encounter().company
 	var who: int = party.ready_slot() if slot==-1 else slot
 	if who<0:
+		return
+	if who<party.SIZE and party.dazed(who):
+		encounter().say(party.names[who]+" is dazed.",.91)
 		return
 	if party.begin(who,skill):
 		arms.commit(party,who)
@@ -738,6 +743,8 @@ func _use() -> void:
 			glen.bower.start(self)
 		elif player.position.distance_to(Vault.LIFT)<2.8:
 			_surface()
+		elif vault.quarry.leaf.visible and player.position.distance_to(vault.Quarry.ALTAR)<2.78:
+			vault.take_leaf(self)
 		elif vault.hall.near_bell(player.position):
 			vault.finished = true
 			_save()
@@ -1043,6 +1050,7 @@ func _walk(move: Vector2, delta: float) -> void:
 	var direction: Vector3 = player.basis * Vector3(move.x,0,move.y)
 	var run: bool = Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_STICK if fighting() else JOY_BUTTON_LEFT_SHOULDER)
 	var speed: float = 6. if run else 3.7
+	if fighting(): speed *= rite.company.pace()
 	player.velocity.x = direction.x*speed
 	player.velocity.z = direction.z*speed
 	player.velocity.y = -1. if player.is_on_floor() else player.velocity.y-19.*delta
