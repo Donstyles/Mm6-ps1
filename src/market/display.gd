@@ -80,6 +80,8 @@ func _menu_centre() -> Vector2:
 	return centre+Vector2(0,72 if game.panel==game.Mode.EPILOGUE else 48)
 
 func choice(i: int) -> Rect2:
+	if game.panel==game.Mode.VICTORY:
+		return Rect2(centre.x-164,height-65+i*48,328,42)
 	return Rect2(_menu_centre()+Vector2(-164,-12+i*48),Vector2(328,42))
 
 func _ink(at: Vector2, text: String, px: int, color: Color, font: Font = FACE, align: float = .5) -> void:
@@ -118,6 +120,9 @@ func _draw() -> void:
 	height = size.y/factor
 	centre = Vector2(width,height)*.5
 	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*factor)
+	if game.panel==game.Mode.VICTORY:
+		_finale()
+		return
 	if game.panel==game.Mode.TITLE:
 		_title()
 		return
@@ -162,7 +167,8 @@ func _draw() -> void:
 		goal = "Ring the temple bell"
 	elif target!=game.MERCHANT:
 		goal = "Light the three watchfires"
-	var district: String = "The Last Watch"
+	if game.rite.completed and not game.rite.welcomed: goal = "Sable has kept a place for you"
+	var district: String = "Lantern Ward" if game.rite.completed else "The Last Watch"
 	if game.choir.inside(game):
 		district = "The Drowned Choir"
 		goal = game.choir.goal(game.rite)
@@ -261,6 +267,7 @@ func _aim() -> void:
 		action = "Open chest"
 	elif target==game.MERCHANT:
 		action = "Trade with Sable" if game.rite.entrusted else "Speak to Sable"
+		if game.rite.completed: action = "Rest and trade" if game.rite.welcomed else "Come home to Sable"
 	elif target==game.WELL:
 		action = "Search the well"
 	elif target==2 and game.rite.silver and not game.rite.lit(2):
@@ -332,6 +339,43 @@ func _title() -> void:
 	var hint: String = "Tap to enter" if game.touch else ("Press A" if game.pad else "Click or press Enter")
 	_ink(anchor+Vector2(0,148),hint,14,DIM,body)
 
+func _finale() -> void:
+	var t: float = game.vault.hall.end_time
+	var r: RefCounted = game.rite
+	var x := centre.x
+	var letterbox := smoothstep(.18,1.,t)
+	draw_rect(Rect2(0,0,width,86.*letterbox),Color(INK,.93))
+	draw_rect(Rect2(0,height-86.*letterbox,width,86.*letterbox),Color(INK,.93))
+	if t<1.:
+		draw_rect(Rect2(0,0,width,height),Color(1.,.86,.49,.59*(1.-t)))
+	else:
+		_ink(Vector2(x,46),"The Heart answers",32,GOLD)
+		_rule(Vector2(x,67),173.)
+	if t<4.8:
+		if t>1.:
+			_ink(Vector2(x,height-36),"Below the streets of Lantern Ward, a second town wakes.",19,IVORY,body)
+		return
+	# The top and bottom panels leave the bell and the lit windows visible.
+	draw_rect(Rect2(0,height-205,width,119),Color(INK,.93))
+	draw_line(Vector2(0,height-205),Vector2(width,height-205),GOLD,1.3)
+	var line := "One voice is missing. Sable listens until the iron cools."
+	if r.reconciled(): line = "Iven sings the last note. In the market, his sister answers."
+	_ink(Vector2(x,height-173),line,19,IVORY,body)
+	for i: int in 4:
+		var col: float = x+(i-1.5)*163.
+		var rect := Rect2(col-74,height-145,46,57)
+		faces.draw(self,r.company,i,rect,true)
+		var label: String = r.company.names[i]
+		var px := 16
+		while px>9 and body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>102.: px -= 1
+		_ink(Vector2(col+32,height-120),label,px,GOLD,body)
+		_ink(Vector2(col+32,height-99),r.company.callings[i].capitalize(),14,DIM,body)
+	var button := choice(0)
+	draw_rect(button,Color("493124") if button.has_point(local_point(get_local_mouse_position())) else Color("251f29"))
+	draw_rect(button,GOLD,false,1.)
+	var key := "" if game.touch else "   [A]" if game.pad else "   [E]"
+	_ink(button.get_center()+Vector2(0,6),"Return to the market"+key,16,GOLD)
+
 func _modal() -> void:
 	draw_rect(Rect2(Vector2.ZERO,Vector2(width,height)),Color(.015,.021,.046,.53))
 	var title: String = "Lantern Ward"
@@ -363,6 +407,12 @@ func _modal() -> void:
 		title = "Sable, the clothier"
 		lines = ["“Take this coal. Light all three fires to wake the bell.","The shade at the graves is my brother, Iven. Ward him off,","or bring him his ring from the well down south.”"]
 		choices = ["Take coal and face the shade","Take coal and seek the ring","Leave"]
+	elif game.panel==game.Mode.WELCOME:
+		title = "Sable’s table"
+		lines = ["“I cut up my best cloth to hang above the street.","One little bell for each year he stood watch.","Sit down. There’s always a place here for the four of you.”"]
+		if game.rite.reconciled():
+			lines[1] = "Two bells on every cord. Hear how he answers me?"
+		choices = ["Rest and trade","Leave"]
 	elif game.panel==game.Mode.EPILOGUE:
 		title = "The first bell"
 		lines = ["Across the valley, shutter after shutter opens.","The old road is safe again. Sable douses her lantern.","Your watch is ended."]
@@ -370,10 +420,6 @@ func _modal() -> void:
 			title = "Two bells"
 			lines = ["The tower rings once. A softer note rises from the graves.","Sable cups a hand to her ear.","“He always did have to have the last word.”"]
 		choices = ["Take the lift" if game.rite.formed else "Form your party"]
-	elif game.panel==game.Mode.VICTORY:
-		title = "The Heart answers"
-		lines = ["Copper melts into glass. The mountain draws breath.","In the high town, every bell sounds at once.","Iven sings the last note." if game.rite.reconciled() else "One voice is missing from the choir."]
-		choices = ["Return to the market"]
 	elif game.panel==game.Mode.RESET:
 		title = "Begin again?"
 		lines = ["All watchfires, seals and ending progress will be lost.","This resets the whole expedition."]
@@ -425,6 +471,9 @@ func _battle() -> void:
 	elif game.hunt.entered:
 		_ink(Vector2(29,38),"Cinder Ring",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),"South   ·   Spring",16,IVORY,body,0.)
+	elif game.player.position.z< -14.:
+		_ink(Vector2(29,38),"The Heart",24,GOLD,FACE,0.)
+		_ink(Vector2(30,65),"South   ·   Cistern",16,IVORY,body,0.)
 	else:
 		_ink(Vector2(29,38),"The Cistern",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),("Copper   " if vault.seals&1 else "West   ·   ")+("Glass" if vault.seals&2 else "East"),16,IVORY,body,0.)
@@ -476,8 +525,12 @@ func _battle() -> void:
 		hint = "Use   ·   Ride to Amber Glen" if game.rite.bower else "Use   ·   Release chain and ride to Amber Glen"
 	elif game.below() and game.player.position.distance_to(vault.LIFT)<2.8:
 		hint = "Use   ·   Ride back to town"
-	elif game.below() and game.player.position.distance_to(vault.HEART)<3.5:
-		hint = "Use   ·   Touch the Heart"
+	elif game.below() and vault.hall.near_bell(game.player.position):
+		hint = "Use   ·   Ring the last bell"
+	elif game.below() and game.player.position.distance_to(vault.HEART)<3.5 and not vault.hall.unlocked:
+		hint = "Use   ·   Set both seals" if vault.seals==3 else "The Heart needs copper and glass"
+	elif game.below() and game.player.position.z< -9. and vault.hall.unlocked:
+		hint = "Approach the bell" if not vault.finished else "South to the crossing"
 	elif party.guard>0.:
 		hint = "Guard raised   %.1f" % party.guard
 	elif not game.touch and not game.pad:

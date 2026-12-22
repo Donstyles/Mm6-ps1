@@ -19,6 +19,9 @@ func open(game: Node, shop: bool) -> void:
 				row = i
 				break
 	note = ""
+	if shop and game.rite.welcomed:
+		note = "Rested at Sable’s table. Health and mana restored."
+		success = true
 	game._show(game.Mode.GOODS)
 
 func _row(c: Vector2, i: int) -> Rect2:

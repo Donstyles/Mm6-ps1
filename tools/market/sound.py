@@ -95,7 +95,27 @@ def veil():
     save("scales", sweep[:RATE])
 
 
+def resonance():
+    # The low casting answers the watchfires. A bell high above the market
+    # takes the last note as the city opens its shutters.
+    t = np.arange(12*RATE)/RATE
+    score = np.zeros_like(t)
+    for start, pitch, strength in [(0, 98, 1.), (.39, 196, .36), (1.3, 392, .39),
+                                   (1.77, 493.88, .33), (2.24, 587.33, .36),
+                                   (3.17, 440, .28), (3.64, 493.88, .27), (4.11, 587.33, .29),
+                                   (4.58, 784, .34), (5.51, 196, .46), (5.55, 293.665, .32),
+                                   (5.58, 392, .31), (6.45, 987.767, .27)]:
+        u = np.maximum(0, t-start)
+        note = bell(u, pitch) * (1-np.exp(-u*130))
+        score += note*strength + .24*strength*np.roll(note, round(.31*RATE))
+    for f in [98, 146.83, 196, 246.94, 293.66, 392]:
+        wave = np.sin(2*np.pi*f*t+.22*np.sin(29.*t))
+        score += wave*np.sin(np.pi*t/12)**1.5*.092
+    save("resonance", score*np.clip((12.-t)*.7, 0, 1))
+
+
 if __name__ == "__main__":
+    resonance()
     veil()
     peal()
     invitation()

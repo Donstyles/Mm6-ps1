@@ -26,6 +26,8 @@ var vault: Vault
 const Hunt = preload("res://src/market/hunt.gd")
 const Encounter = preload("res://src/market/encounter.gd")
 var hunt: Hunt
+const Garlands = preload("res://src/market/garlands.gd")
+var garlands: Garlands
 const Weir = preload("res://src/market/weir.gd")
 var weir: Weir
 var field_draft: bool = false
@@ -44,7 +46,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME }
 var atlas: RefCounted = preload("res://src/market/atlas.gd").new()
 var journal: RefCounted = preload("res://src/market/journal.gd").new()
 
@@ -55,6 +57,8 @@ var shade: Shade
 var rite: Rite = Rite.new()
 var hud: Display
 var player: CharacterBody3D = CharacterBody3D.new()
+var refrain: AudioStreamPlayer
+var standing_eye: Transform3D
 var eye: Camera3D = Camera3D.new()
 var panel: Mode = Mode.TITLE
 var current: int = TARGET_NONE
@@ -122,6 +126,8 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.resume()
+	garlands = Garlands.new(self,ward)
+	garlands.sync(rite)
 	choir.sync(rite,true)
 	glen.rowan.move_in(rite.invited)
 	glen.bower.unlock(rite.bower)
@@ -137,7 +143,7 @@ func _ready() -> void:
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
 	ward.update(eye.global_position,rite.entrusted,day)
-	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal","veil","scales"]:
+	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal","veil","scales","resonance"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -328,7 +334,9 @@ func _save() -> bool:
 		rite.at_bower = false
 	if below():
 		rite.seals = vault.seals
+		rite.unsealed = vault.hall.unlocked
 		rite.completed = vault.finished
+	garlands.sync(rite)
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	if rite.save_progress() != OK:
@@ -340,6 +348,10 @@ func _save() -> bool:
 	return true
 
 func _show(mode: Mode) -> void:
+	if panel==Mode.VICTORY:
+		eye.transform = standing_eye
+		vault.hall.pendulum.rotation.z = 0.
+		vault.hall.daylight.visible = true
 	if panel==Mode.FORM:
 		hud.edit.hide()
 		hud.edit.release_focus()
@@ -662,7 +674,19 @@ func _use() -> void:
 		Mode.EPILOGUE:
 			_descend()
 			return
+		Mode.WELCOME:
+			rite.welcomed = true
+			rite.company.rest()
+			rite.health = 3
+			var saved := _save()
+			_sound("invitation",-12.)
+			trade.open(self,true)
+			if not saved:
+				trade.success = false
+				trade.note = "Save failed. Changes last until you quit."
+			return
 		Mode.VICTORY:
+			_show(Mode.PLAY)
 			_surface()
 			return
 		Mode.PAUSED:
@@ -700,14 +724,27 @@ func _use() -> void:
 			glen.bower.start(self)
 		elif player.position.distance_to(Vault.LIFT)<2.8:
 			_surface()
+		elif vault.hall.near_bell(player.position):
+			vault.finished = true
+			_save()
+			arms.stow()
+			standing_eye = eye.transform
+			vault.hall.end_time = 0.
+			if is_instance_valid(refrain):
+				refrain.stop()
+				refrain.queue_free()
+			refrain = _sound("resonance",-7.)
+			_show(Mode.VICTORY)
+			vault.reveal(self,0.)
 		elif player.position.distance_to(Vault.HEART)<3.5:
-			if vault.seals==3:
-				vault.finished = true
-				_save()
-				_sound("matins",-5.)
-				_show(Mode.VICTORY)
-			else:
+			if vault.seals!=3:
 				vault.say("The Heart waits for copper and glass.")
+			elif not vault.hall.unlocked:
+				vault.hall.release(self)
+				vault.say("The seals turn. Cross the span to the bell.",4.)
+				_save()
+			else:
+				vault.say("Across the span, the last bell waits.")
 		else:
 			_act()
 		return
@@ -748,7 +785,10 @@ func _use() -> void:
 	elif current==MERCHANT:
 		if not rite.entrusted:
 			_show(Mode.OFFER)
+		elif rite.completed and not rite.welcomed:
+			_show(Mode.WELCOME)
 		else:
+			if rite.welcomed: rite.company.rest()
 			rite.health = 3
 			trade.open(self,true)
 	elif current==WELL:
@@ -845,7 +885,7 @@ func on_mill_road() -> bool:
 func objective() -> int:
 	if on_mill_road():
 		return [SLUICE,WINCH,GATE][rite.mill]
-	if not rite.entrusted:
+	if not rite.entrusted or (rite.completed and not rite.welcomed):
 		return MERCHANT
 	if rite.dawn:
 		return BELL
@@ -899,6 +939,9 @@ func _physics_process(delta: float) -> void:
 	if not active:
 		return
 	if hearth==null or panel==Mode.TITLE:
+		return
+	if panel==Mode.VICTORY:
+		vault.reveal(self,delta)
 		return
 	if panel==Mode.RIDE:
 		glen.bower.tick(self,delta)
@@ -975,6 +1018,7 @@ func _physics_process(delta: float) -> void:
 		day = move_toward(day,1.,delta*.18)
 	lantern.swing(rite.entrusted and not rite.dawn and not touch and not fighting(),time,bob,cooldown)
 	ward.sable.follow(eye.global_position,time)
+	garlands.tick(time)
 	var ghost: Vector3 = shade.puppet.position
 	var radiance: float = 0. if rite.lit(2) else 4.+2.*shade.winding
 	ward.update(eye.global_position,rite.entrusted,day,Vector4(ghost.x,ghost.y,ghost.z,radiance))

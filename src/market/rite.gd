@@ -31,6 +31,8 @@ var fires: int = 0
 var at_shrine: bool = false
 var mill: int = 0
 var seals: int = 0
+var welcomed: bool = false
+var unsealed: bool = false
 var completed: bool = false
 var underground: bool = false
 var dawn: bool = false
@@ -110,6 +112,8 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","mill",mill)
 	data.set_value("ward","blessed",company.blessed)
 	data.set_value("ward","at_shrine",at_shrine)
+	data.set_value("ward","welcomed",welcomed)
+	data.set_value("ward","unsealed",unsealed)
 	data.set_value("ward","completed",completed)
 	data.set_value("ward","underground",underground)
 	if formed:
@@ -198,6 +202,10 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 		return false
 	if marks<0 or marks>3 or (ending and marks!=3) or ((below or marks!=0) and not done):
 		return false
+	var supper: Variant = data.get_value("ward","welcomed",false)
+	if not supper is bool or (supper and not ending): return false
+	var gate: Variant = data.get_value("ward","unsealed",ending)
+	if not gate is bool or (gate and marks!=3) or (ending and not gate): return false
 	var north: Variant = data.get_value("ward","mill",0)
 	if not north is int or north<0 or north>2:
 		return false
@@ -285,6 +293,8 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 	company = restored
 	formed = chosen or below or marks!=0
 	seals = marks
+	welcomed = supper
+	unsealed = gate
 	completed = ending
 	underground = below
 	seeking = quest

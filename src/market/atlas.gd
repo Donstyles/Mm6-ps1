@@ -65,7 +65,10 @@ func _paint(game: Node, at: Vector2i) -> void:
 				var aisle: bool = absi(p.x)<=5 and p.y>=-13 and p.y<=11
 				var pier: bool = absi(p.x)==11 and absi(p.y)>=3
 				var column: bool = absi(p.x) in [5,17,23,29] and absi(p.y)==6
-				dye = Color("d6b682") if (hall or aisle) and not pier and not column else Color("69513f")
+				var span: bool = absi(p.x)<=2 and p.y>= -25 and p.y<= -14
+				var tower: bool = p.distance_to(Vector2i(0,-32))<8.
+				dye = Color("d6b682") if (hall or aisle or span or tower) and not pier and not column else Color("69513f")
+				if p.distance_to(Vector2i(0,-32))<2.: dye = RED
 			else:
 				ray.from = Vector3(point.x+.25,64,point.y+.25)
 				ray.to = Vector3(ray.from.x,-2,ray.from.z)
@@ -175,7 +178,7 @@ func handle(game: Node, event: InputEvent) -> void:
 	game.hud.queue_redraw()
 
 func _bound_center() -> void:
-	center = center.clamp(Vector2(382,-16),Vector2(418,16)) if down else center.clamp(Vector2(0,-104),Vector2(260,240))
+	center = center.clamp(Vector2(382,-40),Vector2(418,16)) if down else center.clamp(Vector2(0,-104),Vector2(260,240))
 
 func scale_for() -> float:
 	return [2.,5.,9.][zoom]

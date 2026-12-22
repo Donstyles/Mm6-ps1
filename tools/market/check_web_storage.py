@@ -1,4 +1,4 @@
-"""Exercise the actual watch format across two reloads in a disposable Chromium profile.
+"""Exercise the actual watch format across five reloads in a disposable Chromium profile.
 
 Requires the Godot Web template, Python Playwright and either Chromium on PATH or
 Playwright's installed Chromium. Builds only the storage portion of the chapter.
@@ -64,6 +64,32 @@ func _ready() -> void:
 		print("replacement ",r.save_progress())
 	elif r.recovered:
 		print("restored ",r.fires)
+		r.formed = true
+		r.at_weir = true
+		r.nets = 1
+		print("rescue ",r.save_progress())
+	elif r.at_weir:
+		print("one net ",r.nets)
+		r.at_weir = false
+		r.nets = 3
+		r.company.bag.grant("silk")
+		r.kindle(1)
+		r.kindle(2)
+		r.ring()
+		r.seals = 3
+		r.company.bag.grant("west")
+		r.company.bag.grant("east")
+		r.underground = true
+		r.unsealed = true
+		print("open ",r.save_progress())
+	elif r.welcomed:
+		print("home ",r.completed and r.unsealed and not r.underground and r.nets==3 and "silk" in r.company.bag.claimed)
+	elif r.unsealed:
+		print("crossing ",r.underground and not r.completed)
+		r.underground = false
+		r.completed = true
+		r.welcomed = true
+		print("return ",r.save_progress())
 	else:
 		print("loaded ",r.fires)
 		var bad := ConfigFile.new()
@@ -80,7 +106,9 @@ def exercise(url: str):
         page = browser.new_page(viewport={"width": 320, "height": 180})
         messages = []
         page.on("console", lambda event: messages.append(event.text))
-        for expected in [("written 0", "replacement 0"), ("loaded 3", "damage 0"), ("restored 1",)]:
+        for expected in [("written 0", "replacement 0"), ("loaded 3", "damage 0"),
+                         ("restored 1", "rescue 0"), ("one net 1", "open 0"),
+                         ("crossing true", "return 0"), ("home true",)]:
             messages.clear()
             with page.expect_console_message(predicate=lambda m: m.text == "checkpoint complete",
                                              timeout=45000):
@@ -92,6 +120,7 @@ def exercise(url: str):
             page.wait_for_timeout(3300)
         browser.close()
     print("PASS Chromium restored the previous watch after a damaged save")
+    print("PASS Chromium kept the freed young, Silkward, open Heart and homecoming across reloads")
 
 
 def main():

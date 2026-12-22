@@ -59,6 +59,14 @@ Defeat the keepers in either order. The west court holds copper and the east cou
 
 Party choices, seals and completed expeditions persist. Reloading underground starts you at the lift rested. Restart watch resets both the market and the Cistern.
 
+### The last bell
+
+Use the crystal at the north end of the Cistern to set the copper and glass seals. Once the plinth sinks, walk through the open doors. A lamp-lined causeway crosses the town hidden underneath Lantern Ward. Use the hanging bell in the middle of the round platform to finish the expedition.
+
+The doors stay open if you leave or reload before ringing the bell. Once you finish, you can return to the market or press Back to stay inside the Heart. Visiting the bell again replays the ending. Earlier saves that already recorded an ending keep their progress and have the doors open.
+
+On your return, follow the flags to Sable’s stall. Her welcome and the bells above the street reflect the choice you made at the graves. After sharing her table you can rest for free whenever you trade in town.
+
 ### The Bower Lift
 
 In the east court, look for a glowing dial between the organ pipes. Face it and use the lift to release its chain and ride up to Amber Glen. The spring lies east of the upper landing. If you have reached the glen first, the lift stays chained until you free it from below.

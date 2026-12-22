@@ -61,7 +61,12 @@ func collect(r: RefCounted) -> void:
 	if r.bower:
 		add("The Bower Lift","wheel","Among the organ pipes we found a chain as thick as a wrist. As the drum turned, a patch of daylight grew above our heads. We stepped out under the birches.","Glass Court to Amber Glen")
 	if r.completed:
-		add("The Heart","crown","The seals ran together like hot wax. For a moment we could hear every bell in town through the rock." + (" Iven sang the last note." if r.reconciled() else " One voice was missing."),"The Cistern")
+		add("The Heart","crown","Below the last bell lay another town, folded into the mountain. As we rang the bell, every shutter flew open. For a moment we could hear the market through the rock." + (" Iven sang the last note." if r.reconciled() else " One voice was missing."),"The inner fold")
+	elif r.unsealed:
+		add("The crossing","crown","The seals ran together like hot wax. Two doors slid into the rock, and there was a town in the darkness beyond them. A single road led out over the roofs.","North of the Cistern")
+	if r.welcomed:
+		var note := "Each cord carries two little bells. One has a voice we know." if r.reconciled() else "A little bell for each year Iven stood watch, she said."
+		add("Homecoming","bell","Sable made flags of her best cloth. "+note+" Four places were set at her table. She told us to come back whenever the road wore us down.","Rest at Sable’s counter")
 	page = 0
 	for i: int in entries.size():
 		if entries[i].title==last: page = i
@@ -71,7 +76,7 @@ func open(game: Node) -> void:
 	game._show(game.Mode.BOOK)
 
 func row(c: Vector2, i: int) -> Rect2:
-	return Rect2(c+Vector2(-365,-187+24*i),Vector2(314,24))
+	return Rect2(c+Vector2(-365,-191+23*i),Vector2(314,23))
 
 func close_at(c: Vector2) -> Rect2:
 	return Rect2(c+Vector2(108,192),Vector2(198,46))

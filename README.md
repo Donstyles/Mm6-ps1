@@ -12,6 +12,10 @@ From the middle of the high bridge, turn west and walk through the falls. At the
 
 ![The Veilwing guarding the silk fishers’ nets](production/qa/evidence/lantern-ward/veilwing.jpg)
 
+Both seals open the way into the Heart. Walk above the roofs, ring the last bell, then return to the market for Sable’s welcome.
+
+![The final crossing in the Heart](production/qa/evidence/lantern-ward/heart.jpg)
+
 ![The Cinder Hart marks its charge](production/qa/evidence/lantern-ward/challenge.jpg)
 
 With Godot 4.7.2 on Linux, run `python3 tools/market/build.py --campaign --test --play`. The first run bakes the town and gate court and can take several minutes. [Controls and exports](src/market/README.md) · [In-game captures](production/qa/evidence/lantern-ward)

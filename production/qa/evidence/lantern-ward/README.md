@@ -14,7 +14,7 @@ Add `--campaign` to test the project title. Check New game with an empty slot, L
 2. On another watch, select the ring route, travel downhill to the south well and return the ring at the graves. Check that the second bell answers and the shade never attacks.
 3. At the formation screen, rename a hero, cancel and use the temple bell again. The draft should be discarded. Choose a new party, descend, win a seal and reload. The party and the first seal should persist at the lift.
 4. Test combat in both orders. Guard a blow, dodge another, then let a hero fall and use Mercy. Confirm that depleted mana blocks a skill while attacks remain available. Stand on the lift for recovery.
-5. Present both seals at the northern Heart, return to town and reload. The lift should remain available.
+5. Present both seals at the northern doors, walk across the span and ring the last bell. Return to town and reload. The lift should remain available.
 
 ![Sunfire lands during the keeper’s warning](sunfire.jpg)
 
@@ -206,3 +206,17 @@ Walk through the falls, cancel party creation and re-enter. Watch the first thre
 ![The Veilwing before the first volley](veilwing.jpg)
 
 On the rescue route, check for both young flying and the Silkward indicator. A lethal hit should leave one health. Another should drop the hero. Rest to restore the protection. In a separate watch, take the bounty instead and check the purse, amber, journal and empty chamber after loading.
+
+## The Heart and the homecoming
+
+![The final causeway](heart.jpg)
+
+Try the gate before earning both seals. After clearing both courts, place the seals, pause halfway through the opening and resume. Reload before reaching the bell and walk north from the lift. The road should remain open and the journal should still distinguish the crossing from a completed ending.
+
+![The bell swings over the city](peal.jpg)
+
+Use the bell, close the scene with Back and check that the camera returns to the party. Use the bell again. The ending shows the chosen portraits, names and callings. Return to the market. A watch reconciled with Iven should have paired handbells on every cord.
+
+![Homecoming in Lantern Ward](homecoming.jpg)
+
+Decline Sable’s invitation once and speak to her again. Resting should restore every hero and open the shop. Check that the journal remembers the visit, the counter offers rest after reloading and a new watch clears the decorations.

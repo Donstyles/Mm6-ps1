@@ -6,6 +6,8 @@ const LIFT: Vector3 = BASE+Vector3(0,0,9)
 const HEART: Vector3 = BASE+Vector3(0,0,-12)
 var seals: int = 0
 var finished: bool = false
+const Hall = preload("res://src/market/hearthall.gd")
+var hall: Hall
 var crystal: Node3D
 var cue: AudioStreamPlayer
 
@@ -41,8 +43,10 @@ func assemble() -> void:
 	_slab(Vector3(0,-.34,10),Vector3(12,.68,4))
 	_slab(Vector3(0,-.34,-11),Vector3(12,.68,6))
 	_slab(Vector3(0,8.2,-1),Vector3(62,.5,26))
-	for z: float in [-14.,12.]:
-		_slab(Vector3(0,4,z),Vector3(12,8,.52))
+	_slab(Vector3(0,4,12.),Vector3(12,8,.52))
+	_slab(Vector3(0,7.23,-14.),Vector3(12,1.56,.52))
+	for s: int in [-1,1]:
+		_slab(Vector3(s*4.29,3.24,-14.),Vector3(3.42,6.48,.52))
 	for side: int in [-1,1]:
 		var color: Color = RED if side<0 else TEAL
 		_slab(Vector3(side*31,4,0),Vector3(.58,8,16))
@@ -113,15 +117,6 @@ func assemble() -> void:
 	for side: int in [-1,1]:
 		beam(Vector3(side*2,0,1),Vector3(side*2,8,1),.19)
 		_lamp(Vector3(side*2,1.96,.79),false)
-	place(HEART)
-	turn(Vector3.ZERO,[0,1.8,.22,1.8,.27,1.44,.45,1.44,.52,.78,1.1,.55,1.2,.88,1.28,.001],"dressed",Color.WHITE,10)
-	wall(Vector3.UP*.58,Vector3(1.7,1.28,1.7))
-	for i: int in 24:
-		var t: float = TAU*i/24.
-		var v: Vector3 = Vector3(sin(t),cos(t),0)
-		var p: Vector3 = Vector3(0,3.12,-.91)
-		beam(p+v*2.35,p+Vector3(sin(t+TAU/24.),cos(t+TAU/24.),0)*2.35,.125,"flat",GOLD)
-		beam(p+v*2.14,p+v*(2.85 if i%3==0 else 2.56),.067,"emit",BRASS)
 	finish(scene,_material)
 	crystal = Node3D.new()
 	scene.add_child(crystal)
@@ -133,6 +128,7 @@ func assemble() -> void:
 		beam(v*.78-Vector3.UP*.2,Vector3.DOWN*1.36,.055,"flat",GOLD)
 	finish(crystal,_material)
 	crystal.position = HEART+Vector3.UP*3.
+	hall = Hall.new(scene,self)
 	set_beacons(0)
 
 func _slab(p: Vector3, size: Vector3) -> void:
@@ -149,6 +145,9 @@ func arrive(game: Node) -> void:
 	clear_effects()
 	entered = true
 	rival = -1
+	hall.reset(game.rite.unsealed)
+	hall.daylight.visible = finished
+	hall.tick(0.,crystal)
 	company = game.rite.company
 	company.rest()
 	sunder = 0.
@@ -158,7 +157,7 @@ func arrive(game: Node) -> void:
 	game.player.velocity = Vector3.ZERO
 	for i: int in 2:
 		keepers[i].reset((seals & (1<<i))!=0)
-	say("The Cistern   ·   Copper lies west. Glass lies east.",4.)
+	say("North   ·   The Heart stands open." if hall.unlocked else "The Cistern   ·   Copper lies west. Glass lies east.",4.)
 
 func victory(_game: Node, foe: Keeper) -> void:
 	_silence()
@@ -180,7 +179,7 @@ func tick(game: Node, dt: float) -> void:
 		if rival>=0:
 			keepers[rival].reset(false)
 		rival = court if court>=0 and keepers[court].hp>0 else -1
-	if pos.distance_to(LIFT)<2.5 and (company.health!=company.maximum or company.mana!=company.max_mana):
+	if pos.distance_to(LIFT)<2.5 and (company.health!=company.maximum or company.mana!=company.max_mana or company.silk_spent):
 		company.rest()
 		say("The party rests at the lift.")
 	var toll: Toll = keepers[0]
@@ -192,6 +191,19 @@ func tick(game: Node, dt: float) -> void:
 		_sing(game,"anvil",1.16 if toll.aftershock else 1.)
 	if singer.phase!=previous and singer.winding>0.:
 		_sing(game,"canticle",1. if singer.note else 1.29)
-	crystal.rotation.y += dt*.68
-	crystal.position.y = 3.+HEART.y+.17*sin(game.time*1.7)
-	update(game.eye.global_position,true,0.,Vector4(HEART.x,HEART.y+2.,HEART.z,7.))
+	hall.tick(dt,crystal)
+	_illuminate(game)
+
+func _illuminate(game: Node) -> void:
+	var p: Vector3 = crystal.position if game.eye.global_position.z> -20. else Hall.CENTER+Vector3.UP*2.
+	update(game.eye.global_position,true,0.,Vector4(p.x,p.y,p.z,9.))
+
+func reveal(game: Node, dt: float) -> void:
+	hall.tick(dt,crystal,true)
+	var t: float = smoothstep(0.,7.4,hall.end_time)
+	var angle: float = lerpf(-.62,.39,t)
+	var view := Vector3(sin(angle),0,cos(angle))*(8.+t*4.)+Vector3.UP*(2.5+4.*t)
+	game.eye.global_position = Hall.CENTER+view
+	game.eye.look_at(Hall.CENTER+Vector3.UP*(4.4-t*.8),Vector3.UP)
+	_illuminate(game)
+	game.hud.queue_redraw()
