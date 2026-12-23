@@ -139,6 +139,8 @@ Find Tarn under the green awning opposite Sable. Bring at least one piece of the
 
 Choose a pattern with Up or Down. Offer amber with Space or controller A, or pay coins with F or controller X. Confirm with E or controller A. Esc or B cancels a quote, then leaves the stall. On touch, tap a pattern, choose payment and tap Confirm. The journal keeps a list of Tarn’s work.
 
+![Tarn at his anvil](../../production/qa/evidence/lantern-ward/smith.jpg)
+
 ## Rillbank and the north gate
 
 Follow the uphill street beyond the bell. You can make this detour in darkness or after dawn. At the signpost, take the timber walk on your left. Pull the blue lever on the wall to send water down the flume. Descend to the valley and turn right at the foot of the ramp. Work the second lever beside the wheel to raise the north gate and collect a sapphire pin and fourteen coins.
@@ -162,6 +164,8 @@ Three plants in Amber Glen add permanent remedies to thorn tea. Each harvest als
 | Starbells | Violet bells along the west path to the Bower Lift | Daze |
 
 Open the journal to see what you’ve learned. In a combat area, open the satchel and select thorn tea, then a living hero. The satchel lists the conditions that cup can clear. One cup restores up to 40 health and treats every matching condition together. A healthy hero at full health keeps the cup. Curing a daze gives the hero the normal period of immunity.
+
+![Sunlace on the way to the choir](../../production/qa/evidence/lantern-ward/sunlace.jpg)
 
 ## Silk Weir
 

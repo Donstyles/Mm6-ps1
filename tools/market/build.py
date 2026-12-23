@@ -2,6 +2,7 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -94,20 +95,50 @@ script_export_mode=2
         godot(stage, "--import")
         for key in targets:
             _, binary, _ = PLATFORMS[key]
-            folder = destination / key
-            folder.mkdir(parents=True, exist_ok=True)
-            godot(stage, "--export-release", key, str(folder / binary))
-            if not (folder / binary).is_file():
-                raise RuntimeError(f"Godot failed to produce {binary}")
-            if key == "web":
-                style_loader(folder / binary)
-            for doc in ["README.md", "CREDITS.md", "art/OFL.txt"]:
-                shutil.copy2(ROOT / "src/market" / doc, folder / Path(doc).name)
-            with zipfile.ZipFile(destination / f"LanternWard-{key}.zip", "w",
-                                 compression=zipfile.ZIP_DEFLATED) as archive:
-                for file in sorted(folder.iterdir()):
-                    if file.is_file():
-                        archive.write(file, file.name)
+            with tempfile.TemporaryDirectory() as output:
+                fresh = Path(output)
+                godot(stage, "--export-release", key, str(fresh / binary))
+                publish(fresh, destination, key)
+
+
+def publish(fresh, destination, key):
+    """Only distribute files from this export, even when reusing an output directory."""
+    _, binary, _ = PLATFORMS[key]
+    required = [binary]
+    if key == "web":
+        required += ["index.js", "index.pck", "index.wasm"]
+    for name in required:
+        path = fresh / name
+        if not path.is_file() or not path.stat().st_size:
+            raise RuntimeError(f"Godot failed to produce {name}")
+    if key == "web":
+        style_loader(fresh / binary)
+    chapter = ROOT / "src/market"
+    for doc in ["CREDITS.md", "art/OFL.txt"]:
+        shutil.copy2(chapter / doc, fresh / Path(doc).name)
+
+    # Keep the illustrated guide usable offline after the ZIP is extracted.
+    guide = (chapter / "README.md").read_text(encoding="utf-8")
+    evidence = ROOT / "production/qa/evidence/lantern-ward"
+    for image in re.findall(r"\.\./\.\./production/qa/evidence/lantern-ward/([\w-]+\.jpg)", guide):
+        shutil.copy2(evidence / image, fresh / image)
+        guide = guide.replace(f"../../production/qa/evidence/lantern-ward/{image}", image)
+    (fresh / "README.md").write_text(guide, encoding="utf-8")
+
+    folder = destination / key
+    folder.mkdir(parents=True, exist_ok=True)
+    name = f"LanternWard-{key}.zip"
+    files = sorted(path for path in fresh.iterdir() if path.is_file())
+    # Assemble on the destination filesystem. A failed write keeps the previous ZIP intact.
+    with tempfile.TemporaryDirectory(dir=destination) as tmp:
+        pending = Path(tmp)
+        with zipfile.ZipFile(pending / name, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for path in files:
+                archive.write(path, path.name)
+                shutil.copy2(path, pending / path.name)
+        for path in files:
+            (pending / path.name).replace(folder / path.name)
+        (pending / name).replace(destination / name)
 
 
 def walk(pack=None):
