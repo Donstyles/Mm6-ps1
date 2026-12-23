@@ -40,6 +40,8 @@ Both seals open the way into the Heart. Walk above the roofs, ring the last bell
 
 With Godot 4.7.2 on Linux, run `python3 tools/market/build.py --campaign --test --play`. The first run bakes the town and gate court and can take several minutes. [Controls and exports](src/market/README.md) · [In-game captures](production/qa/evidence/lantern-ward)
 
+With `--test --export windows linux web`, the builder checks all three outputs and plays through the staged Web pack before replacing any archives. A failed walkthrough leaves the previous preview and downloads available.
+
 ---
 
 <p align="center">

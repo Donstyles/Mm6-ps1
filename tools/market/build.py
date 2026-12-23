@@ -53,7 +53,7 @@ def style_loader(page):
     page.write_text(page.read_text().replace("</style>", css + "</style>", 1))
 
 
-def export(destination, targets):
+def export(destination, targets, *, test=False):
     # Stage only the self-contained chapter and its flattened world. No absolute
     # paths, caches, fixture directories or other prototypes in the release.
     with tempfile.TemporaryDirectory() as tmp:
@@ -93,16 +93,25 @@ script_export_mode=2
 ''')
         (stage / "export_presets.cfg").write_text("\n".join(presets))
         godot(stage, "--import")
-        for key in targets:
-            _, binary, _ = PLATFORMS[key]
-            with tempfile.TemporaryDirectory() as output:
-                fresh = Path(output)
-                godot(stage, "--export-release", key, str(fresh / binary))
-                publish(fresh, destination, key)
+        export_targets(stage, destination, targets, test=test)
 
 
-def publish(fresh, destination, key):
-    """Only distribute files from this export, even when reusing an output directory."""
+def export_targets(stage, destination, targets, *, test):
+    # Keep exports outside the staged project so later targets never import earlier ones.
+    with tempfile.TemporaryDirectory() as output:
+        folders = {key: Path(output) / key for key in targets}
+        for key, fresh in folders.items():
+            fresh.mkdir()
+            binary = PLATFORMS[key][1]
+            godot(stage, "--export-release", key, str(fresh / binary))
+            validate_export(fresh, key)
+        if test and "web" in folders:
+            walk(folders["web"] / "index.pck")
+        for key, fresh in folders.items():
+            publish(fresh, destination, key)
+
+
+def validate_export(fresh, key):
     _, binary, _ = PLATFORMS[key]
     required = [binary]
     if key == "web":
@@ -111,8 +120,13 @@ def publish(fresh, destination, key):
         path = fresh / name
         if not path.is_file() or not path.stat().st_size:
             raise RuntimeError(f"Godot failed to produce {name}")
+
+
+def publish(fresh, destination, key):
+    """Only distribute files from this export, even when reusing an output directory."""
+    validate_export(fresh, key)
     if key == "web":
-        style_loader(fresh / binary)
+        style_loader(fresh / PLATFORMS[key][1])
     chapter = ROOT / "src/market"
     for doc in ["CREDITS.md", "art/OFL.txt"]:
         shutil.copy2(chapter / doc, fresh / Path(doc).name)
@@ -174,9 +188,7 @@ def main():
         godot(ROOT, "-s", "tests/market/goods.gd")
         walk()
     if args.export:
-        export(args.out.resolve(), args.export)
-        if args.test and "web" in args.export:
-            walk(args.out.resolve() / "web/index.pck")
+        export(args.out.resolve(), args.export, test=args.test)
     if args.play:
         subprocess.run([GODOT, "--path", str(ROOT)] + ([] if args.campaign else [SCENE]), check=True)
 
