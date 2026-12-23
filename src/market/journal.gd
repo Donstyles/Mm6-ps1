@@ -36,8 +36,14 @@ func collect(r: RefCounted) -> void:
 	var herbs := PackedStringArray()
 	for herb: String in LanternGoods.HERBS:
 		if herb in r.company.bag.claimed: herbs.append(herb+" for "+r.company.bag.rewards[herb].label)
-	if not herbs.is_empty():
-		add("The herb walk","tree","Each cup of thorn tea carries the remedies we learned in Amber Glen.\n\n"+"\n".join(herbs),"Remedies   %d of 3" % herbs.size())
+	if not herbs.is_empty() or "fieldbook" in r.company.bag.claimed:
+		var brew := "Each cup of thorn tea carries the remedies we learned in Amber Glen."
+		if "kettle" in r.company.bag.claimed:
+			brew = "Sable showed us Iven’s brew. A cup restores up to 60 health."
+		elif "fieldbook" in r.company.bag.claimed:
+			brew = "Iven drew three flowers of Amber Glen. His book is in our satchel."
+			if herbs.size()==3: brew = "All three flowers match Iven’s drawings. Show Sable at her counter."
+		add("The herb walk","tree",brew+"\n\n"+"\n".join(herbs),"Remedies   %d of 3" % herbs.size())
 	if r.song>=0:
 		var verse: String = "Three bells hang over the water east of the spring. There is a piece of green stone beside the entrance."
 		if r.heard: verse += "\n\nRain falls into River. Reed bends back to River."

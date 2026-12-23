@@ -44,6 +44,22 @@ func _initialize() -> void:
 	_expect(game.panel==game.Mode.OFFER,"Sable offers the coal")
 	game._use()
 	_expect(game.rite.entrusted,"coal received")
+	game._use()
+	_trade_key(KEY_R)
+	_expect(game.trade.herbal.opened,"Sable shows her brother’s drawings")
+	_trade_key(KEY_ESCAPE)
+	_expect(not game.trade.herbal.opened and "fieldbook" not in game.rite.company.bag.claimed,"leave the book at the counter")
+	var page_tap := InputEventScreenTouch.new()
+	page_tap.pressed = true
+	page_tap.position = game.trade.herbal.tab(game.hud.centre).get_center()*game.hud.factor
+	game._input(page_tap)
+	page_tap.position = game.trade.herbal.button(game.hud.centre,true).get_center()*game.hud.factor
+	game._input(page_tap)
+	_trade_key(KEY_ENTER)
+	_expect("fieldbook" in game.rite.company.bag.claimed and not "kettle" in game.rite.company.bag.claimed,"take the book by touch without learning the brew early")
+	_trade_key(KEY_ESCAPE)
+	_trade_key(KEY_ESCAPE)
+	game.touch = false
 	await _walk(Vector2(94.3,111.))
 	await _walk(Vector2(97.55,107.3))
 	_light(0)
@@ -834,10 +850,10 @@ func _check_saves() -> void:
 	_expect(restored.restore(path) and restored.formed and not restored.dawn and restored.company.names[0]=="Garth","roster formed before dawn survives reload")
 	var data: ConfigFile = ConfigFile.new()
 	data.load(path)
-	for key: String in ["pit","stoneleaf","ford","shell"]:
+	for key: String in ["fieldbook","pit","stoneleaf","ford","shell"]:
 		data.set_value("goods","claimed",[key])
 		data.save(path)
-		_expect(not restored.restore(path),"quarry reward requires reaching the Cistern")
+		_expect(not restored.restore(path),"reject premature reward "+key)
 	data.set_value("goods","claimed",[])
 	for work: Variant in [["mantle"],["brooch"],["glove"],["no"],["mantle","mantle"],[1]]:
 		data.set_value("goods","forged",work)
@@ -1070,6 +1086,18 @@ func _glen_route() -> void:
 	_trade_key(KEY_J)
 	_expect(_recorded("Rowan of the Ash") and _recorded("Cinder Hart") and _recorded("The spring"),"glen records survive reload")
 	_trade_key(KEY_J)
+	await _walk(Vector2(94.4,112))
+	await _walk(Vector2(91.,111.8))
+	_face(game.ward.merchant)
+	game._use()
+	_trade_key(KEY_R)
+	var cups: int = game.rite.company.bag.counts.tea
+	_trade_key(KEY_E)
+	_trade_key(KEY_E)
+	_expect("kettle" in game.rite.company.bag.claimed and game.rite.company.bag.counts.tea==cups,"show Sable the completed book without spending tea")
+	await _drop()
+	await _load()
+	_expect(game.rite.company.bag.power("tea")==60,"Iven’s brew survives a return to the market")
 	await _terrace()
 	game._descend()
 	_expect(game.below() and game.vault.company.chorus and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
@@ -1222,6 +1250,19 @@ func _herbs() -> void:
 	bag = game.rite.company.bag
 	_expect(bag.remedies().size()==3 and bag.counts.tea==initial+3,"all remedies survive a trip back to the spring")
 	for bloom: Node3D in game.glen.flowers: _expect(not bloom.visible,"no duplicate harvest after reload")
+	_trade_key(KEY_I)
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	button.pressed = true
+	game._input(button)
+	_expect(game.trade.herbal.opened,"read the field book from the satchel using RB")
+	button.button_index = JOY_BUTTON_A
+	game._input(button)
+	_expect("kettle" not in bag.claimed,"only Sable can teach the brew")
+	button.button_index = JOY_BUTTON_B
+	game._input(button)
+	_expect(game.panel==game.Mode.GOODS and not game.trade.herbal.opened,"back returns to the satchel")
+	_trade_key(KEY_ESCAPE)
 	_trade_key(KEY_J)
 	_expect(_recorded("The herb walk"),"journal remembers the tea recipes")
 	_trade_key(KEY_ESCAPE)

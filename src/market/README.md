@@ -155,6 +155,10 @@ Use the spring to restore the party and save there. The first rest grants eight 
 
 ### The herb walk
 
+After taking the coal, speak to Sable again. Select **Herb book** with **R**, **RB** or a tap. Choose **Take the book** with **E**, **A** or a tap. Open it again from your satchel to check Iven’s drawings and directions.
+
+![Iven’s drawings at Sable’s counter](../../production/qa/evidence/lantern-ward/herbal.jpg)
+
 Three plants in Amber Glen add permanent remedies to thorn tea. Each harvest also gives the party a cup. You can learn them in any order, even before forming a party.
 
 | Plant | Where it grows | What tea cures |
@@ -163,7 +167,9 @@ Three plants in Amber Glen add permanent remedies to thorn tea. Each harvest als
 | Sunlace | Pink flowers beside the east path to the Drowned Choir | Hobble |
 | Starbells | Violet bells along the west path to the Bower Lift | Daze |
 
-Open the journal to see what you’ve learned. In a combat area, open the satchel and select thorn tea, then a living hero. The satchel lists the conditions that cup can clear. One cup restores up to 40 health and treats every matching condition together. A healthy hero at full health keeps the cup. Curing a daze gives the hero the normal period of immunity.
+Open the journal to see what you’ve learned. In a combat area, open the satchel and select thorn tea, then a living hero. The satchel lists the conditions that cup can clear. A standard cup restores up to 40 health and treats every matching condition together. A healthy hero at full health keeps the cup. Curing a daze gives the hero the normal period of immunity.
+
+Once you’ve found all three, open the book at Sable’s counter and choose **Learn the brew**. Each cup now restores up to **60 health**, including tea you already carry. Sable counts plants picked before taking the book, and the lesson costs no tea or coins.
 
 ![Sunlace on the way to the choir](../../production/qa/evidence/lantern-ward/sunlace.jpg)
 

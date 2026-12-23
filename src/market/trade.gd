@@ -3,6 +3,7 @@
 class_name LanternTrade
 extends RefCounted
 
+var herbal := LanternHerbal.new()
 var counter: bool = false
 var row: int = 0
 var hero: int = 0
@@ -11,6 +12,7 @@ var success: bool = false
 
 func open(game: Node, shop: bool) -> void:
 	counter = shop
+	herbal.opened = false
 	hero = 0
 	row = 0
 	if not shop:
@@ -95,6 +97,7 @@ func _choose(game: Node, action: int) -> void:
 func handle(game: Node, event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
+	if herbal.handle(game,event,counter): return
 	var count: int = game.rite.company.bag.order.size()
 	var hud: Control = game.hud
 	var c: Vector2 = hud.centre
@@ -187,6 +190,10 @@ func draw(h: Control, game: Node) -> void:
 	h._ink(c+Vector2(-392,-226),"Sable’s counter" if counter else "Party satchel",31,h.GOLD,h.FACE,0.)
 	h._ink(c+Vector2(393,-230),"%d coins     ·     %d / %d carried" % [bag.coins,bag.carried(),bag.CAPACITY],18,h.IVORY,h.body,1.)
 	h._rule(c-Vector2(0,205),390.)
+	if herbal.opened:
+		herbal.draw(h,game,counter)
+		return
+	if counter or "fieldbook" in bag.claimed: herbal.draw_tab(h,game)
 	h._ink(c+Vector2(-390,-180),"Goods",15,h.DIM,h.body,0.)
 	h._ink(c+Vector2(-75,-180),"Owned",15,h.DIM,h.body,1.)
 	for i: int in bag.order.size():

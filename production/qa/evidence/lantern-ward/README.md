@@ -303,3 +303,13 @@ Inspect the same hero before and after equipping an accessory, learning a style 
 1. With only Glassreed, treat a poisoned and hobbled hero. Expect poison to end and movement to remain slow.
 2. Harvest the other flowers. Check one cup per harvest, bare stems after reloading and three entries on the herb page. A new watch restores all the plants.
 3. In the quarry, use one cup to treat two conditions. Check the right hero, then try another dose at full health. The second cup should remain in the bag.
+
+## Iven’s brew
+
+![Sable offers Iven’s book](herbal.jpg)
+![All three plants identified and stronger tea learned](brew.jpg)
+
+1. Leave the book at the counter, then take it by touch. Read the page in the satchel and verify that the book takes no inventory space.
+2. Collect the flowers and reload. Check the three cures. The party can only learn the brew at Sable’s counter.
+3. Learn the brew, reopen the page and check that no cups were spent. Reload and give tea to a living hero missing at least 60 health. Expect 60 health restored.
+4. Repeat with all flowers picked before taking the book. Check that the lesson is available immediately.

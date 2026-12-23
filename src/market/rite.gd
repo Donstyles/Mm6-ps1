@@ -244,6 +244,7 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 		for i: int in LanternGoods.KEEPERS.size():
 			if marks & (1<<i):
 				restored.bag.grant(LanternGoods.KEEPERS[i])
+	if "fieldbook" in restored.bag.claimed and not given: return false
 	for id: String in restored.bag.forged:
 		if not restored.bag.discovered(id,crown): return false
 	if (north==2)!=("mill" in restored.bag.claimed):

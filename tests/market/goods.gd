@@ -4,6 +4,7 @@ const Goods = preload("res://src/market/goods.gd")
 const Party = preload("res://src/market/company.gd")
 
 func _initialize() -> void:
+	_brew()
 	_herbs()
 	_forge()
 	var bag: Goods = Goods.new()
@@ -92,3 +93,22 @@ func _herbs() -> void:
 	p.health[0]=0
 	assert(not bag.drink("tea",p,0) and bag.counts.tea==1)
 	print("PASS tea cures learned ailments, protects against daze and skips wasted doses")
+
+func _brew() -> void:
+	var p := Party.new()
+	var bag := p.bag
+	for herb: String in LanternGoods.HERBS: assert(bag.grant(herb))
+	assert(not bag.grant("kettle") and bag.power("tea")==40)
+	assert(bag.grant("fieldbook") and bag.grant("kettle"))
+	assert(not bag.grant("kettle") and bag.power("tea")==60)
+	p.health[0] = 1
+	assert(bag.drink("tea",p,0) and p.health[0]==61)
+	assert(bag.drink("tea",p,0) and p.health[0]==p.maximum[0])
+	var file := ConfigFile.new()
+	bag.write(file)
+	var copy := Goods.new()
+	assert(copy.read(file) and copy.power("tea")==60)
+	for flags: Array in [["fieldbook","kettle"],["Glassreed","Sunlace","Starbells","kettle"]]:
+		file.set_value("goods","claimed",flags)
+		assert(not copy.read(file))
+	print("PASS prior harvests count toward the book, stronger brew and invalid hand-ins")

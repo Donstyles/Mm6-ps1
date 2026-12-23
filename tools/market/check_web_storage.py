@@ -89,6 +89,7 @@ func _ready() -> void:
 		r.company.bag.grant("pit")
 		r.company.bag.grant("stoneleaf")
 		r.company.bag.grant("Glassreed")
+		r.company.bag.grant("fieldbook")
 		r.company.bag.grant("ford")
 		r.company.bag.grant("shell")
 		r.company.strike(9,"poisoned")
@@ -103,13 +104,17 @@ func _ready() -> void:
 		r.unsealed = true
 		print("open ",r.save_progress())
 	elif r.welcomed:
+		print("brew ",r.company.bag.power("tea")==60 and r.company.bag.remedies().size()==3)
 		print("order ",r.company.names[2]=="Aldith" and r.company.callings[2]=="warden" and r.company.bag.worn[2]=="mantle" and r.company.defense(2)==11)
 		print("preferences ",prefs.value.mouse_y==1 and prefs.value.look_dead==23 and prefs.value.volume==55 and prefs.value.map_size==1 and prefs.value.guide==1)
 		print("home ",r.completed and r.unsealed and not r.underground and r.nets==3 and "silk" in r.company.bag.claimed)
 	elif r.unsealed:
 		print("crossing ",r.underground and not r.completed)
 		print("ford ","ford" in r.company.bag.claimed and r.company.strength(3)==3)
-		print("quarry ",r.company.bag.remedies()==PackedStringArray(["poison"]) and not r.company.afflicted() and "pit" in r.company.bag.claimed and "stoneleaf" in r.company.bag.claimed)
+		print("quarry ","fieldbook" in r.company.bag.claimed and r.company.bag.remedies()==PackedStringArray(["poison"]) and not r.company.afflicted() and "pit" in r.company.bag.claimed and "stoneleaf" in r.company.bag.claimed)
+		r.company.bag.grant("Sunlace")
+		r.company.bag.grant("Starbells")
+		r.company.bag.grant("kettle")
 		r.underground = false
 		r.completed = true
 		r.welcomed = true
@@ -132,7 +137,8 @@ def exercise(url: str):
         page.on("console", lambda event: messages.append(event.text))
         for expected in [("settings 0", "written 0", "replacement 0"), ("loaded 3", "damage 0"),
                          ("restored 1", "rescue 0"), ("one net 1", "open 0"),
-                         ("crossing true", "quarry true", "ford true", "return 0"), ("home true", "order true", "preferences true")]:
+                         ("crossing true", "quarry true", "ford true", "return 0"),
+                         ("home true", "order true", "preferences true", "brew true")]:
             messages.clear()
             with page.expect_console_message(predicate=lambda m: m.text == "checkpoint complete",
                                              timeout=45000):
@@ -147,6 +153,7 @@ def exercise(url: str):
     print("PASS Chromium retained input, sound and exploration preferences independently of the watch")
     print("PASS Chromium restored the previous watch after a damaged save")
     print("PASS Chromium retained the open ford and river shell bonus")
+    print("PASS Chromium retained the herb book, then all three remedies and stronger tea")
     print("PASS Chromium kept the Glassreed cure and quarry rewards and cleared temporary poison")
     print("PASS Chromium kept the freed young, Silkward, open Heart and homecoming across reloads")
 

@@ -13,9 +13,10 @@
     "brooch":{"name":"Choir wire","source":"chorus","hint":"Earn the crown in the Drowned Choir, east of Amber Glen.","power":4,"effect":"Spells cost 4 less mana."}
   },
   "rewards":{
-    "Glassreed":{"coins":0,"item":"tea","cure":"poisoned","label":"poison"},
-    "Sunlace":{"coins":0,"item":"tea","cure":"hobbled","label":"hobble"},
-    "Starbells":{"coins":0,"item":"tea","cure":"dazed","label":"daze"},
+    "fieldbook":{"coins":0},"kettle":{"coins":0},
+    "Glassreed":{"site":"North end of the bridge","coins":0,"item":"tea","cure":"poisoned","label":"poison"},
+    "Sunlace":{"site":"East of the spring","coins":0,"item":"tea","cure":"hobbled","label":"hobble"},
+    "Starbells":{"site":"On the western lift path","coins":0,"item":"tea","cure":"dazed","label":"daze"},
     "ford":{"coins":0},"shell":{"coins":0},
     "pit":{"coins":18,"item":"amber"},"stoneleaf":{"coins":0},
     "silk":{"coins":0},"veilwing":{"coins":36,"item":"amber"},

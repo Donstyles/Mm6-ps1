@@ -20,7 +20,7 @@ From the middle of the high bridge, turn west and walk through the falls. At the
 
 ![The Veilwing guarding the silk fishers’ nets](production/qa/evidence/lantern-ward/veilwing.jpg)
 
-Learn the three remedies of Amber Glen before venturing into the quarry. Gather Glassreed, Sunlace and Starbells to give every cup of thorn tea new uses.
+Take the illustrated herb book at Sable’s counter. Gather Glassreed, Sunlace and Starbells in Amber Glen to treat three ailments with thorn tea. Bring the book back to learn Iven’s stronger brew.
 
 ![Gathering Sunlace on the path to the Drowned Choir](production/qa/evidence/lantern-ward/sunlace.jpg)
 

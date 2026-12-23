@@ -36,6 +36,8 @@ func carried() -> int:
 func grant(source: String) -> bool:
 	if not rewards.has(source) or source in claimed:
 		return false
+	if source=="kettle" and ("fieldbook" not in claimed or remedies().size()!=HERBS.size()):
+		return false
 	var reward: Dictionary = rewards[source]
 	claimed.append(source)
 	coins += int(reward.coins)
@@ -84,9 +86,11 @@ func bonus(slot: int, kind: String) -> int:
 	return 0
 
 func power(id: String) -> int:
+	if id=="tea" and "kettle" in claimed: return 60
 	return int(patterns[id].power) if id in forged else int(items[id].power)
 
 func hint(id: String) -> String:
+	if id=="tea" and "kettle" in claimed: return "Iven’s brew restores up to %d health." % power(id)
 	return patterns[id].effect if id in forged else items[id].hint
 
 func title(id: String) -> String:
@@ -119,7 +123,7 @@ func remedies(patient: LanternConditions = null) -> PackedStringArray:
 func drink(id: String, party: RefCounted, slot: int) -> bool:
 	if slot<0 or slot>=worn.size() or free_count(id)<=0 or party.health[slot]<=0:
 		return false
-	var amount: int = int(items[id].power)
+	var amount: int = power(id)
 	if items[id].type=="health":
 		var useful: bool = party.health[slot]<party.maximum[slot]
 		if id=="tea":
@@ -158,6 +162,10 @@ func read(file: ConfigFile) -> bool:
 	for id: Variant in flags:
 		if not (id is String and rewards.has(id)) or flags.count(id)!=1:
 			return false
+	if "kettle" in flags:
+		if "fieldbook" not in flags: return false
+		for herb: String in HERBS:
+			if herb not in flags: return false
 	for id: Variant in gear_ids:
 		if not id is String or (id!="" and not gear(id)):
 			return false
