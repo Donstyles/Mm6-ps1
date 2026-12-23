@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+uniform float watch_time = 0.;
 
 uniform sampler2D diffuse : filter_linear_mipmap, repeat_enable, source_color;
 uniform sampler2D stone : filter_linear_mipmap, repeat_enable, source_color;
@@ -51,7 +52,7 @@ void fragment() {
 	vec3 light = moonlight + dawn * vec3(.38,.245,.11);
 
 	float d = distance(CAMERA_POSITION_WORLD,pos);
-	float flicker = sin(TIME*6.6) * .042 + sin(TIME*11.3)*.035;
+	float flicker = sin(watch_time*6.6) * .042 + sin(watch_time*11.3)*.035;
 	vec3 warm = vec3(1.,.57,.235);
 
 	float heat = 0.;
@@ -72,7 +73,7 @@ void fragment() {
 		vec3 rel = player - pos;
 		heat += carried / (1.8 + dot(rel,rel));
 	}
-	light += vec3(.09,.68,1.) * cold * (.7+.1*sin(TIME*2.7));
+	light += vec3(.09,.68,1.) * cold * (.7+.1*sin(watch_time*2.7));
 	light += warm * heat * (.82 + flicker);
 	if(ground){
 		// Darken where the counters and fire bowls meet the street.

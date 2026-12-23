@@ -1,6 +1,8 @@
 ## A burial-ground warden. It drifts through grave markers, but never leaves the yard.
-extends "res://src/market/craft.gd"
+class_name LanternShade
+extends LanternCraft
 
+var auras: Array[ShaderMaterial] = []
 var puppet: Node3D
 var home: Vector3
 var stagger: float = 0.
@@ -53,6 +55,7 @@ func _init(parent: Node3D, at: Vector3, finish_for: Callable) -> void:
 		aura.shader = preload("res://src/market/fire.gdshader")
 		aura.set_shader_parameter("halo",true)
 		aura.set_shader_parameter("hue",Vector3(.07,.62,1.))
+		auras.append(aura)
 		plane.material = aura
 		glow.mesh = plane
 		puppet.add_child(glow)
@@ -77,6 +80,7 @@ func repel(eye: Vector3) -> bool:
 	return true
 
 func tick(delta: float, eye: Vector3, banished: bool, time: float, peaceful: bool) -> bool:
+	for glow: ShaderMaterial in auras: glow.set_shader_parameter(&"watch_time",time)
 	puppet.visible = not banished
 	awake = not peaceful and not banished and eye.distance_to(home)<10.
 	if banished:

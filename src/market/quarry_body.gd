@@ -1,5 +1,6 @@
 ## Rigid pieces share an animated spine. Positive Z is the direction of attack.
-extends "res://src/market/craft.gd"
+class_name LanternQuarryBody
+extends LanternCraft
 
 const LEAF := Color("78a439")
 const MOSS := Color("536835")

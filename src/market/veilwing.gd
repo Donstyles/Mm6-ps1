@@ -1,6 +1,7 @@
 ## The Veilwing's wings open before she sends out a volley of scales. The
 ## danger is where the shadows land, even if the party moves during the flight.
-extends "res://src/market/keeper.gd"
+class_name LanternVeilwing
+extends LanternKeeper
 
 const DATA := {"name":"The Veilwing","health":278,"hit":43,"wind":1.55,"rest":1.47,"reach":2.12,"speed":2.8,"tint":"ab8cff"}
 const INK := Color("201b3f")

@@ -1,25 +1,23 @@
 ## Amber Glen. The south approach meets Hill Town at the mill's lower road.
-extends "res://src/market/craft.gd"
+class_name LanternBirch
+extends LanternCraft
 
-const Ward = preload("res://src/market/ward.gd")
-const GOLD: Color = Ward.GOLD
+const GOLD: Color = LanternWard.GOLD
 const BARK: Color = Color("efe6ce")
 const EMBER: Color = Color("ffb657")
 const LAYOUT = preload("res://src/market/birch.tscn")
 var plan: Node3D
-var ward: Ward
+var ward: LanternWard
 var shrine: Vector3
 var focus: Vector3
-const Rowan = preload("res://src/market/rowan.gd")
-var rowan: Rowan
-const Bower = preload("res://src/market/bower.gd")
-var bower: Bower
+var rowan: LanternRowan
+var bower: LanternBower
 var teacher: Vector3:
 	get: return rowan.actor.position+Vector3.UP*1.52
 var flame: Node3D
 var stream: ShaderMaterial = ShaderMaterial.new()
 
-func _init(parent: Node3D, town: Ward) -> void:
+func _init(parent: Node3D, town: LanternWard) -> void:
 	super(parent)
 	ward = town
 	plan = LAYOUT.instantiate()
@@ -35,13 +33,13 @@ func _init(parent: Node3D, town: Ward) -> void:
 	_undergrowth(north)
 	_clearing(plan.get_node("Hart").position)
 	_teacher(plan.get_node("Rowan").transform)
-	bower = Bower.new(plan,ward,plan.get_node("Bower").transform,true)
+	bower = LanternBower.new(plan,ward,plan.get_node("Bower").transform,true)
 	place(plan.get_node("Bower").position)
 	for i: int in 10:
 		var step := Vector3(1.95+i,.012,sin(i*.94)*.21)
 		box(step,Vector3(.88,.02,1.08),"dressed",BARK,Basis(Vector3.UP,.14*sin(i*.7)))
 		if i%2==0:
-			turn(step+Vector3.BACK*.9,[0,.149,.27,.15,.41,.01],"emit",Bower.GLASS,6)
+			turn(step+Vector3.BACK*.9,[0,.149,.27,.15,.41,.01],"emit",LanternBower.GLASS,6)
 	finish(plan,ward._material)
 	ward.finish(plan,ward._material)
 
@@ -55,6 +53,7 @@ func _sheet(at: Vector3, size: Vector2, axis: Basis) -> void:
 	plan.add_child(mi)
 
 func _ravine(south: Vector3, north: Vector3) -> void:
+	ward.animated.append(stream)
 	stream.shader = preload("res://src/market/current.gdshader")
 	stream.set_shader_parameter("pattern",preload("res://src/market/art/earth.png"))
 	stream.set_shader_parameter("running",.68)
@@ -251,6 +250,7 @@ func _undergrowth(north: Vector3) -> void:
 	drift.multimesh = leaves
 	drift.extra_cull_margin = 9.
 	var shader: ShaderMaterial = ShaderMaterial.new()
+	ward.animated.append(shader)
 	shader.shader = preload("res://src/market/leaves.gdshader")
 	drift.material_override = shader
 	plan.add_child(drift)
@@ -316,7 +316,7 @@ func _stone(h: float) -> void:
 
 func _teacher(at: Transform3D) -> void:
 	frame = at
-	rowan = Rowan.new(plan,ward,at,plan.get_node("School").transform)
+	rowan = LanternRowan.new(plan,ward,at,plan.get_node("School").transform)
 	for s: int in [-1,1]:
 		var post: Vector3 = Vector3(1.42*s,0,-.48)
 		beam(post,post+Vector3.UP*3.1,.16)

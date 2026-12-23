@@ -1,8 +1,8 @@
 ## Rowan moves between two editable markers. The terrace gains collision when the school opens.
-extends "res://src/market/craft.gd"
+class_name LanternRowan
+extends LanternCraft
 
-const Ward = preload("res://src/market/ward.gd")
-const GOLD: Color = Ward.GOLD
+const GOLD: Color = LanternWard.GOLD
 const BARK: Color = Color("efe6ce")
 const EMBER: Color = Color("ffb657")
 const BLUE: Color = Color("20565c")
@@ -12,10 +12,10 @@ var book := Node3D.new()
 var glen: Transform3D
 var town: Transform3D
 var lamp: int
-var ward: Ward
+var ward: LanternWard
 var settled: bool = false
 
-func _init(parent: Node3D, lights: Ward, origin: Transform3D, destination: Transform3D) -> void:
+func _init(parent: Node3D, lights: LanternWard, origin: Transform3D, destination: Transform3D) -> void:
 	ward = lights
 	glen = origin
 	town = destination
@@ -92,7 +92,7 @@ func _pages() -> void:
 		box(Vector3(.15*s,1.166,.41),Vector3(.309,.023,.278),"flat",BARK,Basis(Vector3.BACK,s*.26))
 		for i: int in 5:
 			var p := Vector3(.15*s,1.18,.32+i*.037)
-			beam(p-Vector3(.1,.026*s,0),p+Vector3(.1,.026*s,0),.006,"flat",Ward.BLACK)
+			beam(p-Vector3(.1,.026*s,0),p+Vector3(.1,.026*s,0),.006,"flat",LanternWard.BLACK)
 
 func _school() -> void:
 	# Sunk foundation and a low, woven practice mat facing the stair landing.
@@ -118,15 +118,15 @@ func _school() -> void:
 			var b: Vector3 = peak.lerp(eave,(i+1)/8.)
 			var slope := Basis(Vector3.BACK,-s*.42)
 			box((a+b)*.5+Vector3(0,.05,-1.15),Vector3(.273,.077,2.31),"cloth_woad" if i%2==0 else "flat",BLUE.lightened(.18) if i%2 else Color.WHITE,slope)
-			box(b+Vector3(0,.101,-1.15),Vector3(.024,.024,2.31),"flat",Ward.BRASS,slope)
+			box(b+Vector3(0,.101,-1.15),Vector3(.024,.024,2.31),"flat",LanternWard.BRASS,slope)
 		var lamp_at := eave+Vector3(-.25*s,-.6,-.21)
-		beam(lamp_at,lamp_at+Vector3.UP*.66,.024,"flat",Ward.BLACK)
+		beam(lamp_at,lamp_at+Vector3.UP*.66,.024,"flat",LanternWard.BLACK)
 		turn(lamp_at,[-.17,.085,-.1,.166,.11,.166,.17,.085],"emit",EMBER,8)
 		for t: int in [-1,1]:
-			turn(lamp_at+Vector3.UP*.17*t,[-.05,.14,.04,.14,.045,0.],"flat",Ward.BRASS,8)
+			turn(lamp_at+Vector3.UP*.17*t,[-.05,.14,.04,.14,.045,0.],"flat",LanternWard.BRASS,8)
 		for i: int in 4:
 			var edge := Vector3(sin(i*PI*.5),0,cos(i*PI*.5))*.164
-			beam(lamp_at+edge+Vector3.UP*.124,lamp_at+edge-Vector3.UP*.124,.02,"flat",Ward.BLACK)
+			beam(lamp_at+edge+Vector3.UP*.124,lamp_at+edge-Vector3.UP*.124,.02,"flat",LanternWard.BLACK)
 		# Training swords, in pairs beside the reading stand.
 		var rack := Vector3(1.11*s,0,.03)
 		box(rack+Vector3.UP*.154,Vector3(.76,.29,.49),"timber")
@@ -135,7 +135,7 @@ func _school() -> void:
 			var hilt := rack+Vector3(j*.2,1.26,.034)
 			beam(rack+Vector3.UP*.23,hilt,.09,"timber",BARK)
 			beam(hilt-Vector3.RIGHT*.164,hilt+Vector3.RIGHT*.164,.05,"flat",GOLD)
-			beam(hilt,hilt+Vector3.UP*.3,.058,"flat",Ward.RED)
+			beam(hilt,hilt+Vector3.UP*.3,.058,"flat",LanternWard.RED)
 			turn(hilt+Vector3.UP*.3,[0,.06,.065,.044,.086,0.],"flat",GOLD,6)
 	beam(Vector3(-2,2.74,1.18),Vector3(2,2.74,1.18),.13)
 	beam(Vector3(-1.85,2.8,-.62),Vector3(1.85,2.8,-.62),.13)

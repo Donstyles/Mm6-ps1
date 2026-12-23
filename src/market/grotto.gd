@@ -1,7 +1,7 @@
 ## The silk fishers' abandoned weir beneath the lip of the falls.
-extends "res://src/market/craft.gd"
+class_name LanternGrotto
+extends LanternCraft
 
-const Moth = preload("res://src/market/veilwing.gd")
 const HOME := Vector3(60,22.95,-9)
 const ROCK := Color("7787ab")
 const SILK := Color("d3c4ff")
@@ -34,7 +34,7 @@ func _crossing(ward: RefCounted) -> void:
 			var p := start+Vector3.RIGHT*i*4.
 			turn(p,[-1.,.144,1.46,.133,1.59,.01],"timber",Color.WHITE,7)
 			for k: int in 4:
-				turn(p,[1.+.067*k,.156,1.05+.067*k,.156],"flat",Moth.GOLD,7)
+				turn(p,[1.+.067*k,.156,1.05+.067*k,.156],"flat",LanternVeilwing.GOLD,7)
 			if i in [0,3,5]:
 				ward.place(HOME+p+Vector3.UP*1.73)
 				ward._lamp(Vector3.ZERO)
@@ -69,13 +69,13 @@ func _cave(ward: RefCounted) -> void:
 	# A shallow pool inlaid with brass threads, like the eye on each wing.
 	turn(Vector3.ZERO,[0,7.3,.012,7.3,.013,.01],"dressed",ROCK,32,.92)
 	for r: float in [1.32,1.5,4.2,6.03,6.28,7.1]:
-		turn(Vector3.ZERO,[.02,r,.02,r-.045],"flat",Moth.GOLD,32,.92)
+		turn(Vector3.ZERO,[.02,r,.02,r-.045],"flat",LanternVeilwing.GOLD,32,.92)
 	for i: int in 24:
 		var edge := Vector3(sin(i*TAU/24.),0,cos(i*TAU/24.)*.92)
 		var left := Vector3(edge.z,0,-edge.x)*.34
 		var p := edge*5.14+Vector3.UP*.026
 		quad(p-edge*.74,p-left,p+edge*.74,p+left,"flat",BLUE)
-		beam(edge*1.51,edge*4.18,.042,"flat",Moth.GOLD)
+		beam(edge*1.51,edge*4.18,.042,"flat",LanternVeilwing.GOLD)
 	for i: int in 55:
 		var p := Vector3(rng.randf_range(-11,11),7.3,rng.randf_range(-7,7))
 		var low: float = rng.randf_range(-3.3,-1.)
@@ -85,7 +85,7 @@ func _cave(ward: RefCounted) -> void:
 			beam(p,cocoon,.022,"flat",SILK)
 			turn(cocoon,[-.62,.02,-.26,.19,.18,.213,.4,.06],"emit",BLUE,6)
 			for j: int in 4:
-				turn(cocoon,[j*.11-.24,.22,j*.11-.19,.22],"flat",Moth.GOLD,6)
+				turn(cocoon,[j*.11-.24,.22,j*.11-.19,.22],"flat",LanternVeilwing.GOLD,6)
 	ward._light(HOME+Vector3.UP*3.,27.)
 	for s: int in [-1,1]:
 		ward._light(HOME+Vector3(s*6.,1.66,0),12.)
@@ -101,13 +101,13 @@ func _crystals(p: Vector3) -> void:
 	for i: int in 8:
 		var at := p+Vector3(rng.randf_range(-.85,.85),0,rng.randf_range(-.24,.24))
 		var h: float = rng.randf_range(.26,1.06)
-		turn(at,[-.1,.139,h*.67,.123,h,.001],"emit",BLUE.lerp(Moth.LILAC,rng.randf()),5)
+		turn(at,[-.1,.139,h*.67,.123,h,.001],"emit",BLUE.lerp(LanternVeilwing.LILAC,rng.randf()),5)
 
 func _trap(parent: Node3D, ward: RefCounted, p: Vector3) -> void:
 	place(p)
 	wall(Vector3.UP*.42,Vector3(1.48,.84,1.48))
 	turn(Vector3.ZERO,[0,1.04,.2,1.04,.24,.82,.59,.65,.76,.93,.81,.01],"dressed",ROCK,8)
-	turn(Vector3.ZERO,[.62,.84,.73,.96],"flat",Moth.GOLD,8)
+	turn(Vector3.ZERO,[.62,.84,.73,.96],"flat",LanternVeilwing.GOLD,8)
 	finish(parent,ward._material)
 	ward._light(p+Vector3.UP*1.86,12.)
 	var net := Node3D.new()
@@ -122,17 +122,17 @@ func _trap(parent: Node3D, ward: RefCounted, p: Vector3) -> void:
 		beam(knot,Vector3.UP*2.63,.036,"flat",SILK)
 		beam(knot,edge.rotated(Vector3.UP,PI/6)*.94+Vector3.UP*1.46,.023,"flat",SILK)
 	beam(Vector3.UP*2.6,Vector3.UP*7.4,.046,"flat",SILK)
-	turn(Vector3.ZERO,[2.45,.07,2.64,.188,2.87,.083],"emit",Moth.GOLD,6)
+	turn(Vector3.ZERO,[2.45,.07,2.64,.188,2.87,.083],"emit",LanternVeilwing.GOLD,6)
 	finish(net,ward._material)
 	var baby := Node3D.new()
 	young.append(baby)
 	parent.add_child(baby)
-	turn(Vector3.ZERO,[-.31,.01,-.014,.115,.18,.115,.27,.01],"flat",Moth.MILK,7)
+	turn(Vector3.ZERO,[-.31,.01,-.014,.115,.18,.115,.27,.01],"flat",LanternVeilwing.MILK,7)
 	for s: int in [-1,1]:
 		var brow := Vector3(s*.056,.18,.096)
-		turn(brow,[-.066,.001,-.034,.049,.025,.052,.067,.002],"flat",Moth.INK,7)
-		turn(brow+Vector3.BACK*.041,[-.022,.025,.018,.026],"emit",Moth.AQUA,6)
-		beam(brow,brow+Vector3(.09*s,.21,-.04),.019,"flat",Moth.GOLD)
+		turn(brow,[-.066,.001,-.034,.049,.025,.052,.067,.002],"flat",LanternVeilwing.INK,7)
+		turn(brow+Vector3.BACK*.041,[-.022,.025,.018,.026],"emit",LanternVeilwing.AQUA,6)
+		beam(brow,brow+Vector3(.09*s,.21,-.04),.019,"flat",LanternVeilwing.GOLD)
 	finish(baby,ward._material)
 	for s: int in [-1,1]:
 		var pivot := Node3D.new()
@@ -140,11 +140,11 @@ func _trap(parent: Node3D, ward: RefCounted, p: Vector3) -> void:
 		wings.append(pivot)
 		for j: int in [-1,1]:
 			var tip := Vector3(s*(.55+j*.06),j*.39,0)
-			quad(Vector3.ZERO,Vector3(s*.23,j*.37,0),tip,Vector3(s*.46,0,0),"emit",Moth.LILAC if j==1 else BLUE)
-			beam(tip,Vector3(s*.46,0,0),.026,"flat",Moth.INK)
-			beam(tip,Vector3(s*.23,j*.37,0),.026,"flat",Moth.INK)
-			box(tip*.7,Vector3(.143,.143,.04),"flat",Moth.INK,Basis(Vector3.BACK,PI/4))
-			box(tip*.7,Vector3(.086,.086,.055),"emit",Moth.GOLD,Basis(Vector3.BACK,PI/4))
+			quad(Vector3.ZERO,Vector3(s*.23,j*.37,0),tip,Vector3(s*.46,0,0),"emit",LanternVeilwing.LILAC if j==1 else BLUE)
+			beam(tip,Vector3(s*.46,0,0),.026,"flat",LanternVeilwing.INK)
+			beam(tip,Vector3(s*.23,j*.37,0),.026,"flat",LanternVeilwing.INK)
+			box(tip*.7,Vector3(.143,.143,.04),"flat",LanternVeilwing.INK,Basis(Vector3.BACK,PI/4))
+			box(tip*.7,Vector3(.086,.086,.055),"emit",LanternVeilwing.GOLD,Basis(Vector3.BACK,PI/4))
 		finish(pivot,ward._material)
 
 func update(n: int, slain: bool, time: float, dt: float, reset: bool = false) -> void:

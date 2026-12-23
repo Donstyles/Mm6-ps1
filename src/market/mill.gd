@@ -1,13 +1,13 @@
 ## Rillbank, on the outside of Hill Town's gate_a. The timber walk crosses
 ## the west curtain wall, so the party can reach the winch from the far side.
-extends "res://src/market/craft.gd"
+class_name LanternMill
+extends LanternCraft
 
 const LAYOUT: PackedScene = preload("res://src/market/mill_road.tscn")
 const WATER: Shader = preload("res://src/market/current.gdshader")
-const Ward = preload("res://src/market/ward.gd")
-const GOLD: Color = Ward.GOLD
-const IRON: Color = Ward.IRON
-const BRASS: Color = Ward.BRASS
+const GOLD: Color = LanternWard.GOLD
+const IRON: Color = LanternWard.IRON
+const BRASS: Color = LanternWard.BRASS
 const BLUE: Color = Color("48d0d2")
 var plan: Node3D
 var gate: StaticBody3D
@@ -18,14 +18,15 @@ var water: ShaderMaterial = ShaderMaterial.new()
 var fall: MeshInstance3D
 var state: int = 0
 var speed: float = 0.
-var ward: Ward
+var ward: LanternWard
 
-func _init(parent: Node3D, town: Ward) -> void:
+func _init(parent: Node3D, town: LanternWard) -> void:
 	super(parent)
 	ward = town
 	plan = LAYOUT.instantiate()
 	parent.add_child(plan)
 	water.shader = WATER
+	ward.animated.append(water)
 	water.set_shader_parameter("pattern",preload("res://src/market/art/earth.png"))
 	_walkway(plan.get_node("Foot").position,plan.get_node("SouthLanding").position,6)
 	_walkway(plan.get_node("SouthLanding").position,plan.get_node("NorthLanding").position,4)
@@ -89,7 +90,7 @@ func _controls(at: Vector3) -> void:
 	plan.add_child(pivot)
 	handles.append(pivot)
 	goals.append(pivot.position+Vector3.UP*.19)
-	var handle: RefCounted = preload("res://src/market/craft.gd").new(pivot)
+	var handle: RefCounted = LanternCraft.new(pivot)
 	handle.beam(Vector3.ZERO,Vector3.UP*.87,.093,"flat",BRASS)
 	handle.turn(Vector3.UP*.75,[-.06,.035,.01,.16,.18,.16,.22,.025],"emit",BLUE,8)
 	handle.turn(Vector3.UP*.75,[.034,.169,.086,.169],"flat",GOLD,8)

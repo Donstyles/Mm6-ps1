@@ -1,14 +1,14 @@
-extends "res://src/market/encounter.gd"
+class_name LanternHunt
+extends LanternEncounter
 
-const Hart = preload("res://src/market/hart.gd")
-var stag: Hart
+var stag: LanternHart
 var border: float
 var drums: AudioStreamPlayer
 
 func prepare(game: Node) -> void:
 	var home: Vector3 = game.glen.plan.get_node("Hart").position
 	border = home.z+15.
-	stag = Hart.new(game,home,Hart.DATA,game.ward._material)
+	stag = LanternHart.new(game,home,LanternHart.DATA,game.ward._material)
 	keepers.append(stag)
 	leave(game)
 
@@ -45,7 +45,7 @@ func tick(game: Node, dt: float) -> void:
 	if phase!=stag.phase and stag.winding>0.:
 		game._sound("wail",-12.).pitch_scale = .63
 
-func victory(_game: Node, _foe: Keeper) -> void:
+func victory(_game: Node, _foe: LanternKeeper) -> void:
 	silence()
 	company.bag.grant("hart")
 	say("The Cinder Hart falls   ·   Archer’s bracer and 30 coins",5.)

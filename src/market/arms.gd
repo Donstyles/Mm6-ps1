@@ -1,6 +1,7 @@
 ## First-person weapons follow the committed hero through the release.
 ## A single presentation slot never changes the four independent combat clocks.
-extends "res://src/market/craft.gd"
+class_name LanternArms
+extends LanternCraft
 
 const BRONZE := Color("bd7539")
 const GOLD := Color("ffc575")

@@ -1,4 +1,5 @@
 ## Reconstruct the book from the same world facts that drive the scenes.
+class_name LanternJournal
 extends RefCounted
 
 const INK: Color = Color("372621")

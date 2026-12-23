@@ -1,4 +1,5 @@
 ## Short-lived world-space weapon traces. The release resolves damage immediately.
+class_name LanternImpact
 extends RefCounted
 
 var node: MeshInstance3D = MeshInstance3D.new()

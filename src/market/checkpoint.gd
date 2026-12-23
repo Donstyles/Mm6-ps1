@@ -1,5 +1,6 @@
 ## Keep the last playable checkpoint until a replacement has reached disk.
 ## The temporary file lives beside its destination so installation is a rename.
+class_name LanternCheckpoint
 extends RefCounted
 
 static func replace(path: String, bytes: PackedByteArray) -> Error:

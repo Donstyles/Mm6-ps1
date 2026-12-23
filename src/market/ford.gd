@@ -1,6 +1,7 @@
 ## Water beneath the eastern road of the mine. The west end shares its
 ## foundation with the quarry. The far bank is the only way to the shell.
-extends "res://src/market/craft.gd"
+class_name LanternFord
+extends LanternCraft
 
 const ENTRY := 412.
 const BASE := Vector3(426,10,36)

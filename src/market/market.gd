@@ -2,10 +2,8 @@
 ## ownership and save slots intact. It uses the town bake prepared by tools/market.
 extends Node3D
 
-const Trade = preload("res://src/market/trade.gd")
-var trade: Trade = Trade.new()
-const Companions = preload("res://src/market/companions.gd")
-var companions := Companions.new()
+var trade: LanternTrade = LanternTrade.new()
+var companions := LanternCompanions.new()
 const CHEST: int = 6
 const SLUICE: int = 8
 const WINCH: int = 9
@@ -15,35 +13,20 @@ const ROWAN: int = 13
 const BOWER: int = 14
 const SMITH := 15
 const CHOIR: int = 16
-const Forge = preload("res://src/market/forge.gd")
-var forge := Forge.new()
-const Choir = preload("res://src/market/hymn.gd")
-var choir: Choir
-var school: RefCounted = preload("res://src/market/school.gd").new()
+var forge := LanternForge.new()
+var choir: LanternHymn
+var school: RefCounted = LanternSchool.new()
 var pupil: bool = false
 const SHRINE: int = 12
-const Glen = preload("res://src/market/birch.gd")
-var glen: Glen
-const Mill = preload("res://src/market/mill.gd")
-var mill: Mill
-const Vault = preload("res://src/market/vault.gd")
-var vault: Vault
-const Hunt = preload("res://src/market/hunt.gd")
-const Encounter = preload("res://src/market/encounter.gd")
-var hunt: Hunt
-const Garlands = preload("res://src/market/garlands.gd")
-var garlands: Garlands
-const Weir = preload("res://src/market/weir.gd")
-var weir: Weir
+var glen: LanternBirch
+var mill: LanternMill
+var vault: LanternVault
+var hunt: LanternHunt
+var garlands: LanternGarlands
+var weir: LanternWeir
 var field_draft: bool = false
-const Lantern = preload("res://src/market/lantern.gd")
-var lantern: Lantern
-const Arms = preload("res://src/market/arms.gd")
-var arms: Arms
-const Ward = preload("res://src/market/ward.gd")
-const Rite = preload("res://src/market/rite.gd")
-const Shade = preload("res://src/market/shade.gd")
-const Display = preload("res://src/market/display.gd")
+var lantern: LanternHandLamp
+var arms: LanternArms
 const SPAWN: Vector3 = Vector3(94.45,38.14,119.54)
 const TOWN: String = "res://assets/baked/night_market.scn"
 const TARGET_NONE: int = -1
@@ -52,15 +35,15 @@ const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
 enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME, SETTINGS, COMPANY, FORGE }
-var atlas: RefCounted = preload("res://src/market/atlas.gd").new()
-var journal: RefCounted = preload("res://src/market/journal.gd").new()
+var atlas: RefCounted = LanternAtlas.new()
+var journal: RefCounted = LanternJournal.new()
 
-var draft: Rite.Company
+var draft: LanternCompany
 var editing: int = 0
-var ward: Ward
-var shade: Shade
-var rite: Rite = Rite.new()
-var hud: Display
+var ward: LanternWard
+var shade: LanternShade
+var rite: LanternRite = LanternRite.new()
+var hud: LanternDisplay
 var player: CharacterBody3D = CharacterBody3D.new()
 var refrain: AudioStreamPlayer
 var standing_eye: Transform3D
@@ -86,8 +69,7 @@ var race: AudioStreamPlayer
 var bells: AudioStreamPlayer
 var hearth: AudioStreamPlayer
 var sounds: Dictionary = {}
-const Options = preload("res://src/market/options.gd")
-var options := Options.new()
+var options := LanternOptions.new()
 var previous_mouse: Input.MouseMode
 
 func _ready() -> void:
@@ -118,29 +100,29 @@ func _ready() -> void:
 	_home()
 	# Wait for the baked collision to enter the physics space before planting props.
 	await get_tree().physics_frame
-	ward = Ward.new(self)
+	ward = LanternWard.new(self)
 	ward.build(town,eye)
-	mill = Mill.new(self,ward)
-	glen = Glen.new(self,ward)
-	choir = Choir.new(self,ward,glen.stream)
-	lantern = Lantern.new(eye,ward._material)
-	arms = Arms.new(eye)
-	shade = Shade.new(self,ward.goals[2],ward._material)
-	hud = Display.new()
+	mill = LanternMill.new(self,ward)
+	glen = LanternBirch.new(self,ward)
+	choir = LanternHymn.new(self,ward,glen.stream)
+	lantern = LanternHandLamp.new(eye,ward._material)
+	arms = LanternArms.new(eye)
+	shade = LanternShade.new(self,ward.goals[2],ward._material)
+	hud = LanternDisplay.new()
 	hud.game = self
 	add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch = DisplayServer.is_touchscreen_available()
 	rite.resume()
-	garlands = Garlands.new(self,ward)
+	garlands = LanternGarlands.new(self,ward)
 	garlands.sync(rite)
 	choir.sync(rite,true)
 	glen.rowan.move_in(rite.invited)
 	glen.bower.unlock(rite.bower)
 	atlas.reset(rite)
-	hunt = Hunt.new(self)
+	hunt = LanternHunt.new(self)
 	hunt.prepare(self)
-	weir = Weir.new(self)
+	weir = LanternWeir.new(self)
 	weir.prepare(self)
 	glen.flame.visible = rite.company.blessed
 	mill.apply(rite.mill,true)
@@ -175,7 +157,7 @@ func _start() -> void:
 		_land(Transform3D(Basis(Vector3.UP,-PI/2),Vector3(81,22.95,-9)))
 		_tell("Silk Weir   ·   Beyond the falls")
 	elif rite.at_choir:
-		_land(Transform3D(Basis(Vector3.UP,PI/2),Choir.ROOT+Vector3.RIGHT*5.))
+		_land(Transform3D(Basis(Vector3.UP,PI/2),LanternHymn.ROOT+Vector3.RIGHT*5.))
 	elif rite.at_bower:
 		_land(glen.bower.landing)
 		_tell("The Bower Lift   ·   Amber Glen")
@@ -261,13 +243,13 @@ func below() -> bool:
 func fighting() -> bool:
 	return below() or hunt.entered or weir.entered
 
-func encounter() -> Encounter:
+func encounter() -> LanternEncounter:
 	return vault if below() else weir if weir.entered else hunt
 
 func _form(field: bool, lesson: bool = false) -> void:
 	pupil = lesson
 	field_draft = field
-	draft = Rite.Company.new()
+	draft = LanternCompany.new()
 	draft.blessed = rite.company.blessed
 	draft.chorus = rite.company.chorus
 	draft.rebuild()
@@ -285,7 +267,7 @@ func _descend() -> void:
 
 func _arrive_cistern() -> void:
 	if vault==null:
-		vault = Vault.new(self)
+		vault = LanternVault.new(self)
 		vault.assemble()
 	vault.seals = rite.seals
 	vault.finished = rite.completed
@@ -537,7 +519,7 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_BACK: _reset_request()
 
 func _act(slot: int = -1, skill: bool = false) -> void:
-	var party: Rite.Company = encounter().company
+	var party: LanternCompany = encounter().company
 	var who: int = party.ready_slot() if slot==-1 else slot
 	if who<0:
 		return
@@ -730,7 +712,7 @@ func _use() -> void:
 			if below():
 				vault.clear_effects()
 				vault.entered = false
-			rite = Rite.new()
+			rite = LanternRite.new()
 			choir.sync(rite,true)
 			journal.page = 0
 			atlas.reset(rite)
@@ -756,11 +738,11 @@ func _use() -> void:
 	if below():
 		if vault.bower.nearby(self):
 			glen.bower.start(self)
-		elif player.position.distance_to(Vault.LIFT)<2.8:
+		elif player.position.distance_to(LanternVault.LIFT)<2.8:
 			_surface()
 		elif vault.near_shell(player.position):
 			vault.take_shell(self)
-		elif vault.quarry.leaf.visible and player.position.distance_to(vault.Quarry.ALTAR)<2.78:
+		elif vault.quarry.leaf.visible and player.position.distance_to(LanternQuarry.ALTAR)<2.78:
 			vault.take_leaf(self)
 		elif vault.hall.near_bell(player.position):
 			vault.finished = true
@@ -774,7 +756,7 @@ func _use() -> void:
 			refrain = _sound("resonance",-7.)
 			_show(Mode.VICTORY)
 			vault.reveal(self,0.)
-		elif player.position.distance_to(Vault.HEART)<3.5:
+		elif player.position.distance_to(LanternVault.HEART)<3.5:
 			if vault.seals!=3:
 				vault.say("The Heart waits for copper and glass.")
 			elif not vault.hall.unlocked:
@@ -859,7 +841,7 @@ func _use() -> void:
 				_tell("Iven takes his ring. The cold leaves the hill.",4.)
 				_sound("chime",-10.)
 			else:
-				_tell(Rite.NAMES[current]+"  ·  +8 coins")
+				_tell(LanternRite.NAMES[current]+"  ·  +8 coins")
 			_save()
 		else:
 			_tell("This flame is safe.")
@@ -1011,6 +993,7 @@ func _physics_process(delta: float) -> void:
 		glen.rowan.follow(eye.global_position,time,delta)
 		atlas.survey(self)
 		if below():
+			vault.animate(time)
 			vault.tick(self,delta)
 			arms.tick(self,delta)
 			hud.faces.tick(self,delta)
@@ -1020,6 +1003,7 @@ func _physics_process(delta: float) -> void:
 			hearth.volume_db = -48.
 			hud.queue_redraw()
 			return
+		ward.animate(time)
 		if player.position.z<hunt.border:
 			if not rite.formed:
 				_form(true)

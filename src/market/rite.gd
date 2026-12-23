@@ -1,15 +1,13 @@
 ## Progress belongs to this chapter only. The main campaign's saves are untouched.
+class_name LanternRite
 extends RefCounted
 
-const Checkpoint = preload("res://src/market/checkpoint.gd")
 var recovered: bool = false
 var unreadable: bool = false
 var _source: String = ""
 var _previous: PackedByteArray = PackedByteArray()
 
-const Goods = preload("res://src/market/goods.gd")
-const Company = preload("res://src/market/company.gd")
-var company: Company = Company.new()
+var company: LanternCompany = LanternCompany.new()
 var met_rowan: bool = false
 var invited: bool = false
 # -1 until the hall is discovered, then the length of the correct prefix.
@@ -66,7 +64,7 @@ func kindle(index: int) -> bool:
 	if not entrusted or index < 0 or index >= NAMES.size() or lit(index):
 		return false
 	fires |= 1 << index
-	company.bag.grant(Goods.FIRES[index])
+	company.bag.grant(LanternGoods.FIRES[index])
 	if index==2:
 		seeking = false
 	health = 3
@@ -133,14 +131,14 @@ func save_progress(path: String = SAVE) -> Error:
 	var payload: PackedByteArray = data.encode_to_text().to_utf8_buffer()
 	var previous: bool = _source==path and not _previous.is_empty()
 	if previous and payload!=_previous:
-		var backup: Error = Checkpoint.replace(path+".bak",_previous)
+		var backup: Error = LanternCheckpoint.replace(path+".bak",_previous)
 		if backup!=OK: return backup
-	var result: Error = Checkpoint.replace(path,payload)
+	var result: Error = LanternCheckpoint.replace(path,payload)
 	if result!=OK: return result
 	_source = path
 	_previous = payload
 	# Fresh expeditions must not fall back into a previous watch on restart.
-	if not previous: return Checkpoint.replace(path+".bak",payload)
+	if not previous: return LanternCheckpoint.replace(path+".bak",payload)
 	return OK
 
 static func exists(path: String = SAVE) -> bool:
@@ -223,7 +221,7 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 	if not (tune is int and hymn is bool and crown is bool and hall is bool): return false
 	if tune< -1 or tune>4 or (crown and tune!=4) or ((hymn or hall) and tune<0): return false
 	if hall and (below or glen): return false
-	var restored: Company = Company.new()
+	var restored: LanternCompany = LanternCompany.new()
 	restored.chorus = crown
 	restored.blessed = blessed
 	restored.rebuild()
@@ -240,12 +238,12 @@ func _decode(data: ConfigFile, apply: bool) -> bool:
 			return false
 	else:
 		# Grant pre-trade saves their existing rewards exactly once.
-		for i: int in Goods.FIRES.size():
+		for i: int in LanternGoods.FIRES.size():
 			if mask & (1<<i):
-				restored.bag.grant(Goods.FIRES[i])
-		for i: int in Goods.KEEPERS.size():
+				restored.bag.grant(LanternGoods.FIRES[i])
+		for i: int in LanternGoods.KEEPERS.size():
 			if marks & (1<<i):
-				restored.bag.grant(Goods.KEEPERS[i])
+				restored.bag.grant(LanternGoods.KEEPERS[i])
 	for id: String in restored.bag.forged:
 		if not restored.bag.discovered(id,crown): return false
 	if (north==2)!=("mill" in restored.bag.claimed):

@@ -1,5 +1,6 @@
 ## Pale wings gather above a cold bowl. The first spark scatters the whole flight.
-extends "res://src/market/craft.gd"
+class_name LanternWatchMoths
+extends LanternCraft
 
 const COUNT := 5
 const AZURE := Color("58cef5")

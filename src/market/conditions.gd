@@ -1,5 +1,6 @@
 ## Passing conditions run on the world clock. Reapplication extends a dose
 ## without doubling its harm or pushing the next tick further away.
+class_name LanternConditions
 extends RefCounted
 
 const TABLE := "res://src/market/conditions.json"

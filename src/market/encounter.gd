@@ -1,16 +1,14 @@
 ## Shared party combat. Each encounter owns its boundaries, rewards and recovery.
-extends "res://src/market/ward.gd"
+class_name LanternEncounter
+extends LanternWard
 
-const Impact = preload("res://src/market/impact.gd")
-var traces: Array[Impact] = []
+var traces: Array[LanternImpact] = []
 var healing: Array[float] = [0.,0.,0.,0.]
-const Keeper = preload("res://src/market/keeper.gd")
-const Company = preload("res://src/market/company.gd")
-var company: Company
+var company: LanternCompany
 var sunder: float = 0.
 var bonus: int = 0
 var broken: int = -1
-var keepers: Array[Keeper] = []
+var keepers: Array[LanternKeeper] = []
 var rival: int = -1
 var viewed := -1
 var candidate := -1
@@ -28,7 +26,7 @@ func forget() -> void:
 
 func clear_effects() -> void:
 	forget()
-	for trace: Impact in traces:
+	for trace: LanternImpact in traces:
 		trace.node.queue_free()
 	traces.clear()
 	healing.fill(0.)
@@ -49,7 +47,7 @@ func release(game: Node, slot: int) -> void:
 			say(company.names[target]+"   ·   Mended")
 			game._sound("chime",-15.)
 	elif rival>=0:
-		var foe: Keeper = keepers[rival]
+		var foe: LanternKeeper = keepers[rival]
 		var ray: Vector3 = foe.root.position+Vector3.UP*float(foe.stats.get("height",1.4))-game.eye.global_position
 		if ray.length()>act.reach or ray.normalized().dot(-game.eye.global_basis.z)<.83:
 			say("Out of reach" if ray.length()>act.reach else "Missed",.6)
@@ -66,7 +64,7 @@ func release(game: Node, slot: int) -> void:
 			healing[slot] = .72
 			company.health[slot] = mini(company.maximum[slot],company.health[slot]+mini(foe.hp,amount))
 		var dye: Color = Color(company.catalogue[company.callings[slot]].color)
-		traces.append(Impact.new(scene,game.eye,game.eye.global_position+ray,dye,act.reach<=5.4))
+		traces.append(LanternImpact.new(scene,game.eye,game.eye.global_position+ray,dye,act.reach<=5.4))
 		foe.hurt(amount)
 		game._sound("strike" if act.reach<=5.4 else "bolt",-11.)
 		say(act.act+"   ·   %d" % amount,.62)
@@ -79,7 +77,7 @@ func release(game: Node, slot: int) -> void:
 			game._sound("matins",-13.)
 			game._save()
 
-func victory(_game: Node, _foe: Keeper) -> void:
+func victory(_game: Node, _foe: LanternKeeper) -> void:
 	pass
 
 func defeat(_game: Node) -> void:

@@ -1,12 +1,10 @@
 ## Lantern Ward. Dress the baked hill town, using the same market frame as Story 058.
-extends "res://src/market/craft.gd"
+class_name LanternWard
+extends LanternCraft
 
-const Clothier = preload("res://src/market/clothier.gd")
-const WatchMoths = preload("res://src/market/watch_moths.gd")
-var moths: Array[WatchMoths] = []
-const Smith = preload("res://src/market/smith.gd")
-var smith: Smith
-var sable: Clothier
+var moths: Array[LanternWatchMoths] = []
+var smith: LanternSmith
+var sable: LanternClothier
 const NIGHT: Shader = preload("res://src/market/night.gdshader")
 const FIRE: Shader = preload("res://src/market/fire.gdshader")
 const SKY: Shader = preload("res://src/market/sky.gdshader")
@@ -27,6 +25,13 @@ const TEX: Dictionary = {
 }
 var scene: Node3D
 var mats: Dictionary = {}
+# One list per place. The surface and the vault share no material state.
+var animated: Array[ShaderMaterial] = []
+
+func animate(now: float) -> void:
+	for material: ShaderMaterial in animated:
+		material.set_shader_parameter(&"watch_time",now)
+
 var lights: PackedVector4Array = PackedVector4Array()
 var sky_mat: ShaderMaterial = ShaderMaterial.new()
 var goals: Array[Vector3] = []
@@ -39,8 +44,7 @@ var merchant: Vector3
 var bell: Vector3
 var well: Vector3
 var jewel: Node3D
-const Coffer = preload("res://src/market/coffer.gd")
-var chests: Array[Coffer] = []
+var chests: Array[LanternCoffer] = []
 
 var stone: Texture2D = preload("res://src/market/art/paving.png")
 
@@ -54,6 +58,7 @@ func _material(key: String) -> ShaderMaterial:
 		return mats[key]
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = NIGHT
+	animated.append(m)
 	var parts: PackedStringArray = key.split("__")
 	var tex: String = parts[0]
 	var terrain: bool = key.contains("spatial_env_blend")
@@ -92,6 +97,7 @@ func build(town: Node3D, camera: Camera3D) -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
 	sky_mat.shader = SKY
+	animated.append(sky_mat)
 	sky_mat.set_shader_parameter("clouds",load("res://src/market/art/earth.png"))
 	environment.sky.sky_material = sky_mat
 	camera.environment = environment
@@ -106,7 +112,7 @@ func build(town: Node3D, camera: Camera3D) -> void:
 	_coffer(Vector3(97.48,42.,89.84),-.81,"font")
 	finish(scene,_material)
 	for i: int in goals.size():
-		moths.append(WatchMoths.new(self,goals[i],i))
+		moths.append(LanternWatchMoths.new(self,goals[i],i))
 	set_beacons(0)
 
 func update(eye: Vector3, carried: bool, day: float, spirit: Vector4 = Vector4.ZERO) -> void:
@@ -166,6 +172,7 @@ func _effect(p: Vector3, size: float, fire: bool = true) -> Node3D:
 		plane.size = Vector2.ONE * size * 3.2 if halo else Vector2(1.02,1.25)*size
 		var m: ShaderMaterial = ShaderMaterial.new()
 		m.shader = FIRE
+		animated.append(m)
 		m.set_shader_parameter("halo",halo)
 		m.set_shader_parameter("phase",rng.randf_range(0.,6.))
 		plane.material = m
@@ -214,11 +221,11 @@ func _market() -> void:
 		var first: bool = spot.x<0 and spot.y>0
 		_stall(first,spot.y>0.)
 		if spot.x>0:
-			smith = Smith.new(scene,frame,_material)
+			smith = LanternSmith.new(scene,frame,_material)
 			_light(frame*Vector3(-.92,1.71,.42),4.8)
 		if first:
 			merchant = frame*Vector3(0,1.62,-.49)
-			sable = Clothier.new(scene,frame.translated_local(Vector3(0,0,-.49)),_material)
+			sable = LanternClothier.new(scene,frame.translated_local(Vector3(0,0,-.49)),_material)
 	for side: int in [-1,1]:
 		var at: Vector3 = square*Vector3(side*3.13,-.31,5.85)
 		_brazier(at,false)
@@ -531,7 +538,7 @@ func _well() -> void:
 	well = frame*Vector3(0,1.17,-.94)
 	jewel = _effect(well,.53,false)
 	(jewel.get_child(0).mesh.material as ShaderMaterial).set_shader_parameter("hue",Vector3(.27,.96,1.))
-	var ring: RefCounted = preload("res://src/market/craft.gd").new(jewel)
+	var ring: RefCounted = LanternCraft.new(jewel)
 	for i: int in 12:
 		var t: float = TAU*i/12.
 		ring.beam(Vector3(sin(t),cos(t),0)*.087,Vector3(sin(t+TAU/12.),cos(t+TAU/12.),0)*.087,.014,"emit",Color(.66,.93,1.))
@@ -539,10 +546,10 @@ func _well() -> void:
 
 func _coffer(at: Vector3, yaw: float, key: String) -> void:
 	at.y = _ground(at)
-	var coffer: Coffer = Coffer.new(scene,at,yaw,key,_material)
+	var coffer: LanternCoffer = LanternCoffer.new(scene,at,yaw,key,_material)
 	coffer.glint = _effect(coffer.latch,.79,false)
 	chests.append(coffer)
 
 func sync_chests(claimed: Array[String], instant: bool = false) -> void:
-	for chest: Coffer in chests:
+	for chest: LanternCoffer in chests:
 		chest.show_claimed(chest.source in claimed,instant)

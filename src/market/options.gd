@@ -1,8 +1,8 @@
 ## Local preferences survive a new expedition. All numeric controls store
 ## integer steps so a round trip through disk never moves a slider.
+class_name LanternOptions
 extends RefCounted
 
-const Checkpoint = preload("res://src/market/checkpoint.gd")
 const PATH := "user://lantern_settings.cfg"
 const DATA := "res://src/market/settings.json"
 enum Field { LABEL, DEFAULT_VALUE, LOW, HIGH, STEP, FORMAT, HINT }
@@ -36,7 +36,7 @@ func load_file(path: String = PATH) -> void:
 func save_file(path: String = PATH) -> Error:
 	var file := ConfigFile.new()
 	for key: String in value: file.set_value("settings",key,value[key])
-	return Checkpoint.replace(path,file.encode_to_text().to_utf8_buffer())
+	return LanternCheckpoint.replace(path,file.encode_to_text().to_utf8_buffer())
 
 func apply(game: Node) -> void:
 	game.eye.fov = float(value.fov)

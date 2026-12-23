@@ -1,7 +1,7 @@
+class_name LanternSchool
 extends RefCounted
 
-const Drill = preload("res://src/market/drill.gd")
-var drill := Drill.new()
+var drill := LanternDrill.new()
 var hero: int = 0
 var style: int = 1
 var note: String = ""

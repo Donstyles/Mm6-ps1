@@ -1,5 +1,6 @@
 ## Immovable keeper of the drowned ford. Faces local +Z, west from the gate.
-extends "res://src/market/keeper.gd"
+class_name LanternFordbeast
+extends LanternKeeper
 
 const DATA := {"name":"Fordbeast","health":900,"armor":30,"height":1.66,"tint":"fdab54",
 	"sweep":{"wind":1.6,"reach":4.5,"low":48,"high":64,"rest":2.6,"open":1.2},

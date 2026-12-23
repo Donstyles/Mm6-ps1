@@ -1,4 +1,5 @@
 ## Learn a pattern in the field. Pay once to improve every copy of a design.
+class_name LanternForge
 extends RefCounted
 
 var row := 0

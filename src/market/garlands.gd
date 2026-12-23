@@ -1,6 +1,7 @@
 ## Sable's cloth crosses the square after the last bell. A second handbell
 ## hangs from each cord when the watch ended with Iven's ring.
-extends "res://src/market/craft.gd"
+class_name LanternGarlands
+extends LanternCraft
 
 const BRASS := Color("ef9a37")
 const LINEN := Color("ffe6a3")

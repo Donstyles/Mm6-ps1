@@ -1,4 +1,5 @@
 ## Field survey. Four-metre cells persist, the painted sheets are rebuilt locally.
+class_name LanternAtlas
 extends RefCounted
 
 const PAPER: Color = Color("e6cc98")

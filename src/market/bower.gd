@@ -1,8 +1,8 @@
 ## A counterweighted lift between the glass court and the birches.
-extends "res://src/market/craft.gd"
+class_name LanternBower
+extends LanternCraft
 
-const Ward = preload("res://src/market/ward.gd")
-const GOLD: Color = Ward.GOLD
+const GOLD: Color = LanternWard.GOLD
 const TEAL: Color = Color("1b565a")
 const GLASS: Color = Color("78ffe2")
 const COURT := Vector3(428,10,0)
@@ -16,7 +16,7 @@ var elapsed: float = 0.
 var changed: bool = false
 var rising: bool = false
 
-func _init(parent: Node3D, lights: Ward, at: Transform3D, surface: bool) -> void:
+func _init(parent: Node3D, lights: LanternWard, at: Transform3D, surface: bool) -> void:
 	var root := Node3D.new()
 	parent.add_child(root)
 	super(root)
@@ -40,7 +40,7 @@ func _init(parent: Node3D, lights: Ward, at: Transform3D, surface: bool) -> void
 			var link := post+Vector3(-s*.36,2.+j*.22,.44)
 			for k: int in [-1,1]:
 				var side := Vector3(1,0,0) if j%2==0 else Vector3(0,0,1)
-				beam(link+side*.063*k,link+side*.063*k+Vector3.UP*.246,.038,"flat",Ward.BRASS)
+				beam(link+side*.063*k,link+side*.063*k+Vector3.UP*.246,.038,"flat",LanternWard.BRASS)
 				beam(link+Vector3.UP*.132+Vector3.UP*.115*k-side*.063,link+Vector3.UP*.132+Vector3.UP*.115*k+side*.063,.04,"flat",GOLD)
 		beam(post+Vector3.UP*2.7,Vector3(0,4.05,-.52),.18)
 		beam(post+Vector3.UP*3.93,post+Vector3(0,4.05,1.54),.18)
@@ -61,7 +61,7 @@ func _init(parent: Node3D, lights: Ward, at: Transform3D, surface: bool) -> void
 		var p := Vector3(0,1.62,-1.04)
 		var next := Vector3(sin(TAU*(i+1)/24.),cos(TAU*(i+1)/24.),0)
 		beam(p+arm*.91,p+next*.91,.06,"flat",GOLD)
-		beam(p+arm*.92,p+arm*(1.07 if i%3==0 else .98),.04,"flat",Ward.BRASS)
+		beam(p+arm*.92,p+arm*(1.07 if i%3==0 else .98),.04,"flat",LanternWard.BRASS)
 	box(Vector3(0,1.62,-.93),Vector3(.48,.48,.21),"flat",GOLD,Basis(Vector3.BACK,PI/4))
 	box(Vector3(0,1.62,-.81),Vector3(.32,.32,.09),"flat",TEAL,Basis(Vector3.BACK,PI/4))
 	lights._light(at*Vector3(0,2.7,1.25),8.)
@@ -101,16 +101,16 @@ func _latch() -> void:
 				var v: float = (i+1)*TAU/10.
 				var start := p+along*cos(u)*.158+axis*sin(u)*.086
 				var stop := p+along*cos(v)*.158+axis*sin(v)*.086
-				beam(start,stop,.042,"flat",Ward.IRON.lightened(.11) if i<5 else Ward.IRON)
+				beam(start,stop,.042,"flat",LanternWard.IRON.lightened(.11) if i<5 else LanternWard.IRON)
 	var lock := Vector3(0,1.58,-.463)
 	for i: int in 10:
 		var u: float = i*PI/10.
 		var v: float = (i+1)*PI/10.
-		beam(lock+Vector3(cos(u)*.164,.14+sin(u)*.2,0),lock+Vector3(cos(v)*.164,.14+sin(v)*.2,0),.059,"flat",Ward.BRASS)
-	box(lock,Vector3(.51,.43,.134),"flat",Ward.BRASS)
-	box(lock+Vector3.BACK*.077,Vector3(.413,.35,.049),"flat",Ward.RED)
-	box(lock+Vector3(0,.034,.115),Vector3(.104,.104,.026),"flat",Ward.BLACK,Basis(Vector3.BACK,PI/4))
-	box(lock+Vector3(0,-.038,.115),Vector3(.047,.132,.026),"flat",Ward.BLACK)
+		beam(lock+Vector3(cos(u)*.164,.14+sin(u)*.2,0),lock+Vector3(cos(v)*.164,.14+sin(v)*.2,0),.059,"flat",LanternWard.BRASS)
+	box(lock,Vector3(.51,.43,.134),"flat",LanternWard.BRASS)
+	box(lock+Vector3.BACK*.077,Vector3(.413,.35,.049),"flat",LanternWard.RED)
+	box(lock+Vector3(0,.034,.115),Vector3(.104,.104,.026),"flat",LanternWard.BLACK,Basis(Vector3.BACK,PI/4))
+	box(lock+Vector3(0,-.038,.115),Vector3(.047,.132,.026),"flat",LanternWard.BLACK)
 	for s: int in [-1,1]:
 		for t: int in [-1,1]:
 			box(lock+Vector3(s*.163,t*.13,.103),Vector3(.033,.033,.026),"flat",GOLD)

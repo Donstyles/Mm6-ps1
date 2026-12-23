@@ -1,5 +1,6 @@
 ## The atlas is the project's 1080p reference sheet. Use only the painted
 ## 38 by 47 plate cuts, never the gap or printed captions.
+class_name LanternPortraits
 extends RefCounted
 
 const SHEET: Texture2D = preload("res://src/market/art/portraits.png")

@@ -1,4 +1,5 @@
 ## Three cuts. Time a parry as each approaching circle meets the brass ring.
+class_name LanternDrill
 extends RefCounted
 
 const LENGTH: Array[float] = [1.85,1.35,1.05]

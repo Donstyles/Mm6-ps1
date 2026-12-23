@@ -1,6 +1,7 @@
 ## Animated sentinels. An attack fixes its centre at the start of the tell.
 @abstract
-extends "res://src/market/craft.gd"
+class_name LanternKeeper
+extends LanternCraft
 
 var root: Node3D
 var weapon: Node3D

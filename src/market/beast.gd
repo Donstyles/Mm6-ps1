@@ -1,10 +1,10 @@
 ## Quarry pack. A tell tracks the party briefly, then fixes a line in space.
-extends "res://src/market/keeper.gd"
+class_name LanternBeast
+extends LanternKeeper
 
-const Body = preload("res://src/market/quarry_body.gd")
 const LOW := Vector3(389,10,22.)
 const HIGH := Vector3(411,10,50.)
-var actor: Body
+var actor: LanternQuarryBody
 var trail := Node3D.new()
 var pebble := Node3D.new()
 var shadow := Node3D.new()
@@ -25,7 +25,7 @@ var velocity: Vector3
 
 
 func _model(material: Callable) -> void:
-	actor = Body.new(root,stats.id,material)
+	actor = LanternQuarryBody.new(root,stats.id,material)
 	root.get_parent().add_child(trail)
 	box(Vector3(0,0,.5),Vector3(.059,.021,1.),"emit",tint)
 	for s: int in [-1,1]:
@@ -35,9 +35,9 @@ func _model(material: Callable) -> void:
 	root.get_parent().add_child(pebble)
 	root.get_parent().add_child(shadow)
 	if stats.id=="slinger":
-		turn(Vector3.ZERO,[-.14,.02,-.07,.148,.068,.142,.159,.01],"emit",Body.SKY,7)
+		turn(Vector3.ZERO,[-.14,.02,-.07,.148,.068,.142,.159,.01],"emit",LanternQuarryBody.SKY,7)
 		finish(pebble,material)
-		turn(Vector3.ZERO,[0,.24,.005,.01],"flat",Body.INK,8)
+		turn(Vector3.ZERO,[0,.24,.005,.01],"flat",LanternQuarryBody.INK,8)
 		finish(shadow,material)
 
 func reset(defeated: bool) -> void:

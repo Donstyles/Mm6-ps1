@@ -1,5 +1,6 @@
 ## Inside the mountain. The kingdom wraps around the bell in rising tiers.
-extends "res://src/market/craft.gd"
+class_name LanternHearthall
+extends LanternCraft
 
 const CENTER := Vector3(400,10,-32)
 const GATE := Vector3(400,10,-14)

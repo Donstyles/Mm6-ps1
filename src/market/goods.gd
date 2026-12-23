@@ -1,4 +1,5 @@
 ## One shared purse, stacking trade goods and a single accessory per formation slot.
+class_name LanternGoods
 extends RefCounted
 
 const CAPACITY: int = 16

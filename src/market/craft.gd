@@ -1,4 +1,5 @@
 ## Local-space construction helpers. All props of the same finish share a draw surface.
+class_name LanternCraft
 extends RefCounted
 
 var frame: Transform3D = Transform3D.IDENTITY

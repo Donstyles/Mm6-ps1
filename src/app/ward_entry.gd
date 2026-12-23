@@ -5,13 +5,13 @@ extends "res://src/market/market.gd"
 var request: StringName
 
 static func has_watch() -> bool:
-	return Rite.new().resume()
+	return LanternRite.new().resume()
 
 func _ready() -> void:
 	await super()
 	if not active:
 		return
-	if rite.unreadable or (request==&"new_game" and Rite.exists()):
+	if rite.unreadable or (request==&"new_game" and LanternRite.exists()):
 		_show(Mode.RESET)
 	else:
 		_start()

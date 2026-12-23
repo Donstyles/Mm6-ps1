@@ -1,7 +1,7 @@
 ## The Drowned Choir runs east from the spring, on the same floor as the glen.
-extends "res://src/market/craft.gd"
+class_name LanternHymn
+extends LanternCraft
 
-const Craft = preload("res://src/market/craft.gd")
 const ROOT: Vector3 = Vector3(112,22.95,-44)
 const GOLD: Color = Color("efb467")
 const JADE: Color = Color("4a8581")
@@ -148,7 +148,7 @@ func _instrument(parent: Node3D, i: int) -> void:
 	pivot.position = ROOT+SITES[i]+Vector3.UP*1.35
 	parent.add_child(pivot)
 	chimes.append(pivot)
-	var maker := Craft.new(pivot)
+	var maker := LanternCraft.new(pivot)
 	var brass: Color = [Color("cddeec"),Color("50a097"),Color("e59958")][i]
 	maker.turn(Vector3.ZERO,[-1.88,.97,-1.68,.97,-1.58,.81,-1.37,.68,-.52,.52,-.32,.38,-.29,.15,0,.1],"flat",brass,16)
 	maker.turn(Vector3.ZERO,[-2.15,.01,-2.,.18,-1.87,.17,-1.74,.07,-.32,.045],"flat",GOLD)
@@ -173,7 +173,7 @@ func _instrument(parent: Node3D, i: int) -> void:
 func _portcullis(parent: Node3D) -> void:
 	parent.add_child(gate)
 	gate.position = ROOT+Vector3.RIGHT*32.
-	var maker := Craft.new(gate)
+	var maker := LanternCraft.new(gate)
 	maker.wall(Vector3.UP*2.,Vector3(.6,4.,5.))
 	for i: int in range(-5,6):
 		var p := Vector3.BACK*i*.42
@@ -186,7 +186,7 @@ func _portcullis(parent: Node3D) -> void:
 		parent.add_child(lamp)
 		inlays.append(lamp)
 		lamp.position = ROOT+Vector3(31.62,3.98,(i-1.5)*.7)
-		var tile := Craft.new(lamp)
+		var tile := LanternCraft.new(lamp)
 		tile.box(Vector3.ZERO,Vector3(.1,.42,.42),"emit",COLOR[TUNE[i]],Basis(Vector3.RIGHT,PI/4))
 		tile.finish(lamp,ward._material)
 		box(lamp.position-ROOT+Vector3.RIGHT*.11,Vector3(.11,.56,.56),"flat",GOLD,Basis(Vector3.RIGHT,PI/4))
@@ -266,7 +266,7 @@ func _font(parent: Node3D) -> void:
 	wall(p+Vector3.UP*.7,Vector3(1.9,1.4,1.9))
 	parent.add_child(crown)
 	crown.position = ROOT+p+Vector3.UP*2.2
-	var maker := Craft.new(crown)
+	var maker := LanternCraft.new(crown)
 	for i: int in 8:
 		var spoke := Vector3(sin(i*PI/4),0,cos(i*PI/4))*.45
 		maker.turn(spoke,[0,.15,.45,.12,.66,.01],"flat",GOLD,5)

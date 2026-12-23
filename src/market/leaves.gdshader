@@ -1,10 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+uniform float watch_time = 0.;
 varying float light;
 
 void vertex() {
 	float id = INSTANCE_CUSTOM.x;
-	float t = TIME*(.75+id*.53) + id*124.;
+	float t = watch_time*(.75+id*.53) + id*124.;
 	float angle = t*2.7;
 	vec3 leaf = VERTEX;
 	leaf.xy = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * leaf.xy;

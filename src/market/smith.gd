@@ -1,5 +1,6 @@
 ## Tarn works facing local +Z, on the other side of the square from Sable.
-extends "res://src/market/craft.gd"
+class_name LanternSmith
+extends LanternCraft
 
 const CLAY := Color("9c5437")
 const UMBER := Color("512922")

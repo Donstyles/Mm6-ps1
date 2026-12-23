@@ -1,5 +1,6 @@
 ## Sable's counter and the party satchel share one inventory. A row click only
 ## previews an item. Transactions require a separate action on every input device.
+class_name LanternTrade
 extends RefCounted
 
 var counter: bool = false

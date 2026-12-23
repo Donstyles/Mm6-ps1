@@ -1,31 +1,24 @@
 ## The cistern under the bell. One continuous crossing with two side courts.
-extends "res://src/market/encounter.gd"
+class_name LanternVault
+extends LanternEncounter
 
 const BASE: Vector3 = Vector3(400,10,0)
 const LIFT: Vector3 = BASE+Vector3(0,0,9)
 const HEART: Vector3 = BASE+Vector3(0,0,-12)
 var seals: int = 0
 var finished: bool = false
-const Hall = preload("res://src/market/hearthall.gd")
-var hall: Hall
-const Quarry = preload("res://src/market/quarry.gd")
-const Beast = preload("res://src/market/beast.gd")
-var quarry: Quarry
-var pack: Array[Beast] = []
+var hall: LanternHearthall
+var quarry: LanternQuarry
+var pack: Array[LanternBeast] = []
 var digging := false
-const Ford = preload("res://src/market/ford.gd")
-const Fordbeast = preload("res://src/market/fordbeast.gd")
-var ford: Ford
-var sentinel: Fordbeast
+var ford: LanternFord
+var sentinel: LanternFordbeast
 var crossing := false
 var beat: AudioStreamPlayer
 var crystal: Node3D
 var cue: AudioStreamPlayer
 
-const Toll = preload("res://src/market/toll.gd")
-const Choir = preload("res://src/market/choir.gd")
-const Bower = preload("res://src/market/bower.gd")
-var bower: Bower
+var bower: LanternBower
 
 func _silence() -> void:
 	if is_instance_valid(cue):
@@ -48,7 +41,7 @@ func _sing(game: Node, sound: String, pitch: float) -> void:
 	cue.pitch_scale = pitch
 
 func assemble() -> void:
-	bower = Bower.new(scene,self,Transform3D(Basis(Vector3.UP,-PI*.5),Bower.COURT),false)
+	bower = LanternBower.new(scene,self,Transform3D(Basis(Vector3.UP,-PI*.5),LanternBower.COURT),false)
 	place(BASE)
 	var defs: Array = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/keepers.json"))
 	# Load-bearing stone shell with an east-west crossing.
@@ -92,9 +85,9 @@ func assemble() -> void:
 			box(Vector3(side*1.64,.009,s*6),Vector3(.07,.015,8.45),"flat",BRASS)
 		var at: Vector3 = BASE+Vector3(side*23,0,0)
 		if side>0:
-			keepers.append(Choir.new(scene,at,defs[1],_material))
+			keepers.append(LanternChoir.new(scene,at,defs[1],_material))
 		else:
-			keepers.append(Toll.new(scene,at,defs[0],_material))
+			keepers.append(LanternToll.new(scene,at,defs[0],_material))
 	# Inlaid dials distinguish the central crossing and the two courts.
 	for dial: int in [-1,0,1]:
 		var origin: Vector3 = Vector3(dial*22,.019,0)
@@ -143,15 +136,15 @@ func assemble() -> void:
 		beam(v*.78-Vector3.UP*.2,Vector3.DOWN*1.36,.055,"flat",GOLD)
 	finish(crystal,_material)
 	crystal.position = HEART+Vector3.UP*3.
-	hall = Hall.new(scene,self)
-	quarry = Quarry.new(scene,self)
+	hall = LanternHearthall.new(scene,self)
+	quarry = LanternQuarry.new(scene,self)
 	var roster: Array = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/quarry.json"))
 	for entry: Dictionary in roster:
-		var mob := Beast.new(scene,BASE+Vector3(entry.x,0,entry.z),entry,_material)
+		var mob := LanternBeast.new(scene,BASE+Vector3(entry.x,0,entry.z),entry,_material)
 		pack.append(mob)
 		keepers.append(mob)
-	ford = Ford.new(scene,self)
-	sentinel = Fordbeast.new(scene,Ford.BASE,Fordbeast.DATA,_material)
+	ford = LanternFord.new(scene,self)
+	sentinel = LanternFordbeast.new(scene,LanternFord.BASE,LanternFordbeast.DATA,_material)
 	keepers.append(sentinel)
 	set_beacons(0)
 
@@ -188,7 +181,7 @@ func arrive(game: Node) -> void:
 		keepers[i].reset((seals & (1<<i))!=0)
 	say("North   ·   The Heart stands open." if hall.unlocked else "The Cistern   ·   Copper lies west. Glass lies east.",4.)
 
-func victory(_game: Node, foe: Keeper) -> void:
+func victory(_game: Node, foe: LanternKeeper) -> void:
 	if foe==sentinel:
 		_silence()
 		company.bag.grant("ford")
@@ -206,7 +199,7 @@ func victory(_game: Node, foe: Keeper) -> void:
 		return
 	_silence()
 	seals |= 1<<rival
-	company.bag.grant(Company.Goods.KEEPERS[rival])
+	company.bag.grant(LanternGoods.KEEPERS[rival])
 	say(foe.stats.reward+" and amber. "+("The Heart is unbound." if seals==3 else "Rest at the south lift."),4.)
 
 func defeat(game: Node) -> void:
@@ -240,7 +233,7 @@ func _stop_beat() -> void:
 
 func _reset_pack() -> void:
 	_stop_beat()
-	for foe: Beast in pack: foe.reset(false)
+	for foe: LanternBeast in pack: foe.reset(false)
 	digging = false
 	quarry.visited = false
 
@@ -251,7 +244,7 @@ func _quarry(game: Node, dt: float) -> void:
 		sunder = 0.
 		if not opponents().is_empty(): beat = game._sound("quarry",-17.,true)
 	var phases: Array[int] = []
-	for foe: Beast in pack: phases.append(foe.phase)
+	for foe: LanternBeast in pack: phases.append(foe.phase)
 	combat(game,dt)
 	if not digging: return
 	for i: int in pack.size():
@@ -261,16 +254,16 @@ func _quarry(game: Node, dt: float) -> void:
 			game._sound("rattle",-11.).pitch_scale = pitch
 		if foe.hp==0 or foe.leaping: continue
 		# Separate bodies without bending an already marked lunge.
-		for peer: Beast in pack:
+		for peer: LanternBeast in pack:
 			if peer==foe or peer.hp==0 or foe.winding>0.: continue
 			var diff := foe.root.position-peer.root.position
 			if diff.length()<1.38:
-				foe.root.position = (foe.root.position+diff.normalized()*dt*2.).clamp(Beast.LOW,Beast.HIGH)
+				foe.root.position = (foe.root.position+diff.normalized()*dt*2.).clamp(LanternBeast.LOW,LanternBeast.HIGH)
 
 func _leave_quarry() -> void:
 	forget()
 	_stop_beat()
-	for foe: Beast in pack:
+	for foe: LanternBeast in pack:
 		foe.cancel()
 		foe.wait = .62
 		foe.last = Vector3.INF
@@ -294,7 +287,7 @@ func _ford(game: Node, dt: float) -> void:
 		_sing(game,"deluge",.86 if sentinel.stamp else 1.17)
 
 func near_shell(p: Vector3) -> bool:
-	return sentinel.hp==0 and ford.shell.visible and p.distance_to(Ford.ALTAR)<2.78
+	return sentinel.hp==0 and ford.shell.visible and p.distance_to(LanternFord.ALTAR)<2.78
 
 func take_shell(game: Node) -> void:
 	if not near_shell(game.player.position) or not company.bag.grant("shell"): return
@@ -314,7 +307,7 @@ func tick(game: Node, dt: float) -> void:
 	var pos: Vector3 = game.player.position
 	quarry.tick(game.time)
 	ford.tick(game.time)
-	if pos.z>=21. and pos.x>=Ford.ENTRY:
+	if pos.z>=21. and pos.x>=LanternFord.ENTRY:
 		if digging: _leave_quarry()
 		_ford(game,dt)
 		update(game.eye.global_position,true,0.,Vector4(436,12,36,5.))
@@ -345,9 +338,9 @@ func tick(game: Node, dt: float) -> void:
 		sentinel.reset("ford" in company.bag.claimed)
 		company.rest()
 		say("The party rests at the lift.")
-	var toll: Toll = keepers[0]
+	var toll: LanternToll = keepers[0]
 	var hammer: int = toll.phase
-	var singer: Choir = keepers[1]
+	var singer: LanternChoir = keepers[1]
 	var previous: int = singer.phase
 	combat(game,dt)
 	if toll.phase!=hammer and toll.winding>0.:
@@ -358,7 +351,7 @@ func tick(game: Node, dt: float) -> void:
 	_illuminate(game)
 
 func _illuminate(game: Node) -> void:
-	var p: Vector3 = crystal.position if game.eye.global_position.z> -20. else Hall.CENTER+Vector3.UP*2.
+	var p: Vector3 = crystal.position if game.eye.global_position.z> -20. else LanternHearthall.CENTER+Vector3.UP*2.
 	update(game.eye.global_position,true,0.,Vector4(p.x,p.y,p.z,9.))
 
 func reveal(game: Node, dt: float) -> void:
@@ -366,7 +359,7 @@ func reveal(game: Node, dt: float) -> void:
 	var t: float = smoothstep(0.,7.4,hall.end_time) if game.options.value.sway else .64
 	var angle: float = lerpf(-.62,.39,t)
 	var view := Vector3(sin(angle),0,cos(angle))*(8.+t*4.)+Vector3.UP*(2.5+4.*t)
-	game.eye.global_position = Hall.CENTER+view
-	game.eye.look_at(Hall.CENTER+Vector3.UP*(4.4-t*.8),Vector3.UP)
+	game.eye.global_position = LanternHearthall.CENTER+view
+	game.eye.look_at(LanternHearthall.CENTER+Vector3.UP*(4.4-t*.8),Vector3.UP)
 	_illuminate(game)
 	game.hud.queue_redraw()

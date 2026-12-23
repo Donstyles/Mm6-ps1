@@ -1,5 +1,6 @@
 ## Sable's coal travels in a pierced brass lantern. The glass dims during recovery.
-extends "res://src/market/craft.gd"
+class_name LanternHandLamp
+extends LanternCraft
 
 var holder: Node3D
 var glass: ShaderMaterial

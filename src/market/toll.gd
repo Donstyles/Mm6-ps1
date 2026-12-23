@@ -1,5 +1,6 @@
 ## Merren rides a wheeled brass toll chest. A second toll follows at half health.
-extends "res://src/market/keeper.gd"
+class_name LanternToll
+extends LanternKeeper
 
 const BRONZE := Color("a75f36")
 const BRASS := Color("e6ad57")

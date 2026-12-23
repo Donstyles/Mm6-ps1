@@ -1,5 +1,6 @@
 ## A banded oak coffer. The hinge carries the lid and the hasp together.
-extends "res://src/market/craft.gd"
+class_name LanternCoffer
+extends LanternCraft
 
 var hinge: Node3D
 var latch: Vector3

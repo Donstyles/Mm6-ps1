@@ -1,5 +1,6 @@
 ## Orra, the glass cantor. Her pipes unfold as she fixes the next note in space.
-extends "res://src/market/keeper.gd"
+class_name LanternChoir
+extends LanternKeeper
 
 const GOLD: Color = Color("e1ac55")
 const PEARL: Color = Color("e9eddf")

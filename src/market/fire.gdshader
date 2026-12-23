@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
+uniform float watch_time = 0.;
 uniform float phase;
 uniform float intensity = 1.;
 uniform bool halo;
@@ -9,7 +10,7 @@ void vertex(){
 }
 void fragment(){
 	vec2 p = UV * 2. - 1.;
-	float time = TIME*5. + phase;
+	float time = watch_time*5. + phase;
 	float a = 0.;
 	vec3 c = hue;
 	if (halo) {
@@ -35,7 +36,7 @@ void fragment(){
 		a = fire*1.94;
 		for(int i=0;i<5;i++){
 			float k = float(i);
-			float t = fract(TIME*(.6+k*.063)+phase+k*.313);
+			float t = fract(watch_time*(.6+k*.063)+phase+k*.313);
 			vec2 ember = vec2(.31*sin(k*3.+t*4.)+.24*t*t, .32-t*1.3);
 			a += (1.-smoothstep(.005,.033,length(p-ember)))*(1.-t);
 		}

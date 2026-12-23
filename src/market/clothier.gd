@@ -1,6 +1,7 @@
 ## Sable's body and head are separate rigid meshes. The head looks up from
 ## the workbench, then follows a visitor through a limited, human turn.
-extends "res://src/market/craft.gd"
+class_name LanternClothier
+extends LanternCraft
 
 const SKIN: Color = Color(.72,.413,.255)
 const SHADE: Color = Color(.44,.185,.092)

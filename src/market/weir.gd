@@ -1,24 +1,23 @@
-extends "res://src/market/encounter.gd"
+class_name LanternWeir
+extends LanternEncounter
 
-const Grotto = preload("res://src/market/grotto.gd")
-const Veilwing = preload("res://src/market/veilwing.gd")
-var cave: Grotto
-var moth: Veilwing
+var cave: LanternGrotto
+var moth: LanternVeilwing
 var music: AudioStreamPlayer
 var cue: AudioStreamPlayer
 
 func prepare(game: Node) -> void:
-	cave = Grotto.new(game,game.ward)
-	moth = Veilwing.new(game,Grotto.HOME,Veilwing.DATA,game.ward._material)
+	cave = LanternGrotto.new(game,game.ward)
+	moth = LanternVeilwing.new(game,LanternGrotto.HOME,LanternVeilwing.DATA,game.ward._material)
 	keepers.append(moth)
 	leave(game)
 
 func on_walk(game: Node) -> bool:
-	var local: Vector3 = game.player.position-Grotto.HOME
+	var local: Vector3 = game.player.position-LanternGrotto.HOME
 	return local.x>10. and local.x<27. and absf(local.z)<2. and absf(local.y)<3.
 
 func inside(game: Node) -> bool:
-	var local: Vector3 = game.player.position-Grotto.HOME
+	var local: Vector3 = game.player.position-LanternGrotto.HOME
 	return absf(local.x)<10.95 and absf(local.z)<8. and absf(local.y)<3.
 
 func pause_cue(paused: bool) -> void:
@@ -98,7 +97,7 @@ func cut(game: Node) -> bool:
 	game._save()
 	return true
 
-func victory(_game: Node, _foe: Keeper) -> void:
+func victory(_game: Node, _foe: LanternKeeper) -> void:
 	silence()
 	company.bag.grant("veilwing")
 	say("The Veilwing falls   ·   Temple amber and 36 coins",5.)

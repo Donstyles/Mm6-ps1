@@ -1,13 +1,12 @@
 ## Runtime clocks for the four committed actions in the Inner Fold.
+class_name LanternCompany
 extends RefCounted
 
-const Conditions = preload("res://src/market/conditions.gd")
-var ailments: Array[Conditions] = []
-const Goods = preload("res://src/market/goods.gd")
+var ailments: Array[LanternConditions] = []
 var silk_spent: bool = false
 var blessed: bool = false
 var chorus: bool = false
-var bag: Goods = Goods.new()
+var bag: LanternGoods = LanternGoods.new()
 const SIZE: int = 4
 const MAX_NAME: int = 12
 const FACES: Array[String] = ["aldith","corm","wenna","tobin"]
@@ -37,7 +36,7 @@ func _init() -> void:
 		entry.hp = int(job.base_health+job.health_per_grit*job.spread.grit)
 		entry.mp = int(job.base_mana+job.mana_per_point*job.spread.get(job.casting,0))
 	for row: Dictionary in roster.rows:
-		ailments.append(Conditions.new())
+		ailments.append(LanternConditions.new())
 		faces.append(row.portrait_set)
 		names.append(row.name_text)
 		callings.append(row.calling)
@@ -82,7 +81,7 @@ func rebuild() -> void:
 ## Rest at the lift restores the entire party, including fallen companions.
 func rest() -> void:
 	silk_spent = false
-	for a: Conditions in ailments: a.clear()
+	for a: LanternConditions in ailments: a.clear()
 	health.assign(maximum)
 	hurt.fill(0.)
 	mana.assign(max_mana)
@@ -168,12 +167,12 @@ func dazed(slot: int) -> bool:
 	return "dazed" in ailments[slot].active
 
 func pace() -> float:
-	for a: Conditions in ailments:
+	for a: LanternConditions in ailments:
 		if "hobbled" in a.active: return a.kinds.hobbled.pace
 	return 1.
 
 func afflicted() -> bool:
-	for a: Conditions in ailments:
+	for a: LanternConditions in ailments:
 		if not a.active.is_empty(): return true
 	return false
 

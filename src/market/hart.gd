@@ -1,5 +1,6 @@
 ## The hart sets its course once, then commits even if the party moves.
-extends "res://src/market/keeper.gd"
+class_name LanternHart
+extends LanternKeeper
 
 const DATA = {"name":"The Cinder Hart","health":315,"hit":53,"wind":1.36,"speed":3.8,"reach":1.36,"rest":1.85,"tint":"ff793e"}
 const HIDE: Color = Color("97402b")
@@ -111,6 +112,7 @@ func _warn(foot: Vector3, dir: Vector3) -> void:
 	phase += 1
 
 func tick(dt: float, foot: Vector3, time: float) -> int:
+	paint.set_shader_parameter(&"watch_time",time)
 	flash = maxf(0.,flash-dt)
 	root.rotation.z = flash*.73
 	var delta: Vector3 = foot-root.position

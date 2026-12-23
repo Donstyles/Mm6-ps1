@@ -1,4 +1,5 @@
 ## A paused inspection of the same four adventurers used in combat.
+class_name LanternCompanions
 extends RefCounted
 
 var slot := 0

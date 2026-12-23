@@ -1,4 +1,5 @@
 ## Drawn at window resolution. All hit regions use the same coordinates as the ink.
+class_name LanternDisplay
 extends Control
 
 const FACE: Font = preload("res://src/market/art/cinzel.ttf")
@@ -9,9 +10,7 @@ const IVORY: Color = Color("fff0d0")
 const ICE: Color = Color("94d9d4")
 const DIM: Color = Color("bbb4a7")
 const SHADOW: Color = Color(.016,.01,.025,.78)
-const RITE = preload("res://src/market/rite.gd")
-const Portraits = preload("res://src/market/portraits.gd")
-var faces: Portraits = Portraits.new()
+var faces: LanternPortraits = LanternPortraits.new()
 var game: Node
 var width: float = 1152.
 var height: float = 648.
@@ -25,7 +24,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body = ThemeDB.fallback_font
 	edit.hide()
-	edit.max_length = RITE.Company.MAX_NAME
+	edit.max_length = LanternCompany.MAX_NAME
 	edit.select_all_on_focus = true
 	edit.add_theme_font_size_override("font_size",19)
 	edit.add_theme_color_override("font_color",IVORY)
@@ -199,14 +198,14 @@ func _draw() -> void:
 	if game.choir.inside(game):
 		# The engraved diamonds mirror the melody during playback, then show
 		# the player's correct prefix. Names carry the same cue with sound off.
-		for i: int in game.Choir.TUNE.size():
-			var note: int = game.Choir.TUNE[i]
+		for i: int in LanternHymn.TUNE.size():
+			var note: int = LanternHymn.TUNE[i]
 			var p := Vector2(57+i*53,84)
 			var playing: bool = game.choir.playing>=0
 			var filled: bool = i<(game.choir.playing if playing else game.rite.song)
 			_diamond(p,10.,EDGE,false)
-			_diamond(p,7.,game.Choir.COLOR[note] if filled else INK)
-			if filled: _ink(p+Vector2(0,24),game.Choir.NOTE[note],13,IVORY,body)
+			_diamond(p,7.,LanternHymn.COLOR[note] if filled else INK)
+			if filled: _ink(p+Vector2(0,24),LanternHymn.NOTE[note],13,IVORY,body)
 	elif game.rite.entrusted:
 		for i: int in 3:
 			var p: Vector2 = Vector2(41+i*24,84)
@@ -259,7 +258,7 @@ func _compass(target: int) -> void:
 	_diamond(at,12.,INK)
 	_diamond(at,9.,ICE)
 	var names: Array[String] = ["Sable","Bell","South Well","","","Sluice","Mill winch","Sign","North gate"]
-	var name_text: String = names[target-game.MERCHANT] if target>=game.MERCHANT else RITE.NAMES[target]
+	var name_text: String = names[target-game.MERCHANT] if target>=game.MERCHANT else LanternRite.NAMES[target]
 	_ink(anchor+Vector2(0,27),"%s   ·   %d m" % [name_text,ceili(diff.length())],15,IVORY,body)
 	if absf(heading)>1.33:
 		_ink(at+Vector2(signf(heading)*18.,6.),"‹" if heading<0 else "›",23,ICE,body)
@@ -585,7 +584,7 @@ func _battle() -> void:
 		hint = ("Use" if game.touch else "A" if game.pad else "E")+"   ·   Cut the net"
 	elif game.below() and vault.near_shell(game.player.position):
 		hint = "Use   ·   Take the river shell"
-	elif game.below() and vault.quarry.leaf.visible and game.player.position.distance_to(vault.Quarry.ALTAR)<2.78:
+	elif game.below() and vault.quarry.leaf.visible and game.player.position.distance_to(LanternQuarry.ALTAR)<2.78:
 		hint = "Use   ·   Take the Stoneleaf"
 	elif game.below() and vault.bower.nearby(game):
 		hint = "Use   ·   Ride to Amber Glen" if game.rite.bower else "Use   ·   Release chain and ride to Amber Glen"

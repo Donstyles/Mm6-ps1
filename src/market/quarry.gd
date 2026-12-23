@@ -1,5 +1,6 @@
 ## Stoneleaf Quarry. A double track runs out beneath the abandoned crane.
-extends "res://src/market/craft.gd"
+class_name LanternQuarry
+extends LanternCraft
 
 const BASE := Vector3(400,10,36)
 const ALTAR := BASE+Vector3.BACK*14.1

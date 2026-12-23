@@ -50,12 +50,17 @@ func _initialize() -> void:
 	var flight: RefCounted = game.ward.moths[0]
 	await physics_frame
 	var wing: Transform3D = flight.bodies[0].transform
+	var river: ShaderMaterial = game.glen.stream
+	var water_time: float = river.get_shader_parameter("watch_time")
+	_expect(water_time>0. and is_equal_approx(water_time,game.time),"river follows the watch clock")
 	_trade_key(KEY_P)
 	for i: int in 6: await physics_frame
+	_expect(river.get_shader_parameter("watch_time")==water_time,"river holds during pause")
 	_expect(flight.bodies[0].transform.is_equal_approx(wing) and flight.group.visible,"pause holds the flight above the bowl")
 	_trade_key(KEY_P)
 	await physics_frame
 	await physics_frame
+	_expect(river.get_shader_parameter("watch_time")>water_time,"river runs again after resume")
 	_expect(not flight.bodies[0].transform.is_equal_approx(wing),"resume flight")
 	_expect(not game.rite.kindle(0) and not game.rite.ring(),"cannot duplicate a flame or ring early")
 	_expect(game.rite.wounded()==false and game.rite.wounded()==false and game.rite.wounded(),"third hit knocks the keeper out")
@@ -339,7 +344,7 @@ func _initialize() -> void:
 	_expect(_recorded("Tarn’s forge"),"smith records the work in the journal")
 	_expect(_recorded("Homecoming") and _recorded("Iven’s ring") and _recorded("The Heart") and not _recorded("Rowan of the Ash"),"journal records peaceful ending and clears prior discoveries")
 	_trade_key(KEY_ESCAPE)
-	var path: String = game.Rite.SAVE
+	var path: String = LanternRite.SAVE
 	await _drop()
 	var future: String = "[ward]\nversion=32\n"
 	var file := FileAccess.open(path,FileAccess.WRITE)
@@ -436,7 +441,7 @@ func _company_screen() -> void:
 func _arms() -> void:
 	# Exercise the six grips in the safe crossing without changing the saved roster.
 	var saved: RefCounted = game.vault.company
-	var party: RefCounted = game.Rite.Company.new()
+	var party: RefCounted = LanternCompany.new()
 	var arms: RefCounted = game.arms
 	game.vault.company = party
 	for job: String in party.order:
@@ -763,7 +768,7 @@ func _check_options() -> void:
 	tap.position = settings._button(c,true).get_center()*game.hud.factor
 	tap.pressed = true
 	game._input(tap)
-	var copy: RefCounted = game.Options.new()
+	var copy: RefCounted = LanternOptions.new()
 	_expect(game.panel==game.Mode.PAUSED and copy.value==settings.value and not game.hud.settings_error,"all settings survive reopening from disk")
 	var altered := ConfigFile.new()
 	altered.set_value("settings","mouse",509)
@@ -783,7 +788,7 @@ func _check_options() -> void:
 	_expect(settings.value==original and game.eye.fov==68.,"reset each page independently")
 	_trade_key(KEY_ESCAPE)
 	_trade_key(KEY_M)
-	_expect(AudioServer.is_bus_mute(0) and game.Options.new().value.sound==0,"mute shortcut writes preferences")
+	_expect(AudioServer.is_bus_mute(0) and LanternOptions.new().value.sound==0,"mute shortcut writes preferences")
 	_trade_key(KEY_M)
 	_expect(game.panel==game.Mode.PLAY and not AudioServer.is_bus_mute(0),"unmute restores original level")
 	game.touch = false
@@ -791,13 +796,13 @@ func _check_options() -> void:
 
 func _check_recovery() -> void:
 	var path := "user://recovery.cfg"
-	var watch: RefCounted = game.Rite.new()
+	var watch: RefCounted = LanternRite.new()
 	watch.accept()
 	watch.kindle(0)
 	_expect(watch.save_progress(path)==OK,"save a first generation")
 	watch.kindle(1)
 	_expect(watch.save_progress(path)==OK,"replace the checkpoint")
-	var check: RefCounted = game.Rite.new()
+	var check: RefCounted = LanternRite.new()
 	_expect(check.restore(path) and check.fires==3,"the new checkpoint wins")
 	_expect(check.restore(path+".bak") and check.fires==1,"keep the previous checkpoint")
 	var failed: String = ProjectSettings.globalize_path(path+".writing")
@@ -820,11 +825,11 @@ func _check_recovery() -> void:
 
 func _check_saves() -> void:
 	var path: String = "user://invalid.cfg"
-	var early: RefCounted = game.Rite.new()
+	var early: RefCounted = LanternRite.new()
 	early.formed = true
 	early.company.names[0] = "Garth"
 	early.save_progress(path)
-	var restored: RefCounted = game.Rite.new()
+	var restored: RefCounted = LanternRite.new()
 	_expect(restored.restore(path) and restored.formed and not restored.dawn and restored.company.names[0]=="Garth","roster formed before dawn survives reload")
 	var data: ConfigFile = ConfigFile.new()
 	data.load(path)
@@ -869,7 +874,7 @@ func _check_saves() -> void:
 	_expect(not game.rite.restore(path),"invalid types rejected")
 	data.set_value("ward","fires",1)
 	data.save(path)
-	var old: RefCounted = game.Rite.new()
+	var old: RefCounted = LanternRite.new()
 	_expect(old.restore(path) and old.lit(0) and not old.silver,"original save remains playable")
 
 	for value: Variant in [3,-1,"raised",2]:
@@ -1139,8 +1144,8 @@ func _rescue() -> void:
 	await _drop()
 	await _load()
 	_expect(game.weir.moth.together and game.rite.nets==3 and "silk" in game.rite.company.bag.claimed,"rescue persists")
-	var copy: RefCounted = game.Rite.new()
-	_expect(copy.restore(game.Rite.SAVE),"copy the rescue")
+	var copy: RefCounted = LanternRite.new()
+	_expect(copy.restore(LanternRite.SAVE),"copy the rescue")
 	copy.company.bag.grant("veilwing")
 	_expect(copy.save_progress("user://badsilk.cfg")==ERR_INVALID_DATA,"cannot save both outcomes")
 	_trade_key(KEY_J)
@@ -1242,7 +1247,7 @@ func _choir() -> void:
 	_trade_key(KEY_J)
 
 func _ring(index: int) -> void:
-	_face(game.Choir.ROOT+game.Choir.SITES[index])
+	_face(LanternHymn.ROOT+LanternHymn.SITES[index])
 	_expect(game._target()==game.CHOIR+index,"reach instrument %d" % index)
 	game._use()
 
@@ -1407,8 +1412,8 @@ func _terrace() -> void:
 	await _load()
 	_expect(game.rite.company.masters==1 and game.rite.company.lessons[0]==1 and game.rite.invited,"mastery and school persist through a reload")
 	var config := ConfigFile.new()
-	var copy: RefCounted = game.Rite.new()
-	config.load(game.Rite.SAVE)
+	var copy: RefCounted = LanternRite.new()
+	config.load(LanternRite.SAVE)
 	config.set_value("party","masters",4)
 	var path := "user://badmaster.cfg"
 	config.save(path)
