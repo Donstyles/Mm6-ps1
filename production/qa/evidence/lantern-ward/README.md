@@ -8,6 +8,16 @@ Add `--campaign` to test the project title. Check New game with an empty slot, L
 
 ![Formation before descent](form.jpg)
 
+## Finding the watchfires
+
+![The cold bowl at Market Cross](blue-moths.jpg)
+
+![Moths dispersing as the flame catches](flight.jpg)
+
+1. Start a watch with default settings. The bowls at Market Cross and the temple should both be visible from the street. Follow the cold light and check Sable’s directions against the journal.
+2. Light a fire, pause while the wings scatter and resume. Only the other two bowls should retain the blue light. Reload and verify the first fire burns without replaying the flight.
+3. In Exploration, enable the compass and larger corner map. Check that the touch buttons work independently of the map at 4∶3. Disable hints, reload and verify that the district name remains visible.
+
 ## Routes to check
 
 1. Walk to Sable at the red awning. Accept the coal. Ward the shade and light the burial fire while it recoils. Light the other two bowls and ring the uphill bell.

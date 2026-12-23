@@ -70,7 +70,8 @@ func _close(game: Node) -> void:
 	game.hud.settings_error = save_file()!=OK
 
 func _tab(c: Vector2, i: int) -> Rect2:
-	return Rect2(c+Vector2(-374+188*i,-209),Vector2(184,48))
+	var span: float = 752./schema.tabs.size()
+	return Rect2(c+Vector2(-374+span*i,-209),Vector2(span-4.,48))
 
 func _row(c: Vector2, i: int) -> Rect2:
 	return Rect2(c+Vector2(-374,-144+i*54),Vector2(748,51))

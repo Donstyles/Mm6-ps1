@@ -2,6 +2,8 @@
 extends "res://src/market/craft.gd"
 
 const Clothier = preload("res://src/market/clothier.gd")
+const WatchMoths = preload("res://src/market/watch_moths.gd")
+var moths: Array[WatchMoths] = []
 const Smith = preload("res://src/market/smith.gd")
 var smith: Smith
 var sable: Clothier
@@ -103,6 +105,8 @@ func build(town: Node3D, camera: Camera3D) -> void:
 	_coffer(Vector3(97.17,39.,113.5),-1.08,"loom")
 	_coffer(Vector3(97.48,42.,89.84),-.81,"font")
 	finish(scene,_material)
+	for i: int in goals.size():
+		moths.append(WatchMoths.new(self,goals[i],i))
 	set_beacons(0)
 
 func update(eye: Vector3, carried: bool, day: float, spirit: Vector4 = Vector4.ZERO) -> void:
@@ -126,7 +130,9 @@ func set_beacons(mask: int) -> void:
 	for i: int in goals.size():
 		var on: bool = (mask & (1<<i)) != 0
 		goals_fx[i].visible = on
-		lights[torch_slots[i]].w = 16. if on else 0.
+		moths[i].sync(on)
+		# A negative lamp is the cold light above an unlit bowl.
+		lights[torch_slots[i]].w = 16. if on else -6.5
 	light_origin = Vector3.INF
 	if light_count<=20:
 		for m: ShaderMaterial in mats.values():
@@ -137,7 +143,7 @@ func _choose_lights(eye: Vector3) -> void:
 	light_origin = eye
 	var nearby: Array[Vector4] = []
 	for lamp: Vector4 in lights:
-		if lamp.w>0.:
+		if lamp.w!=0.:
 			nearby.append(lamp)
 	nearby.sort_custom(func(a: Vector4,b: Vector4) -> bool:
 		return Vector3(a.x,a.y,a.z).distance_squared_to(eye)<Vector3(b.x,b.y,b.z).distance_squared_to(eye))

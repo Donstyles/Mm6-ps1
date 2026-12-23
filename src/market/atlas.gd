@@ -121,7 +121,8 @@ func _wash(p: Vector2i, h: float) -> Color:
 	return Color("ac9f68") if h<=baseline+1. else Color("aa7050")
 
 func corner(h: Control) -> Rect2:
-	return Rect2(h.width-97,17,78,78)
+	var edge := 118. if h.game.options.value.map_size else 78.
+	return Rect2(h.width-edge-19.,17,edge,edge)
 
 func open(game: Node) -> void:
 	center = location(game)

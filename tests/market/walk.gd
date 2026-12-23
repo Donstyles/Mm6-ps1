@@ -47,6 +47,16 @@ func _initialize() -> void:
 	await _walk(Vector2(94.3,111.))
 	await _walk(Vector2(97.55,107.3))
 	_light(0)
+	var flight: RefCounted = game.ward.moths[0]
+	await physics_frame
+	var wing: Transform3D = flight.bodies[0].transform
+	_trade_key(KEY_P)
+	for i: int in 6: await physics_frame
+	_expect(flight.bodies[0].transform.is_equal_approx(wing) and flight.group.visible,"pause holds the flight above the bowl")
+	_trade_key(KEY_P)
+	await physics_frame
+	await physics_frame
+	_expect(not flight.bodies[0].transform.is_equal_approx(wing),"resume flight")
 	_expect(not game.rite.kindle(0) and not game.rite.ring(),"cannot duplicate a flame or ring early")
 	_expect(game.rite.wounded()==false and game.rite.wounded()==false and game.rite.wounded(),"third hit knocks the keeper out")
 	_expect(game.rite.health==3 and game.rite.fires==1,"recovery preserves fire")
@@ -54,6 +64,7 @@ func _initialize() -> void:
 	await _walk(Vector2(93.6,102.))
 	await _walk(Vector2(93.5,92.6))
 	_light(1)
+	_expect(not flight.group.visible and flight.released<0.,"moths have left the lit market fire")
 	await _walk(Vector2(93.6,102.))
 	await _walk(Vector2(93.7,110.))
 	await _walk(Vector2(91.,109.7))
@@ -78,6 +89,8 @@ func _initialize() -> void:
 	await _drop()
 	await _load()
 	_expect(game.rite.dawn and game.rite.fires==7 and game.day==1.,"restore dawn")
+	for flight_at_dawn: RefCounted in game.ward.moths:
+		_expect(not flight_at_dawn.glow.visible and not flight_at_dawn.group.visible,"reload lit fires without replaying the flight")
 	_expect(game.rite.chart.has(Vector2i(22,13)) and game.rite.chart.size()>10,"wall walk persists on map")
 	_trade_key(KEY_J)
 	_trade_key(KEY_DOWN)
@@ -738,6 +751,15 @@ func _check_options() -> void:
 	tap.pressed = false
 	game._input(tap)
 	_expect(settings.value.drag==300 and settings.dragging== -1,"touch slider reaches maximum and releases")
+	_trade_key(KEY_E)
+	_expect(settings.tab==4 and not settings.value.guide and settings.value.directions,"explore by landmarks by default")
+	_trade_key(KEY_RIGHT)
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_LEFT)
+	_trade_key(KEY_DOWN)
+	_trade_key(KEY_RIGHT)
+	var large: Rect2 = game.atlas.corner(game.hud)
+	_expect(settings.value.guide and not settings.value.directions and large.size.x==118. and game.hud.menu_at().x+30.<large.position.x,"choose compass, hide hints and enlarge map without covering touch pause")
 	tap.position = settings._button(c,true).get_center()*game.hud.factor
 	tap.pressed = true
 	game._input(tap)
@@ -754,7 +776,7 @@ func _check_options() -> void:
 	tap.position = game.hud.choice(3).get_center()*game.hud.factor
 	game._input(tap)
 	_expect(game.panel==game.Mode.SETTINGS,"tap pause menu to edit preferences")
-	for i: int in 4:
+	for i: int in settings.schema.tabs.size():
 		_trade_key(KEY_R)
 		_trade_key(KEY_E)
 	_trade_key(KEY_ESCAPE)
@@ -954,9 +976,13 @@ func _walk(at: Vector2) -> void:
 	_expect(at.distance_to(Vector2(end.x,end.z))<.32,"walk to %s, ended at %s" % [at,end])
 
 func _light(index: int) -> void:
+	var insects: RefCounted = game.ward.moths[index]
+	var lamp: int = game.ward.torch_slots[index]
+	_expect(insects.glow.visible and insects.group.visible and game.ward.lights[lamp].w<0.,"cold blue light on bowl "+str(index))
 	_face(game.ward.goals[index])
 	game._use()
 	_expect(game.rite.lit(index) and game.ward.goals_fx[index].visible,"fire %d" % index)
+	_expect(insects.released==game.time and not insects.glow.visible and game.ward.lights[lamp].w>0.,"ignition releases moths and switches to firelight")
 
 func _gate_approach() -> void:
 	for point: Vector2 in [Vector2(91.4,87.6),Vector2(91.4,79),Vector2(93,72),Vector2(94,63),Vector2(96,59),Vector2(100,58)]:

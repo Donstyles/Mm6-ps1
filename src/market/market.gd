@@ -853,6 +853,7 @@ func _use() -> void:
 		elif current==2 and not rite.silver and not rite.lit(2) and shade.stagger<=0.:
 			_tell("Repel the shade to break its hold on the fire.",1.6)
 		elif rite.kindle(current):
+			ward.moths[current].scatter(time)
 			_sound("ignite",-5.)
 			if current==2 and rite.reconciled():
 				_tell("Iven takes his ring. The cold leaves the hill.",4.)
@@ -1062,6 +1063,7 @@ func _physics_process(delta: float) -> void:
 	lantern.swing(rite.entrusted and not rite.dawn and not touch and not fighting(),time,bob,cooldown)
 	ward.sable.follow(eye.global_position,time)
 	ward.smith.work(self,time)
+	for moths: RefCounted in ward.moths: moths.fly(time,eye.global_position)
 	garlands.tick(time)
 	var ghost: Vector3 = shade.puppet.position
 	var radiance: float = 0. if rite.lit(2) else 4.+2.*shade.winding

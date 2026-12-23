@@ -63,6 +63,8 @@ func _ready() -> void:
 		prefs.value.mouse_y = 1
 		prefs.value.look_dead = 23
 		prefs.value.volume = 55
+		prefs.value.map_size = 1
+		prefs.value.guide = 1
 		print("settings ",prefs.save_file())
 		r.accept()
 		r.kindle(0)
@@ -101,7 +103,7 @@ func _ready() -> void:
 		print("open ",r.save_progress())
 	elif r.welcomed:
 		print("order ",r.company.names[2]=="Aldith" and r.company.callings[2]=="warden" and r.company.bag.worn[2]=="mantle" and r.company.defense(2)==11)
-		print("preferences ",prefs.value.mouse_y==1 and prefs.value.look_dead==23 and prefs.value.volume==55)
+		print("preferences ",prefs.value.mouse_y==1 and prefs.value.look_dead==23 and prefs.value.volume==55 and prefs.value.map_size==1 and prefs.value.guide==1)
 		print("home ",r.completed and r.unsealed and not r.underground and r.nets==3 and "silk" in r.company.bag.claimed)
 	elif r.unsealed:
 		print("crossing ",r.underground and not r.completed)
@@ -140,8 +142,8 @@ def exercise(url: str):
             # Godot batches filesystem synchronization to IndexedDB.
             page.wait_for_timeout(3300)
         browser.close()
-    print("PASS Chromium restored formation and equipped accessories in the new order")
-    print("PASS Chromium retained input and sound preferences independently of the watch")
+    print("PASS Chromium restored formation and forged armor in the new order")
+    print("PASS Chromium retained input, sound and exploration preferences independently of the watch")
     print("PASS Chromium restored the previous watch after a damaged save")
     print("PASS Chromium retained the open ford and river shell bonus")
     print("PASS Chromium kept quarry rewards and cleared temporary poison")

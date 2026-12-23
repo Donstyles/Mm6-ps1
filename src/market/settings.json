@@ -1,11 +1,15 @@
 {
   "tabs":[
-    {"title":"Picture & sound","keys":["sound","volume","fov","sway","flash"]},
+    {"title":"General","keys":["sound","volume","fov","sway","flash"]},
     {"title":"Mouse","keys":["mouse","mouse_x","mouse_y"]},
     {"title":"Gamepad","keys":["stick","stick_x","stick_y","move_dead","look_dead"]},
-    {"title":"Touch","keys":["drag","drag_x","drag_y"]}
+    {"title":"Touch","keys":["drag","drag_x","drag_y"]},
+    {"title":"Exploration","keys":["guide","directions","map_size"]}
   ],
   "fields":{
+    "guide":["Quest compass",0,0,1,1,"switch","Show the way in town and at the mill, and a heading in battle."],
+    "directions":["Travel hints",1,0,1,1,"switch","Show the next landmark below the district name while exploring."],
+    "map_size":["Larger corner map",0,0,1,1,"switch","Enlarge the ink map and the ground it covers."],
     "sound":["Sound",1,0,1,1,"switch","Mute or restore the sound without changing its level."],
     "volume":["Volume",100,0,100,5,"percent","The overall level of music and effects."],
     "fov":["Field of view",68,55,90,1,"degrees","A wider angle shows more of the world at the edges."],

@@ -42,10 +42,10 @@ func local_point(point: Vector2) -> Vector2:
 	return point/factor
 
 func book_at() -> Vector2:
-	return Vector2(width-295,46)
+	return menu_at()-Vector2(152,0)
 
 func bag_at() -> Vector2:
-	return Vector2(width-219,46)
+	return menu_at()-Vector2(76,0)
 
 func _purse() -> void:
 	game.atlas.mini(self,game)
@@ -59,10 +59,10 @@ func _purse() -> void:
 		_ink(bag_at()+Vector2(0,6),"Bag",15,GOLD)
 	else:
 		var label: String = "Log Up    Bag Y" if game.pad else "Log J    Bag I"
-		_ink(Vector2(width-116,68),"%d coins     ·     %s" % [coins,label],15,GOLD,body,1.)
+		_ink(Vector2(game.atlas.corner(self).position.x-19.,68),"%d coins     ·     %s" % [coins,label],15,GOLD,body,1.)
 
 func menu_at() -> Vector2:
-	return Vector2(width-143,46)
+	return Vector2(game.atlas.corner(self).position.x-46.,46)
 
 func action_at() -> Vector2:
 	return Vector2(width-92,height-92)
@@ -172,11 +172,11 @@ func _draw() -> void:
 	elif target==game.WELL:
 		goal = "Find Iven’s ring in the south well"
 	elif game.rite.silver and not game.rite.lit(2):
-		goal = "Return the ring at the graves"
+		goal = "Take the ring west to the graves"
 	elif target==game.BELL:
-		goal = "Ring the temple bell"
-	elif target!=game.MERCHANT:
-		goal = "Light the three watchfires"
+		goal = "Ring the bell atop the steps"
+	elif target>=0 and target<game.MERCHANT:
+		goal = ["Market Cross   ·   By the smith","Temple Steps   ·   Uphill","Old Burial Ground   ·   West"][target]
 	if game.rite.completed and not game.rite.welcomed: goal = "Sable has kept a place for you"
 	var district: String = "Lantern Ward" if game.rite.completed else "The Last Watch"
 	if game.choir.inside(game):
@@ -195,7 +195,7 @@ func _draw() -> void:
 		district = "Rillbank"
 		goal = ["Cross the wall and open the sluice","Turn the winch beside the mill","North gate open"][game.rite.mill]
 	_ink(Vector2(33,38),district,21,GOLD,FACE,0.)
-	_ink(Vector2(34,63),goal,16,IVORY,body,0.)
+	if game.options.value.directions: _ink(Vector2(34,63),goal,16,IVORY,body,0.)
 	if game.choir.inside(game):
 		# The engraved diamonds mirror the melody during playback, then show
 		# the player's correct prefix. Names carry the same cue with sound off.
@@ -212,10 +212,10 @@ func _draw() -> void:
 			var p: Vector2 = Vector2(41+i*24,84)
 			_diamond(p,9.,EDGE,false)
 			_diamond(p,6.,GOLD if game.rite.lit(i) else INK)
-	if game.player.position.z>=9.:
+	if game.options.value.guide and game.player.position.z>=9.:
 		_compass(target)
 	if not game.touch:
-		_ink(Vector2(width-116,39),"Map Down    Menu Start" if game.pad else "Map G    Menu Esc",15,DIM,body,1.)
+		_ink(Vector2(game.atlas.corner(self).position.x-19.,39),"Map Down    Menu Start" if game.pad else "Map G    Menu Esc",15,DIM,body,1.)
 	_purse()
 	_aim()
 	if game.touch:
@@ -236,22 +236,26 @@ func _draw() -> void:
 		_ink(Vector2(centre.x,112),"Repel the shade before it strikes" if game.rite.entrusted else "Danger   ·   Return to Sable",16,ICE,body)
 
 func _compass(target: int) -> void:
-	var anchor: Vector2 = Vector2(centre.x,38)
-	_rule(anchor,145.)
+	# Leave the district name and the touch buttons clear on a 4:3 view.
+	var right: float = book_at().x-42. if game.touch else game.atlas.corner(self).position.x-245.
+	var anchor := Vector2(minf(centre.x,(right+300.)*.5),38.)
+	var span := minf(145.,right-anchor.x-20.)
+	var radius := span/1.32
+	_rule(anchor,span)
 	var yaw: float = game.player.rotation.y
 	for i: int in 4:
 		var f: float = wrapf(yaw+i*PI*.5,-PI,PI)
 		if absf(f)<1.32:
-			_ink(anchor+Vector2(f*110.,-6.),["N","E","S","W"][i],13,IVORY)
+			_ink(anchor+Vector2(f*radius,-6.),["N","E","S","W"][i],13,IVORY)
 	for k: int in range(-8,9):
-		var x: float = wrapf(yaw+k*TAU/16.,-PI,PI)*110.
-		if absf(x)<140.:
+		var x: float = wrapf(yaw+k*TAU/16.,-PI,PI)*radius
+		if absf(x)<span-4.:
 			draw_line(anchor+Vector2(x,-2.),anchor+Vector2(x,3.),GOLD,1.)
 	if target<0:
 		return
 	var diff: Vector3 = game.destination(target)-game.eye.global_position
 	var heading: float = wrapf(yaw+atan2(diff.x,-diff.z),-PI,PI)
-	var at: Vector2 = anchor+Vector2(clampf(heading*110.,-146.,146.),0)
+	var at: Vector2 = anchor+Vector2(clampf(heading*radius,-span,span),0)
 	_diamond(at,12.,INK)
 	_diamond(at,9.,ICE)
 	var names: Array[String] = ["Sable","Bell","South Well","","","Sluice","Mill winch","Sign","North gate"]
@@ -422,7 +426,7 @@ func _modal() -> void:
 		lines[1] = "Sidestep the red lane or guard against the charge."
 	if game.panel==game.Mode.OFFER:
 		title = "Sable, the clothier"
-		lines = ["“Take this coal. Light all three fires to wake the bell.","The shade at the graves is my brother, Iven. Ward him off,","or bring him his ring from the well down south.”"]
+		lines = ["“Take a coal. Light the three bowls where blue moths fly.","The bell will wake. My brother guards the graves to the west.","Ward Iven off or fetch his ring from the well downhill.”"]
 		choices = ["Take coal and face the shade","Take coal and seek the ring","Leave"]
 	elif game.panel==game.Mode.WELCOME:
 		title = "Sable’s table"
@@ -494,6 +498,7 @@ func _pack_warning(vault: RefCounted, top: Vector2) -> void:
 
 func _read(vault: RefCounted, top: Vector2) -> void:
 	if vault.viewed<0:
+		if not game.options.value.guide: return
 		var index: int = roundi(-game.player.rotation.y/(PI*.25))
 		_ink(top,["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],22,IVORY)
 		_rule(top+Vector2(0,14),121.)
@@ -542,7 +547,7 @@ func _battle() -> void:
 	if vault.rival>=0:
 		var foe: RefCounted = vault.keepers[vault.rival]
 		if vault.sunder>0. and vault.broken==vault.rival:
-			_ink(Vector2(width-32,104),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
+			_ink(Vector2(width-32,game.atlas.corner(self).end.y+23.),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
 		if game.below() and vault.crossing and foe.open>0.:
 			_ink(top+Vector2(0,58),"Jaw open   ·   Strike now",21,GOLD,body)
 		elif foe.winding>0. and not (game.below() and vault.digging):
@@ -568,7 +573,7 @@ func _battle() -> void:
 			draw_rect(Rect2(top+Vector2(-w*.5,34),Vector2(w,33)),Color(INK,.81))
 			_ink(top+Vector2(0,58),tell,21,ink,body)
 	if not game.touch:
-		_ink(Vector2(width-116,40),"Map G    Menu P" if not game.pad else "Map Down    Start",16,DIM,body,1.)
+		_ink(Vector2(game.atlas.corner(self).position.x-19.,40),"Map G    Menu P" if not game.pad else "Map Down    Start",16,DIM,body,1.)
 	var pit: bool = game.below() and vault.digging
 	if pit: _pack_warning(vault,top)
 	var advice: bool = pit or (game.below() and vault.crossing) or vault.message.begins_with("Unable")

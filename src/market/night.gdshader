@@ -55,13 +55,16 @@ void fragment() {
 	vec3 warm = vec3(1.,.57,.235);
 
 	float heat = 0.;
+	float cold = 0.;
 	if (d < 49.) {
 		for(int i=0;i<20;i++){
 			vec3 diff = lamps[i].xyz - pos;
 			float ds = dot(diff,diff);
 			float radiance = lamps[i].w * max(0.,1.0-ds*.008) / (1.68+ds*1.49);
 			vec3 l = diff * inversesqrt(ds+.001);
-			heat += radiance * (.16+.84*max(0.,dot(n,l)));
+			radiance *= .16+.84*max(0.,dot(n,l));
+			heat += max(0.,radiance);
+			cold += max(0.,-radiance);
 		}
 		vec3 blue = spirit.xyz - pos;
 		float dist_sq = dot(blue,blue);
@@ -69,6 +72,7 @@ void fragment() {
 		vec3 rel = player - pos;
 		heat += carried / (1.8 + dot(rel,rel));
 	}
+	light += vec3(.09,.68,1.) * cold * (.7+.1*sin(TIME*2.7));
 	light += warm * heat * (.82 + flicker);
 	if(ground){
 		// Darken where the counters and fire bowls meet the street.

@@ -18,7 +18,7 @@ func collect(r: RefCounted) -> void:
 		var burning: Array[String] = []
 		for i: int in 3:
 			if r.lit(i): burning.append(r.NAMES[i])
-		add("Sable’s coal","coal","The clothier put a live coal in our hands. She said her brother Iven still keeps watch over the graves." + ("\n\nWe lit the fires at " + ", ".join(burning) + "." if burning else ""),"Watchfires   %d of 3" % burning.size())
+		add("Sable’s coal","coal","Blue moths mark three bowls. One by the smith, one up the temple steps, one among the graves to the west. Iven guards the last one." + ("\n\nWe lit the fires at " + ", ".join(burning) + "." if burning else ""),"Watchfires   %d of 3" % burning.size())
 	if r.silver or r.lit(2):
 		if r.reconciled():
 			add("Iven’s ring","ring","Iven knew the silver from the well. He let us come close enough to give it back. The grave fire caught at once.","All attacks gain 4 damage")

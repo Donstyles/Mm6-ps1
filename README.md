@@ -1,8 +1,8 @@
 # The Folded Kingdom • Lantern Ward
 
-![The steps up to the lantern tower](production/qa/evidence/lantern-ward/hud.jpg)
+![The lights of Lantern Ward](production/qa/evidence/lantern-ward/market-watch.jpg)
 
-Play a self-contained night watch in Hill Town. Meet Sable, decide how to face her brother’s shade and ring the dawn bell. Name four heroes, pick their portraits, choose from six callings and descend into the Cistern to challenge two keepers and unseal the Heart. The project title now opens the ward with New game or resumes an existing watch with Load.
+Play a self-contained night watch in Hill Town. Meet Sable, follow the blue moths to the cold watchfires, decide how to face her brother’s shade and ring the dawn bell. Name four heroes, pick their portraits, choose from six callings and descend into the Cistern to challenge two keepers and unseal the Heart. The project title now opens the ward with New game or resumes an existing watch with Load.
 
 Press **C** or open **Company** from the satchel to inspect each hero and change the marching order. The first living hero takes single blows.
 
