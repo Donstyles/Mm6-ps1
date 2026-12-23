@@ -3,6 +3,7 @@ class_name LanternGoods
 extends RefCounted
 
 const CAPACITY: int = 16
+const HERBS: Array[String] = ["Glassreed","Sunlace","Starbells"]
 const FIRES: Array[String] = ["cross","stairs","graves"]
 const KEEPERS: Array[String] = ["west","east"]
 const CHESTS: Array[String] = ["loom","font"]
@@ -108,11 +109,24 @@ func forge(id: String, chorus: bool, pay_coins: bool) -> bool:
 	forged.append(id)
 	return true
 
+func remedies(patient: LanternConditions = null) -> PackedStringArray:
+	var result := PackedStringArray()
+	for herb: String in HERBS:
+		if herb in claimed and (patient==null or rewards[herb].cure in patient.active):
+			result.append(rewards[herb].label)
+	return result
+
 func drink(id: String, party: RefCounted, slot: int) -> bool:
 	if slot<0 or slot>=worn.size() or free_count(id)<=0 or party.health[slot]<=0:
 		return false
 	var amount: int = int(items[id].power)
-	if items[id].type=="health" and party.health[slot]<party.maximum[slot]:
+	if items[id].type=="health":
+		var useful: bool = party.health[slot]<party.maximum[slot]
+		if id=="tea":
+			for herb: String in HERBS:
+				if herb in claimed and party.ailments[slot].cure(rewards[herb].cure):
+					useful = true
+		if not useful: return false
 		party.health[slot] = mini(party.maximum[slot],party.health[slot]+amount)
 	elif items[id].type=="mana" and party.mana[slot]<party.max_mana[slot]:
 		party.mana[slot] = mini(party.max_mana[slot],party.mana[slot]+amount)

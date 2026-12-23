@@ -268,6 +268,8 @@ func _aim() -> void:
 	var target: int = game.current
 	if target>=game.CHOIR:
 		action = game.choir.action(target-game.CHOIR,game.rite)
+	elif target>=game.HERB:
+		action = "Gather "+LanternGoods.HERBS[target-game.HERB]
 	elif target==game.SMITH:
 		action = "Visit Tarn’s forge"
 	elif target==game.BOWER:

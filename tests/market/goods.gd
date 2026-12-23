@@ -4,6 +4,7 @@ const Goods = preload("res://src/market/goods.gd")
 const Party = preload("res://src/market/company.gd")
 
 func _initialize() -> void:
+	_herbs()
 	_forge()
 	var bag: Goods = Goods.new()
 	var party: Party = Party.new()
@@ -72,3 +73,22 @@ func _forge() -> void:
 	file.erase_section_key("goods","forged")
 	assert(copy.read(file) and copy.forged.is_empty() and copy.bonus(2,"focus")==2)
 	print("PASS forge payment, ownership, upgrades on repurchase and legacy saves")
+
+func _herbs() -> void:
+	var p := Party.new()
+	var a := p.ailments[0]
+	var bag := p.bag
+	assert(bag.grant("Glassreed") and not bag.grant("Glassreed"))
+	assert(a.lay("dazed") and not bag.drink("tea",p,0))
+	assert(a.lay("poisoned") and bag.drink("tea",p,0))
+	assert(p.dazed(0) and not a.active.has("poisoned") and a.advance(3.)==0)
+	assert(bag.grant("Sunlace") and bag.grant("Starbells"))
+	a.clear()
+	for key: String in ["poisoned","hobbled","dazed"]: assert(a.lay(key))
+	p.strike(12)
+	assert(bag.drink("tea",p,0) and p.health[0]==p.maximum[0] and p.pace()==1.)
+	assert(not p.afflicted() and not a.lay("dazed"))
+	assert(not bag.drink("tea",p,0) and bag.counts.tea==1)
+	p.health[0]=0
+	assert(not bag.drink("tea",p,0) and bag.counts.tea==1)
+	print("PASS tea cures learned ailments, protects against daze and skips wasted doses")

@@ -88,6 +88,7 @@ func _ready() -> void:
 		r.visited_lift = true
 		r.company.bag.grant("pit")
 		r.company.bag.grant("stoneleaf")
+		r.company.bag.grant("Glassreed")
 		r.company.bag.grant("ford")
 		r.company.bag.grant("shell")
 		r.company.strike(9,"poisoned")
@@ -108,7 +109,7 @@ func _ready() -> void:
 	elif r.unsealed:
 		print("crossing ",r.underground and not r.completed)
 		print("ford ","ford" in r.company.bag.claimed and r.company.strength(3)==3)
-		print("quarry ",not r.company.afflicted() and "pit" in r.company.bag.claimed and "stoneleaf" in r.company.bag.claimed)
+		print("quarry ",r.company.bag.remedies()==PackedStringArray(["poison"]) and not r.company.afflicted() and "pit" in r.company.bag.claimed and "stoneleaf" in r.company.bag.claimed)
 		r.underground = false
 		r.completed = true
 		r.welcomed = true
@@ -146,7 +147,7 @@ def exercise(url: str):
     print("PASS Chromium retained input, sound and exploration preferences independently of the watch")
     print("PASS Chromium restored the previous watch after a damaged save")
     print("PASS Chromium retained the open ford and river shell bonus")
-    print("PASS Chromium kept quarry rewards and cleared temporary poison")
+    print("PASS Chromium kept the Glassreed cure and quarry rewards and cleared temporary poison")
     print("PASS Chromium kept the freed young, Silkward, open Heart and homecoming across reloads")
 
 

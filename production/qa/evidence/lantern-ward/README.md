@@ -292,3 +292,14 @@ Inspect the same hero before and after equipping an accessory, learning a style 
 1. Walk east from Sable’s stall and talk to Tarn. An undiscovered pattern should give directions and leave the purse alone.
 2. Collect the Stoneleaf and equip a mantle. Offer coins and cancel. Offer amber and confirm. Check the satchel, journal and Company screen, then reload. The mantle and Stoneleaf together grant eleven armor before training.
 3. Sell the last bracer after working Mill chain and buy it back. Check its damage bonus is still nine. Check that the sapphire pin discount with Choir wire never lowers the mana cost below zero.
+
+## Remedies in Amber Glen
+
+![Glassreed by the bridge path](glassreed.jpg)
+![Sunlace toward the Drowned Choir](sunlace.jpg)
+![Starbells on the path to the lift](starbells.jpg)
+![The journal after all three harvests](remedies.jpg)
+
+1. With only Glassreed, treat a poisoned and hobbled hero. Expect poison to end and movement to remain slow.
+2. Harvest the other flowers. Check one cup per harvest, bare stems after reloading and three entries on the herb page. A new watch restores all the plants.
+3. In the quarry, use one cup to treat two conditions. Check the right hero, then try another dose at full health. The second cup should remain in the bag.

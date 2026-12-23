@@ -151,6 +151,18 @@ From the foot of the timber walk, head downhill between the trees. Cross the rav
 
 Use the spring to restore the party and save there. The first rest grants eight extra maximum mana to each hero, including heroes you choose later. A surface defeat returns you to the spring. Going back to market and saving moves your next load back to town. The Cistern keeps its own lift checkpoint.
 
+### The herb walk
+
+Three plants in Amber Glen add permanent remedies to thorn tea. Each harvest also gives the party a cup. You can learn them in any order, even before forming a party.
+
+| Plant | Where it grows | What tea cures |
+|---|---|---|
+| Glassreed | Turquoise spikes on the right as you walk from the bridge to the spring | Poison |
+| Sunlace | Pink flowers beside the east path to the Drowned Choir | Hobble |
+| Starbells | Violet bells along the west path to the Bower Lift | Daze |
+
+Open the journal to see what you’ve learned. In a combat area, open the satchel and select thorn tea, then a living hero. The satchel lists the conditions that cup can clear. One cup restores up to 40 health and treats every matching condition together. A healthy hero at full health keeps the cup. Curing a daze gives the hero the normal period of immunity.
+
 ## Silk Weir
 
 Turn west at the middle of the bridge and take the rope walk through the waterfall. The Veilwing spreads three scales in a line. Each red circle marks a landing point. Move across the line before the rings close, or use Guard. The direction changes after every volley. Retreat east through the falls to leave the fight.

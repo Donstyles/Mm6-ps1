@@ -79,8 +79,11 @@ func _choose(game: Node, action: int) -> void:
 			elif not game.fighting():
 				note = "Use supplies in combat areas."
 			else:
+				var treated: PackedStringArray = bag.remedies(party.ailments[hero]) if id=="tea" else PackedStringArray()
 				success = bag.drink(id,party,hero)
 				note = "Used "+item.title if success else "No effect. Kept in satchel."
+				if success and not treated.is_empty():
+					note = "Cleared "+", ".join(treated)+"."
 				if success:
 					game.encounter().healing[hero] = .86
 	if success:
@@ -205,9 +208,17 @@ func draw(h: Control, game: Node) -> void:
 		desc = "Trade good"
 	elif not bag.gear(key):
 		desc = "Single use"
+		if key=="tea" and not bag.remedies().is_empty():
+			desc = "Cures "+", ".join(bag.remedies())
 	h._ink(c+Vector2(82,-106),desc,16,h.DIM,h.body,0.)
 	h._ink(c+Vector2(-20,-53),bag.hint(key),17,h.IVORY,h.body,0.)
-	h._ink(c+Vector2(-20,-11),"Party    ·    One accessory per hero",16,h.ICE,h.body,0.)
+	var detail := "Party    ·    One accessory per hero"
+	if key=="tea" and game.rite.formed:
+		var cures: PackedStringArray = bag.remedies(party.ailments[hero])
+		detail = "No treatable conditions" if cures.is_empty() else "Relieves "+", ".join(cures)
+		if party.health[hero]==0: detail = "Revive this hero first."
+	elif chosen.type=="mana": detail = "Party    ·    Mana"
+	h._ink(c+Vector2(-20,-11),detail,16,h.ICE,h.body,0.)
 	if game.rite.formed:
 		for i: int in 4:
 			var r: Rect2 = _member(c,i)

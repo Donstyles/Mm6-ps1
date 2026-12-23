@@ -20,6 +20,10 @@ From the middle of the high bridge, turn west and walk through the falls. At the
 
 ![The Veilwing guarding the silk fishers’ nets](production/qa/evidence/lantern-ward/veilwing.jpg)
 
+Learn the three remedies of Amber Glen before venturing into the quarry. Gather Glassreed, Sunlace and Starbells to give every cup of thorn tea new uses.
+
+![Gathering Sunlace on the path to the Drowned Choir](production/qa/evidence/lantern-ward/sunlace.jpg)
+
 South of the Cistern lift, the rails lead to Stoneleaf Quarry. Dodge Needlejaw’s bite, the Hedge-slinger’s stones and Mossback’s charge. Take the Stoneleaf from under the winding wheel to protect all four heroes.
 
 ![Stoneleaf Quarry beyond the lift](production/qa/evidence/lantern-ward/quarry.jpg)

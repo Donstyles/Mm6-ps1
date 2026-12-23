@@ -33,6 +33,11 @@ func collect(r: RefCounted) -> void:
 		add("Rillbank","wheel","From the top of the wall we sent a stream of water down the wooden channel." + (" The wheel took the strain of the winch and lifted the north gate." if r.mill==2 else " Below us the old wheel began to turn."),"North gate open" if r.mill==2 else "Sluice open")
 	if r.company.blessed:
 		add("The spring","tree","The bells on the bridge rang in the wind. We slept among the white trunks beyond the ravine and woke with the taste of spring water on our lips.","Each hero gains 8 maximum mana")
+	var herbs := PackedStringArray()
+	for herb: String in LanternGoods.HERBS:
+		if herb in r.company.bag.claimed: herbs.append(herb+" for "+r.company.bag.rewards[herb].label)
+	if not herbs.is_empty():
+		add("The herb walk","tree","Each cup of thorn tea carries the remedies we learned in Amber Glen.\n\n"+"\n".join(herbs),"Remedies   %d of 3" % herbs.size())
 	if r.song>=0:
 		var verse: String = "Three bells hang over the water east of the spring. There is a piece of green stone beside the entrance."
 		if r.heard: verse += "\n\nRain falls into River. Reed bends back to River."

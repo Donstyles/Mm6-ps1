@@ -12,7 +12,8 @@ const GATE: int = 11
 const ROWAN: int = 13
 const BOWER: int = 14
 const SMITH := 15
-const CHOIR: int = 16
+const HERB := 16
+const CHOIR := HERB+3
 var forge := LanternForge.new()
 var choir: LanternHymn
 var school: RefCounted = LanternSchool.new()
@@ -127,6 +128,7 @@ func _ready() -> void:
 	glen.flame.visible = rite.company.blessed
 	mill.apply(rite.mill,true)
 	ward.sync_chests(rite.company.bag.claimed,true)
+	glen.sync_flowers(rite.company.bag)
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
 	day = 1. if rite.dawn else 0.
@@ -311,6 +313,7 @@ func _surface() -> void:
 
 func _save() -> bool:
 	ward.sync_chests(rite.company.bag.claimed)
+	glen.sync_flowers(rite.company.bag)
 	rite.underground = below()
 	rite.at_choir = choir.inside(self) and rite.song>=0
 	rite.at_weir = rite.formed and not below() and (weir.inside(self) or weir.on_walk(self))
@@ -777,6 +780,13 @@ func _use() -> void:
 	current = _target()
 	if current>=CHOIR:
 		choir.use(self,current-CHOIR)
+	elif current>=HERB:
+		var herb := LanternGoods.HERBS[current-HERB]
+		var bag := rite.company.bag
+		if bag.grant(herb):
+			_sound("chime",-12.).pitch_scale = 1.+.18*(current-HERB)
+			_tell(herb+"   ·   +1 tea   ·   Tea now cures "+bag.rewards[herb].label,4.)
+			_save()
 	elif current==SMITH:
 		forge.open(self)
 	elif current==BOWER:
@@ -860,12 +870,14 @@ func _target() -> int:
 	points.append(glen.teacher)
 	points.append(glen.bower.handle)
 	points.append(ward.smith.target)
+	for flower: Node3D in glen.flowers:
+		points.append(flower.global_position+Vector3.UP)
 	if glen.bower.nearby(self):
 		return BOWER
 	var best: float = .46
 	var result: int = TARGET_NONE
 	for i: int in points.size():
-		if i==BOWER: continue
+		if i==BOWER or (i>=HERB and not glen.flowers[i-HERB].visible): continue
 		if (i==WELL and not ward.jewel.visible) or (i>=CHEST and i<SLUICE and ward.chests[i-CHEST].opened) or (i==GATE and rite.mill==2):
 			continue
 		var ray: Vector3 = points[i]-eye.global_position

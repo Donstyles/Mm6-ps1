@@ -111,6 +111,7 @@ func _initialize() -> void:
 	game._reset_request()
 	_expect(game.rite.dawn,"restart asks first")
 	game._use()
+	for flower: Node3D in game.glen.flowers: _expect(flower.visible,"new watch restores flowers")
 	_expect(not game.glen.rowan.pavilion.visible and game.glen.rowan.body.collision_layer==0 and game.glen.teacher.z<0 and not game.rite.invited,"restart clears terrace and returns Rowan to the glen")
 	_expect(not game.rite.entrusted and game.rite.fires==0,"reset clears quest")
 	_expect(game.rite.company.bag.coins==0,"reset clears coins")
@@ -1052,6 +1053,7 @@ func _glen_route() -> void:
 	await _drop()
 	await _load()
 	_expect(game.player.position.distance_to(game.glen.focus)<3. and game.rite.company.max_mana[0]==base+8,"reload at spring with blessing")
+	await _herbs()
 	await _choir()
 	await _hunt(base)
 	await _lessons()
@@ -1071,6 +1073,20 @@ func _glen_route() -> void:
 	await _terrace()
 	game._descend()
 	_expect(game.below() and game.vault.company.chorus and game.vault.company.max_mana[0]==base+8,"Cistern party inherits blessing")
+	var p: LanternCompany = game.rite.company
+	var tea: int = p.bag.counts.tea
+	p.ailments[1].lay("poisoned")
+	p.ailments[1].lay("hobbled")
+	_trade_key(KEY_I)
+	for step: int in p.bag.order.size():
+		if p.bag.order[game.trade.row]=="tea": break
+		_trade_key(KEY_DOWN)
+	_trade_key(KEY_RIGHT)
+	_trade_key(KEY_ENTER)
+	_expect(game.trade.success and not p.afflicted() and p.bag.counts.tea==tea-1,"use a single tea on a full-health ally with two conditions")
+	_trade_key(KEY_ENTER)
+	_expect(not game.trade.success and p.bag.counts.tea==tea-1,"keep a second dose when no cure is needed")
+	_trade_key(KEY_ESCAPE)
 	game._surface()
 
 func _rescue() -> void:
@@ -1185,6 +1201,30 @@ func _bounty() -> void:
 	for z: int in [-17,-24,-31,-39]: await _walk(Vector2(93,z))
 	for p: Vector2 in [Vector2(95,-42),Vector2(95,-46),Vector2(93,-46),Vector2(93,-51)]:
 		await _walk(p)
+
+func _herbs() -> void:
+	var bag: LanternGoods = game.rite.company.bag
+	var initial: int = bag.counts.tea
+	var routes := [
+		[Vector2(93,-35),Vector2(94.12,-33)],
+		[Vector2(93,-35),Vector2(93,-42),Vector2(95,-42),Vector2(95,-44),Vector2(101,-44)],
+		[Vector2(95,-44),Vector2(95,-48),Vector2(93,-51),Vector2(91.9,-49.7)]
+	]
+	for i: int in routes.size():
+		for point: Vector2 in routes[i]: await _walk(point)
+		var bloom: Node3D = game.glen.flowers[i]
+		_face(bloom.global_position+Vector3.UP)
+		_expect(bloom.visible and game._target()==game.HERB+i,"approach "+LanternGoods.HERBS[i])
+		game._use()
+		_expect(not bloom.visible and game._target()!=game.HERB+i and bag.counts.tea==initial+i+1,"gather one dose and leave the roots")
+	await _drop()
+	await _load()
+	bag = game.rite.company.bag
+	_expect(bag.remedies().size()==3 and bag.counts.tea==initial+3,"all remedies survive a trip back to the spring")
+	for bloom: Node3D in game.glen.flowers: _expect(not bloom.visible,"no duplicate harvest after reload")
+	_trade_key(KEY_J)
+	_expect(_recorded("The herb walk"),"journal remembers the tea recipes")
+	_trade_key(KEY_ESCAPE)
 
 func _choir() -> void:
 	var hp: int = game.rite.company.maximum[0]

@@ -14,6 +14,7 @@ var rowan: LanternRowan
 var bower: LanternBower
 var teacher: Vector3:
 	get: return rowan.actor.position+Vector3.UP*1.52
+var flowers: Array[Node3D] = []
 var flame: Node3D
 var stream: ShaderMaterial = ShaderMaterial.new()
 
@@ -42,6 +43,7 @@ func _init(parent: Node3D, town: LanternWard) -> void:
 			turn(step+Vector3.BACK*.9,[0,.149,.27,.15,.41,.01],"emit",LanternBower.GLASS,6)
 	finish(plan,ward._material)
 	ward.finish(plan,ward._material)
+	_herbs()
 
 func _sheet(at: Vector3, size: Vector2, axis: Basis) -> void:
 	var mi: MeshInstance3D = MeshInstance3D.new()
@@ -332,3 +334,54 @@ func _teacher(at: Transform3D) -> void:
 		box(step,Vector3(1.1,.02,.56),"dressed",Color("b19c77"))
 		if i%2==0:
 			turn(step+Vector3.RIGHT*.8,[0,.15,.41,.098,.5,.01],"emit",EMBER,6)
+
+# Leave the basal rosette in place when the party harvests the flowers.
+func _herbs() -> void:
+	var dyes := [Color("59ffe1"),Color("ff8187"),Color("bf9aff")]
+	for i: int in LanternGoods.HERBS.size():
+		var at: Vector3 = plan.get_node(LanternGoods.HERBS[i]).position
+		var bud := Node3D.new()
+		plan.add_child(bud)
+		bud.position = at
+		flowers.append(bud)
+		place(at)
+		for j: int in 18:
+			var v := Vector3(sin(j*2.4),0,cos(j*2.4))
+			var tip := v*(.36+.19*sin(j*1.6))+Vector3.UP*(.33+.18*cos(j*1.3))
+			var edge := v.cross(Vector3.UP)*(.067 if i==0 else .109)
+			var mid := tip*.6+Vector3.UP*.13
+			quad(Vector3.ZERO,mid-edge,tip,mid+edge,"flat",Color("30835c") if j%2 else Color("75af60"))
+			beam(Vector3.ZERO,mid,.014,"flat",Color("c0da76"))
+		finish(plan,ward._material)
+		place(Vector3.ZERO)
+		var dye: Color = dyes[i]
+		for j: int in 7:
+			var v := Vector3(sin(j*2.4),0,cos(j*2.4))
+			var foot := v*(j*.041)
+			var top := foot*1.33+Vector3.UP*(1.23-.084*j+.09*sin(j*4.))
+			var knee := foot*.92+Vector3.UP*.55
+			beam(foot*.41,knee,.031,"flat",Color("488a50"))
+			beam(knee,top,.025,"flat",Color("96cc72"))
+			if i==0:
+				turn(top,[-.14,.015,-.07,.064,.11,.056,.21,.002],"emit",dye,6)
+				turn(top,[.014,.06,.044,.061],"emit",Color.WHITE,6)
+			elif i==1:
+				for k: int in 8:
+					var petal := Vector3(sin(k*PI/4.),0,cos(k*PI/4.))
+					var edge := petal.cross(Vector3.UP)*.055
+					var mid := top+petal*.11+Vector3.UP*.068
+					quad(top,mid-edge,top+petal*.181+Vector3.UP*.045,mid+edge,"emit",dye)
+				turn(top,[0,.06,.07,.047,.09,.005],"emit",GOLD,8)
+			else:
+				var end := top+v*.154
+				beam(top,end,.024,"flat",Color("96cc72"))
+				turn(end,[-.162,.124,-.089,.061,-.026,.061,0,.012],"emit",dye,8)
+				turn(end,[-.196,.01,-.166,.037,-.109,.012],"emit",Color.WHITE,6)
+		finish(bud,ward._material)
+		var halo := ward._effect(at+Vector3.UP,.97,false)
+		halo.reparent(bud)
+		halo.get_child(0).mesh.material.set_shader_parameter("hue",Vector3(dye.r,dye.g,dye.b))
+
+func sync_flowers(bag: LanternGoods) -> void:
+	for i: int in flowers.size():
+		flowers[i].visible = not LanternGoods.HERBS[i] in bag.claimed
