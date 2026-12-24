@@ -8,6 +8,21 @@ Add `--campaign` to test the project title. Check New game with an empty slot, L
 
 ![Formation before descent](form.jpg)
 
+## Parchment review
+
+Use the [second interface study](../../../../prototypes/interface-mockup/README.md) and [art bible](../../../../design/art/art-bible.md) alongside these in-engine captures. Earlier playtest images below document individual encounters and may show older interfaces.
+
+![Pause sheet at Market Cross](parchment-pause.jpg)
+![Sable’s counter](parchment-shop.jpg)
+![The journal opened to the first watch](parchment-journal.jpg)
+![Preferences on the General page](parchment-preferences.jpg)
+
+With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 14 screens at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink.
+
+Inspect the images for clipped names, notes crossing rules, key legends covering labels and pale text on vellum. Check that the pointer and underline follow focus with the keyboard and controller. Check oak edges and brass mounts against the camp study and health and mana against the plaque study. The color samples cannot check typography, positioning or focus behavior.
+
+The shared drawing helpers live in `src/market/display.gd`. Use the paper board for menus, slips for field notes and brass for physical keys. To regenerate the surfaces, run `godot --headless -s tools/market/stationery.gd` followed by `godot --headless --import`.
+
 ## Finding the watchfires
 
 ![The cold bowl at Market Cross](blue-moths.jpg)

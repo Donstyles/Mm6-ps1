@@ -128,9 +128,7 @@ func draw(h: Control, game: Node) -> void:
 	h._rule(c+Vector2(0,-216),391.)
 	for i: int in 4:
 		var r := _member(c,i)
-		var job: Dictionary = party.catalogue[party.callings[i]]
-		h.draw_rect(r,Color(job.color).darkened(.59) if slot==i else Color("1c1b22"))
-		h.draw_rect(r,h.GOLD if slot==i else h.EDGE,false,2. if slot==i else 1.)
+		h._stroke(r,i==slot)
 		h.faces.draw(h,party,i,Rect2(r.position+Vector2(7,6),Vector2(65,80)),not game.fighting())
 		var origin := r.position+Vector2(84,26)
 		var px := 19
@@ -143,9 +141,7 @@ func draw(h: Control, game: Node) -> void:
 			var value: int = party.health[i] if j==0 else party.mana[i]
 			var cap: int = party.maximum[i] if j==0 else party.max_mana[i]
 			if cap==0: continue
-			h.draw_rect(meter,Color("141118"))
-			meter.size.x *= float(value)/cap
-			h.draw_rect(meter,Color("db6847") if j==0 else Color("61b9de"))
+			h._vial(meter,float(value)/cap,j==1)
 	var role: Dictionary = party.catalogue[party.callings[slot]]
 	h._crest(c+Vector2(-73,-171),party.callings[slot],Color(role.color))
 	h._ink(c+Vector2(-35,-172),party.callings[slot].capitalize(),25,h.GOLD,h.FACE,0.)
@@ -171,7 +167,4 @@ func draw(h: Control, game: Node) -> void:
 		var rect := _button(c,i)
 		var enabled := i==2 or (can_move(game) and (slot>0 if i==0 else slot<3))
 		h._panel(rect)
-		if enabled and rect.has_point(h.local_point(h.get_local_mouse_position())) and not game.touch:
-			h.draw_rect(rect.grow(-6),Color("47321d"))
-		var text: String = actions[i]+("" if game.touch else "   ["+keys[i]+"]")
-		h._ink(rect.get_center()+Vector2(0,6),text,16,h.IVORY if enabled else Color("877567"),h.body)
+		h._action(rect,actions[i],keys[i],enabled)

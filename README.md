@@ -1,12 +1,12 @@
 # The Folded Kingdom • Lantern Ward
 
-![The lights of Lantern Ward](production/qa/evidence/lantern-ward/market-watch.jpg)
+![The lights of Lantern Ward](production/qa/evidence/lantern-ward/parchment-watch.jpg)
 
 Play a self-contained night watch in Hill Town. Meet Sable, follow the blue moths to the cold watchfires, decide how to face her brother’s shade and ring the dawn bell. Name four heroes, pick their portraits, choose from six callings and descend into the Cistern to challenge two keepers and unseal the Heart. The project title now opens the ward with New game or resumes an existing watch with Load.
 
 Press **C** or open **Company** from the satchel to inspect each hero and change the marching order. The first living hero takes single blows.
 
-![Checking a Warden’s armor and attacks](production/qa/evidence/lantern-ward/company.jpg)
+![Checking a Warden’s armor and attacks](production/qa/evidence/lantern-ward/parchment-company.jpg)
 
 Look for the sparks at the stall opposite Sable. Tarn can work three patterns into your gear. Bring back what you learned in the quarry, at the mill and in the Drowned Choir.
 

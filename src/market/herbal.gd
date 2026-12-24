@@ -58,10 +58,8 @@ func handle(game: Node, e: InputEvent, counter: bool) -> bool:
 
 func draw_tab(h: Control, game: Node) -> void:
 	var r := tab(h.centre)
-	h.draw_rect(r,Color("422e22"))
-	h.draw_rect(r,h.GOLD,false,1.)
-	var key := "" if game.touch else "   [RB]" if game.pad else "   [R]"
-	h._ink(r.get_center()+Vector2(0,6),"Herb book"+key,17,h.GOLD,h.body)
+	h._stroke(r,false)
+	h._action(r,"Herb book","RB" if game.pad else "R")
 
 func draw(h: Control, game: Node, counter: bool) -> void:
 	var bag: LanternGoods = game.rite.company.bag
@@ -76,7 +74,7 @@ func draw(h: Control, game: Node, counter: bool) -> void:
 		caption = "Iven’s brew   ·   Each cup of thorn tea now restores up to %d health." % bag.power("tea")
 	elif ready:
 		caption = "“That’s his hand in the margins. Here, I’ll show you how he brewed it.”" if counter else "Return to Sable at the red awning to learn Iven’s brew."
-	h.draw_rect(Rect2(c-Vector2(402,268),Vector2(804,536)),PAPER)
+	h._piece(h.PAPER,Rect2(c-Vector2(404,270),Vector2(808,540)))
 	h.draw_rect(Rect2(c-Vector2(394,260),Vector2(788,520)),SEAL,false,1.)
 	h.draw_string(h.FACE,c+Vector2(-380,-207),"Flowers of Amber Glen",HORIZONTAL_ALIGNMENT_CENTER,760,31,SEAL)
 	h.draw_string(h.body,c+Vector2(-380,-170),caption,HORIZONTAL_ALIGNMENT_CENTER,760,17,INK)
@@ -97,10 +95,10 @@ func draw(h: Control, game: Node, counter: bool) -> void:
 	for ok: bool in [true,false]:
 		if ok and offer=="": continue
 		var r := button(c,ok)
-		h.draw_rect(r,SEAL if ok else INK)
+		h._stroke(r,ok)
 		var label := ("Take the book" if offer=="fieldbook" else "Learn the brew") if ok else ("Counter" if counter else "Satchel")
 		if not game.touch: label += ("   [A]" if ok else "   [B]") if game.pad else ("   [E]" if ok else "   [Esc]")
-		h.draw_string(h.body,r.position+Vector2(0,31),label,HORIZONTAL_ALIGNMENT_CENTER,r.size.x,17,PAPER)
+		h.draw_string(h.body,r.position+Vector2(0,31),label,HORIZONTAL_ALIGNMENT_CENTER,r.size.x,18,SEAL if ok else INK)
 
 func _specimen(h: Control, p: Vector2, kind: int) -> void:
 	var base := p+Vector2(0,11)

@@ -4,6 +4,8 @@ It is the last watch before daybreak. Seek out Sable beneath the red awning, tak
 
 ## Play
 
+![Pausing in the market](../../production/qa/evidence/lantern-ward/parchment-pause.jpg)
+
 Extract the archive. Open LanternWard.exe on Windows or LanternWard.x86_64 on Linux. For the web version, serve the extracted directory over HTTP (for example, run `python3 -m http.server 7777` inside it) and visit http://localhost:7777. Click or press Enter to begin. Touch works best in landscape.
 
 | Action | Keyboard / mouse | Controller | Touch |
@@ -28,11 +30,11 @@ Watchfires heal you. Repel the shade when it comes close and light the burial fi
 
 ## Checking a controller
 
-Pause, choose **Preferences**, switch to **Gamepad** and press **Y** or **T**. The test shows the active device, both sticks, triggers and all 13 buttons used by the game. A tapped button stays blue. A held button lights gold. Hold **B** for three quarters of a second, press **Esc** or tap **Back** to return.
+Pause, choose **Preferences**, switch to **Gamepad** and press **Y** or **T**. The test shows the active device, both sticks, triggers and all 13 buttons used by the game. A tapped button gains a red diamond. A held button lights gold. Hold **B** for three quarters of a second, press **Esc** or tap **Back** to return.
 
 Release both sticks. **Move** and **Look** should read zero even if the raw readings move a little. If either stays above zero, go back and raise its dead zone. Pull each trigger past the gold marks and release it. In play, unplugging the active controller pauses the game. Connect another and press **Start** to resume.
 
-![Controller test with simulated stick and trigger input](../../production/qa/evidence/lantern-ward/controller.jpg)
+![Controller test awaiting a device](../../production/qa/evidence/lantern-ward/parchment-controller.jpg)
 
 ## Preferences
 
@@ -165,7 +167,7 @@ Use the spring to restore the party and save there. The first rest grants eight 
 
 After taking the coal, speak to Sable again. Select **Herb book** with **R**, **RB** or a tap. Choose **Take the book** with **E**, **A** or a tap. Open it again from your satchel to check Iven’s drawings and directions.
 
-![Iven’s drawings at Sable’s counter](../../production/qa/evidence/lantern-ward/herbal.jpg)
+![Iven’s drawings at Sable’s counter](../../production/qa/evidence/lantern-ward/parchment-herbal.jpg)
 
 Three plants in Amber Glen add permanent remedies to thorn tea. Each harvest also gives the party a cup. You can learn them in any order, even before forming a party.
 

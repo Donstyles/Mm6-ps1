@@ -151,8 +151,8 @@ def publish(fresh, destination, key):
     if key == "web":
         style_loader(fresh / PLATFORMS[key][1])
     chapter = ROOT / "src/market"
-    for doc in ["CREDITS.md", "art/OFL.txt"]:
-        shutil.copy2(chapter / doc, fresh / Path(doc).name)
+    for doc in [chapter / "CREDITS.md", *sorted((chapter / "art").glob("*OFL.txt"))]:
+        shutil.copy2(doc, fresh / doc.name)
 
     # Keep the illustrated guide usable offline after the ZIP is extracted.
     guide = (chapter / "README.md").read_text(encoding="utf-8")

@@ -108,8 +108,7 @@ func draw(h: Control, game: Node) -> void:
 		var key := patterns[i]
 		var item: Dictionary = bag.items[key]
 		var r := option(c,i)
-		h.draw_rect(r,Color("422e22") if i==row else Color("1f1b23"))
-		h.draw_rect(r,h.GOLD if i==row else h.EDGE,false,1.)
+		h._stroke(r,i==row)
 		game.trade._icon(h,r.position+Vector2(38,42),key,Color(item.color),1.46)
 		h._ink(r.position+Vector2(84,34),bag.patterns[key].name,21,h.IVORY,h.FACE,0.)
 		var line: String = "Worked" if key in bag.forged else "Known" if bag.discovered(key,p.chorus) else "Undiscovered"
@@ -125,7 +124,7 @@ func draw(h: Control, game: Node) -> void:
 	h._ink(c+Vector2(-28,-86),"Before    "+base.hint,16,h.DIM,h.body,0.)
 	h._ink(c+Vector2(-28,-50),"Forged    "+design.effect,17,h.ICE,h.body,0.)
 	h._rule(c+Vector2(180,-26),196.)
-	h.draw_multiline_string(h.body,c+Vector2(-28,11),text,HORIZONTAL_ALIGNMENT_LEFT,397,18,-1,h.IVORY)
+	h.draw_multiline_string(h.body,c+Vector2(-28,11),text,HORIZONTAL_ALIGNMENT_LEFT,397,18,-1,h.BLACK)
 	h._ink(c+Vector2(-28,107),"%d owned     ·     %d equipped" % [bag.counts[id],bag.worn.count(id)],16,h.DIM,h.body,0.)
 	h._ink(c+Vector2(0,162),note if note!="" else "Bring one accessory and pay with amber or coins.",17,h.GOLD if note!="" else h.DIM,h.body)
 	var labels := ["Use 1 amber","Pay %d coins" % bag.items.amber.sell,"Cancel" if pending>=0 else "Leave"]
@@ -134,10 +133,9 @@ func draw(h: Control, game: Node) -> void:
 		if i!=2 and (made or (pending>=0 and pending!=i)): continue
 		var r := button(c,i)
 		h._panel(r)
-		if pending==i: h.draw_rect(r.grow(-6),Color("5a3720"))
+		if pending==i: h._stroke(r,true)
 		var action: String = labels[i]
 		if pending==i:
 			action = "Confirm"
 			keys[i] = "A" if game.pad else "E"
-		if not game.touch: action += "   ["+keys[i]+"]"
-		h._ink(r.get_center()+Vector2(0,6),action,17,h.GOLD if i==pending else h.IVORY,h.body)
+		h._action(r,action,keys[i])

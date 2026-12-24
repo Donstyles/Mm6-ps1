@@ -3,6 +3,7 @@
 Built with [Godot Engine](https://godotengine.org/license/). Copyright © Godot Engine contributors, MIT license. The engine's [third-party notices](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt) cover its bundled libraries.
 
 Cinzel by Natanael Gama and the Cinzel Project Authors, distributed under the SIL Open Font License in OFL.txt.
+The chapter also uses Eagle Lake and Quintessential by Brian J. Bonislawsky and IM Fell English and IM Fell English SC by Igino Marini. Their SIL Open Font Licenses are included in the corresponding *-OFL.txt files.
 
 The four party portraits and their painted expressions come from the project’s own art reference sheet in `design/art/reference/generated/sheets/portraits-plate-size-1080p.png`.
 

@@ -204,8 +204,7 @@ func draw(h: Control, game: Node) -> void:
 	h._ink(c+Vector2(374,-238),controls,16,h.DIM,h.body,1.)
 	for i: int in schema.tabs.size():
 		var rect := _tab(c,i)
-		h.draw_rect(rect,Color("48301e") if i==tab else Color("1b202e"))
-		h.draw_rect(rect,h.GOLD if i==tab else h.EDGE,false,1.)
+		h._stroke(rect,tab==i)
 		h._ink(rect.get_center()+Vector2(0,6),schema.tabs[i].title,17,h.GOLD if i==tab else h.IVORY,h.body)
 	for i: int in keys().size():
 		var key: String = keys()[i]
@@ -215,8 +214,8 @@ func draw(h: Control, game: Node) -> void:
 		var hue: Color = h.GOLD if focus else h.IVORY
 		var at := rect.position+Vector2(31,32)
 		if focus:
-			h.draw_rect(rect,Color("302832"))
-			h._diamond(at-Vector2(15,6),6.,h.GOLD)
+			h.draw_rect(rect,Color(.52,.28,.05,.1))
+			h._pointer(at-Vector2(16,6))
 		h._ink(at,spec[Field.LABEL],18,hue,h.body,0.)
 		var rail := _rail(c,i)
 		var y := rail.get_center().y
@@ -225,19 +224,18 @@ func draw(h: Control, game: Node) -> void:
 			for j: int in 2:
 				var active: bool = value[key]==j
 				var half := Rect2(rail.position+Vector2(j*114,5),Vector2(109,35))
-				h.draw_rect(half,Color("255054") if active else Color("191b24"))
-				h.draw_rect(half,h.ICE if active else h.EDGE,false,1.)
+				if active: h._stamp(half)
 				h._ink(half.get_center()+Vector2(0,6),"Off" if j==0 else "On",16,h.IVORY if active else h.DIM,h.body)
 		else:
 			var start := Vector2(rail.position.x,y)
 			var end := Vector2(rail.end.x,y)
 			var p := start.lerp(end,t)
-			h.draw_line(start,end,h.EDGE,4.)
-			h.draw_line(start,p,h.ICE,4.)
+			h._piece(h.WOOD,Rect2(start-Vector2(4,5),Vector2(232,10)))
+			h.draw_line(start,p,h.RED,4.)
 			for k: int in 11:
 				var pos := start.lerp(end,k*.1)
 				h.draw_line(pos-Vector2(0,5),pos+Vector2(0,5),h.EDGE,1.)
-			h._diamond(p,12.,h.ICE if not focus else h.GOLD)
+			h._stamp(Rect2(p-Vector2(10,12),Vector2(20,24)))
 			h._ink(start+Vector2(-32,7),"−",22,hue,h.body)
 			h._ink(end+Vector2(32,7),"+",22,hue,h.body)
 			h._ink(Vector2(rect.end.x-17,y+6),_label(key),18,hue,h.body,1.)
@@ -246,9 +244,7 @@ func draw(h: Control, game: Node) -> void:
 	h._ink(c+Vector2(0,181),note if note!="" else hint,16,h.ICE,h.body)
 	for back: bool in [true,false]:
 		var rect := _button(c,back)
-		h.draw_rect(rect,Color("493124") if rect.has_point(h.local_point(h.get_local_mouse_position())) else Color("251f29"))
-		h.draw_rect(rect,h.GOLD if back else h.EDGE,false,1.)
+		h._panel(rect)
 		var text := "Save & back" if back else "Reset page"
-		if not game.touch:
-			text += ("   [B]" if back else "   [X]") if game.pad else ("   [Esc]" if back else "   [R]")
-		h._ink(rect.get_center()+Vector2(0,6),text,17,h.GOLD if back else h.IVORY,h.body)
+		var key := ("B" if back else "X") if game.pad else ("Esc" if back else "R")
+		h._action(rect,text,key)

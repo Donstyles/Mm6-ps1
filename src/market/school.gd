@@ -133,8 +133,7 @@ func draw(h: Control, game: Node) -> void:
 	h._rule(c+Vector2(0,-181),365.)
 	if not game.rite.invited or trial_label(game)=="":
 		var invite: Rect2 = rect(c,8)
-		h.draw_rect(invite,Color("3c2824"))
-		h.draw_rect(invite,h.EDGE,false,1.)
+		h._panel(invite)
 		var key: String = "" if game.touch else "Y   " if game.pad else "R   "
 		var action: String = "Three Cuts   ·   Master both styles" if game.rite.invited else "Invite Rowan to teach in Lantern Ward"
 		h._ink(invite.get_center()+Vector2(0,6),key+action,18,h.GOLD,h.body)
@@ -143,8 +142,7 @@ func draw(h: Control, game: Node) -> void:
 	for i: int in 8:
 		var r: Rect2 = rect(c,i)
 		var selected: bool = i==hero or i==style+3
-		h.draw_rect(r,Color("224047") if selected else Color("1d1b25"))
-		h.draw_rect(r,h.ICE if selected else h.EDGE,false,1.)
+		h._stroke(r,selected)
 		if i<4:
 			h._crest(r.position+Vector2(28,27),party.callings[i],Color(party.catalogue[party.callings[i]].color))
 			h._ink(r.position+Vector2(57,23),party.names[i],17,h.IVORY,h.body,0.)

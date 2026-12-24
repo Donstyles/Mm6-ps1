@@ -22,15 +22,19 @@ var edit: LineEdit = LineEdit.new()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body = ThemeDB.fallback_font
+	var font := FontVariation.new()
+	font.base_font = READING
+	font.fallbacks = [ThemeDB.fallback_font]
+	body = font
+	edit.add_theme_font_override("font",body)
 	edit.hide()
 	edit.max_length = LanternCompany.MAX_NAME
 	edit.select_all_on_focus = true
 	edit.add_theme_font_size_override("font_size",19)
-	edit.add_theme_color_override("font_color",IVORY)
-	edit.add_theme_color_override("caret_color",GOLD)
+	edit.add_theme_color_override("font_color",BLACK)
+	edit.add_theme_color_override("caret_color",RED)
 	var field: StyleBoxFlat = StyleBoxFlat.new()
-	field.bg_color = Color("222330")
+	field.bg_color = Color("cbb48e")
 	field.border_width_bottom = 1
 	field.border_color = GOLD
 	field.content_margin_left = 10
@@ -50,15 +54,17 @@ func _purse() -> void:
 	game.atlas.mini(self,game)
 	var coins: int = game.rite.company.bag.coins
 	if game.touch:
-		draw_circle(book_at(),30.,INK)
-		draw_arc(book_at(),30.,0,TAU,48,GOLD,1.5,true)
-		_ink(book_at()+Vector2(0,6),"Log",15,GOLD)
-		draw_circle(bag_at(),30.,INK)
-		draw_arc(bag_at(),30.,0,TAU,48,GOLD,1.5,true)
-		_ink(bag_at()+Vector2(0,6),"Bag",15,GOLD)
+		for at: Vector2 in [book_at(),bag_at(),menu_at()]:
+			_stamp(Rect2(at-Vector2(29,24),Vector2(58,48)))
+			_letter(at+Vector2(0,6),"Log" if at==book_at() else "Bag" if at==bag_at() else "II",19,BLACK,CAPS)
 	else:
-		var label: String = "Log Up    Bag Y" if game.pad else "Log J    Bag I"
-		_ink(Vector2(game.atlas.corner(self).position.x-19.,68),"%d coins     ·     %s" % [coins,label],15,GOLD,body,1.)
+		var words := "%d coins    ·    " % coins+("Log Up    Bag Y" if game.pad else "Log J    Bag I")
+		var keys := "Map Down    Menu Start" if game.pad else "Map G    Menu Esc"
+		var span := maxf(CAPS.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x,CAPS.get_string_size(keys,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x)
+		var at := Vector2(game.atlas.corner(self).position.x-33.-span*.5,39)
+		_slip(Rect2(at-Vector2(span*.5+24,28),Vector2(span+48,63)))
+		_letter(at,keys,17,BLACK,CAPS)
+		_letter(at+Vector2(0,22),words,17,BROWN,CAPS)
 
 func menu_at() -> Vector2:
 	return Vector2(game.atlas.corner(self).position.x-46.,46)
@@ -84,7 +90,93 @@ func choice(i: int) -> Rect2:
 		return Rect2(centre.x-164,height-65+i*48,328,42)
 	return Rect2(_menu_centre()+Vector2(-164,-12+i*48),Vector2(328,42))
 
+const TITLE_FACE = preload("res://src/market/art/EagleLake.ttf")
+const HAND = preload("res://src/market/art/Quintessential.ttf")
+const READING = preload("res://src/market/art/Fell-rm.ttf")
+const NOTE = preload("res://src/market/art/Fell-it.ttf")
+const CAPS = preload("res://src/market/art/Fell-sc.ttf")
+const PAPER = preload("res://src/market/art/vellum.png")
+const WOOD = preload("res://src/market/art/oak.png")
+const METAL = preload("res://src/market/art/brass.png")
+const SLIP = preload("res://src/market/art/slip.png")
+const CORNER = preload("res://src/market/art/mount.png")
+const BLACK := Color("2b1d13")
+const BROWN := Color("503925")
+const RED := Color("882019")
+const RULE := Color("907047")
+var writing := false
+var pieces := {}
+
+func _piece(tex: Texture2D, r: Rect2) -> void:
+	if not pieces.has(tex):
+		var style := StyleBoxTexture.new()
+		style.texture = tex
+		style.set_texture_margin_all(15 if tex==SLIP else 8)
+		pieces[tex] = style
+	draw_style_box(pieces[tex],r)
+
+func _board(r: Rect2) -> void:
+	for i: int in 6:
+		draw_rect(Rect2(r.position+Vector2(3,6),r.size).grow(i*1.6),Color(0,0,0,.15))
+	_piece(WOOD,r)
+	_piece(PAPER,r.grow(-14.))
+	for i: int in 4:
+		var x := r.position.x if i%2==0 else r.end.x
+		var y := r.position.y if i<2 else r.end.y
+		var flip := Vector2(1 if i%2==0 else -1,1 if i<2 else -1)
+		draw_set_transform(Vector2(x,y)*factor,0.,flip*factor)
+		draw_texture_rect(CORNER,Rect2(0,0,39,39),false)
+	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*factor)
+
+func _slip(r: Rect2) -> void:
+	draw_texture_rect(SLIP,Rect2(r.position+Vector2(2,4),r.size),false,Color(0,0,0,.56))
+	_piece(SLIP,r)
+
+func _stamp(r: Rect2) -> void:
+	draw_rect(Rect2(r.position+Vector2(1,2),r.size).grow(-2.),Color(.12,.06,.025,.5))
+	_piece(METAL,r)
+
+func _key(at: Vector2, text: String) -> void:
+	var w := maxf(27.,CAPS.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+15.)
+	_stamp(Rect2(at-Vector2(w*.5,14),Vector2(w,28)))
+	draw_string(CAPS,at+Vector2(-w*.5,5),text,HORIZONTAL_ALIGNMENT_CENTER,w,16,BLACK)
+
+func _pointer(p: Vector2) -> void:
+	var a := p+Vector2(-9,-7)
+	var b := p+Vector2(9,0)
+	var c := p+Vector2(-9,7)
+	draw_colored_polygon(PackedVector2Array([a,b,c]),Color("97501d"))
+	draw_colored_polygon(PackedVector2Array([a,b,p+Vector2(-6,0)]),Color("ffc960"))
+	draw_polyline(PackedVector2Array([a,b,c,a]),BLACK,1.,true)
+
+func _stroke(r: Rect2, focus: bool) -> void:
+	var y := r.end.y-2.
+	var x := r.position.x+6.
+	draw_line(Vector2(x,y),Vector2(r.end.x-6.,y-.6),RED if focus else Color(RULE,.5),1.,true)
+	if focus:
+		draw_rect(r.grow(-3.),Color(.61,.32,.11,.11))
+		_pointer(Vector2(r.position.x-6,r.get_center().y))
+
+func _letter(at: Vector2, text: String, px: int, dye: Color, font: Font, align: float = .5) -> void:
+	var start := at-Vector2(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*align,0)
+	if font==TITLE_FACE:
+		draw_string(font,start,text.left(1),HORIZONTAL_ALIGNMENT_LEFT,-1,px,RED)
+		start.x += font.get_string_size(text.left(1),HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+		text = text.substr(1)
+	draw_string(font,start,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,dye)
+
 func _ink(at: Vector2, text: String, px: int, color: Color, font: Font = FACE, align: float = .5) -> void:
+	if writing:
+		var dye := BLACK
+		if color==DIM or color==Color("877567"): dye = BROWN
+		if color==GOLD or color==ICE or color==Color("f39973"): dye = RED
+		if font==FACE and px>=24:
+			_letter(at,text,roundi(px*.86),BLACK,TITLE_FACE,align)
+		elif font==FACE:
+			_letter(at,text,px+2,dye,HAND,align)
+		else:
+			_letter(at,text,px+1,dye,NOTE if color==DIM else font,align)
+		return
 	var start: Vector2 = at - Vector2(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*align,0)
 	draw_string_outline(font,start,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,4,SHADOW)
 	draw_string(font,start,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
@@ -97,20 +189,36 @@ func _diamond(p: Vector2, r: float, color: Color, full: bool = true) -> void:
 		draw_polyline(pts,color,1.3,true)
 
 func _rule(at: Vector2, half: float) -> void:
+	if writing:
+		draw_line(at-Vector2(half,0),at+Vector2(half,0),RULE,1.,true)
+		_diamond(at,4.,BROWN)
+		return
 	for s: float in [-1.,1.]:
 		draw_line(at+Vector2(7*s,0),at+Vector2(half*s,0),EDGE,1.)
 		_diamond(at+Vector2(half*s,0),3.,GOLD)
 	_diamond(at,5.,GOLD)
 
 func _panel(r: Rect2) -> void:
-	draw_rect(r.grow(5.),SHADOW)
-	draw_rect(r,INK)
-	draw_rect(r,GOLD,false,1.)
-	draw_rect(r.grow(-5.),EDGE,false,1.)
-	for corner: Vector2 in [r.position,r.end,Vector2(r.end.x,r.position.y),Vector2(r.position.x,r.end.y)]:
-		_diamond(corner,6.,GOLD)
+	if r.size.y>160.:
+		writing = true
+		_board(r)
+		return
+	_stroke(r,r.has_point(local_point(get_local_mouse_position())) and not game.touch)
+
+func _action(r: Rect2, label: String, key: String, enabled: bool = true) -> void:
+	var focus: bool = enabled and not game.touch and r.has_point(local_point(get_local_mouse_position()))
+	var cap := 0. if game.touch else maxf(27.,CAPS.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+15.)+10.
+	var px := 19
+	while px>13 and HAND.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+cap>r.size.x-16: px -= 1
+	var span := HAND.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	var at := r.get_center()
+	if not game.touch: _key(at-Vector2(span*.5+5,0),key)
+	_letter(at+Vector2(cap*.5,6),label,px,RED if focus else BLACK if enabled else BROWN,HAND)
+	if not enabled:
+		draw_line(at+Vector2((cap-span)*.5,-1),at+Vector2((cap+span)*.5,-2),BROWN,1.)
 
 func _draw() -> void:
+	writing = false
 	if not game.active:
 		return
 	factor = minf(size.y/648.,size.x/920.)
@@ -193,8 +301,12 @@ func _draw() -> void:
 	elif game.on_mill_road():
 		district = "Rillbank"
 		goal = ["Cross the wall and open the sluice","Turn the winch beside the mill","North gate open"][game.rite.mill]
-	_ink(Vector2(33,38),district,21,GOLD,FACE,0.)
-	if game.options.value.directions: _ink(Vector2(34,63),goal,16,IVORY,body,0.)
+	var directions: bool = game.options.value.directions
+	var span := TITLE_FACE.get_string_size(district,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	if directions: span = maxf(span,NOTE.get_string_size(goal,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x)
+	_slip(Rect2(10,11,span+52.,63. if directions else 39.))
+	_letter(Vector2(35,38),district,18,BLACK,TITLE_FACE,0.)
+	if directions: _letter(Vector2(35,61),goal,17,BROWN,NOTE,0.)
 	if game.choir.inside(game):
 		# The engraved diamonds mirror the melody during playback, then show
 		# the player's correct prefix. Names carry the same cue with sound off.
@@ -213,8 +325,6 @@ func _draw() -> void:
 			_diamond(p,6.,GOLD if game.rite.lit(i) else INK)
 	if game.options.value.guide and game.player.position.z>=9.:
 		_compass(target)
-	if not game.touch:
-		_ink(Vector2(game.atlas.corner(self).position.x-19.,39),"Map Down    Menu Start" if game.pad else "Map G    Menu Esc",15,DIM,body,1.)
 	_purse()
 	_aim()
 	if game.touch:
@@ -230,7 +340,7 @@ func _draw() -> void:
 	if game.shade.winding>0.:
 		_ink(centre+Vector2(0,-69),"Shade striking",19,Color("ffc1a8"))
 	if game.notice_left>0.:
-		_ink(Vector2(centre.x,118),game.notice,18,IVORY,body)
+		_ribbon(Vector2(centre.x,113),game.notice,19)
 	elif game.shade.awake and not game.rite.lit(2):
 		_ink(Vector2(centre.x,112),"Repel the shade before it strikes" if game.rite.entrusted else "Danger   ·   Return to Sable",16,ICE,body)
 
@@ -296,13 +406,37 @@ func _aim() -> void:
 	_diamond(centre,5.,SHADOW)
 	_diamond(centre,3.,IVORY if target<0 else GOLD)
 	if action!="":
-		var key: String = "Tap Use" if game.touch else ("A" if game.pad else "E")
+		var key: String = "Use" if game.touch else ("A" if game.pad else "E")
 		var pos: Vector2 = Vector2(centre.x,height-116)
-		_panel(Rect2(pos-Vector2(129,24),Vector2(258,48)))
-		_ink(pos+Vector2(0,6),key+"   ·   "+action,16,IVORY)
+		var extent := HAND.get_string_size(action,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x*.5+58.
+		_slip(Rect2(pos-Vector2(extent,24),Vector2(extent*2,48)))
+		_key(pos+Vector2(38-extent,0),key)
+		_letter(pos+Vector2(22,7),action,20,BLACK,HAND)
 	elif game.time<10. and not game.rite.entrusted and not game.touch:
 		var tip: String = "Left stick   Move       Right stick   Look       A   Use" if game.pad else "W A S D   Move      ·      Mouse   Look      ·      E   Use"
-		_ink(Vector2(centre.x,height-42),tip,15,DIM,body)
+		_ribbon(Vector2(centre.x,height-46),tip,17)
+
+func _vial(r: Rect2, fraction: float, mana: bool) -> void:
+	draw_rect(r.grow(1.),BLACK)
+	draw_rect(r,Color("534238"))
+	var level := Rect2(r.position,Vector2(r.size.x*clampf(fraction,0.,1.),r.size.y))
+	draw_rect(level,Color("28518e") if mana else Color("a32921"))
+	draw_rect(Rect2(level.position,Vector2(level.size.x,level.size.y*.48)),Color("548dd6") if mana else Color("e45b42"))
+	draw_line(r.position,r.position+Vector2(r.size.x,0),Color(1.,.92,.76,.53),1.)
+	for end: Vector2 in [r.position+Vector2(0,r.size.y*.5),r.end-Vector2(0,r.size.y*.5)]:
+		if mana:
+			_diamond(end,7.,BLACK)
+			_diamond(end,6.,GOLD)
+		else:
+			draw_circle(end,5.5,BLACK)
+			draw_circle(end,4.7,Color("ba762d"))
+		draw_circle(end-Vector2(1,1),2.,Color("ffdb88"))
+
+func _ribbon(at: Vector2, text: String, px: int = 18) -> void:
+	if text.is_empty(): return
+	var span := NOTE.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+58.
+	_slip(Rect2(at-Vector2(span*.5,19),Vector2(span,38)))
+	_letter(at+Vector2(0,6),text,px,BLACK,NOTE)
 
 func _status(at: Vector2) -> void:
 	for i: int in 3:
@@ -313,32 +447,33 @@ func _status(at: Vector2) -> void:
 	if game.rite.entrusted and not game.rite.dawn and not game.touch:
 		var key: String = "X" if game.pad else "Space"
 		var text: String = key+"   Repel" if game.cooldown<=0. else "Repel   %.1f" % game.cooldown
-		_ink(at+Vector2(76,6),text,16,ICE,body,0.)
+		_ribbon(at+Vector2(138,0),text,17)
 
 func _touch_controls() -> void:
 	if not game.fighting():
 		_status(Vector2(44,125))
-	for at: Vector2 in [menu_at(),stick_at(),action_at(),pulse_at()]:
-		var radius: float = 53. if at==stick_at() else (29. if at==menu_at() else 42.)
+	for at: Vector2 in [stick_at(),action_at(),pulse_at()]:
+		var radius: float = 53. if at==stick_at() else 42.
 		draw_circle(at,radius,Color(.04,.04,.06,.55))
 		draw_arc(at,radius,0,TAU,48,GOLD,1.5,true)
 	draw_circle(stick_at()+game.joystick*39.,19.,Color(.94,.81,.56,.52))
-	_ink(menu_at()+Vector2(0,6),"II",20,GOLD)
-	_ink(action_at()+Vector2(0,5),"Use",18,IVORY)
-	_ink(pulse_at()+Vector2(0,5),("Act" if game.fighting() else "Ward") if game.cooldown<=0. else "%.1f" % game.cooldown,15,ICE)
+	for at: Vector2 in [action_at(),pulse_at()]:
+		var label := "Use"
+		if at==pulse_at():
+			label = ("Act" if game.fighting() else "Ward") if game.cooldown<=0. else "%.1f" % game.cooldown
+		_stamp(Rect2(at-Vector2(33,16),Vector2(66,32)))
+		_letter(at+Vector2(0,6),label,19,BLACK,HAND)
 
 func _title() -> void:
 	var anchor: Vector2 = Vector2(centre.x,height*.74)
 	for i: int in 48:
 		var y: float = height*(.45+i*.01)
 		draw_rect(Rect2(0,y,width,height-y),Color(.014,.019,.044,.058))
-	for i: int in [-1,1]:
-		var x: float = centre.x+i*221.
-		draw_line(Vector2(x,anchor.y-63),Vector2(x-i*74,anchor.y-63),EDGE,1.)
-		_diamond(Vector2(x,anchor.y-63),4.,GOLD)
-	_ink(anchor-Vector2(0,57),"The Folded Kingdom",20,GOLD)
-	_ink(anchor+Vector2(0,11),"Lantern Ward",64,IVORY)
-	_rule(anchor+Vector2(0,36),217.)
+	_board(Rect2(anchor-Vector2(260,104),Vector2(520,235)))
+	_letter(anchor-Vector2(0,54),"The Folded Kingdom",20,RED,CAPS)
+	_letter(anchor+Vector2(0,7),"Lantern Ward",46,BLACK,TITLE_FACE)
+	writing = true
+	_rule(anchor+Vector2(0,30),196.)
 	var verb: String = "Continue watch" if game.rite.entrusted else "Begin watch"
 	if game.rite.at_shrine:
 		verb = "Wake at the spring"
@@ -348,13 +483,12 @@ func _title() -> void:
 	if game.rite.at_bower: verb = "At the Bower Lift"
 	if game.rite.recovered: verb = "Recover watch"
 	if game.rite.unreadable: verb = "Review save"
-	var button: Rect2 = Rect2(anchor+Vector2(-144,64),Vector2(288,55))
-	_panel(button)
-	if button.has_point(local_point(get_local_mouse_position())):
-		draw_rect(button.grow(-6.),Color(.67,.4,.18,.27))
-	_ink(button.get_center()+Vector2(0,7),verb,21,GOLD)
+	_letter(anchor+Vector2(0,66),verb,26,RED,HAND)
+	var span := HAND.get_string_size(verb,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x*.5
+	_pointer(anchor+Vector2(-span-21,57))
+	draw_line(anchor+Vector2(-span,73),anchor+Vector2(span,72),RED,1.,true)
 	var hint: String = "Tap to enter" if game.touch else ("Press A" if game.pad else "Click or press Enter")
-	_ink(anchor+Vector2(0,148),hint,14,DIM,body)
+	_letter(anchor+Vector2(0,99),hint,17,BROWN,NOTE)
 
 func _finale() -> void:
 	var t: float = game.vault.hall.end_time
@@ -457,12 +591,14 @@ func _modal() -> void:
 	_ink(origin+Vector2(0,-155),title,30,GOLD)
 	_rule(origin-Vector2(0,134),180.)
 	for i: int in lines.size():
-		_ink(origin+Vector2(0,-102+27*i),lines[i],17,IVORY,body)
+		_letter(origin+Vector2(0,-102+27*i),lines[i],19,BROWN,NOTE)
 	for i: int in choices.size():
 		var rect: Rect2 = choice(i)
 		var focus: bool = rect.has_point(local_point(get_local_mouse_position()))
-		draw_rect(rect,Color("453120") if focus else Color("1c1c24"))
-		draw_rect(rect,GOLD if focus else EDGE,false,1.)
+		focus = focus or (not game.touch and i==0 and not Rect2(choice(0).position,Vector2(328,48*choices.size())).has_point(local_point(get_local_mouse_position())))
+		if focus:
+			_pointer(rect.position+Vector2(0,21))
+			draw_line(rect.position+Vector2(15,38),rect.end-Vector2(63,5),RED,1.,true)
 		var key: String = ""
 		if not game.touch:
 			key = (["A","Y","Back","X"] if game.pad else ["E","H","R","O"])[i]
@@ -470,7 +606,8 @@ func _modal() -> void:
 				key = (["A","Y","B"] if game.pad else ["E","F","Esc"])[i]
 			elif i==1 and game.panel!=game.Mode.PAUSED:
 				key = "B" if game.pad else "Esc"
-		_ink(rect.get_center()+Vector2(0,6),choices[i]+("    ["+key+"]" if key!="" else ""),16,GOLD if focus else IVORY)
+		_letter(rect.position+Vector2(18,28),choices[i],20,RED if focus else BLACK,HAND,0.)
+		if key!="": _key(rect.end-Vector2(25,21),key)
 
 func _card(slot: int) -> Rect2:
 	var span: float = minf(211.,(width-(450. if game.touch else 60.))/4.)
@@ -518,6 +655,8 @@ func _battle() -> void:
 	var vault: RefCounted = game.encounter()
 	var party: RefCounted = vault.company
 	_purse()
+	_slip(Rect2(6,10,251,68))
+	writing = true
 	if game.weir.entered:
 		_ink(Vector2(29,38),"Silk Weir",24,GOLD,FACE,0.)
 		var objective := "East   ·   Bridge"
@@ -539,6 +678,7 @@ func _battle() -> void:
 	else:
 		_ink(Vector2(29,38),"The Cistern",24,GOLD,FACE,0.)
 		_ink(Vector2(30,65),("Copper   " if vault.seals&1 else "West   ·   ")+("Glass" if vault.seals&2 else "East"),16,IVORY,body,0.)
+	writing = false
 	if "silk" in party.bag.claimed:
 		var tint := DIM if party.silk_spent else ICE
 		_diamond(Vector2(38,89),7.,tint,not party.silk_spent)
@@ -570,16 +710,14 @@ func _battle() -> void:
 					warning = "Clear of the ford" if vault.crossing else "Outside the ring"
 					ink = ICE
 			var tell: String = warning+"   %.1f" % foe.winding
-			var w := body.get_string_size(tell,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+24.
-			draw_rect(Rect2(top+Vector2(-w*.5,34),Vector2(w,33)),Color(INK,.81))
-			_ink(top+Vector2(0,58),tell,21,ink,body)
-	if not game.touch:
-		_ink(Vector2(game.atlas.corner(self).position.x-19.,40),"Map G    Menu P" if not game.pad else "Map Down    Start",16,DIM,body,1.)
+			var w := body.get_string_size(tell,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+54.
+			_slip(Rect2(top+Vector2(-w*.5,34),Vector2(w,36)))
+			_letter(top+Vector2(0,58),tell,21,BLACK if ink==ICE else RED,body)
 	var pit: bool = game.below() and vault.digging
 	if pit: _pack_warning(vault,top)
 	var advice: bool = pit or (game.below() and vault.crossing) or vault.message.begins_with("Unable")
 	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7 or advice):
-		_ink(Vector2(centre.x,187 if pit else 137),vault.message,18,IVORY,body)
+		_ribbon(Vector2(centre.x,181 if pit else 131),vault.message)
 	_diamond(centre,4.,GOLD)
 	var hint: String = "A   Attack      ·      X   Skill"
 	if game.weir.entered and game.weir.nearby(game)>=0:
@@ -607,11 +745,12 @@ func _battle() -> void:
 	var stack := 0
 	for condition: RefCounted in party.ailments:
 		stack = maxi(stack,condition.active.size()+int(condition.steady>0.))
-	_ink(Vector2(centre.x,height-142-stack*22),hint,16,IVORY,body)
+	_ribbon(Vector2(centre.x,height-149-stack*22),hint,17)
 	for i: int in 4:
 		var rect: Rect2 = _card(i)
 		var middle: Vector2 = rect.get_center()
-		_panel(rect)
+		draw_rect(rect.grow(3.),SHADOW)
+		_piece(WOOD,rect)
 		var statuses: RefCounted = party.ailments[i]
 		var line := 0
 		for effect: String in statuses.active:
@@ -645,22 +784,19 @@ func _battle() -> void:
 		var label: String = str(i+1)+"  "+party.names[i]
 		var px: int = 15 if narrow else 16
 		var available: float = rect.size.x-16 if narrow else full
-		while px>9 and body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>available:
+		while px>9 and CAPS.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>available-6:
 			px -= 1
-		_ink(Vector2(title,rect.position.y+26),label,px,GOLD if ready else IVORY,body)
+		_stamp(Rect2(title-available*.5,rect.position.y+6,available,23))
+		_letter(Vector2(title,rect.position.y+23),label,px,BLACK,CAPS)
 		var hp: int = party.health[i]
 		var cap: int = party.maximum[i]
-		var bar_y: float = rect.position.y+(51 if game.touch else 32)
+		var bar_y: float = rect.position.y+(51 if game.touch else 34)
 		var bar := Rect2(left,bar_y,full,7)
-		draw_rect(bar,Color("3c2829"))
-		bar.size.x = full*hp/cap
-		draw_rect(bar,Color("cd4b39"))
+		_vial(bar,float(hp)/cap,false)
 		if party.max_mana[i]>0:
 			bar.position.y += 10
 			bar.size = Vector2(full,4)
-			draw_rect(bar,Color("1a3043"))
-			bar.size.x = full*party.mana[i]/party.max_mana[i]
-			draw_rect(bar,Color("55bcd2"))
+			_vial(bar,float(party.mana[i])/party.max_mana[i],true)
 		# Notches remain visible without red-green discrimination.
 		var notches: int = int(hp*2<=cap)+int(hp*4<=cap)
 		for j: int in notches:
@@ -752,9 +888,7 @@ func _formation() -> void:
 	for i: int in 4:
 		var r: Rect2 = member_rect(i)
 		var job: String = party.callings[i]
-		var color: Color = Color(party.catalogue[job].color)
-		draw_rect(r,Color(color,.32) if game.editing==i else Color("1b1b25"))
-		draw_rect(r,GOLD if game.editing==i else EDGE,false,1.)
+		_stroke(r,game.editing==i)
 		faces.draw(self,party,i,Rect2(r.position+Vector2(7,6),Vector2(55,68)),true)
 		var label: String = str(i+1)+"   "+party.names[i]
 		var px: int = 18
@@ -771,8 +905,7 @@ func _formation() -> void:
 		var job: String = party.order[i]
 		var r: Rect2 = job_rect(i)
 		var color: Color = Color(party.catalogue[job].color)
-		draw_rect(r,Color(color,.37 if job==pick else .095))
-		draw_rect(r,GOLD if job==pick else EDGE,false,2. if job==pick else 1.)
+		_stroke(r,job==pick)
 		_crest(r.position+Vector2(29,40),job,color)
 		_ink(r.position+Vector2(58,46),job.capitalize(),15,IVORY,body,0.)
 	var entry: Dictionary = party.catalogue[pick]
@@ -784,9 +917,6 @@ func _formation() -> void:
 	_panel(back_rect())
 	_panel(confirm_rect())
 	_panel(face_rect())
-	var face_key: String = "" if game.touch else ("   [X]" if game.pad else "   [F]")
-	_ink(face_rect().get_center()+Vector2(0,6),"Next face"+face_key,16,IVORY)
-	var confirm: String = "" if game.touch else ("   [A]" if game.pad else "   [Enter]")
-	var cancel: String = "" if game.touch else ("   [B]" if game.pad else "   [Esc]")
-	_ink(back_rect().get_center()+Vector2(0,6),"Back"+cancel,16,DIM)
-	_ink(confirm_rect().get_center()+Vector2(0,7),("Enter" if game.field_draft else "Descend")+confirm,19,GOLD)
+	_action(face_rect(),"Next face","X" if game.pad else "F")
+	_action(back_rect(),"Back","B" if game.pad else "Esc")
+	_action(confirm_rect(),"Enter" if game.field_draft else "Descend","A" if game.pad else "Enter")

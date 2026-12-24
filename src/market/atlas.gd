@@ -20,7 +20,7 @@ var pending: Array[Vector2i] = []
 
 func reset(rite: RefCounted) -> void:
 	page = Image.create_empty(SIZE.x*2,SIZE.y*2,false,Image.FORMAT_RGBA8)
-	page.fill(PAPER)
+	page.fill(Color(PAPER,0.))
 	texture = ImageTexture.create_from_image(page)
 	previous = Vector2i.MAX
 	surveyed.clear()
@@ -191,9 +191,9 @@ func scale_for() -> float:
 	return [2.,5.,9.][zoom]
 
 func _sheet(h: Control, game: Node, r: Rect2, focus: Vector2, scale: float, small: bool) -> void:
-	h.draw_rect(r.grow(5.),Color("4c3021"))
+	h._piece(h.WOOD,r.grow(6.))
 	h.draw_rect(r.grow(3.),Color("a37342"),false,1.)
-	h.draw_rect(r,PAPER)
+	h._piece(h.PAPER,r.grow(2.))
 	var src: Rect2 = Rect2((focus-Vector2(ORIGIN))*2.-r.size/scale,r.size*2./scale)
 	var clip: Rect2 = src.intersection(Rect2(Vector2.ZERO,Vector2(SIZE)*2.))
 	# Keep the underground survey off the outdoor sheet even at the widest zoom.
@@ -233,7 +233,7 @@ func draw(h: Control, game: Node) -> void:
 	h._ink(title+Vector2(0,71),"Explored ground",17,h.IVORY,h.body)
 	h._ink(title+Vector2(0,99),"Drag to pan" if game.touch else ("D-pad to pan" if game.pad else "Arrow keys to pan"),15,h.DIM,h.body)
 	var bar: float = scale_for()*10.
-	h.draw_line(title+Vector2(-bar*.5,143),title+Vector2(bar*.5,143),h.GOLD,3.)
+	h.draw_line(title+Vector2(-bar*.5,143),title+Vector2(bar*.5,143),h.BROWN,3.)
 	h._ink(title+Vector2(0,169),"10 m",15,h.IVORY,h.body)
 	for i: int in 4:
 		var b: Rect2 = button(c,i)
@@ -241,7 +241,7 @@ func draw(h: Control, game: Node) -> void:
 		var key: String = ["A","X","Y","B"][i] if game.pad else ["Space","C","Tab","G"][i]
 		if i==2 and not game.rite.visited_lift: continue
 		h._panel(b)
-		h._ink(b.get_center()+Vector2(0,5),text+("" if game.touch else "   "+key),16,h.GOLD,h.body)
+		h._action(b,text,key)
 
 func _inkwork(h: Control, r: Rect2, focus: Vector2, scale: float, cellar: bool) -> void:
 	# Schematic ink washes, always cropped to surveyed ground.

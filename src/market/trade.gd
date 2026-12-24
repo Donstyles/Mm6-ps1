@@ -200,9 +200,7 @@ func draw(h: Control, game: Node) -> void:
 		var id: String = bag.order[i]
 		var item: Dictionary = bag.items[id]
 		var r: Rect2 = _row(c,i)
-		h.draw_rect(r,Color("443422") if i==row else Color("1d1d28"))
-		if row==i:
-			h.draw_rect(r,h.GOLD,false,1.)
+		h._stroke(r,i==row)
 		_icon(h,r.position+Vector2(27,25),id,Color(item.color),1.)
 		h._ink(r.position+Vector2(55,32),bag.title(id),17,h.IVORY,h.body,0.)
 		h._ink(r.end-Vector2(18,19),str(bag.counts[id]),18,h.GOLD,h.body,1.)
@@ -229,9 +227,7 @@ func draw(h: Control, game: Node) -> void:
 	if game.rite.formed:
 		for i: int in 4:
 			var r: Rect2 = _member(c,i)
-			h.draw_rect(r,Color("263b42") if i==hero else Color("1c1c25"))
-			if i==hero:
-				h.draw_rect(r,h.ICE,false,1.)
+			h._stroke(r,i==hero)
 			h._ink(r.position+Vector2(11,26),party.names[i],15,h.IVORY,h.body,0.)
 			var equipped: String = bag.title(bag.worn[i]) if bag.worn[i]!="" else "Empty"
 			if chosen.type=="mana":
@@ -253,9 +249,6 @@ func draw(h: Control, game: Node) -> void:
 			continue
 		var r: Rect2 = _button(c,i)
 		h._panel(r)
-		var focus: bool = r.has_point(h.local_point(h.get_local_mouse_position()))
-		if focus:
-			h.draw_rect(r.grow(-6),Color("47321d"))
-		h._ink(r.get_center()+Vector2(0,6),labels[i]+("" if game.touch else "   ["+buttons[i]+"]"),16,h.GOLD if focus else h.IVORY,h.body)
+		h._action(r,labels[i],buttons[i])
 	var help: String = "Up/Down   Goods      Left/Right   Hero" if not game.touch else "Tap a row to select"
 	h._ink(c+Vector2(-392,186),note if note!="" else help,15,(h.ICE if success else h.GOLD) if note!="" else h.DIM,h.body,0.)

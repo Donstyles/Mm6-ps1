@@ -28,6 +28,9 @@ class PortableBuildTest(unittest.TestCase):
         with ZipFile(self.archive) as z:
             self.assertNotIn("notes.txt", z.namelist())
             self.assertIn(b"Lantern Ward", z.read("index.html"))
+            for license_name in ("OFL.txt", "EagleLake-OFL.txt", "Quintessential-OFL.txt",
+                                 "imfellenglish-OFL.txt", "imfellenglishsc-OFL.txt"):
+                self.assertIn(b"SIL OPEN FONT LICENSE", z.read(license_name))
             guide = z.read("README.md").decode()
             images = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", guide)
             self.assertTrue(images)

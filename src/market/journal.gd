@@ -178,25 +178,24 @@ func draw(h: Control, game: Node) -> void:
 	h._panel(Rect2(c-Vector2(415,277),Vector2(830,554)))
 	for i: int in 2:
 		var r: Rect2 = Rect2(c+Vector2(-401+402*i,-263),Vector2(400,526))
-		h.draw_rect(r,PAPER)
+		h._piece(h.PAPER,r)
 		h.draw_rect(r.grow(-10),Color("ae8752"),false,1.)
 		for j: int in 32:
 			h.draw_rect(Rect2(c+Vector2(-32+j if i==0 else 1+j,-263),Vector2(1,526)),Color(.21,.08,.01,.34*(j if i==0 else 31-j)/32.))
-	h.draw_string(h.FACE,c+Vector2(-358,-210),"Party Journal",HORIZONTAL_ALIGNMENT_LEFT,320,28,RED)
+	h.draw_string(h.TITLE_FACE,c+Vector2(-358,-210),"Party Journal",HORIZONTAL_ALIGNMENT_LEFT,320,28,RED)
 	for i: int in entries.size():
 		var r: Rect2 = row(c,i)
 		if i==page:
-			h.draw_rect(r,RED)
-			h._diamond(r.position+Vector2(14,11),6.,PAPER)
-		h.draw_string(h.body,r.position+Vector2(29,17),entries[i].title,HORIZONTAL_ALIGNMENT_LEFT,270,17,PAPER if i==page else INK)
+			h._pointer(r.position+Vector2(14,11))
+		h.draw_string(h.body,r.position+Vector2(29,17),entries[i].title,HORIZONTAL_ALIGNMENT_LEFT,270,18,RED if i==page else INK)
 	var item: Dictionary = entries[page]
 	_stamp(h,c+Vector2(201,-178),item.symbol)
-	h.draw_string(h.FACE,c+Vector2(28,-86),item.title,HORIZONTAL_ALIGNMENT_CENTER,346,25,RED)
+	h.draw_string(h.TITLE_FACE,c+Vector2(28,-86),item.title,HORIZONTAL_ALIGNMENT_CENTER,346,21,RED)
 	h.draw_multiline_string(h.body,c+Vector2(48,-38),item.body,HORIZONTAL_ALIGNMENT_LEFT,310,18,-1,INK)
 	h.draw_string(h.body,c+Vector2(25,159),item.foot,HORIZONTAL_ALIGNMENT_CENTER,352,16,RED)
 	var close: Rect2 = close_at(c)
-	h.draw_rect(close,RED)
-	h.draw_string(h.FACE,close.position+Vector2(0,29),"Close",HORIZONTAL_ALIGNMENT_CENTER,198,17,PAPER)
+	h._stroke(close,false)
+	h.draw_string(h.TITLE_FACE,close.position+Vector2(0,29),"Close",HORIZONTAL_ALIGNMENT_CENTER,198,17,RED)
 	h.draw_string(h.body,c+Vector2(-340,230),"%d   /   %d" % [page+1,entries.size()],HORIZONTAL_ALIGNMENT_LEFT,180,15,RED)
 	var hint: String = "Tap a title" if game.touch else ("D-pad   Browse" if game.pad else "Up / Down   Browse")
 	h.draw_string(h.body,c+Vector2(-218,230),hint,HORIZONTAL_ALIGNMENT_RIGHT,154,15,RED)

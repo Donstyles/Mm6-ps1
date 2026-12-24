@@ -62,8 +62,7 @@ func tick(game: Node, dt: float) -> void:
 
 func draw_button(h: Control, game: Node) -> void:
 	var r := button(h.centre)
-	h.draw_rect(r,Color("193238"))
-	h.draw_rect(r,h.ICE,false,1.)
+	h._stroke(r,false)
 	var label := "Back   ·   Hold B / Esc" if opened else "Test controller"
 	if not opened and not game.touch: label += "   [Y]" if game.pad else "   [T]"
 	h._ink(r.get_center()+Vector2(0,6),label,17,h.ICE,h.body)
@@ -89,19 +88,19 @@ func draw(h: Control, game: Node) -> void:
 			trigger = game.controls.trigger(device,right)
 		var shaped: Vector2 = game.options.shape(raw,right)
 		var dead: float = .01*(game.options.value.look_dead if right else game.options.value.move_dead)
-		h.draw_circle(p,77.,Color("161d2a"))
+		h.draw_circle(p,77.,Color(.44,.25,.08,.08))
 		h.draw_arc(p,77.,0.,TAU,64,h.EDGE,2.,true)
 		for dir: Vector2 in [Vector2.RIGHT,Vector2.DOWN]:
 			h.draw_line(p-dir*76.,p+dir*76.,h.EDGE,1.)
-		h.draw_circle(p,77.*dead,Color("55412b"))
+		h.draw_circle(p,77.*dead,Color(.4,.21,.08,.23))
 		h.draw_arc(p,77.*dead,0.,TAU,32,h.GOLD,1.,true)
-		h._diamond(p+raw.limit_length()*77.,7.,h.ICE)
+		h._diamond(p+raw.limit_length()*77.,7.,h.RED)
 		var axis := "Look" if right else "Move"
 		h._ink(p+Vector2(0,-88),axis+"   %d%%" % roundi(shaped.length()*100.),17,h.IVORY,h.body)
 		h._ink(p+Vector2(0,103),"Raw %d%%   ·   Dead zone %d%%" % [roundi(raw.length()*100.),roundi(dead*100.)],16,h.DIM,h.body)
 		var bar := p+Vector2(-95,135)
-		h.draw_rect(Rect2(bar,Vector2(190,10)),Color("272936"))
-		h.draw_rect(Rect2(bar,Vector2(190*trigger,10)),h.ICE if game.held[1-i] else h.EDGE)
+		h.draw_rect(Rect2(bar,Vector2(190,10)),Color("85633b"))
+		h.draw_rect(Rect2(bar,Vector2(190*trigger,10)),h.RED if game.held[1-i] else h.EDGE)
 		for threshold: float in [game.options.schema.trigger_press,game.options.schema.trigger_release]:
 			var mark := bar+Vector2(190*threshold,0)
 			h.draw_line(mark-Vector2(0,4),mark+Vector2(0,14),h.GOLD,1.)
@@ -112,8 +111,11 @@ func draw(h: Control, game: Node) -> void:
 		var row := index>=7
 		var x := (index-9.5 if row else index-3.)*99.
 		var p := c+Vector2(x,139 if row else 94)
-		h.draw_rect(Rect2(p-Vector2(46,18),Vector2(92,36)),Color("6d4a20") if down.has(key) else Color("193238") if seen.has(key) else Color("202330"))
-		h._ink(p+Vector2(0,6),BUTTONS[key],16,h.GOLD if down.has(key) else h.ICE if seen.has(key) else h.DIM,h.body)
+		var r := Rect2(p-Vector2(46,18),Vector2(92,36))
+		if down.has(key): h._stamp(r)
+		else: h.draw_rect(r,h.RULE,false,1.)
+		if seen.has(key): h._diamond(p-Vector2(33,0),5.,h.RED)
+		h._letter(p+Vector2(0,6),BUTTONS[key],17,h.RED if seen.has(key) else h.BROWN,h.CAPS)
 		index += 1
 	h._ink(c+Vector2(0,189),"%d / %d buttons seen   ·   Release both sticks to check for drift." % [seen.size(),BUTTONS.size()],16,h.IVORY,h.body)
 	draw_button(h,game)
