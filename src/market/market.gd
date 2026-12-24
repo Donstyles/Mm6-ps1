@@ -72,6 +72,7 @@ var hearth: Node
 var clips := EngineVoiceOutput.ClipGroup.new()
 var sounds: Dictionary = {}
 var options := LanternOptions.new()
+var pad_test := LanternPadTest.new()
 var controls := EngineInputHost.new()
 var controller := -1
 var footfalls := SceneryChance.stream(827)
@@ -408,6 +409,7 @@ func receive_input(event: InputEvent) -> void:
 		return
 	if panel==Mode.RIDE: return
 	if panel==Mode.SETTINGS:
+		if pad_test.handle(self,event): return
 		options.handle(self,event)
 		return
 	if panel==Mode.MAP:
@@ -987,10 +989,15 @@ func _axis(x: JoyAxis, y: JoyAxis) -> Vector2:
 
 func _step(clocks: ClockView) -> void:
 	clips.collect()
+	if panel==Mode.SETTINGS and pad_test.opened: pad_test.tick(self,clocks.interface_step())
 	var delta := clocks.world_step()
 	if not active:
 		return
 	if hearth==null or panel==Mode.TITLE:
+		return
+	if panel==Mode.MAP:
+		# A map button can follow Start before the first movement tick.
+		atlas.survey(self)
 		return
 	if panel==Mode.VICTORY:
 		vault.reveal(self,delta)

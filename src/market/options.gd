@@ -195,6 +195,10 @@ func draw(h: Control, game: Node) -> void:
 	var c: Vector2 = h.centre
 	h.draw_rect(Rect2(Vector2.ZERO,Vector2(h.width,h.height)),Color(.015,.01,.025,.59))
 	h._panel(Rect2(c-Vector2(402,287),Vector2(804,574)))
+	if game.pad_test.opened:
+		game.pad_test.draw(h,game)
+		return
+	if keys().has("move_dead"): game.pad_test.draw_button(h,game)
 	h._ink(c+Vector2(-374,-234),"Preferences",31,h.GOLD,h.FACE,0.)
 	var controls := "Tap a page or drag a slider" if game.touch else "LB / RB   Page      D-pad   Adjust" if game.pad else "Q / E   Page      Arrows   Adjust"
 	h._ink(c+Vector2(374,-238),controls,16,h.DIM,h.body,1.)

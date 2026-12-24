@@ -40,6 +40,9 @@ func survey(game: Node) -> void:
 		if not game.rite.chart.has(cell):
 			game.rite.chart[cell] = true
 			pending.append(cell)
+		elif not surveyed.has(cell*4):
+			pending.erase(cell)
+			pending.append(cell)
 	# Paint the newest surroundings first. Rebuild the rest over several frames.
 	for i: int in mini(3,pending.size()):
 		_paint(game,pending.pop_back()*4)

@@ -313,3 +313,13 @@ Inspect the same hero before and after equipping an accessory, learning a style 
 2. Collect the flowers and reload. Check the three cures. The party can only learn the brew at Sable’s counter.
 3. Learn the brew, reopen the page and check that no cups were spent. Reload and give tea to a living hero missing at least 60 health. Expect 60 health restored.
 4. Repeat with all flowers picked before taking the book. Check that the lesson is available immediately.
+
+## Controller hardware check
+
+![Controller monitor with synthetic input](controller.jpg)
+
+The automated test sends synthetic events through Godot. It cannot certify hardware. For a hardware run, record the controller model, connection type, operating system, game build and any unmapped or stuck input.
+
+1. Pause and open Preferences, Gamepad, Test controller. Check both axes of each stick at rest and through a full circle. Compare raw input with the response after the dead zone.
+2. Tap each of the 13 buttons once, including a short B tap. Check that each label highlights independently. Move both triggers slowly through the two thresholds, separately and together.
+3. Hold B to leave. Verify the page values did not change. Play, disconnect the active controller, verify pause, then connect a second device and press Start. Verify walking, sprint, turning and both combat triggers on the new device.

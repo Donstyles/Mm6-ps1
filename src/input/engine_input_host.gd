@@ -75,3 +75,7 @@ func pointer_mode() -> Input.MouseMode:
 
 func connection_changes() -> Signal:
 	return Input.joy_connection_changed
+
+
+func trigger(pad: int, right: bool) -> float:
+	return clampf(Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT if right else JOY_AXIS_TRIGGER_LEFT), 0., 1.)

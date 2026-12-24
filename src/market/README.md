@@ -26,6 +26,14 @@ Look for the cold blue glow and the moths above each bowl. There is one near Tar
 
 Watchfires heal you. Repel the shade when it comes close and light the burial fire while it recoils. For a peaceful ending, recover Iven’s ring from the well downhill before lighting the burial fire. A failed watch sends you back to Sable and preserves the fires you have lit.
 
+## Checking a controller
+
+Pause, choose **Preferences**, switch to **Gamepad** and press **Y** or **T**. The test shows the active device, both sticks, triggers and all 13 buttons used by the game. A tapped button stays blue. A held button lights gold. Hold **B** for three quarters of a second, press **Esc** or tap **Back** to return.
+
+Release both sticks. **Move** and **Look** should read zero even if the raw readings move a little. If either stays above zero, go back and raise its dead zone. Pull each trigger past the gold marks and release it. In play, unplugging the active controller pauses the game. Connect another and press **Start** to resume.
+
+![Controller test with simulated stick and trigger input](../../production/qa/evidence/lantern-ward/controller.jpg)
+
 ## Preferences
 
 Pause and select **Preferences**. Use **Q / E** to change pages, Up and Down to select a control and Left and Right to adjust it. On a controller use the bumpers for pages and the D-pad to adjust. With a mouse or touchscreen, select a page and drag a slider or tap a switch.
