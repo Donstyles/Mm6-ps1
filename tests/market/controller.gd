@@ -44,6 +44,12 @@ func _initialize() -> void:
 	button(3,JOY_BUTTON_LEFT_SHOULDER)
 	check(game.rite.crosses.is_empty(),"left bumper erases the cross")
 	button(3,JOY_BUTTON_B)
+	button(3,JOY_BUTTON_DPAD_UP)
+	button(3,JOY_BUTTON_X)
+	check(game.panel==game.Mode.MAP and game.atlas.from_book,"X shows a surveyed journal site")
+	button(3,JOY_BUTTON_B)
+	check(game.panel==game.Mode.BOOK,"map returns to the journal")
+	button(3,JOY_BUTTON_B)
 	var start: Vector3 = game.player.position
 	var yaw: float = game.player.rotation.y
 	axis(3,JOY_AXIS_LEFT_Y,-.96)
@@ -123,6 +129,16 @@ func _initialize() -> void:
 	button(6,JOY_BUTTON_DPAD_DOWN)
 	button(6,JOY_BUTTON_A)
 	check(game.panel==game.Mode.PLAY and game.rite.seeking,"accept the ring route through dialogue focus")
+	# A recorded visit with no survey must not disclose a position on the map.
+	game.rite.mill = 1
+	button(6,JOY_BUTTON_DPAD_UP)
+	button(6,JOY_BUTTON_RIGHT_SHOULDER)
+	check(game.journal.entries[game.journal.page].title=="Rillbank","RB opens the next discovered section")
+	button(6,JOY_BUTTON_X)
+	check(game.panel==game.Mode.BOOK,"X cannot reveal unexplored terrain")
+	button(6,JOY_BUTTON_LEFT_SHOULDER)
+	check(game.journal.page==0,"LB returns to the first section")
+	button(6,JOY_BUTTON_B)
 	game.clips.stop(game)
 	# The dummy mixer drains on wall time even with fixed engine frames.
 	OS.delay_msec(120)

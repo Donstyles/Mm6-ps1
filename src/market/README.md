@@ -224,6 +224,12 @@ Three successful parries give that pupil mastery in both styles. Fleet Hand then
 
 Open the log during play with **J**, D-pad Up or the **Log** button on touch. Select an entry with arrows, the D-pad, the mouse wheel or a tap. Close with J, Escape, controller B or Close. Reading pauses combat.
 
+The book adds **Watch**, **Roads**, **Company** and **Below** tabs as you make discoveries. Tap a tab, use Tab or Shift+Tab, or press a controller bumper. Browsing past the last entry opens the next section. Sable’s page shows the three watchfires and the Cistern page tracks the two seals.
+
+![Sable’s watchfire list in the journal](../../production/qa/evidence/lantern-ward/parchment-fires.jpg)
+
+When a page refers to a place you have surveyed, choose **View map** with G, controller X or a tap. The sheet opens at that place. You can mark the spot with a cross. Closing the sheet returns you to the same entry and keeps combat paused.
+
 The journal records the places and people the party has encountered. Its account of Iven changes with your actions. Older saves recover entries from recorded events, including learned styles and collected seals. Visits without a saved outcome can only be recorded on a new visit.
 
 ## Survey map

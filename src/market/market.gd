@@ -1051,8 +1051,8 @@ func _step(clocks: ClockView) -> void:
 		return
 	if hearth==null or panel==Mode.TITLE:
 		return
-	if panel==Mode.MAP:
-		# A map button can follow Start before the first movement tick.
+	if panel==Mode.MAP or panel==Mode.BOOK:
+		# Both can open before the first movement tick or during a map rebuild.
 		atlas.survey(self)
 		return
 	if panel==Mode.VICTORY:

@@ -16,6 +16,7 @@ var center: Vector2
 var zoom: int = 1
 var down: bool = false
 var dragging := false
+var from_book := false
 var note := ""
 var surveyed: Dictionary = {}
 var pending: Array[Vector2i] = []
@@ -51,6 +52,7 @@ func survey(game: Node) -> void:
 	if dirty:
 		texture.update(page)
 		dirty = false
+		if game.panel in [game.Mode.MAP,game.Mode.BOOK]: game.hud.queue_redraw()
 
 func _paint(game: Node, at: Vector2i) -> void:
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
@@ -129,9 +131,10 @@ func corner(h: Control) -> Rect2:
 	var edge := 118. if h.game.options.value.map_size else 78.
 	return Rect2(h.width-edge-19.,17,edge,edge)
 
-func open(game: Node) -> void:
-	center = location(game)
-	down = game.below()
+func open(game: Node, site := Vector2.INF) -> void:
+	from_book = site.is_finite()
+	center = site if from_book else location(game)
+	down = center.x>352. if from_book else game.below()
 	zoom = 1
 	note = ""
 	dragging = false
@@ -218,7 +221,7 @@ func handle(game: Node, event: InputEvent) -> void:
 			if game.rite.visited_lift:
 				down = not down
 				center = Vector2(400,0) if down else Vector2(94,90)
-		3: game._show(game.Mode.PLAY)
+		3: game._show(game.Mode.BOOK if from_book else game.Mode.PLAY)
 		4: _mark(game)
 		5:
 			if game.rite.crosses.erase(down): note = "Cross erased"
@@ -296,7 +299,7 @@ func _nail(h: Control, at: Vector2, size: float) -> void:
 	h.draw_circle(at-Vector2.ONE*size*.24,size*.68,Color("956732"))
 	h.draw_circle(at-Vector2.ONE*size*.35,size*.31,Color("edd497"))
 
-func _landmarks(game: Node, cellar: bool) -> Dictionary:
+func landmarks(game: Node, cellar: bool) -> Dictionary:
 	if cellar:
 		return {"Bell lift":LanternVault.LIFT,"The Heart":LanternHearthall.CENTER,
 			"Stoneleaf":LanternQuarry.ALTAR,"Sunken Ford":LanternQuarry.BASE+Vector3.RIGHT*24.,
@@ -308,7 +311,7 @@ func _landmarks(game: Node, cellar: bool) -> Dictionary:
 		"Silk Weir":Vector3(60,0,-9),"Cinder Ring":Vector3(93,0,-87)}
 
 func _labels(h: Control, game: Node, r: Rect2, focus: Vector2, scale: float, foot: Vector2) -> void:
-	var places := _landmarks(game,down)
+	var places := landmarks(game,down)
 	var occupied: Array[Rect2] = [Rect2(foot-Vector2.ONE*14,Vector2.ONE*28),
 		Rect2(r.get_center()-Vector2.ONE*12,Vector2.ONE*24),Rect2(r.position,Vector2(62,68))]
 	if game.rite.crosses.has(down):
@@ -388,7 +391,7 @@ func draw(h: Control, game: Node) -> void:
 	h._letter(ruler+Vector2(0,22),"10 m",16,INK,h.CAPS)
 	for i: int in 6:
 		var b := button(c,i)
-		var text: String = ["Zoom","Center","Change sheet","Close","Move cross" if game.rite.crosses.has(down) else "Mark cross","Erase cross"][i]
+		var text: String = ["Zoom","Center","Change sheet","Journal" if from_book else "Close","Move cross" if game.rite.crosses.has(down) else "Mark cross","Erase cross"][i]
 		var key: String = ["A","X","Y","B","RB","LB"][i] if game.pad else ["Space","C","Tab","G","F","R"][i]
 		if i==2 and not game.rite.visited_lift: continue
 		if i==5 and not game.rite.crosses.has(down): continue

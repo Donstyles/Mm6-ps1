@@ -122,6 +122,17 @@ func _initialize() -> void:
 	_trade_key(KEY_J)
 	_trade_key(KEY_DOWN)
 	_expect(game.journal.page==1 and _recorded("The burial fire") and not _recorded("Iven’s ring"),"journal remembers hostile route")
+	_trade_key(KEY_G)
+	_expect(game.panel==game.Mode.MAP and game.atlas.from_book and game.atlas.center==Vector2(game.ward.merchant.x,game.ward.merchant.z),"view Sable on the survey")
+	_trade_key(KEY_ESCAPE)
+	_expect(game.panel==game.Mode.BOOK and game.journal.page==1,"back returns to the same entry")
+	_trade_key(KEY_TAB)
+	_expect(game.journal.entries[game.journal.page].title=="Rillbank","tab to the roads")
+	var tab_tap := InputEventScreenTouch.new()
+	tab_tap.pressed = true
+	tab_tap.position = game.journal.tab(game.hud.centre,0).get_center()*game.hud.factor
+	game.receive_input(tab_tap)
+	_expect(game.journal.page==0,"touch the Watch tab")
 	_trade_key(KEY_J)
 	_expect(game.rite.mill==2 and game.mill.gate.position.y>41. and game.mill.fall.visible,"restore running mill and raised gate")
 	for point: Vector2 in [Vector2(94.4,112),Vector2(93.7,108),Vector2(93.6,102),Vector2(92.6,93),Vector2(92.25,87.6)]:
@@ -376,6 +387,24 @@ func _initialize() -> void:
 	_trade_key(KEY_J)
 	_expect(_recorded("Tarn’s forge"),"smith records the work in the journal")
 	_expect(_recorded("Homecoming") and _recorded("Iven’s ring") and _recorded("The Heart") and not _recorded("Rowan of the Ash"),"journal records peaceful ending and clears prior discoveries")
+	for i: int in 60:
+		if game.atlas.pending.is_empty(): break
+		await physics_frame
+	var browsed := {}
+	var first: int = game.journal.page
+	for i: int in game.journal.entries.size():
+		var entry: Dictionary = game.journal.entries[game.journal.page]
+		browsed[entry.title] = true
+		if entry.title=="The Heart":
+			_trade_key(KEY_G)
+			_expect(game.panel==game.Mode.MAP and game.atlas.down and game.atlas.center==Vector2(400,-32),"journal opens the Heart from the surface")
+			_trade_key(KEY_G)
+			_expect(game.panel==game.Mode.BOOK and game.journal.entries[game.journal.page].title=="The Heart","return to the same underground memory")
+		_trade_key(KEY_DOWN)
+	_expect(browsed.size()==game.journal.entries.size() and game.journal.page==first,"every discovered page appears once in a full turn of the book")
+	for section: String in game.journal.sections:
+		var len_rows: int = game.journal.index[section].size()
+		_expect(game.journal.row(game.hud.centre,len_rows-1).end.y<game.hud.centre.y+204,"last title clears the footer on "+section)
 	_trade_key(KEY_ESCAPE)
 	var path: String = LanternRite.SAVE
 	await _drop()
@@ -1594,6 +1623,12 @@ func _dodge_note() -> void:
 	for i: int in 10: await physics_frame
 	_expect(singer.winding==wind,"journal holds the note")
 	_expect(is_instance_valid(game.vault.cue) and game.vault.cue.stream_paused,"the organ cue pauses with the journal")
+	game.journal.page = game.journal.index["Below"][0]
+	_trade_key(KEY_G)
+	for i: int in 6: await physics_frame
+	_expect(game.panel==game.Mode.MAP and singer.winding==wind and game.vault.cue.stream_paused,"linked survey keeps the enemy wind-up and cue paused")
+	_trade_key(KEY_ESCAPE)
+	_expect(game.panel==game.Mode.BOOK and game.vault.cue.stream_paused,"returning from the survey keeps combat paused")
 	_trade_key(KEY_ESCAPE)
 	await _walk(Vector2(413.,3.45))
 	_expect(not singer.threatened(game.player.position) and singer.mark==mark,"sidestep the stationary note")

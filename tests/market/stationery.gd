@@ -65,6 +65,11 @@ func _initialize() -> void:
 	game.rite.crosses.clear()
 	game.journal.open(game)
 	await capture("journal")
+	game.rite.kindle(0)
+	game.journal.collect(game.rite)
+	game.journal.page = 1
+	await capture("fires")
+	game.journal.page = 0
 	for i: int in 3: game.rite.kindle(i)
 	game.rite.ring()
 	game.rite.silver = true
@@ -103,6 +108,10 @@ func _initialize() -> void:
 	game.vault.hall.end_time = 7.5
 	await physics_frame
 	await capture("homecoming",Vector2(0,hud.centre.y-103.),Vector2(630,146))
+	game._pause()
+	game.journal.open(game)
+	game.journal.page = game.journal.index["Below"][0]
+	await capture("seals")
 	game.clips.stop(game)
 	OS.delay_msec(150)
 	game.queue_free()
