@@ -1,0 +1,58 @@
+name: Lantern Ward Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/hill-town-market]
+    paths:
+      - .github/workflows/ward-windows.yml
+      - tools/market/build.py
+      - tests/market/controller.gd
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      VERSION: 4.7.2-stable
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install verified Windows editor and release template
+        shell: pwsh
+        run: |
+          $base = "https://github.com/godotengine/godot/releases/download/$env:VERSION"
+          $editor = "Godot_v$($env:VERSION)_win64.exe.zip"
+          $templates = "Godot_v$($env:VERSION)_export_templates.tpz"
+          Set-Location $env:RUNNER_TEMP
+          curl.exe -fsSL --retry 3 "$base/SHA512-SUMS.txt" -o sums.txt
+          foreach ($file in @($editor, $templates)) {
+            curl.exe -fsSL --retry 3 "$base/$file" -o $file
+            if ($LASTEXITCODE) { throw "Download failed for $file" }
+            $hash = (Get-FileHash $file -Algorithm SHA512).Hash
+            if (!(Select-String -Quiet -Path sums.txt -Pattern "^$hash\s+\*?$([regex]::Escape($file))$")) {
+              throw "Checksum mismatch for $file"
+            }
+          }
+          Expand-Archive $editor -DestinationPath engine
+          $exe = (Get-ChildItem engine -Filter '*_console.exe').FullName
+          if (!$exe) { throw 'Editor console binary missing' }
+          "GODOT=$exe" >> $env:GITHUB_ENV
+          $dest = "$env:APPDATA\Godot\export_templates\4.7.2.stable"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          tar.exe -xf $templates -C $dest --strip-components 1 templates/windows_release_x86_64.exe templates/version.txt
+          if ($LASTEXITCODE) { throw 'Template extraction failed' }
+      - name: Bake, export and launch the packaged game on Windows
+        shell: pwsh
+        run: |
+          python tools/market/build.py --export windows --out "$env:RUNNER_TEMP/ward"
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          $exe = "$env:RUNNER_TEMP/ward/windows/LanternWard.exe"
+          $log = "$env:RUNNER_TEMP/ward.log"
+          $proc = Start-Process $exe -PassThru -ArgumentList "--headless --fixed-fps 60 --quit-after 120 --log-file `"$log`""
+          if (!$proc.WaitForExit(120000)) { $proc.Kill(); throw 'Startup timed out' }
+          Get-Content $log
+          if ($proc.ExitCode -ne 0 -or !(Select-String -Quiet -Path $log -Pattern 'Godot Engine') -or
+              (Select-String -Quiet -Path $log -Pattern 'ERROR:|SCRIPT ERROR:')) { throw 'Windows startup failed' }
