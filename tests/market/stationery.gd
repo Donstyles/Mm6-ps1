@@ -18,6 +18,13 @@ func _initialize() -> void:
 	await capture("watch",Vector2(0,game.hud.height*.24),Vector2(418,166))
 	game._use()
 	await capture("district",Vector2(116,40)-game.hud.centre,Vector2(146,41))
+	game.options.value.guide = 1
+	game.options.value.map_size = 1
+	game.touch = true
+	await capture("bearing",Vector2(minf(game.hud.centre.x,game.hud.book_at().x-132.),42)-Vector2(game.hud.centre),Vector2(128,28))
+	game.touch = false
+	game.options.value.guide = 0
+	game.options.value.map_size = 0
 	game._pause()
 	await capture("pause")
 	game._reset_request()
@@ -45,6 +52,17 @@ func _initialize() -> void:
 	await capture("school")
 	game.atlas.open(game)
 	await capture("map")
+	# Show a completed local survey without changing quest progress.
+	for x: int in range(20,29,2):
+		for z: int in range(20,34,2):
+			game.rite.chart[Vector2i(x,z)] = true
+			game.atlas.pending.append(Vector2i(x,z))
+	while not game.atlas.pending.is_empty(): game.atlas.survey(game)
+	game.atlas.center = Vector2(94,105)
+	game.atlas.zoom = 2
+	game.atlas._mark(game)
+	await capture("survey",Vector2(254,0),Vector2(200,414))
+	game.rite.crosses.clear()
 	game.journal.open(game)
 	await capture("journal")
 	for i: int in 3: game.rite.kindle(i)

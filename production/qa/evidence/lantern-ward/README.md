@@ -17,7 +17,7 @@ Use the [second interface study](../../../../prototypes/interface-mockup/README.
 ![The journal opened to the first watch](parchment-journal.jpg)
 ![Preferences on the General page](parchment-preferences.jpg)
 
-With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 20 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink.
+With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 22 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink.
 
 Inspect the images for clipped names, notes crossing rules, key legends covering labels and pale text on vellum. Check that the pointer and underline follow focus with the keyboard and controller. Check oak edges and brass mounts against the camp study and health and mana against the plaque study. The color samples cannot check typography, positioning or focus behavior.
 
@@ -145,13 +145,15 @@ Meet Rowan, close formation without training, then reload. The account of Rowan 
 
 ## Survey map
 
-The screenshots below use a staged northbound survey to check scale, orientation and terrain colors. The walkthrough separately follows the streets on foot, checks that the glen starts hidden, reloads the wall walk and opens both sheets from the lift.
+The screenshots below show the opening view and a staged local survey to check scale, orientation and terrain colors. The walkthrough separately follows the streets on foot, checks that the glen starts hidden, reloads the wall walk and opens both sheets from the lift.
 
-![Corner map in the night market](mapmini.jpg)
+![The optional guide and large corner map with touch controls](parchment-bearing.jpg)
 
 Open with G, D-pad Down or a tap on the corner map. Pan to the edge, try each scale and recenter. Check that the arrow points up when facing north. The survey sketches nearby streets even across walls. Only a visit underground makes the second sheet available.
 
-![Hill Country at the middle scale](maptown.jpg)
+![Hill Country at the closest scale with a red cross](parchment-survey.jpg)
+
+Place a cross with F or RB. Move the cursor off surveyed ground and try again. The original cross should remain. Check drag release, the wheel at each zoom limit and the edge pointer with the mark outside the map. Visit the lift and put a second cross on the Cistern sheet. Checkpoint, reload and verify that each sheet still has its own mark. Erase one with R or LB and check that the other survives.
 
 ## Rowan’s school
 

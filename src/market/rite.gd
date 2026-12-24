@@ -19,7 +19,10 @@ var at_choir: bool = false
 var bower: bool = false
 var at_bower: bool = false
 var visited_lift: bool = false
+const SURVEY_RADIUS := 12
 var chart: Dictionary = {}
+# One hand-drawn cross per sheet, keyed by whether it is below ground.
+var crosses: Dictionary[bool,Vector2i] = {}
 var formed: bool = false
 const SAVE: String = "user://lantern_ward.cfg"
 const NAMES: Array[String] = ["Market Cross", "Temple Steps", "Old Burial Ground"]
@@ -93,6 +96,9 @@ func save_progress(path: String = SAVE) -> Error:
 	data.set_value("ward","version",1)
 	data.set_value("ward","checkpoint",true)
 	data.set_value("ward","chart",chart.keys())
+	for underground: bool in crosses:
+		var point := crosses[underground]
+		data.set_value("ward","cellar_mark" if underground else "hill_mark",[point.x,point.y])
 	data.set_value("ward","rowan",met_rowan)
 	data.set_value("ward","invited",invited)
 	data.set_value("ward","song",song)
@@ -285,7 +291,19 @@ func _decode(data: LanternRecord, apply: bool) -> bool:
 		if not cell is Vector2i or cell.x<0 or cell.x>110 or cell.y< -30 or cell.y>64:
 			return false
 		seen[cell] = true
+	var marks_on_map: Dictionary[bool,Vector2i] = {}
+	for underground: bool in [false,true]:
+		var key := "cellar_mark" if underground else "hill_mark"
+		if not data.has_section_key("ward",key): continue
+		var coords: Variant = data.get_value("ward",key)
+		if not coords is Array or coords.size()!=2 or not coords[0] is int or not coords[1] is int: return false
+		if coords[0]<-16 or coords[0]>452 or coords[1]<-132 or coords[1]>268: return false
+		if (coords[0]>352)!=underground or (underground and not (lift or below or marks!=0)): return false
+		var point := Vector2i(coords[0],coords[1])
+		if not _charted(seen,point): return false
+		marks_on_map[underground] = point
 	if not apply: return true
+	crosses = marks_on_map
 	chart = seen
 	nets = freed
 	at_weir = falls
@@ -313,3 +331,14 @@ func _decode(data: LanternRecord, apply: bool) -> bool:
 	dawn = done
 	health = 3
 	return true
+
+# Use the same survey radius as the map, even while the renderer is still
+# rebuilding nearby cells after loading a watch.
+static func _charted(seen: Dictionary, point: Vector2i) -> bool:
+	var middle := Vector2i((Vector2(point)/4.).round())
+	var reach := ceili(SURVEY_RADIUS/4.)
+	for x: int in range(-reach,reach+1):
+		for y: int in range(-reach,reach+1):
+			var cell := middle+Vector2i(x,y)
+			if seen.has(cell) and (point-cell*4).length_squared()<=SURVEY_RADIUS*SURVEY_RADIUS: return true
+	return false

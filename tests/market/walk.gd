@@ -25,13 +25,19 @@ func _initialize() -> void:
 	_trade_key(KEY_UP)
 	_trade_key(KEY_SPACE)
 	_expect(game.atlas.center.y<focus.y and game.atlas.zoom==2,"pan and zoom")
+	_trade_key(KEY_F)
+	var marked_point := Vector2i(game.atlas.center.round())
+	_expect(game.rite.crosses.get(false)==marked_point,"mark surveyed ground at the paper cursor")
 	var drag := InputEventScreenDrag.new()
 	drag.relative = Vector2(50000,-50000)
 	game.receive_input(drag)
 	_expect(game.atlas.center==Vector2(0,240),"touch pan stays on the hill sheet")
+	_trade_key(KEY_F)
+	_expect(game.rite.crosses.get(false)==marked_point,"unexplored ground cannot displace the cross")
 	_trade_key(KEY_C)
 	_trade_key(KEY_TAB)
 	_expect(game.atlas.center==focus and not game.atlas.down,"center and hide unseen sheet")
+	_map_controls(focus)
 	_trade_key(KEY_G)
 	_trade_key(KEY_J)
 	_expect(game.panel==game.Mode.BOOK and game.journal.entries.size()==1,"journal hides unseen places")
@@ -230,8 +236,17 @@ func _initialize() -> void:
 	_expect(game.below(),"bell descends to cistern")
 	_trade_key(KEY_G)
 	_expect(game.atlas.down,"Cistern sheet opens at lift")
+	await physics_frame
+	_trade_key(KEY_F)
+	_expect(game.rite.crosses.has(true),"Cistern cross at the lift")
 	_trade_key(KEY_TAB)
 	_expect(not game.atlas.down,"switch to surface sheet")
+	_trade_key(KEY_F)
+	_expect(game.rite.crosses.size()==2,"the two map sheets have independent crosses")
+	var marks_check := LanternRite.new()
+	_expect(game._save() and marks_check.restore() and marks_check.crosses==game.rite.crosses,"save and load both crosses together")
+	_trade_key(KEY_R)
+	_expect(game.rite.crosses.has(true) and not game.rite.crosses.has(false),"erase affects only the open sheet")
 	_trade_key(KEY_ESCAPE)
 	_expect(game.vault.company.max_mana==[0,19,0,44],"correct class mana")
 	_trade_key(KEY_I)
@@ -312,6 +327,7 @@ func _initialize() -> void:
 	hall = game.vault.hall
 	_expect(game.below() and hall.unlocked and not game.rite.completed and not hall.dial.visible,"open gate restored at lift")
 	for z: int in [0,-9,-18,-24,-28]: await _walk(Vector2(400,z))
+	_expect(game.rite.crosses.has(true) and not game.rite.crosses.has(false),"Cistern cross survives the checkpoint and reload")
 	_expect(hall.near_bell(game.player.position) and game.atlas.surveyed.has(Vector2i(400,-32)),"reach the bell in the Heart")
 	_trade_key(KEY_G)
 	_expect(game.atlas.down and game.atlas.center.y< -26.,"survey the final span")
@@ -379,6 +395,41 @@ func _initialize() -> void:
 	await _drop()
 	print("Lantern Ward failures: ",failures)
 	quit(0 if failures==0 else 1)
+
+func _map_controls(focus: Vector2) -> void:
+	var mouse := InputEventMouseButton.new()
+	mouse.position = game.atlas.sheet(game.hud.centre).get_center()*game.hud.factor
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	game.receive_input(mouse)
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2.RIGHT*game.hud.factor*game.atlas.scale_for()*5.
+	game.receive_input(motion)
+	mouse.pressed = false
+	game.receive_input(mouse)
+	game.receive_input(motion)
+	_expect(game.atlas.center.is_equal_approx(focus-Vector2(5,0)),"mouse drag pans at map scale and stops on release")
+	for index: int in [5,4]:
+		var tap := InputEventScreenTouch.new()
+		tap.position = game.atlas.button(game.hud.centre,index).get_center()*game.hud.factor
+		tap.pressed = true
+		game.receive_input(tap)
+		_expect(game.rite.crosses.has(false)==(index==4),"touch map action "+str(index))
+	var mark := Vector2i(game.atlas.center.round())
+	var data := LanternRecord.new()
+	var path := "user://cross-test.cfg"
+	var trial := LanternRite.new()
+	var restored := LanternRite.new()
+	trial.chart = game.rite.chart.duplicate()
+	trial.crosses[false] = mark
+	_expect(trial.save_progress(path)==OK and restored.restore(path) and restored.crosses.get(false)==mark,"surface cross round trip")
+	data.load(path)
+	for bad: Variant in [[400,0], [1,1], [1], ["north",120], "invalid", [4294967385,120]]:
+		data.set_value("ward","hill_mark",bad)
+		_expect(not restored._decode(data,true) and restored.crosses.get(false)==mark,"reject invalid mark without modifying loaded data "+str(bad))
+	data.sections.ward.erase("hill_mark")
+	_expect(restored._decode(data,true) and restored.crosses.is_empty(),"older watch starts without crosses")
+	_trade_key(KEY_R)
 
 func _forge() -> void:
 	await _walk(Vector2(94.4,112.))

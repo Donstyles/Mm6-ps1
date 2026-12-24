@@ -232,4 +232,8 @@ The square map is north-up. The red arrow turns with your party. Ground fills in
 
 Press **G**, D-pad Down or tap the map to open the full sheet. Pan with arrows, the D-pad or a drag. Space or controller A cycles three scales. C or X centers the map. After riding the bell lift, Tab or Y switches between Hill Country and the Cistern. Close with G, Escape, controller B or Close.
 
-The map sketches nearby terrain within twelve metres, including ground across walls. It does not show quest targets or enemies.
+![A cross in the market on the Hill Country map](../../production/qa/evidence/lantern-ward/parchment-survey.jpg)
+
+To remember a spot, pan the survey until it sits between the four short strokes in the middle. Select **Mark cross** with F, the right bumper or a tap. Each sheet holds one cross. Marking again moves it. Use R or the left bumper to erase it. A small red triangle at the map edge points toward a distant cross. The cross becomes a ring when the party arrow covers it. Marks persist at the next normal checkpoint.
+
+You can also drag with the left mouse button and roll the wheel to zoom. The survey sketches the ground within twelve metres, including ground across walls. Landmarks appear as you discover them. A cross gives a straight-line bearing and distance. Walls, changes of elevation and locked gates can still block the way.

@@ -338,40 +338,33 @@ func _draw() -> void:
 		draw_arc(centre,15.+fraction*width*.65,0,TAU,92,Color(.7,1.,1.,.75*(1.-fraction)),18.,true)
 		draw_rect(Rect2(0,0,width,height),Color(.71,1.,.95,.28*(1.-fraction)))
 	if game.shade.winding>0.:
-		_ink(centre+Vector2(0,-69),"Shade striking",19,Color("ffc1a8"))
+		_slip(Rect2(centre-Vector2(98,92),Vector2(196,42)))
+		_letter(centre-Vector2(0,65),"Shade striking",20,RED,HAND)
 	if game.notice_left>0.:
 		_ribbon(Vector2(centre.x,113),game.notice,19)
 	elif game.shade.awake and not game.rite.lit(2):
-		_ink(Vector2(centre.x,112),"Repel the shade before it strikes" if game.rite.entrusted else "Danger   ·   Return to Sable",16,ICE,body)
+		_ribbon(Vector2(centre.x,112),"Repel the shade before it strikes" if game.rite.entrusted else "Danger   ·   Return to Sable",18)
 
 func _compass(target: int) -> void:
-	# Leave the district name and the touch buttons clear on a 4:3 view.
-	var right: float = book_at().x-42. if game.touch else game.atlas.corner(self).position.x-245.
-	var anchor := Vector2(minf(centre.x,(right+300.)*.5),38.)
-	var span := minf(145.,right-anchor.x-20.)
-	var radius := span/1.32
-	_rule(anchor,span)
-	var yaw: float = game.player.rotation.y
-	for i: int in 4:
-		var f: float = wrapf(yaw+i*PI*.5,-PI,PI)
-		if absf(f)<1.32:
-			_ink(anchor+Vector2(f*radius,-6.),["N","E","S","W"][i],13,IVORY)
-	for k: int in range(-8,9):
-		var x: float = wrapf(yaw+k*TAU/16.,-PI,PI)*radius
-		if absf(x)<span-4.:
-			draw_line(anchor+Vector2(x,-2.),anchor+Vector2(x,3.),GOLD,1.)
-	if target<0:
-		return
+	if target<0: return
 	var diff: Vector3 = game.destination(target)-game.eye.global_position
-	var heading: float = wrapf(yaw+atan2(diff.x,-diff.z),-PI,PI)
-	var at: Vector2 = anchor+Vector2(clampf(heading*radius,-span,span),0)
-	_diamond(at,12.,INK)
-	_diamond(at,9.,ICE)
+	var heading: float = wrapf(game.player.rotation.y+atan2(diff.x,-diff.z),-PI,PI)
 	var names: Array[String] = ["Sable","Bell","South Well","","","Sluice","Mill winch","Sign","North gate"]
-	var name_text: String = names[target-game.MERCHANT] if target>=game.MERCHANT else LanternRite.NAMES[target]
-	_ink(anchor+Vector2(0,27),"%s   ·   %d m" % [name_text,ceili(diff.length())],15,IVORY,body)
-	if absf(heading)>1.33:
-		_ink(at+Vector2(signf(heading)*18.,6.),"‹" if heading<0 else "›",23,ICE,body)
+	var label: String = names[target-game.MERCHANT] if target>=game.MERCHANT else LanternRite.NAMES[target]
+	var words := "%s   ·   %d m" % [label,ceili(diff.length())]
+	var span := NOTE.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+88.
+	var right: float = book_at().x-42. if game.touch else game.atlas.corner(self).position.x-255.
+	var at := Vector2(minf(centre.x,right-span*.5),42)
+	_slip(Rect2(at-Vector2(span*.5,23),Vector2(span,46)))
+	var pin := at+Vector2(36.-span*.5,0)
+	var shaft := Vector2.UP.rotated(heading)*13.
+	var wing := shaft.orthogonal()*.44
+	draw_colored_polygon(PackedVector2Array([pin+shaft,pin+wing,pin-shaft]),RED)
+	draw_colored_polygon(PackedVector2Array([pin+shaft,pin-wing,pin-shaft]),BROWN)
+	draw_colored_polygon(PackedVector2Array([pin-shaft,pin+wing,pin-wing]),Color("b49764"))
+	draw_circle(pin,2.4,BLACK)
+	draw_circle(pin-Vector2(.6,.6),1.2,GOLD)
+	_letter(at+Vector2(14,6),words,18,BLACK,NOTE)
 
 func _aim() -> void:
 	var action: String = ""

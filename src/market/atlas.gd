@@ -7,7 +7,7 @@ const INK: Color = Color("483527")
 const RED: Color = Color("9b3024")
 const ORIGIN: Vector2i = Vector2i(-16,-128)
 const SIZE: Vector2i = Vector2i(464,384)
-const RADIUS: int = 12
+const RADIUS: int = LanternRite.SURVEY_RADIUS
 var page: Image
 var texture: ImageTexture
 var dirty: bool = false
@@ -15,6 +15,8 @@ var previous: Vector2i = Vector2i.MAX
 var center: Vector2
 var zoom: int = 1
 var down: bool = false
+var dragging := false
+var note := ""
 var surveyed: Dictionary = {}
 var pending: Array[Vector2i] = []
 
@@ -85,7 +87,7 @@ func _paint(game: Node, at: Vector2i) -> void:
 					var height: float = hit.position.y
 					dye = _wash(point,height)
 			surveyed[point] = dye
-			var grain: float = sin(point.x*21.6+point.y*71.)*.042
+			var grain: float = sin(point.x*12.32+point.y*8.15)*.024
 			page.fill_rect(Rect2i(pos,Vector2i(2,2)),dye.lightened(grain))
 			for dir: Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 				if not surveyed.has(point+dir): continue
@@ -131,46 +133,82 @@ func open(game: Node) -> void:
 	center = location(game)
 	down = game.below()
 	zoom = 1
+	note = ""
+	dragging = false
 	game._show(game.Mode.MAP)
 
+func sheet(c: Vector2) -> Rect2:
+	return Rect2(c+Vector2(-393,-249),Vector2(498,498))
+
 func button(c: Vector2, i: int) -> Rect2:
-	return Rect2(c+Vector2(161,23+i*62),Vector2(200,50))
+	# The two new ink actions sit between Center and Change sheet.
+	return Rect2(c+Vector2(146,-53+[0,1,4,5,2,3][i]*49),Vector2(226,45))
+
+func _mark(game: Node) -> void:
+	var point := Vector2i(center.round())
+	if not surveyed.has(point):
+		note = "Explore this ground first"
+		return
+	game.rite.crosses[down] = point
+	note = "Cross marked in red"
+
+func _pan(game: Node, delta: Vector2) -> void:
+	center += delta
+	_bound_center()
+	note = ""
+	game.hud.queue_redraw()
 
 func handle(game: Node, event: InputEvent) -> void:
-	var action: int = -1
+	var action := -1
+	if event is InputEventMouseMotion:
+		if dragging and event.device!=InputEvent.DEVICE_ID_EMULATION:
+			_pan(game,-event.relative/(game.hud.factor*scale_for()))
+		return
 	if event is InputEventScreenDrag:
-		center -= event.relative/(game.hud.factor*scale_for())
-		_bound_center()
-		game.hud.queue_redraw()
+		game.touch = true
+		_pan(game,-event.relative/(game.hud.factor*scale_for()))
+		return
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+		dragging = false
 		return
 	if not event.is_pressed() or event.is_echo(): return
-	if event is InputEventKey:
-		match event.physical_keycode:
-			KEY_ESCAPE,KEY_P,KEY_G: action = 3
-			KEY_SPACE,KEY_ENTER: action = 0
-			KEY_HOME,KEY_C: action = 1
-			KEY_TAB: action = 2
-			KEY_UP,KEY_W: center.y -= 12.
-			KEY_DOWN,KEY_S: center.y += 12.
-			KEY_LEFT,KEY_A: center.x -= 12.
-			KEY_RIGHT,KEY_D: center.x += 12.
-	elif event is InputEventJoypadButton:
-		match event.button_index:
-			JOY_BUTTON_A: action = 0
-			JOY_BUTTON_X: action = 1
-			JOY_BUTTON_Y: action = 2
-			JOY_BUTTON_B,JOY_BUTTON_START: action = 3
-			JOY_BUTTON_DPAD_UP: center.y -= 12.
-			JOY_BUTTON_DPAD_DOWN: center.y += 12.
-			JOY_BUTTON_DPAD_LEFT: center.x -= 12.
-			JOY_BUTTON_DPAD_RIGHT: center.x += 12.
+	if event is InputEventKey or event is InputEventJoypadButton:
+		game.touch = false
+		game.pad = event is InputEventJoypadButton
+		var code: int = event.button_index if game.pad else event.physical_keycode
+		var keys := [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_B,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_LEFT_SHOULDER] if game.pad else [KEY_SPACE,KEY_C,KEY_TAB,KEY_G,KEY_F,KEY_R]
+		action = keys.find(code)
+		if game.pad:
+			if code==JOY_BUTTON_START: action = 3
+			match code:
+				JOY_BUTTON_DPAD_UP: _pan(game,Vector2.UP*4.)
+				JOY_BUTTON_DPAD_DOWN: _pan(game,Vector2.DOWN*4.)
+				JOY_BUTTON_DPAD_LEFT: _pan(game,Vector2.LEFT*4.)
+				JOY_BUTTON_DPAD_RIGHT: _pan(game,Vector2.RIGHT*4.)
+		else:
+			match code:
+				KEY_ESCAPE,KEY_P: action = 3
+				KEY_ENTER: action = 0
+				KEY_HOME: action = 1
+				KEY_UP,KEY_W: _pan(game,Vector2.UP*4.)
+				KEY_DOWN,KEY_S: _pan(game,Vector2.DOWN*4.)
+				KEY_LEFT,KEY_A: _pan(game,Vector2.LEFT*4.)
+				KEY_RIGHT,KEY_D: _pan(game,Vector2.RIGHT*4.)
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
-		if event is InputEventMouseButton:
-			if event.device==InputEvent.DEVICE_ID_EMULATION: return
-			if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]: action = 0
+		if event.device==InputEvent.DEVICE_ID_EMULATION: return
 		var point: Vector2 = game.hud.local_point(event.position)
-		for i: int in 4:
+		game.touch = event is InputEventScreenTouch
+		game.pad = false
+		if not game.touch:
+			if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				zoom = clampi(zoom+(1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1),0,2)
+				game.hud.queue_redraw()
+				return
+			if event.button_index!=MOUSE_BUTTON_LEFT: return
+			dragging = sheet(game.hud.centre).has_point(point)
+		for i: int in 6:
 			if button(game.hud.centre,i).has_point(point): action = i
+	if action>=0: note = ""
 	match action:
 		0: zoom = (zoom+1)%3
 		1:
@@ -181,11 +219,14 @@ func handle(game: Node, event: InputEvent) -> void:
 				down = not down
 				center = Vector2(400,0) if down else Vector2(94,90)
 		3: game._show(game.Mode.PLAY)
+		4: _mark(game)
+		5:
+			if game.rite.crosses.erase(down): note = "Cross erased"
 	_bound_center()
 	game.hud.queue_redraw()
 
 func _bound_center() -> void:
-	center = center.clamp(Vector2(382,-40),Vector2(418,52)) if down else center.clamp(Vector2(0,-104),Vector2(260,240))
+	center = center.clamp(Vector2(368,-40),Vector2(438,52)) if down else center.clamp(Vector2(0,-104),Vector2(260,240))
 
 func scale_for() -> float:
 	return [2.,5.,9.][zoom]
@@ -201,23 +242,124 @@ func _sheet(h: Control, game: Node, r: Rect2, focus: Vector2, scale: float, smal
 	var split: float = (352.-ORIGIN.x)*2.
 	clip = clip.intersection(Rect2(split if underground else 0.,0.,300. if underground else split,SIZE.y*2.))
 	if clip.has_area():
-		h.draw_texture_rect_region(texture,Rect2(r.position+(clip.position-src.position)*scale*.5,clip.size*scale*.5),clip)
+		h.draw_texture_rect_region(texture,Rect2(r.position+(clip.position-src.position)*scale*.5,clip.size*scale*.5),clip,Color(1,1,1,.68))
+	_inkwork(h,r,focus,scale,underground,small)
+	var mid := r.get_center()
+	var foot := mid+(location(game)-focus)*scale
 	if not small:
-		_inkwork(h,r,focus,scale,underground)
-	var foot: Vector2 = r.get_center()+(location(game)-focus)*scale
-	if game.below()==underground and r.grow(-10.).has_point(foot):
+		_labels(h,game,r,focus,scale,foot)
+		for dir: Vector2 in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+			h.draw_line(mid+dir*6.,mid+dir*13.,INK,1.4,true)
+	var marked: bool = game.rite.crosses.has(underground)
+	var delta := Vector2.ZERO
+	var ink_at := mid
+	if marked:
+		delta = (Vector2(game.rite.crosses[underground])-focus)*scale
+		var extent := maxf(absf(delta.x),absf(delta.y))
+		ink_at = mid+delta*(minf(1.,(r.size.x*.5-12.)/extent) if extent>0. else 1.)
+		if (mid+delta).distance_to(foot)<11.:
+			h.draw_arc(foot,11.,0,TAU,32,RED,1.8,true)
+		else:
+			_cross(h,r,delta)
+	if game.below()==underground and r.grow(-11.).has_point(foot):
 		var face: Vector2 = Vector2.UP.rotated(-game.player.rotation.y)
 		var side: Vector2 = face.orthogonal()
-		h.draw_circle(foot,8.,PAPER)
-		h.draw_colored_polygon(PackedVector2Array([foot+face*10,foot-face*6+side*6,foot-face*3,foot-face*6-side*6]),RED)
-	var rose: Vector2 = r.position+Vector2(11,14)*(1. if small else 2.7)
-	var size: float = 6. if small else 15.
-	h.draw_circle(rose,size*1.35,PAPER)
-	for i: int in 4:
-		var arm: Vector2 = Vector2.UP.rotated(i*PI*.5)*size
-		h.draw_colored_polygon(PackedVector2Array([rose+arm,rose+arm.orthogonal()*.26,rose-arm.orthogonal()*.26]),RED if i==0 else INK)
+		var arrow := PackedVector2Array([foot+face*10,foot-face*6+side*6,foot-face*3,foot-face*6-side*6])
+		arrow.append(arrow[0])
+		h.draw_polyline(arrow,PAPER,3.,true)
+		h.draw_colored_polygon(arrow,RED)
+		h.draw_polyline(arrow,INK,.9,true)
+	var rose := r.position+Vector2(14,15)*(1. if small else 2.3)
+	if (marked and rose.distance_to(ink_at)<28.) or rose.distance_to(foot)<27.:
+		rose.y = r.end.y-(15. if small else 28.)
+	_rose(h,rose,8. if small else 18.)
 	h.draw_rect(r,INK,false,1.)
-	if not small: h.draw_string(h.FACE,rose+Vector2(-6,-19),"N",HORIZONTAL_ALIGNMENT_LEFT,20,14,INK)
+	h.draw_rect(r.grow(-3.),Color(INK,.6),false,1.)
+	for corner_at: Vector2 in [r.position,r.end,Vector2(r.end.x,r.position.y),Vector2(r.position.x,r.end.y)]:
+		_nail(h,corner_at.move_toward(mid,4.),2.5 if small else 4.)
+
+func _rose(h: Control, at: Vector2, size: float) -> void:
+	h.draw_circle(at,size*.81,Color(PAPER,.88))
+	h.draw_arc(at,size*.7,0,TAU,32,INK,.95,true)
+	for i: int in 8:
+		var arm := Vector2.UP.rotated(i*PI*.25)*size*(1. if i%2==0 else .63)
+		var side := arm.orthogonal()*.22
+		var dye := RED if i==0 else INK
+		h.draw_colored_polygon(PackedVector2Array([at+arm,at+side,at]),dye)
+		h.draw_polyline(PackedVector2Array([at+arm,at-side,at]),dye,.95,true)
+	h.draw_circle(at,size*.13,INK)
+	if size>10.: h._letter(at-Vector2(0,size+2),"N",14,RED,h.CAPS)
+
+func _nail(h: Control, at: Vector2, size: float) -> void:
+	h.draw_circle(at+Vector2(1,1.5),size*1.16,Color(INK,.52))
+	h.draw_circle(at,size,Color("3c271c"))
+	h.draw_circle(at-Vector2.ONE*size*.24,size*.68,Color("956732"))
+	h.draw_circle(at-Vector2.ONE*size*.35,size*.31,Color("edd497"))
+
+func _landmarks(game: Node, cellar: bool) -> Dictionary:
+	if cellar:
+		return {"Bell lift":LanternVault.LIFT,"The Heart":LanternHearthall.CENTER,
+			"Stoneleaf":LanternQuarry.ALTAR,"Sunken Ford":LanternQuarry.BASE+Vector3.RIGHT*24.,
+			"Copper":LanternVault.BASE+Vector3.LEFT*23.,"Glass":LanternVault.BASE+Vector3.RIGHT*23.}
+	return {"Market Cross":game.ward.goals[0],"Temple steps":game.ward.goals[1],
+		"Old graves":game.ward.goals[2],"Sable":game.ward.merchant,"Bell lift":game.ward.bell,
+		"South well":game.ward.well,"North gate":game.mill.goals[3],"Sluice":game.mill.goals[0],
+		"Mill":game.mill.goals[1],"Spring":game.glen.focus,"Choir":LanternHymn.ROOT,
+		"Silk Weir":Vector3(60,0,-9),"Cinder Ring":Vector3(93,0,-87)}
+
+func _labels(h: Control, game: Node, r: Rect2, focus: Vector2, scale: float, foot: Vector2) -> void:
+	var places := _landmarks(game,down)
+	var occupied: Array[Rect2] = [Rect2(foot-Vector2.ONE*14,Vector2.ONE*28),
+		Rect2(r.get_center()-Vector2.ONE*12,Vector2.ONE*24),Rect2(r.position,Vector2(62,68))]
+	if game.rite.crosses.has(down):
+		var cross: Vector2 = r.get_center()+(Vector2(game.rite.crosses[down])-focus)*scale
+		occupied.append(Rect2(cross-Vector2.ONE*11,Vector2.ONE*22))
+	var points := {}
+	for label: String in places:
+		var pos: Vector3 = places[label]
+		var point := Vector2(pos.x,pos.z)
+		if not surveyed.has(Vector2i(point.round())): continue
+		var at := r.get_center()+(point-focus)*scale
+		if not r.grow(-13.).has_point(at): continue
+		points[label] = at
+		occupied.append(Rect2(at-Vector2.ONE*6,Vector2.ONE*12))
+	for label: String in points:
+		var at: Vector2 = points[label]
+		h.draw_circle(at,5.,INK)
+		h.draw_circle(at,3.8,PAPER)
+		h.draw_circle(at,2.,RED)
+		var width: float = h.NOTE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+12.
+		for offset: Vector2 in [Vector2(0,-19),Vector2(0,20),Vector2(width*.5+9,0),Vector2(-width*.5-9,0),Vector2(width*.5+8,-21),Vector2(-width*.5-8,20)]:
+			var box := Rect2(at+offset-Vector2(width*.5,11),Vector2(width,22))
+			if not r.grow(-10.).encloses(box): continue
+			var free := true
+			for other: Rect2 in occupied:
+				if other.intersects(box):
+					free = false
+					break
+			if not free: continue
+			occupied.append(box.grow(2))
+			# Feather the wash under the italic legend so roads remain legible.
+			for n: int in 5:
+				h.draw_rect(box.grow(-n),Color("f7e1b5",.28))
+			h._letter(box.get_center()+Vector2(0,6),label,18,INK,h.NOTE)
+			break
+
+func _cross(h: Control, r: Rect2, delta: Vector2) -> void:
+	var span := r.size.x*.5-12.
+	var edge := maxf(absf(delta.x),absf(delta.y))
+	if edge>span:
+		var at := r.get_center()+delta*span/edge
+		var tip := delta.normalized()*8.
+		var wing := tip.orthogonal()*.72
+		h.draw_circle(at,9.,PAPER)
+		h.draw_colored_polygon(PackedVector2Array([at+tip,at-tip*.7+wing,at-tip*.7-wing]),RED)
+		return
+	var p := r.get_center()+delta
+	for stroke: Vector2 in [Vector2(7,-8),Vector2(6,7)]:
+		h.draw_line(p-stroke,p+stroke,PAPER,5.,true)
+	for stroke: Vector2 in [Vector2(7,-8),Vector2(6,7)]:
+		h.draw_line(p-stroke,p+stroke,RED,2.8,true)
 
 func mini(h: Control, game: Node) -> void:
 	_sheet(h,game,corner(h),location(game),2.65,true)
@@ -226,31 +368,42 @@ func draw(h: Control, game: Node) -> void:
 	var c: Vector2 = h.centre
 	h.draw_rect(Rect2(0,0,h.width,h.height),Color(.01,.01,.02,.66))
 	h._panel(Rect2(c-Vector2(419,277),Vector2(838,554)))
-	_sheet(h,game,Rect2(c+Vector2(-393,-249),Vector2(498,498)),center,scale_for(),false)
-	var title: Vector2 = c+Vector2(260,-203)
-	h._ink(title,"The Cistern" if down else "Hill Country",24,h.GOLD)
-	h._rule(title+Vector2(0,25),102.)
-	h._ink(title+Vector2(0,71),"Explored ground",17,h.IVORY,h.body)
-	h._ink(title+Vector2(0,99),"Drag to pan" if game.touch else ("D-pad to pan" if game.pad else "Arrow keys to pan"),15,h.DIM,h.body)
-	var bar: float = scale_for()*10.
-	h.draw_line(title+Vector2(-bar*.5,143),title+Vector2(bar*.5,143),h.BROWN,3.)
-	h._ink(title+Vector2(0,169),"10 m",15,h.IVORY,h.body)
-	for i: int in 4:
-		var b: Rect2 = button(c,i)
-		var text: String = ["Zoom","Center","Change sheet","Close"][i]
-		var key: String = ["A","X","Y","B"][i] if game.pad else ["Space","C","Tab","G"][i]
+	_sheet(h,game,sheet(c),center,scale_for(),false)
+	var title := c+Vector2(259,-213)
+	h._ink(title,"The Cistern" if down else "Hill Country",26,h.GOLD)
+	h._rule(title+Vector2(0,21),103.)
+	var prompt := "Drag to pan" if game.touch else ("D-pad to pan" if game.pad else "Arrows or drag to pan")
+	h._letter(title+Vector2(0,49),prompt,17,INK,h.NOTE)
+	var caption := "Mark the centre of the sheet"
+	if game.rite.crosses.has(down):
+		caption = "Cross on this sheet"
+		if game.below()==down: caption = "Cross   ·   %d m away" % ceili(location(game).distance_to(Vector2(game.rite.crosses[down])))
+	h._letter(title+Vector2(0,79),caption if note=="" else note,17,RED,h.body)
+	var bar := scale_for()*10.
+	var ruler := title+Vector2(0,107)
+	h.draw_line(ruler-Vector2(bar*.5,0),ruler+Vector2(bar*.5,0),INK,1.8)
+	for i: int in 3:
+		var tick := ruler+Vector2((i-1)*bar*.5,0)
+		h.draw_line(tick-Vector2(0,4),tick+Vector2(0,4),INK,1.4)
+	h._letter(ruler+Vector2(0,22),"10 m",16,INK,h.CAPS)
+	for i: int in 6:
+		var b := button(c,i)
+		var text: String = ["Zoom","Center","Change sheet","Close","Move cross" if game.rite.crosses.has(down) else "Mark cross","Erase cross"][i]
+		var key: String = ["A","X","Y","B","RB","LB"][i] if game.pad else ["Space","C","Tab","G","F","R"][i]
 		if i==2 and not game.rite.visited_lift: continue
+		if i==5 and not game.rite.crosses.has(down): continue
 		h._panel(b)
 		h._action(b,text,key)
 
-func _inkwork(h: Control, r: Rect2, focus: Vector2, scale: float, cellar: bool) -> void:
+func _inkwork(h: Control, r: Rect2, focus: Vector2, scale: float, cellar: bool, small: bool) -> void:
 	# Schematic ink washes, always cropped to surveyed ground.
 	for i: int in 10:
 		h.draw_rect(r.grow(-i),Color(.32,.18,.04,.055-i*.005),false,1.)
-	var rng: RandomNumberGenerator = SceneryChance.stream(1873)
-	for i: int in 85:
-		var y: float = rng.randf_range(r.position.y+7.,r.end.y-7.)
-		h.draw_line(Vector2(r.position.x+7,y),Vector2(r.end.x-7,y),Color(.33,.16,.02,.026),1.)
+	if not small:
+		var rng: RandomNumberGenerator = SceneryChance.stream(1873)
+		for i: int in 85:
+			var y: float = rng.randf_range(r.position.y+7.,r.end.y-7.)
+			h.draw_line(Vector2(r.position.x+7,y),Vector2(r.end.x-7,y),Color(.33,.16,.02,.026),1.)
 	if cellar: return
 	var first: Vector2i = Vector2i((focus-r.size*.5/scale)/4.)
 	var count: int = ceili(r.size.x/(4.*scale))+2
@@ -261,9 +414,34 @@ func _inkwork(h: Control, r: Rect2, focus: Vector2, scale: float, cellar: bool) 
 			var p: Vector2 = r.get_center()+(Vector2(spot)-focus)*scale
 			if not r.grow(-11.).has_point(p): continue
 			var color: Color = surveyed[spot]
+			# Anchor each stroke to a world coordinate, so panning never
+			# changes the arrangement of a copse or the tilt of a hatch.
+			var drift := Vector2(sin(spot.x*5.2+spot.y),cos(spot.y*2.9-spot.x))
+			var unit := clampf(scale*.78,1.6,5.)
+			p += drift*unit*.65
 			if color==Color("799693"):
-				h.draw_line(p-Vector2(4,0),p+Vector2(4,0),PAPER,1.)
+				h.draw_line(p-Vector2(unit,0),p+Vector2(unit,0),PAPER,1.)
+				h.draw_line(p+Vector2(0,2),p+Vector2(unit,2),INK,.7)
 			elif color==Color("8c925f") or color==Color("96925e"):
-				var size: float = clampf(scale,2.,5.)
-				h.draw_line(p,p+Vector2.DOWN*size,INK,1.)
-				h.draw_colored_polygon(PackedVector2Array([p+Vector2.UP*size,p+Vector2(size*.66,1),p+Vector2(-size*.66,1)]),Color("435338"))
+				_copse(h,p,unit)
+			elif color==Color("ac9f68") or color==Color("837053"):
+				for j: int in 3:
+					var root := p+Vector2((j-1)*unit*.8,absf(j-1)*1.5)
+					h.draw_line(root,root+Vector2((j-1)*.7,-unit),Color("776534",.67),1.,true)
+			elif color==Color("614330") or color==INK:
+				for j: int in 3:
+					var at := p+Vector2((j-1)*unit*.75,0)
+					h.draw_line(at-Vector2(unit*.4,-unit*.78),at+Vector2(unit*.4,-unit*.78),Color(INK,.7),.94,true)
+			elif color==Color("e2be86"):
+				var road := Vector2.DOWN if absi(spot.x-94)<4 else Vector2.RIGHT
+				for signum: int in [-1,1]:
+					var rut := p+road.orthogonal()*signum*unit*.6
+					h.draw_line(rut-road*unit,rut+road*unit,Color(INK,.36),.9,true)
+
+func _copse(h: Control, at: Vector2, unit: float) -> void:
+	for offset: Vector2 in [Vector2(-.66,-.3),Vector2(.58,-.38),Vector2(.05,.46)]:
+		var p := at+unit*offset
+		h.draw_line(p,p+Vector2.DOWN*unit,INK,1.)
+		h.draw_circle(p,unit*.68,INK)
+		h.draw_circle(p-Vector2.ONE*.28,unit*.54,Color("858856"))
+		h.draw_circle(p-Vector2.ONE*unit*.27,unit*.24,Color("c4b789"))

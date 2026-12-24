@@ -38,6 +38,11 @@ func _initialize() -> void:
 	button(3,JOY_BUTTON_DPAD_DOWN)
 	for i: int in 2: await process_frame
 	check(not game.atlas.surveyed.is_empty(),"map opened on first input paints the market")
+	button(3,JOY_BUTTON_DPAD_UP)
+	button(3,JOY_BUTTON_RIGHT_SHOULDER)
+	check(game.rite.crosses.get(false)==Vector2i(game.atlas.center.round()),"right bumper inks the cross under the map cursor")
+	button(3,JOY_BUTTON_LEFT_SHOULDER)
+	check(game.rite.crosses.is_empty(),"left bumper erases the cross")
 	button(3,JOY_BUTTON_B)
 	var start: Vector3 = game.player.position
 	var yaw: float = game.player.rotation.y
@@ -123,4 +128,5 @@ func _initialize() -> void:
 	OS.delay_msec(120)
 	game.queue_free()
 	for i: int in 5: await process_frame
+	print("Lantern controller failures: ",failed)
 	quit(1 if failed else 0)

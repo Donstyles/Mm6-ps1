@@ -56,3 +56,26 @@ jobs:
           Get-Content $log
           if ($proc.ExitCode -ne 0 -or !(Select-String -Quiet -Path $log -Pattern 'Godot Engine') -or
               (Select-String -Quiet -Path $log -Pattern 'ERROR:|SCRIPT ERROR:')) { throw 'Windows startup failed' }
+      - name: Exercise controller input on the Windows editor
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          # Windows uses Roaming AppData instead of XDG_DATA_HOME. Keep
+          # test-only settings outside the exported project and its saves.
+          if (Test-Path override.cfg) { throw 'Unexpected project override' }
+          $folder = 'ward-pad-' + [guid]::NewGuid().ToString('N')
+          $env:WARD_TEST_DIR = (Join-Path $env:APPDATA $folder).Replace('\', '/')
+          $log = "$env:RUNNER_TEMP/ward-controller.log"
+          try {
+            @('[application]', "config/custom_user_dir_name=`"$folder/watch`"") |
+              Set-Content -Path override.cfg -Encoding utf8NoBOM
+            & $env:GODOT --headless --path . --fixed-fps 60 -s res://tests/market/controller.gd 2>&1 |
+              Tee-Object -FilePath $log
+            if ($LASTEXITCODE -ne 0 -or
+                (Select-String -Quiet -Path $log -Pattern 'ERROR:|^FAIL ') -or
+                !(Select-String -Quiet -Path $log -Pattern '^Lantern controller failures: 0$')) {
+              throw 'Windows controller test failed or stopped early'
+            }
+          } finally {
+            Remove-Item -LiteralPath override.cfg -ErrorAction SilentlyContinue
+          }
