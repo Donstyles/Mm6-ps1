@@ -169,7 +169,7 @@ func _effect(p: Vector3, size: float, fire: bool = true) -> Node3D:
 			continue
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		var plane: QuadMesh = QuadMesh.new()
-		plane.size = Vector2.ONE * size * 3.2 if halo else Vector2(1.02,1.25)*size
+		plane.size = Vector2.ONE * size * 3.2 if halo else Vector2(.79,1.14)*size
 		var m: ShaderMaterial = ShaderMaterial.new()
 		m.shader = FIRE
 		animated.append(m)
@@ -183,7 +183,7 @@ func _effect(p: Vector3, size: float, fire: bool = true) -> Node3D:
 
 func _lamp(p: Vector3, powered: bool = true) -> void:
 	turn(p,[-.29,.04,-.22,.14,-.16,.16,.17,.16,.29,.035,.32,.01],"flat",IRON,6)
-	turn(p,[-.17,.165,.15,.165],"emit",Color(1.,.74,.35),6)
+	turn(p,[-.17,.165,.15,.165],"emit",Color(.93,.61,.29),6)
 	for i: int in 6:
 		var a: float = i*TAU/6.
 		box(p+Vector3(sin(a)*.166,0,cos(a)*.166),Vector3(.022,.38,.022),"flat",IRON)
@@ -201,7 +201,7 @@ func _brazier(p: Vector3, beacon: bool) -> void:
 		var a: float = i*PI*.25
 		var v: Vector3 = Vector3(sin(a),0,cos(a))
 		beam(v*.16+Vector3.UP*1.1,v*.46+Vector3.UP*1.59,.05,"flat",IRON)
-		turn(v*.46+Vector3.UP*1.59,[-.032,.04,.026,.057,.123,.002],"flat",BRASS,5)
+		turn(v*.46+Vector3.UP*1.59,[-.032,.04,.026,.057,.123,.002],"flat",IRON,5)
 		beam(v*.31+Vector3.UP*.34,v*.29+Vector3.UP*.83,.055,"flat",BRASS)
 	turn(Vector3.ZERO,[.3,.33,.36,.33],"flat",BRASS,8)
 	wall(Vector3.UP*.57,Vector3(.74,1.48,.74))
@@ -225,6 +225,7 @@ func _market() -> void:
 			_light(frame*Vector3(-.92,1.71,.42),4.8)
 		if first:
 			merchant = frame*Vector3(0,1.62,-.49)
+			_light(frame*Vector3(-.32,1.96,.49),7.2)
 			sable = LanternClothier.new(scene,frame.translated_local(Vector3(0,0,-.49)),_material)
 	for side: int in [-1,1]:
 		var at: Vector3 = square*Vector3(side*3.13,-.31,5.85)
@@ -443,14 +444,11 @@ func _street() -> void:
 			var p: Vector3 = Vector3(x,3.48+.071*x*x,0)
 			if i>0:
 				beam(last,p,.027,"flat",BLACK)
-				if i%4==2:
-					_lamp(p-Vector3.UP*.24,false)
-				else:
-					var cloth: Color = RED if (line+i)%3==0 else (TEAL if i%2==0 else CREAM)
-					var tip: Vector3 = (p+last)*.5+Vector3(.044,-.53,.086)
-					quad(last,p,tip+Vector3.RIGHT*.018,tip,"cloth",cloth*1.45)
+				if i == (11 if line == 1 else 5):
+					var drop: float = .52 + .16 * line
+					beam(p,p-Vector3.UP*drop,.025,"flat",IRON)
+					_lamp(p-Vector3.UP*(drop+.29))
 			last = p
-		_light(frame*Vector3(0,3.14,0),3.7)
 
 func _stairs() -> void:
 	# Leave the smooth collision ramp under the treads for uninterrupted movement.

@@ -25,7 +25,7 @@ void vertex() {
 	pos = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	normal_world = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	float moon = max(dot(normal_world, normalize(vec3(-0.45,0.65,-0.65))),0.);
-	moonlight = vec3(.165,.193,.31) + moon * vec3(.22,.3,.44);
+	moonlight = vec3(.071,.098,.124) + moon * vec3(.145,.215,.268);
 }
 
 void fragment() {
@@ -49,32 +49,41 @@ void fragment() {
 		walk = max(1.-smoothstep(-.45,.38,edge), path ? 1.:0.);
 		albedo = mix(albedo,texture(stone,pos.xz*.345).rgb * .94,walk);
 	}
+	float ash = dot(albedo,vec3(.30,.59,.11));
+	albedo = mix(vec3(ash),albedo,.53+.32*dawn);
 	vec3 light = moonlight + dawn * vec3(.38,.245,.11);
 
 	float d = distance(CAMERA_POSITION_WORLD,pos);
 	float flicker = sin(watch_time*6.6) * .042 + sin(watch_time*11.3)*.035;
-	vec3 warm = vec3(1.,.57,.235);
+	vec3 warm = vec3(1.,.62,.33);
 
+	// Broken reflections on damp paving, strongest at grazing angles.
+	vec3 view_ray = normalize(CAMERA_POSITION_WORLD-pos);
+	float sheen = 0.;
 	float heat = 0.;
 	float cold = 0.;
 	if (d < 49.) {
 		for(int i=0;i<20;i++){
 			vec3 diff = lamps[i].xyz - pos;
 			float ds = dot(diff,diff);
-			float radiance = lamps[i].w * max(0.,1.0-ds*.008) / (1.68+ds*1.49);
+			float radiance = lamps[i].w * max(0.,1.0-ds*.024) / (3.4+ds*2.85);
 			vec3 l = diff * inversesqrt(ds+.001);
+			if (ground && ds < 36.) {
+				vec3 halfway = normalize(view_ray+l);
+				sheen += max(0.,radiance)*pow(max(0.,dot(n,halfway)),22.);
+			}
 			radiance *= .16+.84*max(0.,dot(n,l));
 			heat += max(0.,radiance);
 			cold += max(0.,-radiance);
 		}
 		vec3 blue = spirit.xyz - pos;
 		float dist_sq = dot(blue,blue);
-		light += vec3(.042,.56,.81)*spirit.w*max(0.,1.-dist_sq*.038)/(1.+dist_sq);
+		light += vec3(.18,.39,.45)*spirit.w*max(0.,1.-dist_sq*.038)/(1.+dist_sq);
 		vec3 rel = player - pos;
 		heat += carried / (1.8 + dot(rel,rel));
 	}
-	light += vec3(.09,.68,1.) * cold * (.7+.1*sin(watch_time*2.7));
-	light += warm * heat * (.82 + flicker);
+	light += vec3(.23,.48,.56) * cold * (.7+.1*sin(watch_time*2.7));
+	light += warm * heat * (.59 + flicker);
 	if(ground){
 		// Darken where the counters and fire bowls meet the street.
 		vec2 local = mat2(vec2(.9946,-.104),vec2(.104,.9946))*at;
@@ -84,10 +93,15 @@ void fragment() {
 		light *= 1.-.48*(1.-smoothstep(.15,.83,abs(abs(local.x)-3.05)))*(1.-smoothstep(.2,1.2,abs(local.y-5.8)));
 	}
 	vec3 col = albedo * light;
+	if (ground) {
+		float pools = smoothstep(.28,.50,texture(stone,pos.xz*.19).r);
+		float wet = pools * smoothstep(.24,.5,albedo.r) * walk;
+		col += wet * (warm * sheen * .6 + vec3(.05,.08,.105)*pow(1.-abs(dot(n,view_ray)),3.));
+	}
 	// Soft shoulder for lamp highlights, preserving the colour of the dye.
 	col = min(col,vec3(.50)) + .5*(1.-exp(-2.*max(vec3(0.),col-.5)));
-	if(glow>0.) col = mix(col,albedo*(1.+flicker),glow);
-	float haze = 1.0-exp(-pow(d*.025,1.55));
-	vec3 mist = mix(vec3(.104,.151,.244),vec3(.50,.37,.31),dawn);
+	if(glow>0.) col = mix(col,mix(COLOR.rgb,albedo,.28)*(.87+flicker),glow);
+	float haze = 1.0-exp(-pow(d*.035,1.72));
+	vec3 mist = mix(vec3(.155,.211,.242),vec3(.50,.37,.31),dawn);
 	ALBEDO = mix(col,mist,haze);
 }

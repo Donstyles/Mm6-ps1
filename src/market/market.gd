@@ -147,7 +147,7 @@ func _ready() -> void:
 
 func _resize() -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
-	get_viewport().scaling_3d_scale = clampf(minf(1280./size.x,720./size.y),.25,1.)
+	get_viewport().scaling_3d_scale = clampf(minf(640./size.x,360./size.y),.25,1.)
 
 func _start() -> void:
 	if rite.unreadable:

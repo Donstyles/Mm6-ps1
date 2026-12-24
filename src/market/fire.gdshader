@@ -14,7 +14,7 @@ void fragment(){
 	float a = 0.;
 	vec3 c = hue;
 	if (halo) {
-		a = pow(max(0.,1.-length(p)),3.)*.63;
+		a = pow(max(0.,1.-length(p)),3.)*.36;
 	} else {
 		float y = 1.-UV.y;
 		float fire = 0.;
@@ -32,8 +32,8 @@ void fragment(){
 		}
 		fire *= smoothstep(.036,.103,y);
 		c = mix(vec3(1.,.112,.013),hue,smoothstep(.04,.44,fire));
-		c = mix(c,vec3(1.,.97,.52),smoothstep(.48,1.3,fire));
-		a = fire*1.94;
+		c = mix(c,vec3(1.,.78,.41),smoothstep(.48,1.3,fire));
+		a = fire*1.45;
 		for(int i=0;i<5;i++){
 			float k = float(i);
 			float t = fract(watch_time*(.6+k*.063)+phase+k*.313);
