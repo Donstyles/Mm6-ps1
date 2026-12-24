@@ -3,6 +3,7 @@ class_name WardEntry
 extends "res://src/market/market.gd"
 
 var request: StringName
+var return_to_title: Callable
 
 static func has_watch() -> bool:
 	return LanternRite.new().resume()
@@ -19,7 +20,7 @@ func _ready() -> void:
 func _pause() -> void:
 	if hearth==null and panel==Mode.RESET:
 		if rite.unreadable:
-			get_tree().change_scene_to_file("res://src/app/app.tscn")
+			return_to_title.call_deferred()
 			return
 		_start()
 		return

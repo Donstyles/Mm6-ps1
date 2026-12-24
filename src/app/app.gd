@@ -127,7 +127,7 @@ func _boot() -> void:
 	_offer_ward()
 
 
-## Only the running main scene may replace itself. Embedded App instances leave
+## Only the running main scene hosts the chapter. Embedded App instances leave
 ## navigation to their host, and a source checkout can still boot without a town bake.
 func _offer_ward() -> void:
 	if get_tree().current_scene != self or _services.title_owner == null:
@@ -153,10 +153,23 @@ func _enter_ward(entry: StringName) -> void:
 	var chapter: WardEntry = WardEntry.new()
 	chapter.name = "LanternWard"
 	chapter.request = entry
-	var tree: SceneTree = get_tree()
+	chapter.return_to_title = _leave_ward.bind(chapter)
+	# The kit and Ward own separate input readers and frame loops. Retire
+	# the boot nodes before attaching Ward, keeping App and its window alive.
 	teardown_modules()
-	tree.auto_accept_quit = true
-	tree.change_scene_to_node(chapter)
+	for child: Node in get_children():
+		child.free()
+	_reset_boot()
+	get_tree().auto_accept_quit = true
+	add_child(chapter)
+
+
+func _leave_ward(chapter: WardEntry) -> void:
+	if not is_instance_valid(chapter) or chapter.get_parent()!=self:
+		return
+	chapter.free()
+	_torn_down = false
+	_boot()
 
 
 ## The adapter Settings asks for the player's bindings (stage 6).
@@ -240,14 +253,20 @@ func _try_again() -> void:
 	if reader != null and is_instance_valid(reader) and reader.get_parent() == self:
 		remove_child(reader)
 		reader.free()
+	_reset_boot()
+	_torn_down = false
+	_boot()
+
+
+func _reset_boot() -> void:
+	_part_mover = null
+	_chance_writer = null
 	var fresh: Services = Services.new()
 	for field: StringName in _prefilled:
 		fresh.set(field, _prefilled[field])
 	_services = fresh
 	_stages = BootStages.new()
 	_report = null
-	_torn_down = false
-	_boot()
 
 
 # Quit: tears down in reverse, marked done so `_exit_tree` reports nothing, then quits. No FrameLoop

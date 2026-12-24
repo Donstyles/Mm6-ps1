@@ -45,9 +45,11 @@ jobs:
       - name: Check the runner's own failure paths
         run: bash tests/support/selfcheck.sh
 
+      - name: Test Lantern Ward saves, menu controls and chapter progression
+        run: python3 tools/market/build.py --test --campaign
+
       - name: Check Lantern Ward paper and ink in rendered frames
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri
-          godot --headless --path . -s tools/market/prepare.gd
           bash tools/market/check_stationery.sh
