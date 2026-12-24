@@ -17,11 +17,35 @@ Use the [second interface study](../../../../prototypes/interface-mockup/README.
 ![The journal opened to the first watch](parchment-journal.jpg)
 ![Preferences on the General page](parchment-preferences.jpg)
 
-With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 14 screens at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink.
+With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 20 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink.
 
 Inspect the images for clipped names, notes crossing rules, key legends covering labels and pale text on vellum. Check that the pointer and underline follow focus with the keyboard and controller. Check oak edges and brass mounts against the camp study and health and mana against the plaque study. The color samples cannot check typography, positioning or focus behavior.
 
 The shared drawing helpers live in `src/market/display.gd`. Use the paper board for menus, slips for field notes and brass for physical keys. To regenerate the surfaces, run `godot --headless -s tools/market/stationery.gd` followed by `godot --headless --import`.
+
+### Focus and restart
+
+![Keeping progress selected when restarting](parchment-restart.jpg)
+
+1. Press Pause and use Up to wrap from Resume to Preferences. Check that the pointer moves, then press Enter. Press Esc to return.
+2. Select Restart watch with the D-pad and A. Move the mouse over Start a new watch and press A without clicking. The watch should survive and the game should return to Pause.
+3. Talk to Sable. Use Up and A to leave, then speak again. Down and A should take the coal and track the ring. Repeat on keyboard with Down and Enter in a fresh watch.
+
+### Reading combat and the last bell
+
+![Merren’s warning and party conditions](parchment-warning.jpg)
+![Touch controls and the expanded map at 4∶3](parchment-touch.jpg)
+
+At the west court, look at Merren until his name appears. Stay outside the hammer ring and check the countdown. Step inside and check that the warning changes to red ink. The test captures use simulated conditions on two heroes to exercise stacking. Check that the labels stay over the right hero and leave the attack controls clear.
+
+<details>
+<summary>Ending screen after ringing the bell</summary>
+
+![The four heroes beneath the bell](parchment-homecoming.jpg)
+
+Check that the bell remains visible through the reveal and that the four portraits match the party. Use the ring route to hear Iven’s answer. Tap Return to the market to finish.
+
+</details>
 
 ## Finding the watchfires
 

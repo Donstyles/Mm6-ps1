@@ -494,39 +494,37 @@ func _finale() -> void:
 	var t: float = game.vault.hall.end_time
 	var r: RefCounted = game.rite
 	var x := centre.x
-	var letterbox := smoothstep(.18,1.,t)
-	draw_rect(Rect2(0,0,width,86.*letterbox),Color(INK,.93))
-	draw_rect(Rect2(0,height-86.*letterbox,width,86.*letterbox),Color(INK,.93))
 	if t<1.:
 		if game.options.value.flash:
 			draw_rect(Rect2(0,0,width,height),Color(1.,.86,.49,.59*(1.-t)))
-	else:
-		_ink(Vector2(x,46),"The Heart answers",32,GOLD)
-		_rule(Vector2(x,67),173.)
-	if t<4.8:
-		if t>1.:
-			_ink(Vector2(x,height-36),"Below the streets of Lantern Ward, a second town wakes.",19,IVORY,body)
 		return
-	# The top and bottom panels leave the bell and the lit windows visible.
-	draw_rect(Rect2(0,height-205,width,119),Color(INK,.93))
-	draw_line(Vector2(0,height-205),Vector2(width,height-205),GOLD,1.3)
+	# Keep the illuminated bell in view between the heading and the company roll.
+	var head := Vector2(x,46)
+	_slip(Rect2(head-Vector2(185,34),Vector2(370,68)))
+	_letter(head+Vector2(0,8),"The Heart answers",26,BLACK,TITLE_FACE)
+	if t<4.8:
+		_ribbon(Vector2(x,height-46),"Below the streets of Lantern Ward, a second town wakes.",21)
+		return
+	var foot := Vector2(x,height)
+	_board(Rect2(foot-Vector2(366,208),Vector2(732,205)))
+	writing = true
 	var line := "One voice is missing. Sable listens until the iron cools."
 	if r.reconciled(): line = "Iven sings the last note. In the market, his sister answers."
-	_ink(Vector2(x,height-173),line,19,IVORY,body)
+	_letter(foot-Vector2(0,159),line,21,RED,NOTE)
+	_rule(foot-Vector2(0,147),308.)
 	for i: int in 4:
 		var col: float = x+(i-1.5)*163.
-		var rect := Rect2(col-74,height-145,46,57)
+		var rect := Rect2(col-74,height-135,46,57)
 		faces.draw(self,r.company,i,rect,true)
 		var label: String = r.company.names[i]
-		var px := 16
+		var px := 19
 		while px>9 and body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>102.: px -= 1
-		_ink(Vector2(col+32,height-120),label,px,GOLD,body)
-		_ink(Vector2(col+32,height-99),r.company.callings[i].capitalize(),14,DIM,body)
+		_letter(Vector2(col+32,height-110),label,px,BLACK,body)
+		_letter(Vector2(col+32,height-89),r.company.callings[i].capitalize(),16,BROWN,NOTE)
+	_rule(foot-Vector2(0,67),308.)
 	var button := choice(0)
-	draw_rect(button,Color("493124") if button.has_point(local_point(get_local_mouse_position())) else Color("251f29"))
-	draw_rect(button,GOLD,false,1.)
-	var key := "" if game.touch else "   [A]" if game.pad else "   [E]"
-	_ink(button.get_center()+Vector2(0,6),"Return to the market"+key,16,GOLD)
+	_stroke(button,not game.touch)
+	_action(button,"Return to the market","A" if game.pad else "E")
 
 func _modal() -> void:
 	draw_rect(Rect2(Vector2.ZERO,Vector2(width,height)),Color(.015,.021,.046,.53))
@@ -592,10 +590,14 @@ func _modal() -> void:
 	_rule(origin-Vector2(0,134),180.)
 	for i: int in lines.size():
 		_letter(origin+Vector2(0,-102+27*i),lines[i],19,BROWN,NOTE)
+	if game.panel==game.Mode.RESET and not game.touch:
+		var prompt := "D-pad to choose   ·   A to confirm" if game.pad else "Up / Down to choose   ·   Enter to confirm"
+		_letter(origin-Vector2(0,32),prompt,16,BROWN,NOTE)
 	for i: int in choices.size():
 		var rect: Rect2 = choice(i)
-		var focus: bool = rect.has_point(local_point(get_local_mouse_position()))
-		focus = focus or (not game.touch and i==0 and not Rect2(choice(0).position,Vector2(328,48*choices.size())).has_point(local_point(get_local_mouse_position())))
+		var focus: bool = not game.touch and i==game.choice_index
+		if i==game.hovered_choice and not focus:
+			draw_rect(rect.grow(-2),Color(.61,.32,.11,.11))
 		if focus:
 			_pointer(rect.position+Vector2(0,21))
 			draw_line(rect.position+Vector2(15,38),rect.end-Vector2(63,5),RED,1.,true)
@@ -606,6 +608,8 @@ func _modal() -> void:
 				key = (["A","Y","B"] if game.pad else ["E","F","Esc"])[i]
 			elif i==1 and game.panel!=game.Mode.PAUSED:
 				key = "B" if game.pad else "Esc"
+			if focus: key = "A" if game.pad else "E"
+			elif i==0: key = ""
 		_letter(rect.position+Vector2(18,28),choices[i],20,RED if focus else BLACK,HAND,0.)
 		if key!="": _key(rect.end-Vector2(25,21),key)
 
@@ -620,36 +624,38 @@ func hero_at(point: Vector2) -> int:
 	return -1
 
 func _pack_warning(vault: RefCounted, top: Vector2) -> void:
-	var y := 34.
+	var y := 38.
 	for foe: RefCounted in vault.pack:
 		if foe.hp==0 or (foe.winding<=0. and not foe.flying and not foe.leaping): continue
 		var text: String = foe.act.text
 		var safe: bool = not foe.threatened(game.player.position)
 		if safe: text = text.get_slice("   ·",0)+"   ·   Clear"
 		if foe.winding>0.: text += "   %.1f" % foe.winding
-		var w := body.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+32.
-		var rect := Rect2(top+Vector2(-w*.5,y),Vector2(w,26.))
-		draw_rect(rect,Color(INK,.84))
-		_diamond(rect.position+Vector2(11,13),5.,foe.tint)
-		_ink(rect.get_center()+Vector2(5,6),text,17,ICE if safe else IVORY,body)
-		y += 28.
+		var w := body.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+56.
+		var rect := Rect2(top+Vector2(-w*.5,y),Vector2(w,32.))
+		_slip(rect)
+		_diamond(rect.position+Vector2(20,16),5.,foe.tint)
+		_letter(rect.get_center()+Vector2(5,6),text,17,BLACK if safe else RED,body)
+		y += 32.
 
 func _read(vault: RefCounted, top: Vector2) -> void:
 	if vault.viewed<0:
 		if not game.options.value.guide: return
 		var index: int = roundi(-game.player.rotation.y/(PI*.25))
-		_ink(top,["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],22,IVORY)
-		_rule(top+Vector2(0,14),121.)
+		_slip(Rect2(top-Vector2(54,24),Vector2(108,48)))
+		_letter(top+Vector2(0,7),["N","NE","E","SE","S","SW","W","NW"][posmod(index,8)],21,RED,CAPS)
 		return
 	var foe: RefCounted = vault.keepers[vault.viewed]
 	var words: String = vault.company.standing(foe.heavy)
 	var state: String = foe.state()
 	if state!="": words += "   ·   "+state
-	var danger := Color("ffad70") if words.begins_with("Not today") else IVORY
-	_ink(top,foe.stats.name,23,IVORY)
-	_ink(top+Vector2(0,23),words,16,danger,body)
-	var shift := body.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x*.5+14.
-	for side: int in [-1,1]: _diamond(top+Vector2(side*shift,17),5.,foe.tint)
+	var shift := body.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x*.5+14.
+	var px := 21
+	while px>12 and CAPS.get_string_size(foe.stats.name,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>215.: px -= 1
+	_slip(Rect2(top-Vector2(132,30),Vector2(264,65)))
+	_letter(top,foe.stats.name,px,BLACK,CAPS)
+	_letter(top+Vector2(0,21),words,17,RED if words.begins_with("Not today") else BROWN,body)
+	for side: int in [-1,1]: _diamond(top+Vector2(side*shift,15),5.,foe.tint)
 
 func _battle() -> void:
 	var vault: RefCounted = game.encounter()
@@ -690,7 +696,7 @@ func _battle() -> void:
 		if vault.sunder>0. and vault.broken==vault.rival:
 			_ink(Vector2(width-32,game.atlas.corner(self).end.y+23.),"Armor broken   %.1f" % vault.sunder,15,GOLD,body,1.)
 		if game.below() and vault.crossing and foe.open>0.:
-			_ink(top+Vector2(0,58),"Jaw open   ·   Strike now",21,GOLD,body)
+			_ribbon(top+Vector2(0,56),"Jaw open   ·   Strike now",21)
 		elif foe.winding>0. and not (game.below() and vault.digging):
 			var warning: String = "Move or guard"
 			var ink := Color("ffb890")
@@ -711,13 +717,13 @@ func _battle() -> void:
 					ink = ICE
 			var tell: String = warning+"   %.1f" % foe.winding
 			var w := body.get_string_size(tell,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+54.
-			_slip(Rect2(top+Vector2(-w*.5,34),Vector2(w,36)))
-			_letter(top+Vector2(0,58),tell,21,BLACK if ink==ICE else RED,body)
+			_slip(Rect2(top+Vector2(-w*.5,37),Vector2(w,36)))
+			_letter(top+Vector2(0,61),tell,21,BLACK if ink==ICE else RED,body)
 	var pit: bool = game.below() and vault.digging
 	if pit: _pack_warning(vault,top)
 	var advice: bool = pit or (game.below() and vault.crossing) or vault.message.begins_with("Unable")
 	if vault.duration>0. and (vault.rival<0 or vault.duration<1.7 or advice):
-		_ribbon(Vector2(centre.x,181 if pit else 131),vault.message)
+		_ribbon(Vector2(centre.x,198 if pit else 136),vault.message)
 	_diamond(centre,4.,GOLD)
 	var hint: String = "A   Attack      ·      X   Skill"
 	if game.weir.entered and game.weir.nearby(game)>=0:
@@ -757,13 +763,14 @@ func _battle() -> void:
 			var kind: Dictionary = statuses.kinds[effect]
 			var tag: String = "%s  %ds" % [kind.label,ceili(statuses.active[effect])]
 			var badge := Rect2(rect.position.x,rect.position.y-31-line*22,rect.size.x,21)
-			draw_rect(badge,INK)
-			_ink(badge.get_center()+Vector2(0,5),tag,14,Color(kind.color),body)
+			_piece(PAPER,badge)
+			_diamond(badge.position+Vector2(10,10),5.,Color(kind.color))
+			_letter(badge.get_center()+Vector2(4,5),tag,14,RED,body)
 			line += 1
 		if statuses.steady>0.:
 			var badge := Rect2(rect.position.x,rect.position.y-31-line*22,rect.size.x,21)
-			draw_rect(badge,INK)
-			_ink(badge.get_center()+Vector2(0,5),"Steadied  %ds" % ceili(statuses.steady),14,ICE,body)
+			_piece(PAPER,badge)
+			_letter(badge.get_center()+Vector2(0,5),"Steadied  %ds" % ceili(statuses.steady),14,BLACK,body)
 		var job: Dictionary = party.catalogue[party.callings[i]]
 		var ready: bool = party.ready_slot()==i
 		if ready:

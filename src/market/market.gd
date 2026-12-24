@@ -50,6 +50,8 @@ var refrain: Node
 var standing_eye: Transform3D
 var eye: WardView = preload("res://src/render/ward_view.tscn").instantiate()
 var panel: Mode = Mode.TITLE
+var choice_index := 0
+var hovered_choice := -1
 var current: int = TARGET_NONE
 var notice: String = ""
 var notice_left: float = 0.
@@ -341,6 +343,8 @@ func _show(mode: Mode) -> void:
 		hud.edit.hide()
 		hud.edit.release_focus()
 	panel = mode
+	choice_index = 1 if mode==Mode.RESET else 0
+	hovered_choice = -1
 	if below(): vault.pause_cue(mode!=Mode.PLAY)
 	if weir!=null and weir.entered: weir.pause_cue(mode!=Mode.PLAY)
 	joystick = Vector2.ZERO
@@ -385,6 +389,52 @@ func _pads_changed(device: int, connected: bool) -> void:
 		pad = controller>=0
 		if active and panel==Mode.PLAY: _show(Mode.PAUSED)
 
+func _choice_count() -> int:
+	match panel:
+		Mode.PAUSED: return 4
+		Mode.OFFER: return 3
+		Mode.RESET, Mode.WELCOME: return 2
+		Mode.EPILOGUE: return 1
+	return 0
+
+func _menu_input(event: InputEvent) -> bool:
+	var count := _choice_count()
+	if count==0: return false
+	if event is InputEventMouseMotion and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		# Hover is a preview only. A passing mouse must never arm a restart.
+		hovered_choice = -1
+		var point := hud.local_point(event.position)
+		for i: int in count:
+			if hud.choice(i).has_point(point): hovered_choice = i
+		hud.queue_redraw()
+		return true
+	if not event.is_pressed() or event.is_echo(): return false
+	var step := 0
+	if event is InputEventKey:
+		match event.physical_keycode:
+			KEY_UP: step = -1
+			KEY_DOWN: step = 1
+			KEY_E, KEY_ENTER, KEY_KP_ENTER: pass
+			_: return false
+		pad = false
+	elif event is InputEventJoypadButton:
+		match event.button_index:
+			JOY_BUTTON_DPAD_UP: step = -1
+			JOY_BUTTON_DPAD_DOWN: step = 1
+			JOY_BUTTON_A: pass
+			_: return false
+		pad = true
+	else:
+		return false
+	touch = false
+	hovered_choice = -1
+	if step==0:
+		_choose(choice_index)
+	else:
+		choice_index = posmod(choice_index+step,count)
+		hud.queue_redraw()
+	return true
+
 func receive_input(event: InputEvent) -> void:
 	if not active:
 		return
@@ -408,6 +458,7 @@ func receive_input(event: InputEvent) -> void:
 				_act(-1,hand==1)
 		return
 	if panel==Mode.RIDE: return
+	if _menu_input(event): return
 	if panel==Mode.SETTINGS:
 		if pad_test.handle(self,event): return
 		options.handle(self,event)
@@ -627,21 +678,26 @@ func _next_face() -> void:
 	hud.queue_redraw()
 
 func _panel_click(point: Vector2) -> void:
-	if panel==Mode.TITLE or hud.choice(0).has_point(point):
+	if panel==Mode.TITLE or (panel==Mode.VICTORY and hud.choice(0).has_point(point)):
 		_use()
-	elif hud.choice(1).has_point(point):
-		if panel==Mode.OFFER:
-			_seek_ring()
-		elif panel==Mode.PAUSED:
-			_return_request()
-		else:
-			_pause()
-	elif panel==Mode.OFFER and hud.choice(2).has_point(point):
+		return
+	for i: int in _choice_count():
+		if hud.choice(i).has_point(point):
+			_choose(i)
+			return
+
+func _choose(index: int) -> void:
+	if index==0:
+		_use()
+	elif panel==Mode.OFFER and index==1:
+		_seek_ring()
+	elif panel==Mode.PAUSED:
+		match index:
+			1: _return_request()
+			2: _reset_request()
+			3: options.open(self)
+	else:
 		_pause()
-	elif panel==Mode.PAUSED and hud.choice(2).has_point(point):
-		_reset_request()
-	elif panel==Mode.PAUSED and hud.choice(3).has_point(point):
-		options.open(self)
 
 func _toggle_sound() -> void:
 	options.value.sound = 1-options.value.sound

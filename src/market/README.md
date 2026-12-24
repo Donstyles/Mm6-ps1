@@ -22,6 +22,8 @@ Extract the archive. Open LanternWard.exe on Windows or LanternWard.x86_64 on Li
 | Preferences | Pause then O | Pause then X | Menu then Preferences |
 | Mute | M | Preferences | Preferences |
 
+In conversations and the pause menu, move the brass pointer with Up and Down or the D-pad. Press E, Enter or A on the controller to choose. You can also click or tap a line. Restart prompts start on the option that keeps your watch. Move up to choose a new watch.
+
 Look for the cold blue glow and the moths above each bowl. There is one near Tarn’s stall, one up the temple steps and one west of the market among the graves. Lighting a bowl scatters the moths and turns the light gold. The journal keeps a list of the fires you’ve lit.
 
 ![Moths over the market brazier](../../production/qa/evidence/lantern-ward/blue-moths.jpg)

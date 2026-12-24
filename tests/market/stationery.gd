@@ -20,6 +20,9 @@ func _initialize() -> void:
 	await capture("district",Vector2(116,40)-game.hud.centre,Vector2(146,41))
 	game._pause()
 	await capture("pause")
+	game._reset_request()
+	await capture("restart")
+	game._pause()
 	game.options.open(game)
 	await capture("preferences")
 	game.options._change_tab(2)
@@ -44,8 +47,44 @@ func _initialize() -> void:
 	await capture("map")
 	game.journal.open(game)
 	await capture("journal")
+	for i: int in 3: game.rite.kindle(i)
+	game.rite.ring()
+	game.rite.silver = true
+	game.day = 1.
 	game._form(false)
 	await capture("formation")
+	game._use()
+	game.player.position = Vector3(383.8,10.,0.)
+	game.player.rotation.y = PI*.5
+	for i: int in 22: await physics_frame
+	var hud: Control = game.hud
+	var top := Vector2(0,42-hud.centre.y)
+	await capture("keeper",top,Vector2(208,46))
+	game.vault.keepers[0]._warn(false)
+	game.rite.company.ailments[0].lay("poisoned")
+	game.rite.company.ailments[0].lay("hobbled")
+	game.rite.company.ailments[1].steady = 4.
+	await capture("warning",top+Vector2(0,53),Vector2(144,26))
+	game.touch = true
+	game.options.value.map_size = 1
+	await capture("touch",Vector2(minf(hud.centre.x,hud.width-498.),42)-Vector2(hud.centre),Vector2(208,46))
+	game.touch = false
+	game.rite.company.rest()
+	game.vault.seals = 3
+	for reward: String in LanternGoods.KEEPERS: game.rite.company.bag.grant(reward)
+	game.player.position = Vector3(400,10,-9.6)
+	await physics_frame
+	game._use()
+	game.vault.hall.tick(3.,game.vault.crystal)
+	game.player.position = Vector3(400,10,-28.3)
+	await physics_frame
+	game._use()
+	game.vault.hall.end_time = 1.5
+	await physics_frame
+	await capture("bell",Vector2(0,46-hud.centre.y),Vector2(314,50))
+	game.vault.hall.end_time = 7.5
+	await physics_frame
+	await capture("homecoming",Vector2(0,hud.centre.y-103.),Vector2(630,146))
 	game.clips.stop(game)
 	OS.delay_msec(150)
 	game.queue_free()
