@@ -4,7 +4,7 @@ extends RefCounted
 
 var node: MeshInstance3D = MeshInstance3D.new()
 var mesh: ImmediateMesh = ImmediateMesh.new()
-var material: StandardMaterial3D = StandardMaterial3D.new()
+var material: ShaderMaterial = ShaderMaterial.new()
 var age: float = 0.
 var point: Vector3
 var origin: Vector3
@@ -12,17 +12,13 @@ var axes: Basis
 var dye: Color
 var melee: bool
 
-func _init(parent: Node3D, eye: Camera3D, end: Vector3, color: Color, close: bool) -> void:
+func _init(parent: Node3D, eye: WardView, end: Vector3, color: Color, close: bool) -> void:
 	axes = eye.global_basis
 	point = end+axes.z*.38
 	origin = eye.global_position+axes*Vector3(.28,-.18,-.34)
 	dye = color.lightened(.42)
 	melee = close
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.vertex_color_use_as_albedo = true
+	material.shader = preload("res://src/market/trace.gdshader")
 	node.mesh = mesh
 	parent.add_child(node)
 

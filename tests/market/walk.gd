@@ -27,7 +27,7 @@ func _initialize() -> void:
 	_expect(game.atlas.center.y<focus.y and game.atlas.zoom==2,"pan and zoom")
 	var drag := InputEventScreenDrag.new()
 	drag.relative = Vector2(50000,-50000)
-	game._input(drag)
+	game.receive_input(drag)
 	_expect(game.atlas.center==Vector2(0,240),"touch pan stays on the hill sheet")
 	_trade_key(KEY_C)
 	_trade_key(KEY_TAB)
@@ -52,9 +52,9 @@ func _initialize() -> void:
 	var page_tap := InputEventScreenTouch.new()
 	page_tap.pressed = true
 	page_tap.position = game.trade.herbal.tab(game.hud.centre).get_center()*game.hud.factor
-	game._input(page_tap)
+	game.receive_input(page_tap)
 	page_tap.position = game.trade.herbal.button(game.hud.centre,true).get_center()*game.hud.factor
-	game._input(page_tap)
+	game.receive_input(page_tap)
 	_trade_key(KEY_ENTER)
 	_expect("fieldbook" in game.rite.company.bag.claimed and not "kettle" in game.rite.company.bag.claimed,"take the book by touch without learning the brew early")
 	_trade_key(KEY_ESCAPE)
@@ -205,28 +205,28 @@ func _initialize() -> void:
 	var button: InputEventJoypadButton = InputEventJoypadButton.new()
 	button.pressed = true
 	button.button_index = JOY_BUTTON_X
-	game._input(button)
+	game.receive_input(button)
 	_expect(game.draft.faces[0]=="corm","controller changes portrait")
 	button.button_index = JOY_BUTTON_DPAD_DOWN
-	game._input(button)
+	game.receive_input(button)
 	_expect(game.editing==1 and game.draft.names[0]=="Mara","controller changes formation slot")
 	var tap: InputEventScreenTouch = InputEventScreenTouch.new()
 	tap.pressed = true
 	tap.position = game.hud.face_rect().get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(game.draft.faces[1]=="wenna","touch changes portrait")
 	tap.position = game.hud.job_rect(3).get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(game.draft.callings[1]=="wayfarer","touch selects wayfarer")
 	var key: InputEventKey = InputEventKey.new()
 	key.pressed = true
 	key.physical_keycode = KEY_4
-	game._input(key)
+	game.receive_input(key)
 	key.physical_keycode = KEY_LEFT
-	game._input(key)
+	game.receive_input(key)
 	_expect(game.draft.callings[3]=="tender","keyboard selects tender")
 	key.physical_keycode = KEY_ENTER
-	game._input(key)
+	game.receive_input(key)
 	_expect(game.below(),"bell descends to cistern")
 	_trade_key(KEY_G)
 	_expect(game.atlas.down,"Cistern sheet opens at lift")
@@ -252,13 +252,13 @@ func _initialize() -> void:
 	var trigger: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
 	trigger.axis_value = .95
-	game._input(trigger)
-	game._input(trigger)
+	game.receive_input(trigger)
+	game.receive_input(trigger)
 	_expect(game.vault.company.next==1,"held trigger only commits one hero")
 	trigger.axis_value = .01
-	game._input(trigger)
+	game.receive_input(trigger)
 	button.button_index = JOY_BUTTON_RIGHT_SHOULDER
-	game._input(button)
+	game.receive_input(button)
 	_expect(game.vault.company.ready_slot()==2,"shoulder skips to next ready hero")
 	await _walk(Vector2(400.,0.))
 	await _arms()
@@ -332,7 +332,7 @@ func _initialize() -> void:
 	var leave := InputEventScreenTouch.new()
 	leave.position = game.hud.choice(0).get_center()*game.hud.factor
 	leave.pressed = true
-	game._input(leave)
+	game.receive_input(leave)
 	_expect(not game.below() and game.player.position==game.SPAWN,"return to town")
 	_expect(not game.arms.holder.visible and not game.arms.sleeve.visible,"stow party weapons on return")
 	await _drop()
@@ -409,7 +409,7 @@ func _trade_key(code: Key) -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = code
 	event.pressed = true
-	game._input(event)
+	game.receive_input(event)
 
 func _company_screen() -> void:
 	var p: RefCounted = game.rite.company
@@ -431,25 +431,25 @@ func _company_screen() -> void:
 	var pad := InputEventJoypadButton.new()
 	pad.pressed = true
 	pad.button_index = JOY_BUTTON_DPAD_RIGHT
-	game._input(pad)
+	game.receive_input(pad)
 	pad.button_index = JOY_BUTTON_DPAD_DOWN
-	game._input(pad)
+	game.receive_input(pad)
 	_expect(game.panel==game.Mode.COMPANY and ui.slot==1,"controller opens company and selects a hero")
 	pad.button_index = JOY_BUTTON_LEFT_SHOULDER
-	game._input(pad)
+	game.receive_input(pad)
 	_expect(p.names==order and p.bag.worn[0]=="mantle" and ui.slot==0,"bumper moves selected hero toward the front")
 	pad.button_index = JOY_BUTTON_B
-	game._input(pad)
+	game.receive_input(pad)
 	_trade_key(KEY_I)
 	var tap := InputEventScreenTouch.new()
 	tap.pressed = true
 	tap.position = game.trade._button(game.hud.centre,0).get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	tap.position = ui._member(game.hud.centre,3).get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(game.panel==game.Mode.COMPANY and ui.slot==3 and ui.return_to_bag,"satchel and portraits accept touch")
 	tap.position = ui._button(game.hud.centre,2).get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(game.panel==game.Mode.GOODS and game.trade.hero==3,"return to satchel keeps the chosen hero")
 	_trade_key(KEY_ESCAPE)
 	game.touch = false
@@ -498,10 +498,10 @@ func _arms() -> void:
 	var finger := InputEventScreenTouch.new()
 	finger.pressed = true
 	finger.position = (game.hud._card(0).get_center()+Vector2(24,-9))*game.hud.factor
-	game._input(finger)
+	game.receive_input(finger)
 	_expect(party.actions[0].act=="Spark","upper touch label commits an attack")
 	finger.position = (game.hud._card(1).get_center()+Vector2(24,30))*game.hud.factor
-	game._input(finger)
+	game.receive_input(finger)
 	_expect(party.actions[1].act=="Sunder","lower touch label commits a skill")
 	game.touch = touch_enabled
 	_expect(arms.slot==1 and party.wind[0]>0. and party.wind[1]>0.,"overlapping attacks retain both release clocks")
@@ -693,23 +693,23 @@ func _check_controls() -> void:
 	tap.index = 3
 	tap.pressed = true
 	tap.position = (game.hud.stick_at()+Vector2.UP*55.)*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(game.joystick.y<-.95,"touch stick moves forward")
 	tap.index = 4
 	tap.position = game.hud.menu_at()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(game.joystick==Vector2.ZERO and game.panel==game.Mode.PAUSED,"touch pause clears movement")
 	tap.position = game.hud.choice(0).get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(game.panel==game.Mode.PLAY,"touch resume")
 	game.touch = false
 	var button: InputEventJoypadButton = InputEventJoypadButton.new()
 	button.pressed = true
 	button.button_index = JOY_BUTTON_START
-	game._input(button)
+	game.receive_input(button)
 	_expect(game.panel==game.Mode.PAUSED,"controller pause")
 	button.button_index = JOY_BUTTON_A
-	game._input(button)
+	game.receive_input(button)
 	_expect(game.panel==game.Mode.PLAY,"controller resume")
 	game.pad = false
 
@@ -743,35 +743,35 @@ func _check_options() -> void:
 	var button := InputEventJoypadButton.new()
 	button.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	button.pressed = true
-	game._input(button)
+	game.receive_input(button)
 	_expect(settings.tab==2 and game.pad,"controller selects next settings page")
 	button.button_index = JOY_BUTTON_DPAD_RIGHT
-	game._input(button)
+	game.receive_input(button)
 	_expect(settings.value.stick==110 and settings.aim(Vector2.ONE,"stick").is_equal_approx(Vector2.ONE*1.1),"stick has independent sensitivity and axes")
 	_expect(settings.shape(Vector2(.1,.1),true)==Vector2.ZERO,"radial dead zone removes stick drift")
 	_expect(settings.shape(Vector2.ONE,false).is_equal_approx(Vector2.ONE.normalized()),"diagonal stays at full speed")
 	_expect(is_equal_approx(settings.shape(Vector2(.55,0),true).length(),pow(.5,1.5)),"right stick uses fine aim curve")
 	button.button_index = JOY_BUTTON_X
-	game._input(button)
+	game.receive_input(button)
 	_expect(settings.value.stick==100 and settings.value.mouse==500,"reset affects only the selected page")
 	var tap := InputEventScreenTouch.new()
 	tap.index = 3
 	tap.pressed = true
 	var c: Vector2 = game.hud.centre
 	tap.position = settings._tab(c,3).get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	var rail: Rect2 = settings._rail(c,0)
 	tap.position = rail.get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	var drag := InputEventScreenDrag.new()
 	drag.index = 2
 	drag.position = rail.end*game.hud.factor
-	game._input(drag)
+	game.receive_input(drag)
 	_expect(settings.value.drag<300 and settings.dragging==3,"second finger cannot move active slider")
 	drag.index = 3
-	game._input(drag)
+	game.receive_input(drag)
 	tap.pressed = false
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(settings.value.drag==300 and settings.dragging== -1,"touch slider reaches maximum and releases")
 	_trade_key(KEY_E)
 	_expect(settings.tab==4 and not settings.value.guide and settings.value.directions,"explore by landmarks by default")
@@ -784,7 +784,7 @@ func _check_options() -> void:
 	_expect(settings.value.guide and not settings.value.directions and large.size.x==118. and game.hud.menu_at().x+30.<large.position.x,"choose compass, hide hints and enlarge map without covering touch pause")
 	tap.position = settings._button(c,true).get_center()*game.hud.factor
 	tap.pressed = true
-	game._input(tap)
+	game.receive_input(tap)
 	var copy: RefCounted = LanternOptions.new()
 	_expect(game.panel==game.Mode.PAUSED and copy.value==settings.value and not game.hud.settings_error,"all settings survive reopening from disk")
 	var altered := ConfigFile.new()
@@ -796,7 +796,7 @@ func _check_options() -> void:
 	copy.load_file("user://altered.cfg")
 	_expect(copy.value.mouse==100 and copy.value.volume==100 and copy.value.look_dead==15 and copy.value.stick==210,"reject only invalid fields")
 	tap.position = game.hud.choice(3).get_center()*game.hud.factor
-	game._input(tap)
+	game.receive_input(tap)
 	_expect(game.panel==game.Mode.SETTINGS,"tap pause menu to edit preferences")
 	for i: int in settings.schema.tabs.size():
 		_trade_key(KEY_R)
@@ -1133,13 +1133,13 @@ func _rescue() -> void:
 	var trigger := InputEventJoypadMotion.new()
 	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
 	trigger.axis_value = .31
-	game._input(trigger)
+	game.receive_input(trigger)
 	_expect(game.held[0] and game.rite.company.wind.max()==0.,"trigger press cannot attack through settings")
 	trigger.axis_value = .19
-	game._input(trigger)
+	game.receive_input(trigger)
 	_expect(game.held[0],"trigger stays held between thresholds")
 	trigger.axis_value = .12
-	game._input(trigger)
+	game.receive_input(trigger)
 	_expect(not game.held[0],"menu receives trigger release")
 	for i: int in 25: await physics_frame
 	_trade_key(KEY_ESCAPE)
@@ -1178,7 +1178,7 @@ func _rescue() -> void:
 	var button := InputEventJoypadButton.new()
 	button.pressed = true
 	button.button_index = JOY_BUTTON_A
-	game._input(button)
+	game.receive_input(button)
 	_expect(game.weir.rival<0 and game.weir.moth.together and game.weir.music==null,"both young calm the Veilwing")
 	_expect(game.rite.nets==3 and "silk" in party.bag.claimed and not "veilwing" in party.bag.claimed and party.bag.coins==coins,"silk replaces the bounty")
 	_expect(party.strike(999) and party.health[0]==1,"Silkward saves a hero")
@@ -1254,13 +1254,13 @@ func _herbs() -> void:
 	var button := InputEventJoypadButton.new()
 	button.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	button.pressed = true
-	game._input(button)
+	game.receive_input(button)
 	_expect(game.trade.herbal.opened,"read the field book from the satchel using RB")
 	button.button_index = JOY_BUTTON_A
-	game._input(button)
+	game.receive_input(button)
 	_expect("kettle" not in bag.claimed,"only Sable can teach the brew")
 	button.button_index = JOY_BUTTON_B
-	game._input(button)
+	game.receive_input(button)
 	_expect(game.panel==game.Mode.GOODS and not game.trade.herbal.opened,"back returns to the satchel")
 	_trade_key(KEY_ESCAPE)
 	_trade_key(KEY_J)
@@ -1470,12 +1470,12 @@ func _terrace() -> void:
 			var button := InputEventJoypadButton.new()
 			button.pressed = true
 			button.button_index = JOY_BUTTON_A
-			game._input(button)
+			game.receive_input(button)
 		else:
 			var tap := InputEventScreenTouch.new()
 			tap.pressed = true
 			tap.position = game.hud.centre*game.hud.factor
-			game._input(tap)
+			game.receive_input(tap)
 		_expect(drill.beat==j+1,"timed parry %d" % (j+1))
 	_expect(not drill.active and party.masters==1 and party.bag.coins==purse,"mastery for one pupil without extra tuition")
 	party.rest()

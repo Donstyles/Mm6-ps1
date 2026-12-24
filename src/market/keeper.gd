@@ -34,9 +34,8 @@ func _init(parent: Node3D, at: Vector3, data: Dictionary, material: Callable) ->
 	shape.outer_radius = 1.
 	shape.inner_radius = .95
 	ring.mesh = shape
-	var warning: StandardMaterial3D = StandardMaterial3D.new()
-	warning.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	warning.albedo_color = Color("ff6b36")
+	var warning := ShaderMaterial.new()
+	warning.shader = preload("res://src/market/danger.gdshader")
 	ring.material_override = warning
 	parent.add_child(ring)
 	reset(false)

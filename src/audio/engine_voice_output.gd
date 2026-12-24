@@ -179,3 +179,49 @@ func _index(bus_name: StringName) -> int:
 	if index == -1:
 		_logger.fault(&"sound", "Sound bus %s is missing; call ignored" % bus_name)
 	return index
+
+
+## Short chapter cues also use this device boundary. Keep loop state local to the
+## player and retire one-shots on the presentation tick, including after pauses.
+class ClipGroup:
+	var transient: Array[AudioStreamPlayer] = []
+
+	func play(parent: Node, clip: AudioStreamOggVorbis, volume: float, loop: bool) -> AudioStreamPlayer:
+		var player := AudioStreamPlayer.new()
+		if clip.loop != loop:
+			clip = clip.duplicate()
+			clip.loop = loop
+		player.stream = clip
+		player.volume_db = volume
+		parent.add_child(player)
+		if not loop: transient.append(player)
+		player.play()
+		return player
+
+	func collect() -> void:
+		for i: int in range(transient.size()-1,-1,-1):
+			var player := transient[i]
+			if is_instance_valid(player):
+				if player.playing or player.stream_paused: continue
+				player.queue_free()
+			transient.remove_at(i)
+
+	func stop(parent: Node) -> void:
+		transient.clear()
+		for child: Node in parent.get_children():
+			if child is AudioStreamPlayer:
+				child.stop()
+				child.stream = null
+
+
+static func master_db() -> float:
+	return AudioServer.get_bus_volume_db(0)
+
+
+static func master_muted() -> bool:
+	return AudioServer.is_bus_mute(0)
+
+
+static func set_master(db: float, muted: bool) -> void:
+	AudioServer.set_bus_mute(0,muted)
+	AudioServer.set_bus_volume_db(0,db)

@@ -4,6 +4,8 @@ class_name LanternCheckpoint
 extends RefCounted
 
 static func replace(path: String, bytes: PackedByteArray) -> Error:
+	var directory := DirAccess.open(path.get_base_dir())
+	if directory==null: return DirAccess.get_open_error()
 	var pending: String = path+".writing"
 	var out: FileAccess = FileAccess.open(pending,FileAccess.WRITE)
 	if out==null: return FileAccess.get_open_error()
@@ -14,7 +16,7 @@ static func replace(path: String, bytes: PackedByteArray) -> Error:
 	if error==OK and (not ok or FileAccess.get_file_as_bytes(pending)!=bytes):
 		error = ERR_FILE_CANT_WRITE
 	if error==OK:
-		error = DirAccess.rename_absolute(ProjectSettings.globalize_path(pending),ProjectSettings.globalize_path(path))
+		error = directory.rename(pending.get_file(),path.get_file())
 	if error!=OK:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(pending))
+		directory.remove(pending.get_file())
 	return error

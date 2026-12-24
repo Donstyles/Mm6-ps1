@@ -4,6 +4,7 @@ const Goods = preload("res://src/market/goods.gd")
 const Party = preload("res://src/market/company.gd")
 
 func _initialize() -> void:
+	_legacy()
 	_brew()
 	_herbs()
 	_forge()
@@ -29,7 +30,7 @@ func _initialize() -> void:
 	assert(bag.grant("font") and bag.buy("ink"))
 	party.mana[3] = 0
 	assert(bag.drink("ink",party,3) and party.mana[3]==24)
-	var file: ConfigFile = ConfigFile.new()
+	var file: LanternRecord = LanternRecord.new()
 	bag.write(file)
 	var copy: Goods = Goods.new()
 	assert(copy.read(file) and copy.coins==bag.coins and not copy.grant("west"))
@@ -66,12 +67,12 @@ func _forge() -> void:
 	assert(bag.counts.amber==0 and bag.wear("brooch",2) and p.cost(2,{"cost":6})==2)
 	assert(p.cost(2,{"cost":3})==0)
 	assert(bag.wear("glove",0) and bag.sell("glove"))
-	var file := ConfigFile.new()
+	var file := LanternRecord.new()
 	bag.write(file)
 	var copy := Goods.new()
 	assert(copy.read(file) and copy.buy("glove") and copy.wear("glove",1))
 	assert(copy.bonus(1,"attack")==9 and copy.bonus(2,"focus")==4)
-	file.erase_section_key("goods","forged")
+	file.sections.goods.erase("forged")
 	assert(copy.read(file) and copy.forged.is_empty() and copy.bonus(2,"focus")==2)
 	print("PASS forge payment, ownership, upgrades on repurchase and legacy saves")
 
@@ -104,7 +105,7 @@ func _brew() -> void:
 	p.health[0] = 1
 	assert(bag.drink("tea",p,0) and p.health[0]==61)
 	assert(bag.drink("tea",p,0) and p.health[0]==p.maximum[0])
-	var file := ConfigFile.new()
+	var file := LanternRecord.new()
 	bag.write(file)
 	var copy := Goods.new()
 	assert(copy.read(file) and copy.power("tea")==60)
@@ -112,3 +113,24 @@ func _brew() -> void:
 		file.set_value("goods","claimed",flags)
 		assert(not copy.read(file))
 	print("PASS prior harvests count toward the book, stronger brew and invalid hand-ins")
+
+func _legacy() -> void:
+	var legacy := ConfigFile.new()
+	legacy.set_value("ward","chart",[Vector2i(1,-2),Vector2i(110,64)])
+	var names: Array[String] = ["A\"B","Rósa","星","Gareth"]
+	var lessons: Array[int] = [0,1,2,0]
+	legacy.set_value("party","names",names)
+	legacy.set_value("party","lessons",lessons)
+	legacy.set_value("goods","counts",{"ink":1,"tea":2})
+	var current := LanternRecord.new()
+	assert(current.parse(legacy.encode_to_text())==OK)
+	assert(current.get_value("ward","chart")==legacy.get_value("ward","chart"))
+	assert(current.get_value("party","names")==names)
+	assert(current.get_value("party","lessons")==lessons)
+	assert(current.get_value("goods","counts")==legacy.get_value("goods","counts"))
+	var previous := ConfigFile.new()
+	assert(previous.parse(current.encode_to_text())==OK)
+	assert(previous.get_value("party","names")==names)
+	for bad: String in ["chart=[Vector2i(1, x)]","version=1\nversion=2","thing=Object(Node)","counts={"]:
+		assert(current.parse("[ward]\n"+bad)!=OK)
+	print("PASS legacy watch values round trip and invalid record syntax is rejected")

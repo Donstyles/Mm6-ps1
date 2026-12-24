@@ -11,7 +11,7 @@ const GLANCES := [Pose.LEFT,Pose.RIGHT,Pose.SHIFT]
 var clocks: Array[Idle] = []
 
 class Idle:
-	var rng := RandomNumberGenerator.new()
+	var rng := SceneryChance.stream(5846)
 	var pose: int = Pose.REST
 	var remaining: float = 0.
 	var blink: float

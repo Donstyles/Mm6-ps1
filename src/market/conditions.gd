@@ -11,7 +11,7 @@ var steady := 0.
 const EPS := .00001
 
 func _init() -> void:
-	kinds = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
+	kinds = LanternTables.read(TABLE)
 
 func clear() -> void:
 	active.clear()

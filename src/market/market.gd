@@ -46,9 +46,9 @@ var shade: LanternShade
 var rite: LanternRite = LanternRite.new()
 var hud: LanternDisplay
 var player: CharacterBody3D = CharacterBody3D.new()
-var refrain: AudioStreamPlayer
+var refrain: Node
 var standing_eye: Transform3D
-var eye: Camera3D = Camera3D.new()
+var eye: WardView = preload("res://src/render/ward_view.tscn").instantiate()
 var panel: Mode = Mode.TITLE
 var current: int = TARGET_NONE
 var notice: String = ""
@@ -66,15 +66,19 @@ var right_finger: int = -1
 var pad: bool = false
 var held: Array[bool] = [false,false]
 var active: bool = false
-var race: AudioStreamPlayer
-var bells: AudioStreamPlayer
-var hearth: AudioStreamPlayer
+var race: Node
+var bells: Node
+var hearth: Node
+var clips := EngineVoiceOutput.ClipGroup.new()
 var sounds: Dictionary = {}
 var options := LanternOptions.new()
+var controls := EngineInputHost.new()
+var controller := -1
+var footfalls := SceneryChance.stream(827)
 var previous_mouse: Input.MouseMode
 
 func _ready() -> void:
-	previous_mouse = Input.mouse_mode
+	previous_mouse = controls.pointer_mode()
 	if not ResourceLoader.exists(TOWN):
 		var error: Label = Label.new()
 		error.text = "Hill town needs a bake. Run tools/market/build.py from the repository root."
@@ -94,9 +98,6 @@ func _ready() -> void:
 	player.floor_snap_length = .38
 	player.floor_constant_speed = true
 	player.add_child(eye)
-	eye.current = true
-	eye.near = .054
-	eye.far = 180.
 	options.apply(self)
 	_home()
 	# Wait for the baked collision to enter the physics space before planting props.
@@ -135,7 +136,8 @@ func _ready() -> void:
 	ward.update(eye.global_position,rite.entrusted,day)
 	for key: String in ["matins","ignite","night","hearth","step","chime","ward","wail","strike","bolt","race","chain","glen","hunt","invitation","canticle","anvil","peal","veil","scales","resonance","quarry","rattle","bellow","deluge"]:
 		sounds[key] = load("res://src/market/audio/"+key+".ogg")
-	get_viewport().size_changed.connect(_resize)
+	WardDriver.new().attach(self,_step,receive_input,_resize,_pads_changed)
+	_select_pad()
 	_resize()
 	active = true
 	_capture()
@@ -174,17 +176,14 @@ func _start() -> void:
 
 func _exit_tree() -> void:
 	options.restore_audio()
-	for child: Node in get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
-			child.stream = null
-	Input.mouse_mode = previous_mouse
+	clips.stop(self)
+	controls.set_pointer_mode(previous_mouse)
 
 func _capture() -> void:
 	if not touch and panel in [Mode.PLAY,Mode.RIDE]:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		controls.set_pointer_mode(Input.MOUSE_MODE_CAPTURED)
 	else:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		controls.set_pointer_mode(Input.MOUSE_MODE_VISIBLE)
 
 func _home() -> void:
 	if arms!=null: arms.stow()
@@ -223,17 +222,8 @@ func _rest() -> void:
 	_tell("Blessing of the birches   ·   +8 maximum mana for each hero" if first else "Rested   ·   Health and mana restored",4.)
 	_save()
 
-func _sound(key: String, volume: float, loop: bool = false) -> AudioStreamPlayer:
-	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
-	var clip: AudioStreamOggVorbis = sounds[key]
-	clip.loop = loop
-	sound.stream = clip
-	sound.volume_db = volume
-	if not loop:
-		sound.finished.connect(sound.queue_free)
-	add_child(sound)
-	sound.play()
-	return sound
+func _sound(key: String, volume: float, loop: bool = false) -> Node:
+	return clips.play(self,sounds[key],volume,loop)
 
 func _tell(words: String, duration: float = 3.) -> void:
 	notice = words
@@ -380,9 +370,31 @@ func _notification(what: int) -> void:
 		if panel==Mode.PLAY: _show(Mode.PAUSED)
 		if panel==Mode.SCHOOL: school.cancel(self)
 
-func _input(event: InputEvent) -> void:
+func _select_pad() -> void:
+	var pads: Array[int] = []
+	controls.connected_pads(pads)
+	controller = pads[0] if not pads.is_empty() else -1
+	held.fill(false)
+
+func _pads_changed(device: int, connected: bool) -> void:
+	if connected and controller<0:
+		controller = device
+	elif not connected and controller==device:
+		_select_pad()
+		pad = controller>=0
+		if active and panel==Mode.PLAY: _show(Mode.PAUSED)
+
+func receive_input(event: InputEvent) -> void:
 	if not active:
 		return
+	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+		if event.device!=controller:
+			var deliberate: bool = event.is_pressed() if event is InputEventJoypadButton else absf(event.axis_value)>.5
+			if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+				deliberate = event.axis_value>=options.schema.trigger_press
+			if not deliberate: return
+			controller = event.device
+			held.fill(false)
 	# Keep trigger releases in sync while a menu owns the other inputs.
 	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
 		var hand: int = 0 if event.axis==JOY_AXIS_TRIGGER_RIGHT else 1
@@ -457,14 +469,14 @@ func _input(event: InputEvent) -> void:
 			joystick = ((hud.local_point(drag.position)-hud.stick_at())/55.).limit_length()
 		elif drag.index==right_finger:
 			_look(options.aim(drag.relative*-.004,"drag"))
-	elif event is InputEventMouseMotion and panel==Mode.PLAY and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+	elif event is InputEventMouseMotion and panel==Mode.PLAY and controls.pointer_mode()==Input.MOUSE_MODE_CAPTURED:
 		_look(options.aim((event as InputEventMouseMotion).relative*-.0028,"mouse"))
 	elif event is InputEventMouseButton and event.is_pressed() and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		var click: InputEventMouseButton = event
 		if panel!=Mode.PLAY:
 			if click.button_index==MOUSE_BUTTON_LEFT:
 				_panel_click(hud.local_point(click.position))
-		elif Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+		elif controls.pointer_mode()!=Input.MOUSE_MODE_CAPTURED:
 			_capture()
 		elif fighting() and click.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			encounter().company.step(-1 if click.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
@@ -967,13 +979,15 @@ func _pulse() -> void:
 		_tell("Too far away. Let the shade approach.",1.5)
 
 func _axis(x: JoyAxis, y: JoyAxis) -> Vector2:
-	var raw: Vector2 = Vector2(Input.get_joy_axis(0,x),Input.get_joy_axis(0,y))
+	var raw: Vector2 = controls.stick(controller,x,y) if controller>=0 else Vector2.ZERO
 	var look: bool = x==JOY_AXIS_RIGHT_X
 	var shaped := options.shape(raw,look)
 	if shaped.length()>.12: pad = true
 	return options.aim(shaped,"stick") if look else shaped
 
-func _physics_process(delta: float) -> void:
+func _step(clocks: ClockView) -> void:
+	clips.collect()
+	var delta := clocks.world_step()
 	if not active:
 		return
 	if hearth==null or panel==Mode.TITLE:
@@ -993,11 +1007,11 @@ func _physics_process(delta: float) -> void:
 		hit = maxf(0.,hit-delta)
 		cooldown = maxf(0.,cooldown-delta)
 		var look: Vector2 = _axis(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)
-		look += Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
-				int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
+		look += Vector2(int(controls.key_down(KEY_RIGHT))-int(controls.key_down(KEY_LEFT)),
+				int(controls.key_down(KEY_DOWN))-int(controls.key_down(KEY_UP)))
 		_look(-look*delta*2.15)
-		var move: Vector2 = Vector2(int(Input.is_physical_key_pressed(KEY_D))-int(Input.is_physical_key_pressed(KEY_A)),
-				int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
+		var move: Vector2 = Vector2(int(controls.key_down(KEY_D,true))-int(controls.key_down(KEY_A,true)),
+				int(controls.key_down(KEY_S,true))-int(controls.key_down(KEY_W,true)))
 		move += joystick+_axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 		_walk(move.limit_length(),delta)
 		if rite.invited and not glen.rowan.settled and player.position.z> -25.:
@@ -1069,7 +1083,7 @@ func _physics_process(delta: float) -> void:
 
 func _walk(move: Vector2, delta: float) -> void:
 	var direction: Vector3 = player.basis * Vector3(move.x,0,move.y)
-	var run: bool = Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_STICK if fighting() else JOY_BUTTON_LEFT_SHOULDER)
+	var run: bool = controls.key_down(KEY_SHIFT) or (controller>=0 and controls.pad_button_down(controller,JOY_BUTTON_LEFT_STICK if fighting() else JOY_BUTTON_LEFT_SHOULDER))
 	var speed: float = 6. if run else 3.7
 	if fighting(): speed *= rite.company.pace()
 	player.velocity.x = direction.x*speed
@@ -1087,4 +1101,4 @@ func _walk(move: Vector2, delta: float) -> void:
 	eye.position.y = 1.61+.031*sin(bob)*options.value.sway
 	if steps>1.8:
 		steps = 0.
-		_sound("step",-18.).pitch_scale = randf_range(.88,1.1)
+		_sound("step",-18.).pitch_scale = footfalls.randf_range(.88,1.1)

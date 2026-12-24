@@ -18,7 +18,7 @@ var worn: Array[String] = ["","","",""]
 var claimed: Array[String] = []
 
 func _init() -> void:
-	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/goods.json"))
+	var table: Dictionary = LanternTables.read("res://src/market/goods.json")
 	items = table.items
 	patterns = table.patterns
 	rewards = table.rewards
@@ -139,14 +139,14 @@ func drink(id: String, party: RefCounted, slot: int) -> bool:
 	counts[id] -= 1
 	return true
 
-func write(file: ConfigFile) -> void:
+func write(file: LanternRecord) -> void:
 	file.set_value("goods","coins",coins)
 	file.set_value("goods","counts",counts)
 	file.set_value("goods","worn",worn)
 	file.set_value("goods","claimed",claimed)
 	file.set_value("goods","forged",forged)
 
-func read(file: ConfigFile) -> bool:
+func read(file: LanternRecord) -> bool:
 	var balance: Variant = file.get_value("goods","coins",-1)
 	var stock: Variant = file.get_value("goods","counts",{})
 	var gear_ids: Variant = file.get_value("goods","worn",[])

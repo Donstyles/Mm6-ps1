@@ -14,9 +14,9 @@ var digging := false
 var ford: LanternFord
 var sentinel: LanternFordbeast
 var crossing := false
-var beat: AudioStreamPlayer
+var beat: Node
 var crystal: Node3D
-var cue: AudioStreamPlayer
+var cue: Node
 
 var bower: LanternBower
 
@@ -43,7 +43,7 @@ func _sing(game: Node, sound: String, pitch: float) -> void:
 func assemble() -> void:
 	bower = LanternBower.new(scene,self,Transform3D(Basis(Vector3.UP,-PI*.5),LanternBower.COURT),false)
 	place(BASE)
-	var defs: Array = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/keepers.json"))
+	var defs: Array = LanternTables.read("res://src/market/keepers.json")
 	# Load-bearing stone shell with an east-west crossing.
 	_slab(Vector3(0,-.34,0),Vector3(62,.68,16))
 	_slab(Vector3(0,-.34,10),Vector3(12,.68,4))
@@ -138,7 +138,7 @@ func assemble() -> void:
 	crystal.position = HEART+Vector3.UP*3.
 	hall = LanternHearthall.new(scene,self)
 	quarry = LanternQuarry.new(scene,self)
-	var roster: Array = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/quarry.json"))
+	var roster: Array = LanternTables.read("res://src/market/quarry.json")
 	for entry: Dictionary in roster:
 		var mob := LanternBeast.new(scene,BASE+Vector3(entry.x,0,entry.z),entry,_material)
 		pack.append(mob)

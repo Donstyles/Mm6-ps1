@@ -11,7 +11,7 @@ const DARK := Color("273143")
 const LEATHER := Color("6c3326")
 const OAK := Color("af6334")
 const ORIGIN := Vector3.ZERO
-var camera: Camera3D
+var camera: WardView
 var holder := Node3D.new()
 var sleeve := Node3D.new()
 var models: Dictionary = {}
@@ -28,7 +28,7 @@ var dart := Node3D.new()
 var orb := Node3D.new()
 var straps: Array[Node3D] = []
 
-func _init(eye: Camera3D) -> void:
+func _init(eye: WardView) -> void:
 	camera = eye
 	eye.add_child(holder)
 	eye.add_child(sleeve)

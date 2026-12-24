@@ -4,11 +4,10 @@ extends RefCounted
 
 var frame: Transform3D = Transform3D.IDENTITY
 var batches: Dictionary = {}
-var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var rng: RandomNumberGenerator = SceneryChance.stream(5846)
 var body: StaticBody3D = StaticBody3D.new()
 
 func _init(parent: Node3D) -> void:
-	rng.seed = 5846
 	parent.add_child(body)
 
 func place(at: Vector3, yaw: float = 0.0) -> void:

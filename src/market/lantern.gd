@@ -4,9 +4,9 @@ extends LanternCraft
 
 var holder: Node3D
 var glass: ShaderMaterial
-var camera: Camera3D
+var camera: WardView
 
-func _init(eye: Camera3D, material: Callable) -> void:
+func _init(eye: WardView, material: Callable) -> void:
 	camera = eye
 	holder = Node3D.new()
 	eye.add_child(holder)

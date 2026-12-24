@@ -59,3 +59,19 @@ func types_character(physical: Key) -> bool:
 	if DisplayServer.get_name() == "headless":
 		return OS.is_keycode_unicode(physical)
 	return OS.is_keycode_unicode(DisplayServer.keyboard_get_label_from_physical(physical))
+
+
+func stick(pad: int, x: JoyAxis, y: JoyAxis) -> Vector2:
+	return Vector2(Input.get_joy_axis(pad, x), Input.get_joy_axis(pad, y))
+
+
+func key_down(key: Key, physical: bool = false) -> bool:
+	return Input.is_physical_key_pressed(key) if physical else Input.is_key_pressed(key)
+
+
+func pointer_mode() -> Input.MouseMode:
+	return Input.mouse_mode
+
+
+func connection_changes() -> Signal:
+	return Input.joy_connection_changed

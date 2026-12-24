@@ -3,8 +3,8 @@ extends LanternEncounter
 
 var cave: LanternGrotto
 var moth: LanternVeilwing
-var music: AudioStreamPlayer
-var cue: AudioStreamPlayer
+var music: Node
+var cue: Node
 
 func prepare(game: Node) -> void:
 	cave = LanternGrotto.new(game,game.ward)

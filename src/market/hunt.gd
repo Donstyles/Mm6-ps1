@@ -3,7 +3,7 @@ extends LanternEncounter
 
 var stag: LanternHart
 var border: float
-var drums: AudioStreamPlayer
+var drums: Node
 
 func prepare(game: Node) -> void:
 	var home: Vector3 = game.glen.plan.get_node("Hart").position

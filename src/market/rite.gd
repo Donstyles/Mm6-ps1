@@ -89,7 +89,7 @@ func wounded() -> bool:
 	return true
 
 func save_progress(path: String = SAVE) -> Error:
-	var data: ConfigFile = ConfigFile.new()
+	var data: LanternRecord = LanternRecord.new()
 	data.set_value("ward","version",1)
 	data.set_value("ward","checkpoint",true)
 	data.set_value("ward","chart",chart.keys())
@@ -150,8 +150,11 @@ func resume(path: String = SAVE) -> bool:
 	recovered = false
 	unreadable = false
 	if restore(path): return true
-	var primary := ConfigFile.new()
-	if primary.load(path)==OK and primary.has_section_key("ward","version") and primary.get_value("ward","version")!=1:
+	var primary := LanternRecord.new()
+	# A newer version can introduce syntax this reader doesn't understand.
+	# Honor its version header even when parsing a later field fails.
+	primary.load(path)
+	if primary.has_section_key("ward","version") and primary.get_value("ward","version")!=1:
 		unreadable = true
 		return false
 	if restore(path+".bak"):
@@ -165,7 +168,7 @@ func resume(path: String = SAVE) -> bool:
 func restore(path: String = SAVE) -> bool:
 	if not FileAccess.file_exists(path): return false
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	var data := ConfigFile.new()
+	var data := LanternRecord.new()
 	if bytes.is_empty() or data.parse(bytes.get_string_from_utf8())!=OK or not _decode(data,true): return false
 	_previous = bytes
 	_source = path
@@ -173,7 +176,7 @@ func restore(path: String = SAVE) -> bool:
 	recovered = false
 	return true
 
-func _decode(data: ConfigFile, apply: bool) -> bool:
+func _decode(data: LanternRecord, apply: bool) -> bool:
 	if data.get_value("ward","version",0) != 1:
 		return false
 	# Detect a cleanly truncated file even if its first section still parses

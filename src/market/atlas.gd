@@ -48,7 +48,6 @@ func survey(game: Node) -> void:
 		dirty = false
 
 func _paint(game: Node, at: Vector2i) -> void:
-	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 	ray.exclude = [game.player.get_rid()]
 	var cellar: bool = at.x>352
@@ -76,7 +75,7 @@ func _paint(game: Node, at: Vector2i) -> void:
 			else:
 				ray.from = Vector3(point.x+.25,64,point.y+.25)
 				ray.to = Vector3(ray.from.x,-2,ray.from.z)
-				var hit: Dictionary = space.intersect_ray(ray)
+				var hit: Dictionary = WardRays.cast(game,ray)
 				if hit.is_empty():
 					dye = Color("799693") if point.y<1 and point.y>-26 else Color("80694d")
 				else:
@@ -245,8 +244,7 @@ func _inkwork(h: Control, r: Rect2, focus: Vector2, scale: float, cellar: bool) 
 	# Schematic ink washes, always cropped to surveyed ground.
 	for i: int in 10:
 		h.draw_rect(r.grow(-i),Color(.32,.18,.04,.055-i*.005),false,1.)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 1873
+	var rng: RandomNumberGenerator = SceneryChance.stream(1873)
 	for i: int in 85:
 		var y: float = rng.randf_range(r.position.y+7.,r.end.y-7.)
 		h.draw_line(Vector2(r.position.x+7,y),Vector2(r.end.x-7,y),Color(.33,.16,.02,.026),1.)

@@ -53,11 +53,34 @@ def style_loader(page):
     page.write_text(page.read_text().replace("</style>", css + "</style>", 1))
 
 
+def shared_runtime(stage, *, storage_only=False):
+    """Include the same device and frame boundaries in portable builds as in the campaign."""
+    files = [
+        "audio/engine_voice_output", "audio/voice_output", "audio/voice_bus_pool",
+        "core/log/log", "core/log/log_sink",
+    ]
+    if not storage_only:
+        files += [
+            "app/ward_driver", "input/input_reader", "input/input_code", "input/raw_batch",
+            "input/input_host", "input/engine_input_host", "core/log/console_log_sink",
+            "core/clock/clock_view", "core/clock/clock_writer", "core/frame/frame_loop",
+            "core/frame/clock_source", "core/frame/deferrer", "core/frame/frame_timer",
+            "core/world_query/ward_rays", "core/chance/scenery_chance", "render/ward_view",
+        ]
+    for name in files:
+        dest = stage / "src" / (name + ".gd")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "src" / (name + ".gd"), dest)
+    if not storage_only:
+        shutil.copy2(ROOT / "src/render/ward_view.tscn", stage / "src/render")
+
+
 def export(destination, targets, *, test=False):
     # Stage only the self-contained chapter and its flattened world. No absolute
     # paths, caches, fixture directories or other prototypes in the release.
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
+        shared_runtime(stage)
         shutil.copytree(ROOT / "src/market", stage / "src/market")
         (stage / "assets/data/party").mkdir(parents=True)
         for name in ["party_first_party.json", "party_callings.json"]:
@@ -186,6 +209,9 @@ def main():
                       env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
         godot(ROOT, "-s", "tests/market/company.gd")
         godot(ROOT, "-s", "tests/market/goods.gd")
+        with tempfile.TemporaryDirectory() as tmp:
+            godot(ROOT, "--fixed-fps", "60", "-s", "tests/market/controller.gd",
+                  env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
         walk()
     if args.export:
         export(args.out.resolve(), args.export, test=args.test)

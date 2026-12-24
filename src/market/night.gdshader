@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform float watch_time = 0.;
 
-uniform sampler2D diffuse : filter_linear_mipmap, repeat_enable, source_color;
-uniform sampler2D stone : filter_linear_mipmap, repeat_enable, source_color;
+uniform sampler2D diffuse : filter_linear_mipmap, repeat_enable;
+uniform sampler2D stone : filter_linear_mipmap, repeat_enable;
 uniform float scale = 1.0;
 uniform float glow = 0.0;
 uniform bool ground = false;

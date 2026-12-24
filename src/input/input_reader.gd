@@ -6,6 +6,8 @@
 class_name InputReader
 extends Node
 
+## For scenes that own a native text field and need synchronous gesture handling.
+var direct_receiver: Callable
 var _logger: Log
 var _buffer: RawBatch = RawBatch.new()
 var _text_entry_live: bool = false
@@ -54,12 +56,16 @@ func takes(event: InputEvent) -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if direct_receiver.is_valid():
+		direct_receiver.call(event)
+		return
 	push_event(event)
 	if takes(event):
 		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
+	if direct_receiver.is_valid(): return
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		push_focus(false)
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN:

@@ -27,9 +27,9 @@ var catalogue: Dictionary
 var order: Array[String] = []
 
 func _init() -> void:
-	var roster: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/party/party_first_party.json"))
-	var classes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/party/party_callings.json"))
-	catalogue = JSON.parse_string(FileAccess.get_file_as_string("res://src/market/acts.json"))
+	var roster: Dictionary = LanternTables.read("res://assets/data/party/party_first_party.json")
+	var classes: Dictionary = LanternTables.read("res://assets/data/party/party_callings.json")
+	catalogue = LanternTables.read("res://src/market/acts.json")
 	for job: Dictionary in classes.rows:
 		order.append(job.id)
 		var entry: Dictionary = catalogue[job.id]

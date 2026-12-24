@@ -12,14 +12,15 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
-from build import ROOT, godot
+from build import ROOT, godot, shared_runtime
 
 
 def stage_project(stage: Path):
     # No player directories, normal save files or production Web origins are used.
+    shared_runtime(stage, storage_only=True)
     chapter = stage / "src/market"
     chapter.mkdir(parents=True)
-    for name in ("rite.gd", "checkpoint.gd", "company.gd", "goods.gd", "goods.json", "acts.json",
+    for name in ("record.gd", "tables.gd", "rite.gd", "checkpoint.gd", "company.gd", "goods.gd", "goods.json", "acts.json",
                  "options.gd", "settings.json", "conditions.gd", "conditions.json"):
         shutil.copy2(ROOT / "src/market" / name, chapter / name)
     party = stage / "assets/data/party"

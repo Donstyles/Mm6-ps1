@@ -16,13 +16,13 @@ var previous_db: float
 var previous_mute: bool
 
 func _init() -> void:
-	schema = JSON.parse_string(FileAccess.get_file_as_string(DATA))
-	previous_db = AudioServer.get_bus_volume_db(0)
-	previous_mute = AudioServer.is_bus_mute(0)
+	schema = LanternTables.read(DATA)
+	previous_db = EngineVoiceOutput.master_db()
+	previous_mute = EngineVoiceOutput.master_muted()
 	load_file()
 
 func load_file(path: String = PATH) -> void:
-	var file := ConfigFile.new()
+	var file := LanternRecord.new()
 	if FileAccess.file_exists(path) and file.load(path)!=OK: file.clear()
 	for key: String in schema.fields:
 		var spec: Array = schema.fields[key]
@@ -34,18 +34,17 @@ func load_file(path: String = PATH) -> void:
 			value[key] = fallback
 
 func save_file(path: String = PATH) -> Error:
-	var file := ConfigFile.new()
+	var file := LanternRecord.new()
 	for key: String in value: file.set_value("settings",key,value[key])
 	return LanternCheckpoint.replace(path,file.encode_to_text().to_utf8_buffer())
 
 func apply(game: Node) -> void:
 	game.eye.fov = float(value.fov)
-	AudioServer.set_bus_mute(0,previous_mute or value.sound==0 or value.volume==0)
-	AudioServer.set_bus_volume_db(0,previous_db+linear_to_db(maxf(.001,value.volume*.01)))
+	EngineVoiceOutput.set_master(previous_db+linear_to_db(maxf(.001,value.volume*.01)),
+			previous_mute or value.sound==0 or value.volume==0)
 
 func restore_audio() -> void:
-	AudioServer.set_bus_mute(0,previous_mute)
-	AudioServer.set_bus_volume_db(0,previous_db)
+	EngineVoiceOutput.set_master(previous_db,previous_mute)
 
 func aim(turn: Vector2, device: String) -> Vector2:
 	var scale: float = value[device]*.01
@@ -196,7 +195,7 @@ func draw(h: Control, game: Node) -> void:
 	var c: Vector2 = h.centre
 	h.draw_rect(Rect2(Vector2.ZERO,Vector2(h.width,h.height)),Color(.015,.01,.025,.59))
 	h._panel(Rect2(c-Vector2(402,287),Vector2(804,574)))
-	h._ink(c+Vector2(-374,-234),"Settings",31,h.GOLD,h.FACE,0.)
+	h._ink(c+Vector2(-374,-234),"Preferences",31,h.GOLD,h.FACE,0.)
 	var controls := "Tap a page or drag a slider" if game.touch else "LB / RB   Page      D-pad   Adjust" if game.pad else "Q / E   Page      Arrows   Adjust"
 	h._ink(c+Vector2(374,-238),controls,16,h.DIM,h.body,1.)
 	for i: int in schema.tabs.size():

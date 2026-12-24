@@ -90,7 +90,7 @@ func _material(key: String) -> ShaderMaterial:
 	mats[key] = m
 	return m
 
-func build(town: Node3D, camera: Camera3D) -> void:
+func build(town: Node3D, camera: WardView) -> void:
 	for mi: MeshInstance3D in town.find_children("*","MeshInstance3D",true,false):
 		mi.material_override = _material(String(mi.name))
 	var environment: Environment = Environment.new()
@@ -401,7 +401,7 @@ func _yard() -> void:
 func _ground(p: Vector3) -> float:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(p.x,56,p.z),Vector3(p.x,-2,p.z))
 	query.exclude = [body.get_rid()]
-	var hit: Dictionary = scene.get_world_3d().direct_space_state.intersect_ray(query)
+	var hit: Dictionary = WardRays.cast(scene,query)
 	return hit.position.y if not hit.is_empty() else p.y
 
 func _grass(p: Vector3, count: int) -> void:
@@ -476,14 +476,13 @@ func _stairs() -> void:
 
 # Fix panes to the actual fronts of the houses, including those rotated on a lane.
 func _windows() -> void:
-	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
 	for z: float in [96.,98.4,121.,123.,137.,139.]:
 		for side: int in [-1,1]:
 			var y: float = 43.45 if z<115 else (39.51 if z<130 else 34.97)
 			var start: Vector3 = Vector3(94.,y,z)
 			var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(start,start+Vector3.RIGHT*side*9.)
 			ray.exclude = [body.get_rid()]
-			var hit: Dictionary = space.intersect_ray(ray)
+			var hit: Dictionary = WardRays.cast(scene,ray)
 			if hit.is_empty() or absf(hit.normal.x)<.72:
 				continue
 			place(hit.position,atan2(hit.normal.x,hit.normal.z))

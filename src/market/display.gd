@@ -398,7 +398,7 @@ func _modal() -> void:
 	draw_rect(Rect2(Vector2.ZERO,Vector2(width,height)),Color(.015,.021,.046,.53))
 	var title: String = "Lantern Ward"
 	var lines: Array[String] = ["Progress is saved at each watchfire.","Move with WASD, turn with the mouse or arrow keys.","E to interact    ·    Space to repel    ·    Shift to run"]
-	var choices: Array[String] = ["Resume","Return to the market","Restart watch","Settings"]
+	var choices: Array[String] = ["Resume","Return to the market","Restart watch","Preferences"]
 	if game.touch:
 		lines[1] = "Move with the left pad. Drag on the right to look."
 		lines[2] = "Tap Use to interact and Ward to repel."
@@ -451,7 +451,7 @@ func _modal() -> void:
 			lines = ["The save is damaged or from another version.","Starting again will replace it on this device."]
 			choices = ["Replace and restart","Keep file and go back"]
 	if game.panel==game.Mode.PAUSED and settings_error:
-		lines[0] = "Settings could not be saved. They will last until you quit."
+		lines[0] = "Preferences could not be saved. They will last until you quit."
 	var origin: Vector2 = _menu_centre()
 	_panel(Rect2(origin-Vector2(300,220),Vector2(600,248+48*choices.size())))
 	_ink(origin+Vector2(0,-155),title,30,GOLD)

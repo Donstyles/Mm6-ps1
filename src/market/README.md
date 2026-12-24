@@ -17,8 +17,8 @@ Extract the archive. Open LanternWard.exe on Windows or LanternWard.x86_64 on Li
 | Pause / back | Esc or P | Start or B | II |
 | Return to market | Pause then H | Pause then Y | Menu |
 | Restart watch | Pause then R, confirm | Pause then Back, confirm | Menu |
-| Settings | Pause then O | Pause then X | Menu then Settings |
-| Mute | M | Settings | Settings |
+| Preferences | Pause then O | Pause then X | Menu then Preferences |
+| Mute | M | Preferences | Preferences |
 
 Look for the cold blue glow and the moths above each bowl. There is one near Tarn’s stall, one up the temple steps and one west of the market among the graves. Lighting a bowl scatters the moths and turns the light gold. The journal keeps a list of the fires you’ve lit.
 
@@ -26,9 +26,9 @@ Look for the cold blue glow and the moths above each bowl. There is one near Tar
 
 Watchfires heal you. Repel the shade when it comes close and light the burial fire while it recoils. For a peaceful ending, recover Iven’s ring from the well downhill before lighting the burial fire. A failed watch sends you back to Sable and preserves the fires you have lit.
 
-## Settings
+## Preferences
 
-Pause and select **Settings**. Use **Q / E** to change pages, Up and Down to select a control and Left and Right to adjust it. On a controller use the bumpers for pages and the D-pad to adjust. With a mouse or touchscreen, select a page and drag a slider or tap a switch.
+Pause and select **Preferences**. Use **Q / E** to change pages, Up and Down to select a control and Left and Right to adjust it. On a controller use the bumpers for pages and the D-pad to adjust. With a mouse or touchscreen, select a page and drag a slider or tap a switch.
 
 * **General** controls volume, mute and vertical field of view. Switch off camera motion to remove walking bob and keep the last scene’s camera still. Switch off screen flashes to keep the damage markers without the full-screen tint.
 * **Exploration** lets you enlarge the corner map, switch off the short travel hints or turn on the quest compass. The compass tracks your next destination during the watch and on the mill road. It also shows a heading between fights in the combat areas. The compass starts off.
