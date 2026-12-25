@@ -2,6 +2,14 @@
 
 It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring, falls, aqueduct, Bower Lift or Cistern lift.
 
+## Playtest saves
+
+Each exported folder contains a **PLAYTEST.txt** with a build ID and a short feedback form. Include the ID when reporting a problem.
+
+A watch resumes at a checkpoint. Progress between checkpoints may be lost when closing the game. If a write fails, open the pause sheet. **Resume and retry save** tries again without restarting. Keep the game open until you see **Watch saved**. If the warning persists, check available storage and write access. Returning to the market changes your location. Restarting replaces the watch.
+
+The game can restore the previous checkpoint if the latest one is damaged. If you see **Cannot read this watch**, choose **Keep file and go back** to avoid overwriting it. On desktop, close the game before copying both `lantern_ward.cfg` and `lantern_ward.cfg.bak` from `%APPDATA%\folded_kingdom` on Windows or `$XDG_DATA_HOME/folded_kingdom` on Linux (normally `~/.local/share/folded_kingdom`). The browser keeps progress in site storage. Use the same browser profile and address and avoid clearing site data.
+
 ## Play
 
 ![Pausing in the market](../../production/qa/evidence/lantern-ward/parchment-pause.jpg)

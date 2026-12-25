@@ -53,6 +53,7 @@ var panel: Mode = Mode.TITLE
 var choice_index := 0
 var hovered_choice := -1
 var current: int = TARGET_NONE
+var save_failed := false
 var notice: String = ""
 var notice_left: float = 0.
 var day: float = 0.
@@ -326,11 +327,12 @@ func _save() -> bool:
 	garlands.sync(rite)
 	ward.set_beacons(rite.fires)
 	ward.jewel.visible = not rite.silver and not rite.lit(2)
-	if rite.save_progress() != OK:
+	save_failed = rite.save_progress()!=OK
+	if save_failed:
 		if fighting():
-			encounter().say("Unable to save. Changes last until you quit.",5.)
+			encounter().say("Save failed. Pause and resume to retry.",5.)
 		else:
-			_tell("Unable to save. Changes last until you quit.",5.)
+			_tell("Save failed. Pause and resume to retry.",5.)
 		return false
 	return true
 
@@ -353,6 +355,12 @@ func _show(mode: Mode) -> void:
 	_capture()
 	hud.queue_redraw()
 
+func _resume_play() -> void:
+	_show(Mode.PLAY)
+	if save_failed and _save():
+		if fighting(): encounter().say("Watch saved.",3.)
+		else: _tell("Watch saved.")
+
 func _pause() -> void:
 	if panel==Mode.TITLE:
 		return
@@ -367,6 +375,8 @@ func _pause() -> void:
 		_show(Mode.TITLE if hearth==null else Mode.PAUSED)
 	elif panel==Mode.PLAY:
 		_show(Mode.PAUSED)
+	elif panel==Mode.PAUSED:
+		_resume_play()
 	else:
 		_show(Mode.PLAY)
 
@@ -779,7 +789,7 @@ func _use() -> void:
 			_surface()
 			return
 		Mode.PAUSED:
-			_show(Mode.PLAY)
+			_resume_play()
 			return
 		Mode.RESET:
 			if below():

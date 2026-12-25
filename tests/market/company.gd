@@ -86,6 +86,7 @@ func _initialize() -> void:
 	assert(party.learn(0,1) and party.bag.coins==0 and party.learn(0,2))
 	assert(not party.learn(1,1) and party.lessons==[2,0,0,0])
 	print("PASS tuition, insufficient funds, invalid lessons and free retraining")
+	print("COMPLETE company")
 	quit()
 
 func _conditions() -> void:

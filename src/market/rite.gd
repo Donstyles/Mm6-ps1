@@ -139,12 +139,10 @@ func save_progress(path: String = SAVE) -> Error:
 	if previous and payload!=_previous:
 		var backup: Error = LanternCheckpoint.replace(path+".bak",_previous)
 		if backup!=OK: return backup
-	var result: Error = LanternCheckpoint.replace(path,payload)
+	var result: Error = LanternCheckpoint.replace(path,payload,not previous)
 	if result!=OK: return result
 	_source = path
 	_previous = payload
-	# Fresh expeditions must not fall back into a previous watch on restart.
-	if not previous: return LanternCheckpoint.replace(path+".bak",payload)
 	return OK
 
 static func exists(path: String = SAVE) -> bool:

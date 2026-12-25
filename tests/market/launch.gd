@@ -72,6 +72,7 @@ func _initialize() -> void:
 		current_scene.teardown_modules()
 	unload_current_scene()
 	for i: int in 10: await process_frame
+	print("COMPLETE launch")
 	quit(1 if failures>0 else 0)
 
 func _playing() -> bool:

@@ -52,6 +52,7 @@ func _initialize() -> void:
 	assert(not party.bag.buy("tea"))
 	print("PASS mana discounts, accessory swap and carrying capacity")
 	print("PASS trade, unique rewards, equipment, consumables, saves and bad data")
+	print("COMPLETE goods")
 	quit()
 
 func _forge() -> void:

@@ -1,5 +1,6 @@
 """Bake, exercise and export Lantern Ward without changing campaign settings."""
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -28,8 +29,14 @@ def godot(folder, *args, env=None):
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         print(result.stdout)
         result.check_returncode()
-        if "ERROR:" in result.stdout or "PASS " not in result.stdout:
-            raise RuntimeError("Godot reported errors or skipped the test")
+        suite = Path(args[args.index("-s") + 1]).stem
+        marker = {"controller": "Lantern controller failures: 0",
+                  "walk": "Lantern Ward failures: 0"}.get(suite, f"COMPLETE {suite}")
+        lines = result.stdout.splitlines()
+        if ("ERROR:" in result.stdout or marker not in lines
+                or any(line.startswith("FAIL ") for line in lines)
+                or not any(line.startswith("PASS ") for line in lines)):
+            raise RuntimeError(f"{suite} failed or stopped before its completion marker")
     else:
         subprocess.run(command, cwd=folder, check=True, env=env)
 
@@ -145,11 +152,31 @@ def validate_export(fresh, key):
             raise RuntimeError(f"Godot failed to produce {name}")
 
 
+def playtest_card(fresh, key):
+    """Identify the delivered game even in a source archive without Git metadata."""
+    instructions = {
+        "windows": "Open LanternWard.exe.",
+        "linux": "Run ./LanternWard.x86_64 in the extracted folder.",
+        "web": "Use the host’s link or serve this folder over HTTP as described in README.md.",
+    }
+    names = ["index.pck", "index.wasm", "index.js", "index.html"] if key == "web" else [PLATFORMS[key][1]]
+    digest = hashlib.sha256()
+    for name in names:
+        with (fresh / name).open("rb") as binary:
+            for chunk in iter(lambda: binary.read(1024 * 1024), b""):
+                digest.update(chunk)
+    build_id = key + "-" + digest.hexdigest()[:12]
+    card = Path(__file__).with_name("PLAYTEST.txt").read_text(encoding="utf-8")
+    (fresh / "PLAYTEST.txt").write_text(card.format(build_id=build_id, launch=instructions[key]), encoding="utf-8")
+    print("Playtest build", build_id)
+
+
 def publish(fresh, destination, key):
     """Only distribute files from this export, even when reusing an output directory."""
     validate_export(fresh, key)
     if key == "web":
         style_loader(fresh / PLATFORMS[key][1])
+    playtest_card(fresh, key)
     chapter = ROOT / "src/market"
     for doc in [chapter / "CREDITS.md", *sorted((chapter / "art").glob("*OFL.txt"))]:
         shutil.copy2(doc, fresh / doc.name)

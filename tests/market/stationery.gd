@@ -31,6 +31,9 @@ func _initialize() -> void:
 	game.options.value.map_size = 0
 	game._pause()
 	await capture("pause")
+	game.save_failed = true
+	await capture("retry")
+	game.save_failed = false
 	game._reset_request()
 	await capture("restart")
 	game._pause()

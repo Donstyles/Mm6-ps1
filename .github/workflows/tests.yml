@@ -45,6 +45,9 @@ jobs:
       - name: Check the runner's own failure paths
         run: bash tests/support/selfcheck.sh
 
+      - name: Verify playtest packaging and failure handling
+        run: python3 -m unittest discover -s tools/market
+
       - name: Test Lantern Ward saves, menu controls and chapter progression
         run: python3 tools/market/build.py --test --campaign
 

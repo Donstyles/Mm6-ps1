@@ -577,6 +577,12 @@ func _modal() -> void:
 			choices = ["Replace and restart","Keep file and go back"]
 	if game.panel==game.Mode.PAUSED and settings_error:
 		lines[0] = "Preferences could not be saved. They will last until you quit."
+	if game.panel==game.Mode.PAUSED and game.save_failed:
+		title = "Watch not saved"
+		lines[0] = "Keep the game open. Check free space and write access."
+		lines[1] = "Resume to retry. Quitting may lose recent progress."
+		lines[2] = "Preferences could not be saved either." if settings_error else "Watch for the confirmation before closing."
+		choices[0] = "Resume and retry save"
 	var origin: Vector2 = _menu_centre()
 	_panel(Rect2(origin-Vector2(300,220),Vector2(600,248+48*choices.size())))
 	_ink(origin+Vector2(0,-155),title,30,GOLD)

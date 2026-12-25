@@ -5,8 +5,10 @@ on:
     branches: [codex/hill-town-market]
     paths:
       - .github/workflows/ward-windows.yml
-      - tools/market/build.py
-      - tests/market/controller.gd
+      - 'tools/market/**'
+      - 'tests/market/**'
+      - 'src/market/**'
+      - project.godot
 
 permissions:
   contents: read
@@ -56,26 +58,33 @@ jobs:
           Get-Content $log
           if ($proc.ExitCode -ne 0 -or !(Select-String -Quiet -Path $log -Pattern 'Godot Engine') -or
               (Select-String -Quiet -Path $log -Pattern 'ERROR:|SCRIPT ERROR:')) { throw 'Windows startup failed' }
-      - name: Exercise controller input on the Windows editor
+      - name: Run controller and chapter tests on Windows
         shell: pwsh
-        timeout-minutes: 5
+        timeout-minutes: 12
         run: |
-          # Windows uses Roaming AppData instead of XDG_DATA_HOME. Keep
-          # test-only settings outside the exported project and its saves.
+          # AppData is the real root on Windows. The walk also verifies
+          # XDG_DATA_HOME against WARD_TEST_DIR before touching any saves.
           if (Test-Path override.cfg) { throw 'Unexpected project override' }
-          $folder = 'ward-pad-' + [guid]::NewGuid().ToString('N')
-          $env:WARD_TEST_DIR = (Join-Path $env:APPDATA $folder).Replace('\', '/')
-          $log = "$env:RUNNER_TEMP/ward-controller.log"
-          try {
-            @('[application]', "config/custom_user_dir_name=`"$folder/watch`"") |
-              Set-Content -Path override.cfg -Encoding utf8NoBOM
-            & $env:GODOT --headless --path . --fixed-fps 60 -s res://tests/market/controller.gd 2>&1 |
-              Tee-Object -FilePath $log
-            if ($LASTEXITCODE -ne 0 -or
-                (Select-String -Quiet -Path $log -Pattern 'ERROR:|^FAIL ') -or
-                !(Select-String -Quiet -Path $log -Pattern '^Lantern controller failures: 0$')) {
-              throw 'Windows controller test failed or stopped early'
+          $suites = [ordered]@{
+            controller = 'Lantern controller failures: 0'
+            walk = 'Lantern Ward failures: 0'
+          }
+          foreach ($suite in $suites.Keys) {
+            $folder = 'ward-' + [guid]::NewGuid().ToString('N')
+            $env:WARD_TEST_DIR = (Join-Path $env:APPDATA $folder).Replace('\', '/')
+            $env:XDG_DATA_HOME = $env:WARD_TEST_DIR
+            $log = "$env:RUNNER_TEMP/ward-$suite.log"
+            try {
+              @('[application]', "config/custom_user_dir_name=`"$folder/watch`"") |
+                Set-Content -Path override.cfg -Encoding utf8NoBOM
+              & $env:GODOT --headless --path . --fixed-fps 60 -s "res://tests/market/$suite.gd" 2>&1 |
+                Tee-Object -FilePath $log
+              if ($LASTEXITCODE -ne 0 -or
+                  (Select-String -Quiet -Path $log -Pattern 'ERROR:|^FAIL ') -or
+                  !(Select-String -Quiet -Path $log -Pattern ('^' + $suites[$suite] + '$'))) {
+                throw "Windows $suite test failed or stopped early"
+              }
+            } finally {
+              Remove-Item -LiteralPath override.cfg -ErrorAction SilentlyContinue
             }
-          } finally {
-            Remove-Item -LiteralPath override.cfg -ErrorAction SilentlyContinue
           }

@@ -1,0 +1,29 @@
+LANTERN WARD    |    PLAYTEST
+
+Build {build_id}
+
+Extract the whole ZIP. {launch}
+For a first visit, try the opening without the guide. Take as long as
+you like. Stop if you get stuck and note the last thing you tried.
+
+Move with WASD, turn with the mouse, use E to interact and Esc to pause.
+On a controller, move and turn with the sticks, use A and pause with Start.
+On touch, use landscape, drag on the right to look and tap Use.
+
+The game saves at checkpoints. Restart watch replaces progress.
+If the pause sheet says Watch not saved, keep the game open, check free
+space and resume to retry. Wait for confirmation before quitting.
+If a watch cannot be read, keep the file and let the host know.
+
+AFTER PLAY    |    Give these notes to the host
+
+Build {build_id}
+Device, OS or browser, screen size and controls used
+Fresh game or continued watch
+First place you felt unsure and what you thought would happen
+What helped you decide where to go or when to act
+Anything you struggled to see, hear or read
+
+For a bug, include the location, last few actions, expected and actual
+result, and whether it happened again. A screenshot helps. Leave out
+personal details. No report is sent automatically.

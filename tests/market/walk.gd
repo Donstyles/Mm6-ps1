@@ -15,6 +15,7 @@ func _initialize() -> void:
 	await _load()
 	_check_saves()
 	_check_recovery()
+	_check_retry()
 	_check_controls()
 	_check_options()
 	_check_lamp_fade()
@@ -893,6 +894,20 @@ func _check_options() -> void:
 	game.touch = false
 	game.pad = false
 
+func _check_retry() -> void:
+	var path := LanternRite.SAVE
+	var blocked := ProjectSettings.globalize_path(path+".bak.writing")
+	_expect(DirAccess.make_dir_absolute(blocked)==OK,"block first backup write")
+	_expect(not game._save() and game.save_failed,"failed checkpoint leaves a warning")
+	game._pause()
+	game._choose(0)
+	_expect(game.panel==game.Mode.PLAY and game.save_failed,"retry while blocked preserves warning")
+	DirAccess.remove_absolute(blocked)
+	game._pause()
+	game._pause()
+	_expect(not game.save_failed and game.notice=="Watch saved.","resume retries pending checkpoint")
+	_expect(LanternRite.new().restore(path) and LanternRite.new().restore(path+".bak"),"retry installs both generations")
+
 func _check_recovery() -> void:
 	var path := "user://recovery.cfg"
 	var watch: RefCounted = LanternRite.new()
@@ -921,6 +936,15 @@ func _check_recovery() -> void:
 	partial.set_value("ward","version",77)
 	partial.save(path)
 	_expect(not check.resume(path) and check.unreadable and check.save_progress(path)!=OK,"future versions block recovery and autosaving")
+
+	var blocked := ProjectSettings.globalize_path(path+".bak.writing")
+	var restart := LanternRite.new()
+	_expect(DirAccess.make_dir_absolute(blocked)==OK,"block backup on explicit restart")
+	_expect(restart.save_progress(path)!=OK and not FileAccess.file_exists(path+".writing"),"failed restart cleans staged primary")
+	_expect(not check.resume(path) and check.unreadable,"failed restart preserves unsupported primary")
+	_expect(check.restore(path+".bak") and check.fires==3,"failed restart preserves last playable watch")
+	DirAccess.remove_absolute(blocked)
+	_expect(restart.save_progress(path)==OK and check.restore(path+".bak") and check.fires==0,"identical retry replaces old recovery file")
 
 func _check_saves() -> void:
 	var path: String = "user://invalid.cfg"
