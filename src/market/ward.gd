@@ -6,6 +6,7 @@ var moths: Array[LanternWatchMoths] = []
 var smith: LanternSmith
 var sable: LanternClothier
 const NIGHT: Shader = preload("res://src/market/night.gdshader")
+const SMOKE: Shader = preload("res://src/market/smoke.gdshader")
 const FIRE: Shader = preload("res://src/market/fire.gdshader")
 const SKY: Shader = preload("res://src/market/sky.gdshader")
 const IRON: Color = Color(.28,.29,.34)
@@ -78,9 +79,10 @@ func _material(key: String) -> ShaderMaterial:
 	if key.contains("cloth_"):
 		m.set_shader_parameter("tint",Vector3(1.13,.97,.86))
 	m.set_shader_parameter("painted",parts.size()==1)
-	if tex == "emit":
+	if tex in ["emit","glass"]:
+		m.set_shader_parameter("glass",tex=="glass")
 		m.set_shader_parameter("glow",1.)
-	if tex in ["emit","flat"]:
+	if tex in ["emit","flat","glass"]:
 		m.set_shader_parameter("diffuse",null)
 		m.set_shader_parameter("weathered",tex=="flat")
 	else:
@@ -116,7 +118,7 @@ func build(town: Node3D, camera: WardView) -> void:
 	set_beacons(0)
 
 func update(eye: Vector3, carried: bool, day: float, spirit: Vector4 = Vector4.ZERO) -> void:
-	if light_count>20 and light_origin.distance_squared_to(eye)>4.:
+	if light_count>20 and light_origin.distance_squared_to(eye)>.01:
 		_choose_lights(eye)
 	for m: ShaderMaterial in mats.values():
 		m.set_shader_parameter("player",eye)
@@ -147,16 +149,21 @@ func set_beacons(mask: int) -> void:
 # Keep the closest lamps within the fixed shader budget as roads are added.
 func _choose_lights(eye: Vector3) -> void:
 	light_origin = eye
-	var nearby: Array[Vector4] = []
-	for lamp: Vector4 in lights:
+	# Rank once per short step. Fade the last two metres before a lamp
+	# leaves the budget, keeping a signed intensity for unlit bowls.
+	var nearby: Array[Vector2] = []
+	for i: int in light_count:
+		var lamp := lights[i]
 		if lamp.w!=0.:
-			nearby.append(lamp)
-	nearby.sort_custom(func(a: Vector4,b: Vector4) -> bool:
-		return Vector3(a.x,a.y,a.z).distance_squared_to(eye)<Vector3(b.x,b.y,b.z).distance_squared_to(eye))
+			nearby.append(Vector2(Vector3(lamp.x,lamp.y,lamp.z).distance_to(eye),i))
+	nearby.sort()
 	active_lights.resize(20)
 	active_lights.fill(Vector4.ZERO)
 	for i: int in mini(20,nearby.size()):
-		active_lights[i] = nearby[i]
+		var lamp := lights[int(nearby[i].y)]
+		if nearby.size()>20:
+			lamp.w *= smoothstep(0.,2.,nearby[20].x-nearby[i].x)
+		active_lights[i] = lamp
 	for m: ShaderMaterial in mats.values():
 		m.set_shader_parameter("lamps",active_lights)
 
@@ -181,9 +188,24 @@ func _effect(p: Vector3, size: float, fire: bool = true) -> Node3D:
 		pivot.add_child(mi)
 	return pivot
 
+func _smoke(pivot: Node3D) -> void:
+	var plume := MeshInstance3D.new()
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(1.7,2.65)
+	var material := ShaderMaterial.new()
+	material.shader = SMOKE
+	material.set_shader_parameter("soot",preload("res://src/market/art/earth.png"))
+	material.set_shader_parameter("phase",pivot.position.x*.37)
+	animated.append(material)
+	sheet.material = material
+	plume.mesh = sheet
+	plume.position.y = sheet.size.y*.5
+	plume.extra_cull_margin = 1.
+	pivot.add_child(plume)
+
 func _lamp(p: Vector3, powered: bool = true) -> void:
 	turn(p,[-.29,.04,-.22,.14,-.16,.16,.17,.16,.29,.035,.32,.01],"flat",IRON,6)
-	turn(p,[-.17,.165,.15,.165],"emit",Color(.93,.61,.29),6)
+	turn(p,[-.17,.165,.15,.165],"glass",Color(.93,.61,.29),6)
 	for i: int in 6:
 		var a: float = i*TAU/6.
 		box(p+Vector3(sin(a)*.166,0,cos(a)*.166),Vector3(.022,.38,.022),"flat",IRON)
@@ -207,6 +229,7 @@ func _brazier(p: Vector3, beacon: bool) -> void:
 	wall(Vector3.UP*.57,Vector3(.74,1.48,.74))
 	var flame: Vector3 = p+Vector3.UP*1.79
 	var fx: Node3D = _effect(flame,1.18)
+	_smoke(fx)
 	var slot: int = _light(flame,16.)
 	if beacon:
 		goals.append(p+Vector3.UP*1.25)

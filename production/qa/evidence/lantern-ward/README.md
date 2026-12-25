@@ -8,6 +8,18 @@ Add `--campaign` to test the project title. Check New game with an empty slot, L
 
 ![Formation before descent](form.jpg)
 
+## Market Cross at night
+
+![The street from the south approach](night-market.jpg)
+
+Walk north between the braziers. The paving should stay readable through the gap between the fires. Watch the stairs as the nearest lamps change. Pools of light should fade at the edge of the lit area. Cold bowls stay blue until kindled. Smoke should rise only above burning braziers and stop when the watch is paused.
+
+![Temple steps during a 4∶3 walk](temple-approach.jpg)
+
+Turn left to Sable. The panes should be brighter at the wick and dark along the cap. Check that the red awning and Sable’s face are still visible. The 3D view targets 640×360 at widescreen while parchment and lettering use the display resolution.
+
+![Lantern glass at the clothier’s counter](lantern-glass.jpg)
+
 ## Parchment review
 
 Use the [second interface study](../../../../prototypes/interface-mockup/README.md) and [art bible](../../../../design/art/art-bible.md) alongside these in-engine captures. Earlier playtest images below document individual encounters and may show older interfaces.
@@ -17,7 +29,7 @@ Use the [second interface study](../../../../prototypes/interface-mockup/README.
 ![The journal opened to the first watch](parchment-journal.jpg)
 ![Preferences on the General page](parchment-preferences.jpg)
 
-With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 24 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink.
+With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 24 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink. A separate check on the district frame samples shadows, lit paving and amber highlights below the interface.
 
 Inspect the images for clipped names, notes crossing rules, key legends covering labels and pale text on vellum. Check that the pointer and underline follow focus with the keyboard and controller. Check oak edges and brass mounts against the camp study and health and mana against the plaque study. The color samples cannot check typography, positioning or focus behavior.
 

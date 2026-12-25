@@ -6,6 +6,7 @@ uniform sampler2D diffuse : filter_linear_mipmap, repeat_enable;
 uniform sampler2D stone : filter_linear_mipmap, repeat_enable;
 uniform float scale = 1.0;
 uniform float glow = 0.0;
+uniform bool glass = false;
 uniform bool ground = false;
 uniform bool path = false;
 uniform bool cutout = false;
@@ -101,6 +102,14 @@ void fragment() {
 	// Soft shoulder for lamp highlights, preserving the colour of the dye.
 	col = min(col,vec3(.50)) + .5*(1.-exp(-2.*max(vec3(0.),col-.5)));
 	if(glow>0.) col = mix(col,mix(COLOR.rgb,albedo,.28)*(.87+flicker),glow);
+	if (glass) {
+		// Each pane uses the lantern lathe's UV span. Soot collects at the cap.
+		vec2 pane = UV / vec2(.23,.85);
+		float grime = texture(stone,pos.xy*.46+pos.z*.29).r;
+		float wick = 1.-smoothstep(.02,.63,length(pane-vec2(.5,.42+flicker)));
+		col *= (.35+.52*grime+.55*wick)*(1.-.52*smoothstep(.7,1.,pane.y));
+		col += vec3(.23,.25,.14)*wick*wick;
+	}
 	float haze = 1.0-exp(-pow(d*.035,1.72));
 	vec3 mist = mix(vec3(.155,.211,.242),vec3(.50,.37,.31),dawn);
 	ALBEDO = mix(col,mist,haze);

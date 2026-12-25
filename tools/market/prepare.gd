@@ -46,7 +46,13 @@ func _initialize() -> void:
 	var scene: PackedScene = PackedScene.new()
 	var result: Error = scene.pack(town)
 	if result == OK:
-		result = ResourceSaver.save(scene, OUTPUT, ResourceSaver.FLAG_COMPRESS)
+		# A playtest can be loading the previous scene while we prepare this one.
+		var staged := OUTPUT.get_basename()+".%d.scn" % OS.get_process_id()
+		result = ResourceSaver.save(scene, staged, ResourceSaver.FLAG_COMPRESS)
+		if result == OK:
+			result = DirAccess.rename_absolute(staged,OUTPUT)
+		if result != OK and FileAccess.file_exists(staged):
+			DirAccess.remove_absolute(staged)
 	print("Market scene: ", error_string(result), " (", manifest.cells.size(), " cells)")
 	town.free()
 	quit(0 if result == OK else 1)

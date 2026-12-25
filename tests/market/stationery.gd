@@ -15,6 +15,10 @@ func _initialize() -> void:
 	game = load("res://src/market/market.tscn").instantiate()
 	root.add_child(game)
 	for k: int in 8: await physics_frame
+	if not is_instance_valid(game.hud):
+		push_error("Market did not initialize. Check the prepared scene.")
+		quit(1)
+		return
 	await capture("watch",Vector2(0,game.hud.height*.24),Vector2(418,166))
 	game._use()
 	await capture("district",Vector2(116,40)-game.hud.centre,Vector2(146,41))
@@ -123,6 +127,7 @@ func capture(label: String, offset := Vector2.ZERO, extent := Vector2(504,266)) 
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var frame := root.get_texture().get_image()
+	if label=="district": _check_night(frame)
 	var center: Vector2 = game.hud.centre+offset
 	var warm := 0
 	var ink := 0
@@ -139,3 +144,22 @@ func capture(label: String, offset := Vector2.ZERO, extent := Vector2(504,266)) 
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty() and frame.save_png(args[0].path_join(label+".png"))!=OK:
 		failures += 1
+
+# Ignore the stationery, compass and control strip. Measure the playable
+# street in screen fractions so the check also covers the narrower 4:3 view.
+func _check_night(frame: Image) -> void:
+	var shadow := 0
+	var paving := 0
+	var ember := 0
+	var size := Vector2(frame.get_size())
+	for y: int in 80:
+		for x: int in 160:
+			var uv := Vector2((x+.5)/160.,.2+.65*(y+.5)/80.)
+			var c := frame.get_pixelv(Vector2i(uv*size))
+			var value := c.get_luminance()
+			if value<.16: shadow += 1
+			if uv.y>.65 and absf(uv.x-.5)<.2 and value>.085: paving += 1
+			if c.r>.65 and c.r>c.g*1.25 and c.g>c.b*1.3: ember += 1
+	var ok := shadow>6400 and paving>800 and ember>12 and ember<650
+	if not ok: failures += 1
+	print("PASS " if ok else "FAIL ","night street shadows ",shadow," paving ",paving," firelight ",ember)
