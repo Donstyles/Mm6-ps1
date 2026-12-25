@@ -1,13 +1,16 @@
-# Decisions made for you: strike what you dislike
+# Decisions and playtest questions
 
-The agents made these choices without asking you, as you told them to. Building starts on them soon.
-Tell me the line you dislike in your own words. Silence means it stands. The brackets only say where each decision is written.
+## Current position for the Lantern Ward playtest
+
+The [playtest plan](qa/lantern-ward-playtest.md) records the current choices and how to judge them in play. The individual records in [architecture](../docs/architecture/) now list 17 accepted decisions, including saves and place culling. ADR-0014 on creature rendering remains proposed. The history below predates several of those decisions.
+
+## Original design notes
 
 Already yours: no hero is ever caught exposed; no front and back rows; fall damage grows exponentially; full-screen picture with four portraits at the bottom and a map top right; oak, brass and vellum, smooth, not pixelated; the party carries a light and spells and shots give light; soft wide shadows; old-master portraits; a resting portrait blinks and glances now and then.
 
 If you read only three lines, read these: no numbers for health, mana or damage on the screen; a heavy blow makes a hero lose the act they were winding up; no hands and no weapon are drawn at the bottom of the screen.
 
-## One thing only you can do: say yes to the technical plan
+## Technical plan history
 
 The technical plan is written as seventeen records (how a frame runs, how the systems talk, input, sound, collision, saving and so on). On 2026-12-13 they were checked against all thirteen design documents: each of the 270 technical needs of the design has a written answer, nothing is missing, and the records fit together. (`docs/architecture/architecture-review-2026-12-13.md`)
 
@@ -64,7 +67,7 @@ What did not come out as asked, plainly: the puff of dust is fainter than the ar
 - **You approve everything automatically.** From now on the agents stop asking you to approve things. They decide, write the decision on this page, and build. Strike anything you dislike.
 - **Saves (ADR-0003): accepted under your standing approval.** A save keeps each thing by a lasting name, never by where it sits in memory. It never keeps which creatures are awake: that is worked out again when you load. A puzzle gets its own lasting name, so its state survives a save. Strike this and the record goes back to waiting.
 
-## Waiting for your answer
+## Earlier visual and recovery questions covered by the playtest plan
 
 - Shadow softness: three choices sent; the middle one is in use, an edge about a hand wide (24 cm).
 - Pictures of a torch and a flying spell lighting a corridor, with no shadows from those lights.

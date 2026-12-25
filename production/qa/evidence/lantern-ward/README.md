@@ -29,7 +29,7 @@ Use the [second interface study](../../../../prototypes/interface-mockup/README.
 ![The journal opened to the first watch](parchment-journal.jpg)
 ![Preferences on the General page](parchment-preferences.jpg)
 
-With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 24 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink. A separate check on the district frame samples shadows, lit paving and amber highlights below the interface.
+With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 25 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink. A separate check on the district frame samples shadows, lit paving and amber highlights below the interface.
 
 Inspect the images for clipped names, notes crossing rules, key legends covering labels and pale text on vellum. Check that the pointer and underline follow focus with the keyboard and controller. Check oak edges and brass mounts against the camp study and health and mana against the plaque study. The color samples cannot check typography, positioning or focus behavior.
 
@@ -42,6 +42,12 @@ The shared drawing helpers live in `src/market/display.gd`. Use the paper board 
 1. Press Pause and use Up to wrap from Resume to Preferences. Check that the pointer moves, then press Enter. Press Esc to return.
 2. Select Restart watch with the D-pad and A. Move the mouse over Start a new watch and press A without clicking. The watch should survive and the game should return to Pause.
 3. Talk to Sable. Use Up and A to leave, then speak again. Down and A should take the coal and track the ring. Repeat on keyboard with Down and Enter in a fresh watch.
+
+### Interrupted checkpoints
+
+![Retrying a write from the pause sheet at 4∶3](parchment-retry.jpg)
+
+The walkthrough blocks temporary writes in an isolated profile. It checks that failed staging preserves the prior primary and backup, that retrying identical data replaces the old watch, and that resuming from pause clears the warning only after a successful write. The rendered check forces the warning for layout review. These are separate checks. Two file renames are still separate operations, so this does not simulate power loss between them.
 
 ### Following a journal entry
 
@@ -88,7 +94,7 @@ Check that the bell remains visible through the reveal and that the four portrai
 
 ## Coverage
 
-The headless tests exercise the market routes, first-party and customized formation data, malformed and legacy saves, controller and touch events, real movement over the town and court collision, and completion after reloading between keepers. The screenshots are from Godot running under Xvfb. Hardware controller, phone and native Windows behavior still need direct testing.
+The headless tests exercise the market routes, first-party and customized formation data, malformed and legacy saves, controller and touch events, real movement over the town and court collision, and completion after reloading between keepers. The screenshots are from Godot running under Xvfb. The [Windows workflow](../../../../.github/workflows/ward-windows.yml) launches the export headlessly and runs simulated controls and chapter tests in the editor. Visible Windows graphics, physical controller and phone behavior still require [direct testing](../../lantern-ward-playtest.md).
 
 ## Trade and equipment
 
