@@ -29,7 +29,7 @@ Use the [second interface study](../../../../prototypes/interface-mockup/README.
 ![The journal opened to the first watch](parchment-journal.jpg)
 ![Preferences on the General page](parchment-preferences.jpg)
 
-With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 26 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink. A separate check on the district frame samples shadows, lit paving and amber highlights below the interface.
+With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 28 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink. A separate check on the district frame samples shadows, lit paving and amber highlights below the interface.
 
 Inspect the images for clipped names, notes crossing rules, key legends covering labels and pale text on vellum. Check that the pointer and underline follow focus with the keyboard and controller. Check oak edges and brass mounts against the camp study and health and mana against the plaque study. The color samples cannot check typography, positioning or focus behavior.
 
@@ -210,7 +210,12 @@ From the Cistern, face the dial among the organ pipes and use the lift. The ride
 
 ![The dial in the east court](organ.jpg)
 
-Reload at the upper landing and take the lift down again. A cleared court should remain empty. Walk west from the landing to reach the central crossing. The walkthrough follows this route with both seals before visiting the Heart.
+Reload at the upper landing. Open The Bower Lift in the journal and press G. Look for the lift name above the diamond. Zoom in and use Y to see the Glass Court. Tap View Amber Glen to return. The party, scale and both crosses should stay put. Before the chain comes off there should be no way to trace this shortcut.
+
+![Upper landing near the spring](upper-lift.jpg)
+![Lower landing beside the Glass Court](lower-lift.jpg)
+
+Take the lift down again. A cleared court should remain empty. Walk west from the landing to reach the central crossing. The walkthrough follows this route with both seals before visiting the Heart.
 
 ![Path from the birches](bowerpath.jpg)
 

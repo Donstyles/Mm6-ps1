@@ -248,7 +248,7 @@ The journal records the places and people the party has encountered. Its account
 
 The square map is north-up. The red arrow turns with your party. Ground fills in as you explore and saves at normal checkpoints. Older saves start surveying from the first place you resume.
 
-Press **G**, D-pad Down or tap the map to open the full sheet. Pan with arrows, the D-pad or a drag. Space or controller A cycles three scales. C or X centers the map. After riding the bell lift, Tab or Y switches between Hill Country and the Cistern. Close with G, Escape, controller B or Close.
+Press **G**, D-pad Down or tap the map to open the full sheet. Pan with arrows, the D-pad or a drag. Space or controller A cycles three scales. C or X centers the map. After riding the bell lift, Tab or Y switches between Hill Country and the Cistern. Center a gold lift diamond and switch sheets to see the other landing. The Bower Lift connects Amber Glen to the Glass Court once you release its chain from below. Close with G, Escape, controller B or Close.
 
 ![A cross in the market on the Hill Country map](../../production/qa/evidence/lantern-ward/parchment-survey.jpg)
 

@@ -149,7 +149,7 @@ func _site(game: Node) -> Vector2:
 		"Rillbank": location = game.mill.goals[1 if game.rite.mill==2 else 0]
 		"Rowan of the Ash": location = game.glen.teacher
 		"The crossing": location = LanternVault.HEART
-		"The Bower Lift": location = LanternBower.COURT
+		"The Bower Lift": location = LanternBower.COURT if game.below() else game.glen.bower.landing.origin
 		"Stoneleaf Quarry": location = LanternQuarry.BASE
 		"Tarn’s forge": location = game.ward.smith.target
 		_:

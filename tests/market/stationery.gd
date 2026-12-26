@@ -75,6 +75,21 @@ func _initialize() -> void:
 	game.atlas._mark(game)
 	await capture("survey",Vector2(254,0),Vector2(200,414))
 	game.rite.crosses.clear()
+	game.rite.visited_lift = true
+	game.rite.bower = true
+	for cell: Vector2i in [Vector2i(20,-13),Vector2i(23,-11),Vector2i(107,0),Vector2i(104,0)]:
+		game.atlas.pending.append(cell)
+	while not game.atlas.pending.is_empty(): game.atlas.survey(game)
+	game.atlas.center = game.atlas.landing(game,false,true)
+	await capture("upper_lift",Vector2(254,0),Vector2(200,414))
+	var flip := InputEventKey.new()
+	flip.physical_keycode = KEY_TAB
+	flip.pressed = true
+	game.receive_input(flip)
+	await capture("lower_lift",Vector2(254,0),Vector2(200,414))
+	game.rite.bower = false
+	game.rite.visited_lift = false
+	game.atlas.down = false
 	game.journal.open(game)
 	await capture("journal")
 	game.rite.kindle(0)

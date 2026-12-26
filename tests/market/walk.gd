@@ -254,6 +254,7 @@ func _initialize() -> void:
 	_expect(game.rite.crosses.has(true),"Cistern cross at the lift")
 	_trade_key(KEY_TAB)
 	_expect(not game.atlas.down,"switch to surface sheet")
+	_expect(game.atlas.center==game.atlas.landing(game,false,false),"follow bell lift to temple")
 	_trade_key(KEY_F)
 	_expect(game.rite.crosses.size()==2,"the two map sheets have independent crosses")
 	var marks_check := LanternRite.new()
@@ -1503,6 +1504,9 @@ func _lessons() -> void:
 	_face(game.glen.bower.handle)
 	game._use()
 	_expect(not game.rite.bower and game.glen.bower.locked.visible and game.notice.contains("Glass Court"),"chain must be released below")
+	_trade_key(KEY_G)
+	_expect(game.panel==game.Mode.MAP and game.atlas._passage(game).is_empty(),"locked Bower has no map crossing")
+	_trade_key(KEY_G)
 	for point: Vector2 in [Vector2(83,-53.5),Vector2(79,-53.5),Vector2(79,-51)]:
 		await _walk(point)
 	_face(game.glen.bower.handle)
@@ -1633,6 +1637,29 @@ func _bower() -> void:
 	_expect(not game.below() and game.rite.at_bower and game.player.position.distance_to(game.glen.bower.landing.origin)<1.,"restore at upper landing")
 	_trade_key(KEY_J)
 	_expect(_recorded("The Bower Lift"),"journal remembers the new passage")
+	for i: int in game.journal.entries.size():
+		if game.journal.entries[i].title=="The Bower Lift": game.journal.page = i
+	while not game.atlas.pending.is_empty(): game.atlas.survey(game)
+	_trade_key(KEY_G)
+	var upper: Vector2 = game.atlas.landing(game,false,true)
+	var before: Vector3 = game.player.position
+	var marks: Dictionary = game.rite.crosses.duplicate()
+	_expect(game.panel==game.Mode.MAP and not game.atlas.down and game.atlas.center==upper and game.atlas._passage(game)=="Bower Lift","journal shows the local Bower landing")
+	_trade_key(KEY_SPACE)
+	var scale: int = game.atlas.zoom
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_Y
+	pad.pressed = true
+	game.receive_input(pad)
+	_expect(game.atlas.down and game.atlas.center==game.atlas.landing(game,true,true),"Y follows Bower to Glass Court")
+	var tap := InputEventScreenTouch.new()
+	tap.pressed = true
+	tap.position = game.atlas.button(game.hud.centre,2).get_center()*game.hud.factor
+	game.receive_input(tap)
+	_expect(not game.atlas.down and game.atlas.center==upper,"touch returns to Amber Glen")
+	_expect(game.player.position==before and game.rite.crosses==marks and game.atlas.zoom==scale,"tracing keeps position, crosses and scale")
+	_trade_key(KEY_G)
+	_expect(game.panel==game.Mode.BOOK,"return to Bower journal")
 	_trade_key(KEY_J)
 	await _bounty()
 	await _walk(Vector2(87,-51))

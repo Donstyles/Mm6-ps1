@@ -1,4 +1,4 @@
-# Lantern Ward • Five-day release review
+# Lantern Ward • Four-day release review
 
 **Recommendation** — Hold a full *The Folded Kingdom* launch. Prepare *Lantern Ward* as a standalone chapter candidate. The campaign scope, advertised duration, supported hardware and distribution channel still need a release decision. Nothing here authorizes public distribution.
 
@@ -27,7 +27,19 @@ The numbers refer to the [systems index](../../design/gdd/systems-index.md). The
 | 36, 37, 42, 43 | Music, sound cues, volume, motion and flash settings, larger map and optional guidance | English text is embedded in scripts and data. Translation, text scaling and separate mix controls are absent. Check cues without audio. |
 | 44, 46 | Store integration and set-piece stealth are outside Tier 1 | No store services promised. Pick the actual distribution channel before preparing its listing or installer. |
 
-## Five-day plan
+## Four days out
+
+The strongest visual thread is the shift from amber lamps against blue stone at night to the same amber in the sky at dawn. Keep the parchment and the change of light. Watch distant silhouettes in the dawn haze. In the quarry, ask a player to point out all three threats before the first hit on a dim display. If a cue disappears, lift the local contrast before changing exposure across the chapter.
+
+| Silk Weir | Cistern |
+|---|---|
+| ![Muted wing borders and lamp-lit enamel](evidence/lantern-ward/weir-light.jpg) | ![Shield in the cold hall](evidence/lantern-ward/vault-light.jpg) |
+
+These are staged views for judging materials. Use the [walkthrough](evidence/lantern-ward/README.md) to check movement and encounter timing.
+
+The north gate closes the loop from Rillbank to town. The Drowned Choir font leads back to the spring. The [Bower Lift](evidence/lantern-ward/README.md#the-bower-lift) makes a second route between the surface and Cistern once released from the Glass Court. The bell lift is the first route. Silk Weir and Sunken Ford are optional branches. Check that a new player can find the way home without being told which map sheet to open.
+
+## Release plan
 
 | When | Action and exit condition |
 |---|---|

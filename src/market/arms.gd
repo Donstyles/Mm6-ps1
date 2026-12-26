@@ -198,10 +198,28 @@ func stow() -> void:
 	released = false
 	effect = ""
 
+# Sample the same lamps as the room once at the bearer’s position.
+func _light_gear(game: Node) -> void:
+	var room: LanternWard = game.vault if game.below() else game.ward
+	var lamps := room.active_lights if room.light_count>20 else room.lights
+	var warmth := 0.
+	var chill := 0.
+	for lamp: Vector4 in lamps:
+		if lamp.w==0.: continue
+		var d := camera.global_position.distance_squared_to(Vector3(lamp.x,lamp.y,lamp.z))
+		var intensity := lamp.w*maxf(0.,1.-d*.024)/(3.4+d*2.85)
+		warmth += maxf(0.,intensity)
+		chill += maxf(0.,-intensity)
+	var light := Vector3(.38,.47,.54)
+	light += Vector3(.39,.21,.08)*(minf(warmth,.85)+(0. if game.below() else game.day))
+	light += Vector3(.07,.18,.23)*minf(chill,1.)
+	material.set_shader_parameter("ambient",light)
+
 func tick(game: Node, dt: float) -> void:
 	if not game.fighting():
 		if holder.visible or slot>=0: stow()
 		return
+	_light_gear(game)
 	var party: RefCounted = game.encounter().company
 	holder.visible = true
 	sleeve.visible = true

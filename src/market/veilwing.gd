@@ -95,16 +95,16 @@ func _wing(s: int, rear: bool) -> void:
 			var dye := Color("317882") if rear else Color("66499f")
 			quad(prev*.09,v*.09,v*.73,prev*.73,"flat",dye.lightened(.11*(i%3)))
 			quad(prev*.73,v*.73,v*.9,prev*.9,"flat",INK)
-			quad(prev*.9,v*.9,v,prev,"emit",AQUA if rear else LILAC)
+			quad(prev*.9,v*.9,v,prev,"emit",Color("448e92") if rear else Color("767598"))
 			beam(prev,v,.04,"flat",INK)
 			beam(Vector3.ZERO,v*.91,.022,"flat",INK)
 			var dust := (v+prev)*.41
-			box(dust+Vector3.BACK*.03,Vector3(.119,.119,.052),"emit",MILK,Basis(Vector3.BACK,PI/4))
+			box(dust+Vector3.BACK*.03,Vector3(.092,.092,.052),"emit",Color("b8ad89"),Basis(Vector3.BACK,PI/4))
 		prev = v
 	var center := Vector3(s*(.94 if rear else 1.32),-.32 if rear else .84,-.07 if rear else -.16)
 	for layer: int in 4:
 		var radius: float = [.348,.272,.18,.09][layer]*(.73 if rear else 1.)
-		var dye: Color = [INK,GOLD,INK,AQUA][layer]
+		var dye: Color = [INK,Color("be8542"),INK,AQUA][layer]
 		frame = Transform3D(Basis(Vector3.RIGHT,PI/2),center+Vector3.BACK*layer*.027)
 		turn(Vector3.ZERO,[0,radius,.022,.001],"emit" if layer in [1,3] else "flat",dye,10,1.18)
 	place(Vector3.ZERO)

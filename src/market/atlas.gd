@@ -161,6 +161,21 @@ func _pan(game: Node, delta: Vector2) -> void:
 	note = ""
 	game.hud.queue_redraw()
 
+# Trace a known lift between sheets without moving the party or either cross.
+func _passage(game: Node) -> String:
+	if not game.rite.visited_lift: return ""
+	if game.rite.bower and center.distance_to(landing(game,down,true))<=5.: return "Bower Lift"
+	if center.distance_to(landing(game,down,false))<=5.: return "Bell lift"
+	return ""
+
+func landing(game: Node, cellar: bool, bower: bool) -> Vector2:
+	var target: Vector3
+	if bower:
+		target = LanternBower.COURT if cellar else game.glen.bower.landing.origin
+	else:
+		target = LanternVault.LIFT if cellar else game.ward.bell
+	return Vector2(target.x,target.z)
+
 func handle(game: Node, event: InputEvent) -> void:
 	var action := -1
 	if event is InputEventMouseMotion:
@@ -219,8 +234,13 @@ func handle(game: Node, event: InputEvent) -> void:
 			center = location(game)
 		2:
 			if game.rite.visited_lift:
+				var passage := _passage(game)
 				down = not down
-				center = Vector2(400,0) if down else Vector2(94,90)
+				if passage.is_empty():
+					center = Vector2(400,0) if down else Vector2(94,90)
+				else:
+					center = landing(game,down,passage=="Bower Lift")
+					note = passage+"   ·   "+("Lower landing" if down else "Upper landing")
 		3: game._show(game.Mode.BOOK if from_book else game.Mode.PLAY)
 		4: _mark(game)
 		5:
@@ -301,10 +321,10 @@ func _nail(h: Control, at: Vector2, size: float) -> void:
 
 func landmarks(game: Node, cellar: bool) -> Dictionary:
 	if cellar:
-		return {"Bell lift":LanternVault.LIFT,"The Heart":LanternHearthall.CENTER,
+		return {"Bower Lift":LanternBower.COURT,"Bell lift":LanternVault.LIFT,"The Heart":LanternHearthall.CENTER,
 			"Stoneleaf":LanternQuarry.ALTAR,"Sunken Ford":LanternQuarry.BASE+Vector3.RIGHT*24.,
 			"Copper":LanternVault.BASE+Vector3.LEFT*23.,"Glass":LanternVault.BASE+Vector3.RIGHT*23.}
-	return {"Market Cross":game.ward.goals[0],"Temple steps":game.ward.goals[1],
+	return {"Bower Lift":game.glen.bower.landing.origin,"Market Cross":game.ward.goals[0],"Temple steps":game.ward.goals[1],
 		"Old graves":game.ward.goals[2],"Sable":game.ward.merchant,"Bell lift":game.ward.bell,
 		"South well":game.ward.well,"North gate":game.mill.goals[3],"Sluice":game.mill.goals[0],
 		"Mill":game.mill.goals[1],"Spring":game.glen.focus,"Choir":LanternHymn.ROOT,
@@ -328,11 +348,19 @@ func _labels(h: Control, game: Node, r: Rect2, focus: Vector2, scale: float, foo
 		occupied.append(Rect2(at-Vector2.ONE*6,Vector2.ONE*12))
 	for label: String in points:
 		var at: Vector2 = points[label]
-		h.draw_circle(at,5.,INK)
-		h.draw_circle(at,3.8,PAPER)
-		h.draw_circle(at,2.,RED)
+		if (label=="Bower Lift" and game.rite.bower) or (label=="Bell lift" and game.rite.visited_lift):
+			# Brass diamond with a nib pointing to the other floor.
+			var tip := Vector2.DOWN if not down else Vector2.UP
+			var side := Vector2.RIGHT
+			h.draw_colored_polygon(PackedVector2Array([at-tip*10,at+side*9,at+tip*10,at-side*9]),INK)
+			h.draw_colored_polygon(PackedVector2Array([at-tip*8,at+side*7,at+tip*8,at-side*7]),Color("efcb87"))
+			h.draw_polyline(PackedVector2Array([at-tip*2-side*4,at+tip*3,at-tip*2+side*4]),RED,2.,true)
+		else:
+			h.draw_circle(at,5.,INK)
+			h.draw_circle(at,3.8,PAPER)
+			h.draw_circle(at,2.,RED)
 		var width: float = h.NOTE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+12.
-		for offset: Vector2 in [Vector2(0,-19),Vector2(0,20),Vector2(width*.5+9,0),Vector2(-width*.5-9,0),Vector2(width*.5+8,-21),Vector2(-width*.5-8,20)]:
+		for offset: Vector2 in [Vector2(0,-19),Vector2(0,20),Vector2(width*.5+9,0),Vector2(-width*.5-9,0),Vector2(width*.5+8,-21),Vector2(-width*.5-8,20),Vector2(0,-29),Vector2(0,29)]:
 			var box := Rect2(at+offset-Vector2(width*.5,11),Vector2(width,22))
 			if not r.grow(-10.).encloses(box): continue
 			var free := true
@@ -393,7 +421,11 @@ func draw(h: Control, game: Node) -> void:
 		var b := button(c,i)
 		var text: String = ["Zoom","Center","Change sheet","Journal" if from_book else "Close","Move cross" if game.rite.crosses.has(down) else "Mark cross","Erase cross"][i]
 		var key: String = ["A","X","Y","B","RB","LB"][i] if game.pad else ["Space","C","Tab","G","F","R"][i]
-		if i==2 and not game.rite.visited_lift: continue
+		if i==2:
+			if not game.rite.visited_lift: continue
+			match _passage(game):
+				"Bower Lift": text = "View Amber Glen" if down else "View Glass Court"
+				"Bell lift": text = "View temple" if down else "View Cistern lift"
 		if i==5 and not game.rite.crosses.has(down): continue
 		h._panel(b)
 		h._action(b,text,key)
