@@ -249,6 +249,11 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             godot(ROOT, "--fixed-fps", "60", "-s", "tests/market/controller.gd",
                   env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
+        # Run in real time so the mixer advances along with the quit delay.
+        for method in ("menu", "window"):
+            with tempfile.TemporaryDirectory() as tmp:
+                godot(ROOT, "-s", "tests/market/leave.gd", "--", method,
+                      env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
         walk()
     if args.export:
         export(args.out.resolve(), args.export, test=args.test, release=args.release)

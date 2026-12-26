@@ -17,6 +17,9 @@ func attach(owner: Node, step: Callable, receive: Callable, resize: Callable, pa
 	owner.add_child(reader)
 	owner.add_child(loop)
 	owner.get_viewport().size_changed.connect(resize)
+	if owner.get_tree().current_scene==owner and not OS.has_feature("web"):
+		owner.get_tree().auto_accept_quit = false
+		owner.get_window().close_requested.connect(leave.bind(owner))
 	EngineInputHost.new().connection_changes().connect(pads_changed)
 
 func advance(delta: float) -> void:
@@ -25,6 +28,8 @@ func advance(delta: float) -> void:
 
 # Leave the input callback before the standalone scene is removed.
 static func leave(owner: Node) -> void:
+	if not is_instance_valid(owner) or not owner.active: return
+	owner.active = false
 	_finish_leave.call_deferred(owner)
 
 static func _finish_leave(owner: Node) -> void:
@@ -35,4 +40,8 @@ static func _finish_leave(owner: Node) -> void:
 			owner.active = true
 			owner.hud.queue_redraw()
 	else:
+		# The mixer retires stopped streams asynchronously. Keep the tree
+		# alive for the final buffers before releasing the audio server.
+		owner.clips.stop(owner)
+		OS.delay_msec(150)
 		tree.quit()

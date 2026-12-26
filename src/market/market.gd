@@ -347,7 +347,6 @@ func leave_label() -> String:
 	return "Return to title" if OS.has_feature("web") else "Quit game"
 
 func _leave_saved_watch() -> void:
-	active = false
 	WardDriver.leave(self)
 
 func _show(mode: Mode) -> void:
