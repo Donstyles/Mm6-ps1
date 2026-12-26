@@ -31,6 +31,11 @@ func _initialize() -> void:
 	game.options.value.map_size = 0
 	game._pause()
 	await capture("pause")
+	game._choose(4)
+	if game.panel!=game.Mode.SAVED: failures += 1
+	await capture("saved")
+	game._choose(0)
+	game._pause()
 	game.save_failed = true
 	await capture("retry")
 	game.save_failed = false

@@ -35,7 +35,7 @@ const MERCHANT: int = 3
 const BELL: int = 4
 const WELL: int = 5
 const PULSE: float = 4.5
-enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME, SETTINGS, COMPANY, FORGE }
+enum Mode { PLAY, PAUSED, OFFER, EPILOGUE, RESET, TITLE, VICTORY, FORM, GOODS, SCHOOL, BOOK, MAP, RIDE, WELCOME, SETTINGS, COMPANY, FORGE, SAVED }
 var atlas: RefCounted = LanternAtlas.new()
 var journal: RefCounted = LanternJournal.new()
 
@@ -336,6 +336,20 @@ func _save() -> bool:
 		return false
 	return true
 
+func _save_watch() -> void:
+	if panel!=Mode.PAUSED: return
+	if _save():
+		_show(Mode.SAVED)
+	else:
+		_show(Mode.PAUSED)
+
+func leave_label() -> String:
+	return "Return to title" if OS.has_feature("web") else "Quit game"
+
+func _leave_saved_watch() -> void:
+	active = false
+	WardDriver.leave(self)
+
 func _show(mode: Mode) -> void:
 	if panel==Mode.VICTORY:
 		eye.transform = standing_eye
@@ -401,9 +415,9 @@ func _pads_changed(device: int, connected: bool) -> void:
 
 func _choice_count() -> int:
 	match panel:
-		Mode.PAUSED: return 4
+		Mode.PAUSED: return 5
 		Mode.OFFER: return 3
-		Mode.RESET, Mode.WELCOME: return 2
+		Mode.RESET, Mode.WELCOME, Mode.SAVED: return 2
 		Mode.EPILOGUE: return 1
 	return 0
 
@@ -699,6 +713,8 @@ func _panel_click(point: Vector2) -> void:
 func _choose(index: int) -> void:
 	if index==0:
 		_use()
+	elif panel==Mode.SAVED and index==1:
+		_leave_saved_watch()
 	elif panel==Mode.OFFER and index==1:
 		_seek_ring()
 	elif panel==Mode.PAUSED:
@@ -706,6 +722,7 @@ func _choose(index: int) -> void:
 			1: _return_request()
 			2: _reset_request()
 			3: options.open(self)
+			4: _save_watch()
 	else:
 		_pause()
 
@@ -787,6 +804,9 @@ func _use() -> void:
 		Mode.VICTORY:
 			_show(Mode.PLAY)
 			_surface()
+			return
+		Mode.SAVED:
+			_show(Mode.PLAY)
 			return
 		Mode.PAUSED:
 			_resume_play()

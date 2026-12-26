@@ -80,7 +80,7 @@ func stick_at() -> Vector2:
 
 func _menu_centre() -> Vector2:
 	if game.panel==game.Mode.PAUSED:
-		return centre
+		return centre-Vector2(0,24)
 	if game.panel==game.Mode.OFFER:
 		return centre+Vector2(0,24)
 	return centre+Vector2(0,72 if game.panel==game.Mode.EPILOGUE else 48)
@@ -523,7 +523,7 @@ func _modal() -> void:
 	draw_rect(Rect2(Vector2.ZERO,Vector2(width,height)),Color(.015,.021,.046,.53))
 	var title: String = "Lantern Ward"
 	var lines: Array[String] = ["Progress is saved at each watchfire.","Move with WASD, turn with the mouse or arrow keys.","E to interact    ·    Space to repel    ·    Shift to run"]
-	var choices: Array[String] = ["Resume","Return to the market","Restart watch","Preferences"]
+	var choices: Array[String] = ["Resume","Return to the market","Restart watch","Preferences","Save watch"]
 	if game.touch:
 		lines[1] = "Move with the left pad. Drag on the right to look."
 		lines[2] = "Tap Use to interact and Ward to repel."
@@ -575,6 +575,13 @@ func _modal() -> void:
 			title = "Cannot read this watch"
 			lines = ["The save is damaged or from another version.","Starting again will replace it on this device."]
 			choices = ["Replace and restart","Keep file and go back"]
+	elif game.panel==game.Mode.SAVED:
+		title = "Watch saved"
+		lines = ["You will resume at "+game.rite.checkpoint_name()+".","Unfinished fights begin again when you return."]
+		if OS.has_feature("web") and not OS.is_userfs_persistent():
+			title = "Temporary watch"
+			lines = ["This browser cannot keep your watch after closing.","Keep this tab open to continue playing."]
+		choices = ["Keep playing",game.leave_label()]
 	if game.panel==game.Mode.PAUSED and settings_error:
 		lines[0] = "Preferences could not be saved. They will last until you quit."
 	if game.panel==game.Mode.PAUSED and game.save_failed:
@@ -602,9 +609,11 @@ func _modal() -> void:
 			draw_line(rect.position+Vector2(15,38),rect.end-Vector2(63,5),RED,1.,true)
 		var key: String = ""
 		if not game.touch:
-			key = (["A","Y","Back","X"] if game.pad else ["E","H","R","O"])[i]
+			key = (["A","Y","Back","X",""] if game.pad else ["E","H","R","O",""])[i]
 			if game.panel==game.Mode.OFFER:
 				key = (["A","Y","B"] if game.pad else ["E","F","Esc"])[i]
+			elif game.panel==game.Mode.SAVED:
+				key = ""
 			elif i==1 and game.panel!=game.Mode.PAUSED:
 				key = "B" if game.pad else "Esc"
 			if focus: key = "A" if game.pad else "E"

@@ -91,6 +91,14 @@ func wounded() -> bool:
 	health = 3
 	return true
 
+func checkpoint_name() -> String:
+	if underground: return "the Cistern lift"
+	if at_weir: return "the falls"
+	if at_choir: return "the aqueduct"
+	if at_bower: return "the Bower Lift"
+	if at_shrine: return "the spring"
+	return "the market"
+
 func save_progress(path: String = SAVE) -> Error:
 	var data: LanternRecord = LanternRecord.new()
 	data.set_value("ward","version",1)

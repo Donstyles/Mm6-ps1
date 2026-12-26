@@ -2,9 +2,13 @@
 
 It is the last watch before daybreak. Seek out Sable beneath the red awning, take her coal and tend three cold braziers. The bell waits uphill. Your watchfires and ending are saved automatically on this device. On launch you resume at the market, spring, falls, aqueduct, Bower Lift or Cistern lift.
 
-## Playtest saves
+## Keeping your progress
 
-Each exported folder contains a **PLAYTEST.txt** with a build ID and a short feedback form. Include the ID when reporting a problem.
+Open **START-HERE.txt** in the extracted folder for the build ID. Include it when reporting a problem.
+
+Pause with Escape, Start or the menu button and choose **Save watch**. The confirmation shows where you will resume. Choose **Keep playing**, **Quit game** on desktop or **Return to title** in the browser or campaign. Unfinished fights begin again on reload. The game also saves automatically at checkpoints.
+
+![Saving before leaving](../../production/qa/evidence/lantern-ward/parchment-saved.jpg)
 
 A watch resumes at a checkpoint. Progress between checkpoints may be lost when closing the game. If a write fails, open the pause sheet. **Resume and retry save** tries again without restarting. Keep the game open until you see **Watch saved**. If the warning persists, check available storage and write access. Returning to the market changes your location. Restarting replaces the watch.
 
@@ -66,9 +70,9 @@ A watch from an unsupported version stays protected. Choose **Keep file and go b
 
 Use Godot 4.7.2 on Linux. Run `python3 tools/market/build.py --test` from the root to import the assets, bake hill town if absent, assemble the portable scene and walk the entire quest with a temporary save. Use `--bake` to refresh a stale town. Add `--play` to launch directly. Open `src/market/market.tscn` or run `godot --path . src/market/market.tscn`.
 
-Run `python3 tools/market/build.py --campaign --test --play` to prepare the gate court as well, test the project title and start at The Folded Kingdom. New game asks before replacing an existing watch. Choose Keep my progress to resume it. If the file is unreadable, Load stays unavailable and cancelling a restart returns to the title. The project stores its watch separately from the portable releases. Those releases open directly on Lantern Ward.
+Run `python3 tools/market/build.py --campaign --test --play` to prepare the gate court as well, test the project title and start at The Folded Kingdom. New game asks before replacing an existing watch. Choose Keep my progress to resume it. If the file is unreadable, Load stays unavailable and cancelling a restart returns to the title. Desktop campaign and portable builds share the watch under the same OS account and user data directory. Portable builds open directly on Lantern Ward.
 
-Install matching export templates and add `--export windows linux web` to produce the archives. The output folder defaults to `../lantern-builds`. The shipped sounds are ready to use. Regenerate them with `python3 tools/market/sound.py` using NumPy and FFmpeg.
+Install matching export templates and add `--export windows linux web` to produce the archives. The output folder defaults to `../lantern-builds` for playtests. Add `--release` for player packages in `../lantern-release`. The shipped sounds are ready to use. Regenerate them with `python3 tools/market/sound.py` using NumPy and FFmpeg.
 
 ## Beneath the bell
 

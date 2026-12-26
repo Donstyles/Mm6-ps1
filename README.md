@@ -40,7 +40,11 @@ Both seals open the way into the Heart. Walk above the roofs, ring the last bell
 
 With Godot 4.7.2 on Linux, run `python3 tools/market/build.py --campaign --test --play`. The first run bakes the town and gate court and can take several minutes. [Controls and exports](src/market/README.md) · [In-game captures](production/qa/evidence/lantern-ward)
 
-[Playtest plan and open checks](production/qa/lantern-ward-playtest.md) · Each ZIP includes a short **PLAYTEST.txt** with its own build ID.
+[Release scope and remaining checks](production/qa/lantern-ward-release.md) · [Playtest plan](production/qa/lantern-ward-playtest.md)
+
+Pause and select **Save watch** to see where you will resume. Choose **Keep playing**, **Quit game** on desktop or **Return to title** in the campaign or browser. The desktop builds share one watch per user data directory.
+
+For player ZIPs, use `python3 tools/market/build.py --test --campaign --release --export windows linux web`. Each includes **START-HERE.txt** with its build ID. Without `--release`, the builder produces separate playtest archives with **PLAYTEST.txt**.
 
 With `--test --export windows linux web`, the builder checks all three outputs and plays through the staged Web pack before replacing any archives. A failed walkthrough leaves the previous preview and downloads available.
 

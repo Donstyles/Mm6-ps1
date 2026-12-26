@@ -57,6 +57,19 @@ class PortableBuildTest(unittest.TestCase):
                 self.assertEqual(z.read(name), (self.old / name).read_bytes())
         self.assertEqual((self.old / "notes.txt").read_text(), "private")
 
+    def test_release_has_player_guide_without_test_or_build_instructions(self):
+        for name in ("index.js", "index.pck", "index.wasm", "index.html"):
+            (self.fresh / name).write_text("<style></style>")
+        publish(self.fresh, self.out, "web", release=True)
+        with ZipFile(self.archive) as z:
+            self.assertNotIn("PLAYTEST.txt", z.namelist())
+            self.assertRegex(z.read("START-HERE.txt").decode(), r"Build web-[a-f0-9]{12}")
+            guide = z.read("README.md").decode()
+            self.assertNotIn("tools/market/build.py", guide)
+            self.assertNotIn("PLAYTEST.txt", guide)
+            self.assertIn("Save watch", guide)
+            self.assertIn("## Beneath the bell", guide)
+
     def test_card_identifies_the_actual_executable(self):
         for target, binary in (("windows", "LanternWard.exe"), ("linux", "LanternWard.x86_64")):
             folder = self.fresh / target

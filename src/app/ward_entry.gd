@@ -25,3 +25,10 @@ func _pause() -> void:
 		_start()
 		return
 	super()
+
+func leave_label() -> String:
+	return "Return to title"
+
+func _leave_saved_watch() -> void:
+	active = false
+	return_to_title.call_deferred()

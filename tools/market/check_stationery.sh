@@ -17,7 +17,7 @@ for size in 1152x648 960x720; do
     timeout 240 xvfb-run -a "${GODOT:-godot}" --path . --audio-driver Dummy \
         --fixed-fps 60 --resolution "$size" -s tests/market/stationery.gd "${args[@]}" \
         2>&1 | tee "$work/output"
-    if grep -Eq 'ERROR:|^FAIL ' "$work/output" || [[ $(grep -c '^PASS ' "$work/output") != 26 ]]; then
+    if grep -Eq 'ERROR:|^FAIL ' "$work/output" || [[ $(grep -c '^PASS ' "$work/output") != 27 ]]; then
         echo "Missing or failed screen at $size" >&2
         exit 1
     fi

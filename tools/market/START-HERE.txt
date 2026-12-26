@@ -1,0 +1,23 @@
+THE FOLDED KINGDOM
+Lantern Ward
+
+Extract the entire ZIP into its own folder.
+{launch}
+
+Start with Enter, a click or A on a controller. Move with WASD and look
+with the mouse. E interacts. On a controller use both sticks and A.
+On a touchscreen use landscape, move on the left and look on the right.
+
+Press Esc or Start to pause, or tap the menu on the upper right.
+Choose Save watch before you leave. The sheet shows where you will
+resume. Restart watch replaces both the current watch and its backup.
+
+Look for Sable under the red awning. The journal (J) and map (G) can
+help you find your way. To see the next bearing, open Preferences,
+choose Exploration and switch on the quest compass.
+
+README.md includes the controls, save locations and a detailed guide.
+The guide contains story and encounter spoilers.
+See CREDITS.md for credits and licenses.
+
+Build {build_id}

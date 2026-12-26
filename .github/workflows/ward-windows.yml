@@ -49,7 +49,7 @@ jobs:
       - name: Bake, export and launch the packaged game on Windows
         shell: pwsh
         run: |
-          python tools/market/build.py --export windows --out "$env:RUNNER_TEMP/ward"
+          python tools/market/build.py --release --export windows --out "$env:RUNNER_TEMP/ward"
           if ($LASTEXITCODE) { throw 'Build failed' }
           $exe = "$env:RUNNER_TEMP/ward/windows/LanternWard.exe"
           $log = "$env:RUNNER_TEMP/ward.log"

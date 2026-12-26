@@ -785,6 +785,13 @@ func _check_controls() -> void:
 	tap.position = game.hud.choice(0).get_center()*game.hud.factor
 	game.receive_input(tap)
 	_expect(game.panel==game.Mode.PLAY,"touch resume")
+	game._pause()
+	tap.position = game.hud.choice(4).get_center()*game.hud.factor
+	game.receive_input(tap)
+	_expect(game.panel==game.Mode.SAVED and game.rite.checkpoint_name()=="the market","touch save shows the resume location")
+	tap.position = game.hud.choice(0).get_center()*game.hud.factor
+	game.receive_input(tap)
+	_expect(game.panel==game.Mode.PLAY,"touch keeps playing after a save")
 	game.touch = false
 	var button: InputEventJoypadButton = InputEventJoypadButton.new()
 	button.pressed = true
@@ -900,6 +907,8 @@ func _check_retry() -> void:
 	_expect(DirAccess.make_dir_absolute(blocked)==OK,"block first backup write")
 	_expect(not game._save() and game.save_failed,"failed checkpoint leaves a warning")
 	game._pause()
+	game._choose(4)
+	_expect(game.panel==game.Mode.PAUSED and game.save_failed and game.active,"manual save failure keeps the watch open")
 	game._choose(0)
 	_expect(game.panel==game.Mode.PLAY and game.save_failed,"retry while blocked preserves warning")
 	DirAccess.remove_absolute(blocked)

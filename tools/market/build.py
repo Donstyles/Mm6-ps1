@@ -82,7 +82,7 @@ def shared_runtime(stage, *, storage_only=False):
         shutil.copy2(ROOT / "src/render/ward_view.tscn", stage / "src/render")
 
 
-def export(destination, targets, *, test=False):
+def export(destination, targets, *, test=False, release=False):
     # Stage only the self-contained chapter and its flattened world. No absolute
     # paths, caches, fixture directories or other prototypes in the release.
     with tempfile.TemporaryDirectory() as tmp:
@@ -123,10 +123,10 @@ script_export_mode=2
 ''')
         (stage / "export_presets.cfg").write_text("\n".join(presets))
         godot(stage, "--import")
-        export_targets(stage, destination, targets, test=test)
+        export_targets(stage, destination, targets, test=test, release=release)
 
 
-def export_targets(stage, destination, targets, *, test):
+def export_targets(stage, destination, targets, *, test, release=False):
     # Keep exports outside the staged project so later targets never import earlier ones.
     with tempfile.TemporaryDirectory() as output:
         folders = {key: Path(output) / key for key in targets}
@@ -138,7 +138,7 @@ def export_targets(stage, destination, targets, *, test):
         if test and "web" in folders:
             walk(folders["web"] / "index.pck")
         for key, fresh in folders.items():
-            publish(fresh, destination, key)
+            publish(fresh, destination, key, release=release)
 
 
 def validate_export(fresh, key):
@@ -152,12 +152,12 @@ def validate_export(fresh, key):
             raise RuntimeError(f"Godot failed to produce {name}")
 
 
-def playtest_card(fresh, key):
+def build_card(fresh, key, release):
     """Identify the delivered game even in a source archive without Git metadata."""
     instructions = {
         "windows": "Open LanternWard.exe.",
         "linux": "Run ./LanternWard.x86_64 in the extracted folder.",
-        "web": "Use the host’s link or serve this folder over HTTP as described in README.md.",
+        "web": "Serve this folder over HTTP as described in README.md, or use the hosted game link.",
     }
     names = ["index.pck", "index.wasm", "index.js", "index.html"] if key == "web" else [PLATFORMS[key][1]]
     digest = hashlib.sha256()
@@ -166,23 +166,28 @@ def playtest_card(fresh, key):
             for chunk in iter(lambda: binary.read(1024 * 1024), b""):
                 digest.update(chunk)
     build_id = key + "-" + digest.hexdigest()[:12]
-    card = Path(__file__).with_name("PLAYTEST.txt").read_text(encoding="utf-8")
-    (fresh / "PLAYTEST.txt").write_text(card.format(build_id=build_id, launch=instructions[key]), encoding="utf-8")
-    print("Playtest build", build_id)
+    name = "START-HERE.txt" if release else "PLAYTEST.txt"
+    card = Path(__file__).with_name(name).read_text(encoding="utf-8")
+    (fresh / name).write_text(card.format(build_id=build_id, launch=instructions[key]), encoding="utf-8")
+    print("Release build" if release else "Playtest build", build_id)
 
 
-def publish(fresh, destination, key):
+def publish(fresh, destination, key, *, release=False):
     """Only distribute files from this export, even when reusing an output directory."""
     validate_export(fresh, key)
     if key == "web":
         style_loader(fresh / PLATFORMS[key][1])
-    playtest_card(fresh, key)
+    build_card(fresh, key, release)
     chapter = ROOT / "src/market"
     for doc in [chapter / "CREDITS.md", *sorted((chapter / "art").glob("*OFL.txt"))]:
         shutil.copy2(doc, fresh / doc.name)
 
     # Keep the illustrated guide usable offline after the ZIP is extracted.
     guide = (chapter / "README.md").read_text(encoding="utf-8")
+    if release:
+        guide = re.sub(r"^## Build from the repository\n.*?(?=^## )", "", guide, flags=re.M | re.S)
+    else:
+        guide = guide.replace("START-HERE.txt", "PLAYTEST.txt")
     evidence = ROOT / "production/qa/evidence/lantern-ward"
     for image in re.findall(r"\.\./\.\./production/qa/evidence/lantern-ward/([\w-]+\.jpg)", guide):
         shutil.copy2(evidence / image, fresh / image)
@@ -221,8 +226,13 @@ def main():
     parser.add_argument("--export", nargs="+", choices=PLATFORMS)
     parser.add_argument("--campaign", action="store_true", help="Prepare and use the main project title for --test or --play")
     parser.add_argument("--play", action="store_true", help="Run the chapter after building")
-    parser.add_argument("--out", type=Path, default=ROOT.parent / "lantern-builds")
+    parser.add_argument("--release", action="store_true", help="Package player instructions in a separate release directory")
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args()
+    if args.release and not args.export:
+        parser.error("--release needs --export")
+    if args.out is None:
+        args.out = ROOT.parent / ("lantern-release" if args.release else "lantern-builds")
     godot(ROOT, "--import")
     if args.bake or not (ROOT / "assets/baked/hill_town/manifest.res").exists():
         godot(ROOT, "--fixed-fps", "60", "-s", "tools/bake_place.gd", "--", "--place", "hill_town")
@@ -241,7 +251,7 @@ def main():
                   env=dict(os.environ, XDG_DATA_HOME=tmp, WARD_TEST_DIR=tmp))
         walk()
     if args.export:
-        export(args.out.resolve(), args.export, test=args.test)
+        export(args.out.resolve(), args.export, test=args.test, release=args.release)
     if args.play:
         subprocess.run([GODOT, "--path", str(ROOT)] + ([] if args.campaign else [SCENE]), check=True)
 

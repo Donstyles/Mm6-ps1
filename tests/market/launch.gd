@@ -19,8 +19,14 @@ func _initialize() -> void:
 	_expect(chapter.panel==chapter.Mode.PLAY,"new watch starts directly")
 	chapter.rite.accept()
 	chapter.rite.kindle(0)
-	chapter._save()
-	await _choose(&"load",true)
+	chapter._pause()
+	chapter._choose(4)
+	_expect(chapter.panel==chapter.Mode.SAVED and chapter.choice_index==0,"save offers keep playing by default")
+	_expect(chapter.leave_label()=="Return to title","campaign offers title after checkpoint")
+	chapter._choose(1)
+	for i: int in 16: await process_frame
+	_expect(current_scene==host and not is_instance_valid(chapter) and not auto_accept_quit,"saving returns to the original campaign title")
+	await _activate(&"load",true)
 	if not _playing(): return
 	_expect(chapter.rite.fires==1 and chapter.panel==chapter.Mode.PLAY,"load resumes the previous watch")
 	chapter.rite.kindle(1)

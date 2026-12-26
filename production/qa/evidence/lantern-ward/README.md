@@ -29,7 +29,7 @@ Use the [second interface study](../../../../prototypes/interface-mockup/README.
 ![The journal opened to the first watch](parchment-journal.jpg)
 ![Preferences on the General page](parchment-preferences.jpg)
 
-With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 25 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink. A separate check on the district frame samples shadows, lit paving and amber highlights below the interface.
+With the market prepared by the build command above, run `bash tools/market/check_stationery.sh /tmp/ward-frames` on Linux with Xvfb, xauth and Mesa installed. Omit the output directory to check without keeping images. Each resolution uses its own temporary save. The CI check samples 26 screens and gameplay states at 1152×648 and 960×720 and fails on missing frames, engine errors, loss of light paper or too little dark ink. A separate check on the district frame samples shadows, lit paving and amber highlights below the interface.
 
 Inspect the images for clipped names, notes crossing rules, key legends covering labels and pale text on vellum. Check that the pointer and underline follow focus with the keyboard and controller. Check oak edges and brass mounts against the camp study and health and mana against the plaque study. The color samples cannot check typography, positioning or focus behavior.
 
@@ -42,6 +42,12 @@ The shared drawing helpers live in `src/market/display.gd`. Use the paper board 
 1. Press Pause and use Up to wrap from Resume to Preferences. Check that the pointer moves, then press Enter. Press Esc to return.
 2. Select Restart watch with the D-pad and A. Move the mouse over Start a new watch and press A without clicking. The watch should survive and the game should return to Pause.
 3. Talk to Sable. Use Up and A to leave, then speak again. Down and A should take the coal and track the ring. Repeat on keyboard with Down and Enter in a fresh watch.
+
+### Leaving a watch
+
+Choose **Save watch** on the pause sheet. Verify the destination matches the checkpoint after reopening. E, Enter or A defaults to **Keep playing**. Use Down and confirm to exit on desktop or return to the title in the browser or campaign. Verify that cancelling or a failed write never exits the game.
+
+![Manual checkpoint with the market as the destination](parchment-saved.jpg)
 
 ### Interrupted checkpoints
 
